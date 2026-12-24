@@ -1,14 +1,14 @@
 /* The page behind arrange-sets.mjs: ten photo sets in every live design, the photos as picked, slide by slide, against the arranged ones. */
-import { arrange, pickOrder, viewOf } from '../../src/engine/design/arrange';
+import { arrange, pickOrder, spotsOf, viewOf } from '../../src/engine/design/arrange';
 import { partsNow } from '../../src/engine/design/compile';
 import { roomOf } from '../../src/engine/design/pull';
 import { readPhoto, type Reading } from '../../src/engine/design/read';
 import { studyRecs } from '../../src/engine/luma';
 import { loadFile } from '../../src/engine/photo';
 import { defaultSeq } from '../../src/engine/seq';
-import type { Face, Img, Template } from '../../src/engine/types';
+import type { Face, Img, SeqSlide, Template } from '../../src/engine/types';
 import { DESIGNS } from '../../src/templates/designs';
-import { inOrder, rankOne, rankSteps, type Ranked } from '../../src/engine/design/rank';
+import { faultRows, forAny, inOrder, rankOne, rankSteps, type Ranked } from '../../src/engine/design/rank';
 import { FACES, allFaces } from './faces';
 import { draw } from './show.ts';
 
@@ -142,4 +142,37 @@ export async function firsts(only: string[], draws: number[]) {
     const of = (r?: Ranked) => (r ? { id: r.tpl.id, score: r.score.map((v) => +v.toFixed(3)) } : null);
     return { name, photos: photos.length, early: of(early), steps, ms: Math.round(ms), full: of(full[0]), by: judged.map((_, k) => of(inOrder(judged.map((r, i) => (i <= k ? made.get(r.tpl.id)! : r)))[0])) };
   });
+}
+/** The rule before pages.ts: middle slides go, the last first. */
+function lastFirst(t: Template, m: number): SeqSlide[] | null {
+  let seq = defaultSeq(t.seq!);
+  for (;;) {
+    const s = spotsOf(t, seq);
+    if (s.length * 2 < m) return null;
+    if (s.length <= m * 2 && s.filter((q) => q.large).length <= m) return seq;
+    const at = Math.max(-1, ...seq.flatMap((b, i) => (t.seq!.body[b.v].slots ? [i] : [])));
+    if (seq.length <= t.seq!.min || at < 0) return null;
+    seq = seq.filter((_, i) => i !== at);
+  }
+}
+export async function shots() {
+  const sets = await setsOf(['3', '20']);
+  const out: { name: string; note: string; url: string }[] = [];
+  for (const m of [3, 4]) for (const t of forAny(DESIGNS)) {
+    const photos = m === 3 ? sets['3'] : sets['20'].slice(0, 4);
+    const now = rankOne(t, photos);
+    if (!now) continue;
+    const was = lastFirst(t, m);
+    const old = was && arrange(t, was, photos);
+    const a = old && (await draw(t, 'en', 1, was!, old.imgs)).c;
+    const b = (await draw(t, 'en', 1, now.seq, now.made.imgs)).c;
+    const c = document.createElement('canvas');
+    c.width = Math.max(a?.width ?? 0, b.width); c.height = b.height * 2 + 20;
+    const g = c.getContext('2d')!; g.fillStyle = '#888'; g.fillRect(0, 0, c.width, c.height);
+    if (a) g.drawImage(a, 0, 0);
+    g.drawImage(b, 0, b.height + 20);
+    const nums = (s: SeqSlide[] | null) => (s ? s.map((q) => q.v + 1).join('') : 'none');
+    out.push({ name: `${m}-${t.id}`, note: `${nums(was)} -> ${nums(now.seq)} faults ${old ? faultRows(old.left) : '-'} -> ${faultRows(now.made.left)}`, url: c.toDataURL('image/jpeg', 0.85) });
+  }
+  return out;
 }
