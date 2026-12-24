@@ -45,10 +45,11 @@ export function priceSlide(tpl: Template, seq: SeqSlide[], photos: Img[], i: num
     const base = { dx: (g.w - g.dw) * c.fx, dy: (g.h - g.dh) * c.fy };
     const auto = !img.bias || img.bias === 'auto';
     const { dx, dy, z } = info.faces.length || info.maybe?.length ? findPlace(info.faces, g, near, base, auto, info.maybe).place : { ...base, z: 1 };
-    const tall = Math.max(...judged.map((f) => f.h));
+    // People far behind do not count. An unsure box, which may be no face, makes no sure one small.
+    const tall = Math.max(0, ...info.faces.map((f) => f.h));
+    const most = Math.max(...judged.map((f) => f.h));
     for (const [q, f] of judged.entries()) {
-      // People far behind do not count.
-      if (f.h < tall * 0.5) continue;
+      if (f.h < (q < info.faces.length ? tall : most) * 0.5) continue;
       const [w, h] = [f.w * g.dw * z, f.h * g.dh * z];
       const [X, Y] = [f.x * g.dw * z + dx, f.y * g.dh * z + dy];
       const [l, t, r, b] = [Math.max(X, 0), Math.max(Y, 0), Math.min(X + w, g.w), Math.min(Y + h, g.h)];

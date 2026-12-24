@@ -49,6 +49,8 @@ async function setsOf(): Promise<Record<string, Shot[]>> {
 function faults(photos: Shot[], order: number[], words: { x0: number; y0: number; x1: number; y1: number }[], n: number) {
   const out = { cut: 0, join: 0, word: 0 };
   for (const r of studyRecs()) {
+    // A blurred ground or repeat shows no face anyone could see cut: the engine does not count it either (price.ts).
+    if (r.soft) continue;
     const known = r.slot < 0 ? null : photos[order[r.slot]].known;
     const tall = Math.max(0, ...(known ?? []).map((f) => f.h));
     for (const f of (known ?? []).filter((q) => q.h >= tall * 0.5)) {
