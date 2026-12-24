@@ -28,7 +28,8 @@ function middleFy(img: Img, w: number, h: number, fy: number) {
 export const alone: { x?: number } = {};
 
 export function drawGround(ctx: CanvasRenderingContext2D, g: Ground, w: number, h: number, look: Look, accent: string, photo?: Img | null) {
-  if (g.kind === 'photo' && groundFit(photo)) {
+  // A photo in this spot was put there by hand: it is always used (`groundFit` is for choosing one automatically).
+  if (g.kind === 'photo' && photo && !photo.ph && !photo.fill) {
     ctx.save();
     ctx.beginPath();
     if (alone.x === undefined) ctx.rect(0, 0, w, h);

@@ -633,7 +633,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const cap = d.grid?.auto ? d.tpl.slots : shown;
   // A post of many slides holds many photos at once: each is kept a little smaller. `n` is the number of photo spots the post will have.
   const sideFor = (n: number) => (d.seq || d.tpl.slots > 10 ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
-  const pickSide = sideFor(d.raw.length);
+  const pickSide = sideFor(countedSpots(d));
 
   // ── Variable-slide carousels: add / remove a slide, and the one-step undo.
   const seqOn = !!d.tpl.seq && !!d.seq;
@@ -828,7 +828,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     setLoadError(false);
     try {
       // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
-      const imgs = await loadFiles(list, sideFor(at.raw.length));
+      const imgs = await loadFiles(list, sideFor(countedSpots(at)));
       if (imgs.some((i) => !i)) setLoadError(true);
       // Words may have been typed since the slides came: they go before the step that adds slides and photos.
       if (added.length) hist.gather(pick, (x, before) => ({ ...added.reduce(removeSlide, x), spare: before.spare }));

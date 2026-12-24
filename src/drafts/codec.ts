@@ -4,7 +4,7 @@ import type { Draft } from '../ui/Editor';
 import { TEMPLATES } from '../templates';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { normalizeType, type TypeSel } from '../engine/typestyle';
-import { defaultSeq, seqFields, seqOfLength, seqSlots } from '../engine/seq';
+import { defaultSeq, groundAt, seqFields, seqOfLength, seqSlots } from '../engine/seq';
 import type { CropBias, Pan, Img, PhotoInfo, SeqSlide } from '../engine/types';
 import type { FilterId } from '../engine/photo';
 import { defaultGrid, type GridStyle } from '../engine/layout';
@@ -249,7 +249,9 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   const rawIn = j.raw ?? [];
   const refs = [...rawIn, ...(j.spare ?? [])].filter((r): r is StoredPhoto => !!r);
   // Same rule as the editor's preview (Editor.tsx sideFor): a post of 12+ photo spots (variable slides, or a template with more than 10 slots) holds each a little smaller.
-  const side = j.seq || tpl.slots > 10 ? (rawIn.length >= 12 ? 1280 : rawIn.length >= 6 ? 1536 : PREVIEW_SIDE) : tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
+  const back = groundAt(tpl, j.seq);
+  const held = back < 0 ? rawIn.length : Math.min(rawIn.length, back);
+  const side = j.seq || tpl.slots > 10 ? (held >= 12 ? 1280 : held >= 6 ? 1536 : PREVIEW_SIDE) : tpl.slots >= 6 ? 1536 : PREVIEW_SIDE;
   const imgs = new Map<string, Img | null>();
   let done = 0;
   progress?.(0, refs.length);
@@ -281,7 +283,8 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   };
   // A record written by an older build may lack fields; the template's own defaults fill the gaps (a missing `seq` is the default slide set).
   const seq = j.seq ?? (tpl.seq ? defaultSeq(tpl.seq) : undefined);
-  const want = j.seq ? rawIn.length : Math.max(tpl.slots, rawIn.length);
+  // A draft from before its design had a photo behind the whole post gets that spot, empty.
+  const want = j.seq ? rawIn.length + (rawIn.length === groundAt(tpl, seq) ? 1 : 0) : Math.max(tpl.slots, rawIn.length);
   const raw = Array.from({ length: want }, (_, i) => pick(rawIn[i] ?? null));
   const draft: Draft = {
     tpl,

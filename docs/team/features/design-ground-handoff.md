@@ -1,3 +1,25 @@
+# Design ground: handoff 4
+This part holds where the older ones below differ. Step numbers are lead 17's order of this session.
+
+## Step 1 (prove the optional slot): half done
+- `npm run build` passed, before the edits below; only `tsc -b` ran after them. `old.mjs` against origin/main: 147 rows, 0 differ, before the edits in `Editor.tsx`, `ExportSheet.tsx`, `codec.ts`, `ground.ts`.
+- `saved.mjs <main>` was cut off before its end. All 20 FAIL lines seen are `ground-*` designs, which main draws without a ground, so that comparison means nothing for them. No other design had failed. Run it again to the end.
+- `editor.mjs`, `again`, `arrange`, `pages` tests: not run.
+- New `qa/design-engine/ground-editor.mjs` (real editor on `swp-draft.html`; `SHOTS=folder`). Passed: opens with an empty ground last; added; the picture shows it. It then STOPS at Replace: no file chooser opens within 15 s. Not known whether the script or the app is wrong (first look: is the tile already selected after a pick, so that `pick()` presses something else?). Everything after it has never run: replace, remove, slide added and removed, Again, another design, only the ground saved and reopened, a draft from before.
+- The editor has no "move a slide"; the script moves the ground photo into a slide and back instead.
+
+## Fixed on the way, only type-checked
+- `codec.ts`: a draft saved without the ground spot gets an empty one; the ground does not count for the size photos are opened at. The same in `Editor.tsx`.
+- `ExportSheet.tsx` `prepare`: the ground does not count for the size of the others, is itself prepared at the full 4096 (2560 for video), and never fills another empty spot. Saving time and memory with it were not measured.
+
+## Step 3 (a hand-picked photo is always used): drawing done
+`drawGround` draws any real photo. `groundFit` now has no caller: give it the 2x stretch rule (max(slides x 1080 / original width, 1350 / original height)) for automatic filling, which nothing does today.
+
+## Not started
+Step 2 (`validate.ts` refuses `holes`: move `ground-windows.json` to `bad/` and add it to `bad.mjs`), step 4 (ink by the real ground, not sized), step 5 (`shape.ts`: record a photo ground), drift, check, joins, bad on the final code, saving time, pictures at 3, 5 and 8 slides, the sample sheet. `check.mjs` passed with `ground-photo.json` in its first form; the sample, words and colours changed after that.
+`designs/ground-photo.json` is the new photo example without windows. Its final picture was not looked at.
+
+---
 # Design ground: handoff 3
 Handoff 2 is below; where they differ, this part holds.
 
