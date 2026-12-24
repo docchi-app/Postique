@@ -1,18 +1,27 @@
-# Photo reader (slice 5a): handoff. NOT finished: the face goal is not met
-Branch `feat/photo-reader`. Nothing in the live app calls the new code; no existing engine file was changed.
-- `src/engine/design/read.ts`: faces, shape, light, colour, sharpness, 8×8 look-alikes, EXIF date. Date, light and look-alike limits are not tested on real files.
-- `src/engine/design/arrange.ts`: `spotsOf`, `arrange` (order, unused), `forCrop` (upright without a face: a guessed head; wide without a face: its middle).
-- `node --test qa/design-engine/arrange.test.mjs`: 4 pass, all 14 designs. `node qa/design-engine/arrange-sets.mjs <folder>`: 31 s, ten sets and before-after.jpg.
+# Photo order (slice 5a): handoff. Works; NOT signed off, see "Left"
+Branch `feat/photo-reader`. Nothing in the live app calls it. Small exports only in `clear.ts` (`frameOf`), `compile.ts` (`slideNow`, which `partsNow` now uses) and `parts.ts` (`isWhite`).
+- `price.ts`: the faces of one slide, each photo cropped by the app's own `cropFor` + `findPlace`, prints moved by `clearJoins`.
+- `arrange.ts`: `arrange(tpl, seq, shots)` starts from the own order; a move must take away a real fault and add none of any kind. `was`/`left` list the faults for 5b. Guards, never a reason to move: unsure face boxes, and how much of the photos is cut off.
+- `forCrop` is NOT used by `arrange`: not shown to be as good or better. Used per spot it also made one photo look like two to `repeats`, so it was drawn large twice.
 
-## Faults, all 14 designs added up, before -> after (cut face / on a join / word's room on a face)
-1: 16/21/4 -> 16/21/4 · 3: 8/13/2 -> 8/11/4 · 8: 0/5/0 -> 0/7/0 · 20: 8/6/0 -> 5/14/3 · dark: 1/3/2 -> 1/5/1
-group: 58/22/0 -> 53/21/5 · wide: 16/19/3 -> 15/23/3 · upright: 0/8/2 -> 1/8/4 · screenshots: 3/8/1 -> 4/10/1 · same moment: 4/8/2 -> 4/8/2
-Total: cut 114 -> 107, joins 113 -> 128, words 16 -> 27. Worse on joins and words.
-The word count uses the word's whole room, stricter than judge.mjs, which counts letters. Few photos are repeated round the spots, before and after.
+## Faults, all 14 designs, before -> after (cut / join / word), faces counted by eye
+1: 16/21/4 -> 16/21/4 · 3: 8/13/2 -> 6/11/2 · 8: 0/5/0 -> 0/1/0 · 20: 8/6/0 -> 6/2/0 · dark: 1/3/2 -> 1/3/0
+group: 58/22/0 -> 58/14/0 · wide: 16/19/3 -> 14/6/2 · upright: 0/8/2 -> 0/0/0 · screenshots: 3/8/1 -> 2/4/0 · same moment: 4/8/2 -> 0/1/0
+Total: cut 114 -> 103, joins 113 -> 63, words 16 -> 8. No column of any set is worse.
+What is left: one photo has no other order; group cuts are faces the finder does not see (by the faces it does see: 4/8/0 -> 1/1/0).
+
+## Own samples: spots changed (spot<-photo)
+december-kept 6 spots (3 cover faults) · just-one-photo 6 (1 cut, 4 look-alikes) · her-hands 2<->3, since-1987 3<->4 (soft or dark in a largest spot)
+new-keys 5<->7 (look-alikes) · two-cities 7<->8 (1 cut, 1 join) · window-seat 1<->5 (cover) · one-long-sentence 2<->3 (join). The other six are unchanged.
+Looked at: hold-my-hand same; new-keys has no large repeat, but the house is under "Dining" and the bedroom under "Porch"; two-cities WORSE as a story: 7<->8 puts a daughter photo in the parents' row.
 
 ## Left for 5a
-1. Likely reason (not proven): `cost()` in arrange.ts knows nothing of faces. Add the harm of each photo in each spot: `nearOf` + `frameOf` (clear.ts, not exported) + `findPlace`. Then try other orders until no fault is left, or say the design does not fit.
-2. Nobody has looked at before-after.jpg (branch design/photo-reader): check hold-my-hand 3, 5, two-cities 5 and new-keys by eye. It has no pictures of the ten sets.
-3. Not run: vite build, check.mjs, judge.mjs, code review. old.mjs is not needed.
+1. Rule 4 per design is NOT met everywhere. Worse in one column: sea-line and two-cities (set 3, join 0 -> 1, by the finder too); didi-ki-shaadi (wide, cut), two-days-udaipur (group and wide, cut), since-1987 (group, cut and join): faces the finder missed.
+2. The engine's count and the picture's differ in some designs, nearly all in sets with fewer photos than spots (`COUNT` lines of arrange-sets). Not explained; guess: the picture count includes repeats drawn as blurred grounds. Fix this first, it is likely behind sea-line and two-cities.
+3. Time for 20 photos: slowest design 0.9 s here with three browsers running. Sets of 8 and 11 photos: up to 6.7 s, too slow for a phone.
+4. The labelled sheet (group, wide, upright, 3 photos on two designs each) is not made. The face test photos show Indian faces, so it needs other photos.
+5. Rule 6: decide on `forCrop`, or delete it.
+## Checks
+`node --test qa/design-engine/arrange.test.mjs` 7 pass · tsc, vite build, check.mjs pass · judge.mjs needs a design file: see the last report · `node qa/design-engine/arrange-sets.mjs <folder>` 43 s. `own()` in arrange-sets.ts lists the changes above.
 ## For 5b
-Ranking designs, a worker, timing at 6× slowdown, wiring. `forCrop`'s guess lives only in memory: a draft must store it, or a reopened draft crops differently.
+Ranking designs by `left`, a worker, timing at 6x slowdown, wiring.

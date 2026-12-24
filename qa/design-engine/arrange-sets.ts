@@ -116,6 +116,21 @@ export async function table(only?: string[]) {
   }
   return lines;
 }
+/** Every design with its own samples as a person's files: each spot that changes, and the faults before and after. */
+export async function own() {
+  const out: string[] = [];
+  for (const d of LIVE as { id: string; samples: string[] }[]) {
+    const t = DESIGNS.find((q) => q.id === d.id)!;
+    const n = spotsOf(t, defaultSeq(t.seq!)).length;
+    const photos: Shot[] = [];
+    for (const s of d.samples.slice(0, n)) photos.push(await shot(`/samples/full/${SAMPLES[s as keyof typeof SAMPLES].file}.webp`, null));
+    const a = arrange(t, defaultSeq(t.seq!), photos);
+    const say = (l: typeof a.was) => l.map((f) => `${f.kind} ${f.slots.length}`).join(', ') || 'none';
+    const moves = a.order.flatMap((p, i) => (p === i ? [] : [`${i + 1}<-${p + 1}`]));
+    if (moves.length || a.left.length) out.push(`${d.id}: ${moves.join(' ') || 'no change'} · ${say(a.was)} -> ${say(a.left)}`);
+  }
+  return out.join('\n');
+}
 /** The weak designs of batch 1 with their own samples read as a person's files: before over after. */
 export async function sheet(ids: string[]) {
   const rows: HTMLCanvasElement[] = [];
