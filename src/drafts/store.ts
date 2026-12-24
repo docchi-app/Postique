@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Strings } from '../i18n';
-import { SPLIT } from '../ui/homeSplit';
+import { NAMED } from '../ui/homeSplit';
 import * as db from './db';
 import { bus, draftsChanged } from './bus';
 import { saver } from './queue';
@@ -138,7 +138,7 @@ export function deleteWithUndo(ids: string[], s: Strings, message?: string) {
 
 /** Name of a template the way Home's cards say it. */
 export function templateName(tplId: string, hi: boolean) {
-  for (const side of [SPLIT.personal, SPLIT.creator]) {
+  for (const side of [NAMED.personal, NAMED.creator]) {
     const c = side.find((x) => x.t.id === tplId);
     if (c) return c.name[hi ? 1 : 0];
   }

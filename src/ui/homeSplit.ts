@@ -12,6 +12,7 @@ import { pagesOf, isCarousel, isPuzzle, type Template } from '../engine/types';
 import { STRINGS, type Strings } from '../i18n';
 import { photoRange } from '../engine/seq';
 import { TEMPLATES } from '../templates';
+import { RETIRED } from '../templates/retired';
 
 export type Side = 'personal' | 'creator';
 
@@ -46,7 +47,8 @@ const WRAPPED12: Row = ['w3-wrapped12', 'Your year, one plate a month', { isNew:
 const festive = (best: string): Row => ['w1-festive', best, { isNew: true }];
 const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profile puzzle', 'प्रोफ़ाइल पज़ल'] }];
 
-export const SPLIT: Record<Side, HomeCard[]> = {
+/** Every card ever on Home, retired ones too: for the names of old drafts. To offer a template, read SPLIT. */
+export const NAMED: Record<Side, HomeCard[]> = {
   personal: (
     [
       ['d-didi-ki-shaadi', 'Every ceremony, on taped prints', { isNew: true }],
@@ -112,6 +114,9 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   ).flatMap(card),
 };
 
+const offered = (l: HomeCard[]) => l.filter((c) => !RETIRED.has(c.t.id));
+export const SPLIT: Record<Side, HomeCard[]> = { personal: offered(NAMED.personal), creator: offered(NAMED.creator) };
+
 /**
  * What a notification calls each template in a sentence ("Your <name> is still buffering"): a short name of at most 12 characters (the longest
  * title has to fit in 40), or "post" when the name does not read as a thing ("Besties", "You & me", "Then / now"). Every card on Home needs an entry:
@@ -169,7 +174,7 @@ export const NOTIF_NAME: Record<string, string> = {
 
 /** A card's name on Home (English), by template id. */
 export const homeNameOf = (id: string): string => {
-  for (const side of [SPLIT.personal, SPLIT.creator]) {
+  for (const side of [NAMED.personal, NAMED.creator]) {
     const c = side.find((x) => x.t.id === id);
     if (c) return c.name[0];
   }

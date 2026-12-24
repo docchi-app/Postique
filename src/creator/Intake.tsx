@@ -41,9 +41,9 @@ const CREATOR_CARDS: { job: JobId; title: 'jobNewin' | 'jobOffer' | 'jobRestock'
   { job: 'cr-restock', title: 'jobRestock', sub: 'jobRestockSub' },
 ];
 const PERSONAL_CARDS: { tplId: string; sub: 'dumpSub' | 'dumpReelSub' | 'tripSub' }[] = [
-  { tplId: 'w0-dump', sub: 'dumpSub' },
+  { tplId: 'w5-album', sub: 'dumpSub' },
   { tplId: 'w2-beatdump', sub: 'dumpReelSub' },
-  { tplId: 'w1-trip', sub: 'tripSub' },
+  { tplId: 'd-two-days-udaipur', sub: 'tripSub' },
 ];
 
 type Card = { key: string; tplId: string; job?: JobId; text?: Record<string, string>; title: string; sub: string; pick: () => Promise<string> };
