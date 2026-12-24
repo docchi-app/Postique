@@ -54,7 +54,7 @@ await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /
 await page.waitForSelector('.editor.v2 .a-sheet');
 await pause(900);
 check('nothing to undo or redo at the start', (await undo().isDisabled()) && (await redo().isDisabled()));
-await page.locator('input[type=file][multiple]').setInputFiles(photos.slice(0, 5));
+await page.locator('input[type=file][multiple]:not([data-start-photos])').setInputFiles(photos.slice(0, 5));
 await pause(2500);
 
 const words = (t) => async () => {
@@ -193,11 +193,12 @@ function chips() {
 // Carousel: words typed while picked photos load do not split the slides from their photos.
 await page.evaluate(() => {
   const f = window.createImageBitmap;
-  window.createImageBitmap = async (...a) => (await new Promise((r) => setTimeout(r, 2500)), f(...a));
+  // Only the opening of a photo is slow: the checks that follow it use bitmaps too, and slowed down as well they took 30 s of the 40 below.
+  window.createImageBitmap = async (...a) => (a[0] instanceof Blob && (await new Promise((r) => setTimeout(r, 2500))), f(...a));
 });
 await tool(1);
 const n0 = await chips();
-await page.locator('input[type=file][multiple]').first().setInputFiles([...photos, ...photos].slice(0, 12));
+await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles([...photos, ...photos].slice(0, 12));
 await pause(500);
 await tool(2);
 await field().fill('while loading');

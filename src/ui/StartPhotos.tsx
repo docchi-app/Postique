@@ -64,7 +64,7 @@ export function startWith(files: File[], tell: Tell): StartJob {
       if (!first) return tell.none(c.few ? 'unreadable' : 'few');
       // `lost` holds the files that did not open as well, so they are not counted a second time as `nulls`.
       const line = lineOf({ ...first, lost: c.lost, nulls: 0, over, took: c.took }) ?? undefined;
-      const draft = openChoice(photos, first, { line, again: { k: 0, shown: [first.order] } });
+      const draft = openChoice(photos, first, { line, again: { k: 0, shown: [first.order], line } });
       // The other designs are asked for when the person wants one.
       c.cancel();
       tell.done(draft);

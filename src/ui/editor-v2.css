@@ -2038,6 +2038,6 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .swp-b.off { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--muted); font-weight: 500; font-size: 13px; }
 .swp-b[aria-busy='true'], .swp-line button[aria-busy='true'] { animation: swp-busy 0.9s ease-in-out infinite alternate; }
 @keyframes swp-busy { to { opacity: 0.45; } }
-.swp-line { flex: none; margin: 0; padding: 2px var(--gutter); text-align: center; font-size: 13px; line-height: 18px; color: var(--muted); }
+.swp-line { flex: none; min-height: 22px; margin: 0; padding: 2px var(--gutter); text-align: center; font-size: 13px; line-height: 18px; color: var(--muted); }
 .swp-line button { min-height: 44px; margin: -13px 0; padding: 0 8px; color: var(--text); font-weight: 650; text-decoration: underline; }
 .a-title small { display: block; font-weight: 400; font-size: 12.5px; line-height: 16px; color: var(--muted); white-space: nowrap; }

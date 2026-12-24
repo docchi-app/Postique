@@ -63,6 +63,7 @@ The number of designs is what remains with the new limit (measured with `seqFor`
 ## 3. "Arrange again" (new; `arrange` cannot do it today)
 Same design, same slides. Only for posts begun with "Start with your photos"; other posts do not get the two buttons in this build.
 **Held slot:** the person dragged or zoomed its photo, swapped it (both slots), replaced it, or put a spare there. Saved in the draft.
+Choosing Top, Centre or Bottom for its photo holds the slot too (their own crop: "Arrange again" keeps it, "Another design" treats it as a drag). Auto adds no hold and releases none.
 1. F = free slots by view place. P = photos of the pick (as it is now: added ones at the end, removed ones gone) that are in no held slot, in picking order. P empty: grey button, "You placed them all".
 2. Attempt k (k = 1 … |P| − 1; the first press starts at 1, each press goes on where the last stopped): start order = held slots as they are; the free slot number v gets P[(v + k) mod |P|]; the photos of P not reached wait in the tray. So the row now begins with a later photo, and photos from the tray come in.
 3. Run the search of step 8 from that start; held slots never change and are never swapped with.

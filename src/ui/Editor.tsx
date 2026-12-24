@@ -286,7 +286,7 @@ const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'];
 
 /** Editor strings (English | Hindi). */
-const V2S = {
+export const V2S = {
   en: {
     tool: { items: 'Items', photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
     preview: 'Preview',
@@ -718,13 +718,18 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
   const placesNew = () => (clearSlotState(), setSel(null));
   const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
+  /** The buttons' toasts stay off them: above the half sheet; with the full sheet, over its first photos. */
+  const swpToast = (message: string) => {
+    const top = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
+    toast(message, 4000, !top ? undefined : top > window.innerHeight / 3 ? { bottom: `${window.innerHeight - top + 8}px` } : { top: `${top + 56}px` });
+  };
   const swp = useAgain(d, set, typedWords, hist.startOver, {
     moved: () => (placesNew(), offerUndo(s.swp.movedAround)),
     first: () => (placesNew(), offerUndo(s.swp.backFirst)),
     design: (c, wrapped) => (placesNew(), setSlide(0), offerUndo(wrapped ? s.swp.backFirstNamed(nameOf(c.design)) : nameOf(c.design))),
-    copied: (c) => (placesNew(), setSlide(0), setUndo(null), toast(s.swp.asNewDraft(nameOf(c.design)))),
-    failed: () => toast(s.swp.failedToast),
-    full: () => toast(V2S[lang === 'hi' ? 'hi' : 'en'].notSavedQuota),
+    copied: (c) => (placesNew(), setSlide(0), setUndo(null), swpToast(s.swp.asNewDraft(nameOf(c.design)))),
+    failed: () => swpToast(s.swp.failedToast),
+    full: () => swpToast(V2S[lang === 'hi' ? 'hi' : 'en'].notSavedQuota),
   });
   const swpButtons = swp.on && (
     <div className="swp-two">
@@ -738,10 +743,11 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
       </button>
     </div>
   );
-  const swpLine = swp.on && d.line && (
+  // Kept while there is nothing to say: the picture above must not move when the line comes or goes.
+  const swpLine = swp.on && (
     <p className="swp-line" role="status">
-      {s.swp.line[d.line.row as LineRow](d.line.n)}
-      {d.line.row === 3 && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
+      {d.line && s.swp.line[d.line.row as LineRow](d.line.n)}
+      {d.line?.row === 3 && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
     </p>
   );
   const putSpare = (k: number) => {
@@ -1604,6 +1610,15 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
       crop[slot] = pan;
       return hold({ ...x, crop }, slot);
     });
+  /** Top / Centre / Bottom is the person's own crop, so it holds the photo as dragging does. */
+  const setBias = (slot: number, v: CropBias) => {
+    haptic();
+    set((x) => {
+      const crop = [...(x.crop ?? [])];
+      crop[slot] = v;
+      return v === 'auto' ? { ...x, crop } : hold({ ...x, crop }, slot);
+    });
+  };
   const moved = sel !== null && typeof d.crop?.[sel] === 'object';
   const putBack = () =>
     sel !== null &&
@@ -2410,14 +2425,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
               { id: 'centre', label: s.cropCentre },
               { id: 'bottom', label: s.cropBottom },
             ]}
-            onChange={(v) => {
-              haptic();
-              set((x) => {
-                const crop = [...(x.crop ?? [])];
-                crop[sel] = v;
-                return { ...x, crop };
-              });
-            }}
+            onChange={(v) => setBias(sel, v)}
           />
           {d.raw.length > 1 && (
             <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
@@ -2957,14 +2965,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
                     { id: 'centre', label: s.cropCentre },
                     { id: 'bottom', label: s.cropBottom },
                   ]}
-                  onChange={(v) => {
-                    haptic();
-                    set((x) => {
-                      const crop = [...(x.crop ?? [])];
-                      crop[sel] = v;
-                      return { ...x, crop };
-                    });
-                  }}
+                  onChange={(v) => setBias(sel, v)}
                 />
               </div>
             ) : (

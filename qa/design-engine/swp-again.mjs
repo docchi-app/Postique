@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /*
  * The buttons of a post begun with photos (T11 without Home): Arrange again, Another design, Check again, the line, the new draft.
- * Own server, about a minute:  node qa/design-engine/swp-again.mjs [a,b,c]     (SHOTS=folder: pictures at 390 px)
+ * Own server, about a minute:  node qa/design-engine/swp-again.mjs [a,b,c,d,e]     (SHOTS=folder: pictures at 390 px)
  */
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { chromium, makeChecker, photos } from '../drafts-lib.mjs';
@@ -167,6 +168,51 @@ const parts = {
     }
     check('b: no page errors', !p.errors.length, p.errors.join(' | '));
     await p.ctx.close();
+  },
+  /** The song, filter and watermark of the post go along to another design, on both ways, and Undo gives the post back exactly. */
+  async d() {
+    const p = await open(); await p.start();
+    const mine = { filter: 'mono', strength: 40, watermark: false, reel: { len: 'short', tr: 'flash', music: { src: 'own', id: 'song', start: 3, sync: true, vol: 0.5 } } };
+    const kept = (x) => ({ filter: x.filter, strength: x.strength, watermark: x.watermark, reel: x.reel });
+    const s = await p.begin(5);
+    await p.set(mine);
+    const before = await p.state();
+    await p.press(1);
+    const other = await p.state();
+    check('d: another design opened', other.tpl !== before.tpl, other.tpl);
+    same('d: same draft: song, filter and watermark stay', kept(other), mine);
+    same('d: undo of it', await p.top('Undo'), before);
+    same('d: redo of it', await p.top('Redo'), other);
+    const key = Object.keys(s.text)[0];
+    for (const [name, x] of [['held', { held: [0] }], ['words', { text: { ...s.text, [key]: 'My own words' } }]]) {
+      await p.begin(5);
+      await p.set({ ...mine, ...x });
+      const said = await p.press(1);
+      const now = await p.state();
+      check(`d: ${name}: opened as a new draft`, now.tpl !== s.tpl && /as a new draft/.test(said), said);
+      same(`d: ${name}: song, filter and watermark go along`, kept(now), mine);
+    }
+    check('d: no page errors', !p.errors.length, p.errors.join(' | '));
+    await p.ctx.close();
+  },
+  /** From Home: "Back to the first" shows the line of the first again. */
+  async e() {
+    await Promise.all([['one of 4 does not open', 3, 1, '1 photo could not be opened.'], ['25 photos', 25, 0, 'Only the first 20 photos are used.'], ['7 photos', 7, 0, null]].map(async ([name, n, bad, want]) => {
+      const p = await open();
+      const files = [...Array(n).keys()].map((i) => ({ name: `p${i}.jpg`, mimeType: 'image/jpeg', buffer: fs.readFileSync(photos[i % photos.length]) }));
+      for (let i = 0; i < bad; i++) files.push({ name: `bad${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from('no') });
+      await p.page.goto(base);
+      await p.page.waitForSelector('.st-photos');
+      await p.page.setInputFiles('input[data-start-photos]', files);
+      await p.page.waitForSelector('.editor.v2 .swp-two', { timeout: 45000 });
+      await p.page.waitForTimeout(1000);
+      const line = await p.line();
+      check(`e: ${name}: a line`, want ? line === want : !!line, line);
+      let said = '';
+      for (let i = 0; i < 24 && !/Back to the first/.test(said); i++) said = await p.press(0);
+      check(`e: ${name}: back to the first, with its line`, /Back to the first/.test(said) && (await p.line()) === line, `${said}: "${await p.line()}"`);
+      await p.ctx.close();
+    }));
   },
   /** In the app itself: the new draft. */
   async c() {

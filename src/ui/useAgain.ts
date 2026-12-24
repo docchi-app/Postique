@@ -17,7 +17,7 @@ import { filesOf, photoIdOf } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
-import { openChoice, photosOf, replaceChoice } from './fromPhotos';
+import { goesAlong, openChoice, photosOf, replaceChoice } from './fromPhotos';
 
 type Told = { moved(): void; first(): void; design(c: Choice, wrapped: boolean): void; copied(c: Choice): void; failed(): void; full(): void };
 export type AgainJob = 'again' | 'another' | 'check';
@@ -162,7 +162,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!copy) throw new Error('The first draft was not saved');
     // Edited meanwhile, or left: the open post goes on with its edit, and the copy without it goes. Opening the new design here would lose the edit.
     if (!ok()) return copy.undo();
-    const made = openChoice(ph, c, memory);
+    const made = { ...openChoice(ph, c, memory), ...goesAlong(at) };
     fresh();
     set(() => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } }));
     told.copied(c);
