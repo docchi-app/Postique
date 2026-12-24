@@ -48,10 +48,13 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 .tab.lt{background:#eee;color:#222}
 .wm{display:block;fill:var(--bone)}.wm .d{fill:var(--sig)}.wm.b .d{fill:var(--bone)}
 /* splash */
-.splash{position:absolute;inset:0;background:var(--ink0);z-index:20;overflow:hidden}
-.splash>svg.m{position:absolute;left:50%;top:50%;width:288px;height:288px;margin:-144px 0 0 -144px;overflow:visible}
+.splash{position:absolute;inset:0;z-index:20;overflow:hidden;perspective:900px;touch-action:none}
+.ink{position:absolute;inset:0;background:var(--ink0)}
+.tilt{position:absolute;inset:0;transform-origin:50% calc(50% + 37px)}
+.splash svg.m{position:absolute;left:50%;top:50%;width:288px;height:288px;margin:-144px 0 0 -144px;overflow:visible}
 .splash .chip{fill:var(--sig);transform-box:fill-box;transform-origin:100% 100%}
-.splash .wm{position:absolute;left:50%;top:calc(50% + 81.5px);width:99px;margin-left:-49.5px}
+.foil{position:absolute;left:calc(50% - 109px);top:calc(50% - 99px);width:218px;height:272px}
+.fly{position:absolute;transform-origin:0 0;will-change:transform}.fly svg,.fly i{display:block;width:100%!important;height:100%}.fly i{background:var(--sig)}
 /* route bar */
 .route{position:absolute;left:0;top:0;height:2px;width:100%;background:var(--sig);transform-origin:0 0;transform:scaleX(0);opacity:0;z-index:15;pointer-events:none}
 /* swipe loader */
@@ -83,7 +86,7 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 .post span{position:absolute;left:8%;right:8%;bottom:9%;font-weight:750;font-size:1.25em;line-height:1.1;letter-spacing:-.02em}.post.k1 span{left:62%;right:4%;font-size:1em}.post.k2 span{bottom:auto;top:9%}
 .bar{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);text-align:center;font-size:11px;font-weight:600;padding:9px 0 11px}.bar span{color:var(--muted);display:grid;justify-items:center;gap:4px}.bar .on{color:var(--text)}.bar .on svg{color:var(--accent)}
 .etop{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:60px}.etop div{flex:1;min-width:0;line-height:1.3}.etop b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.etop small{color:var(--muted)}
-.go{background:var(--accent);color:#0b0b0c;font-weight:650;border-radius:24px;min-height:46px;padding:0 20px;text-align:center}.go:disabled{opacity:.35}.sec2{background:var(--raised);border-radius:24px;min-height:46px;padding:0 20px;font-weight:600;text-align:center;border:1px solid var(--line)}
+.go{background:var(--accent);color:#0b0b0c;font-weight:650;border-radius:24px;min-height:46px;padding:0 20px;text-align:center}.go:disabled{opacity:.35}.tog[aria-pressed=true]{border-color:var(--bone)}.sec2{background:var(--raised);border-radius:24px;min-height:46px;padding:0 20px;font-weight:600;text-align:center;border:1px solid var(--line)}
 .stage{flex:1;display:grid;place-items:center;min-height:0}.stage .post{width:250px;font-size:22px}
 .tools{background:var(--surface);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px}.thumbs{display:flex;gap:10px;margin:12px 0 18px}.thumbs i{width:58px;height:58px;border-radius:10px}.tnames{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted)}.tnames b{color:var(--accent);font-weight:600}
 .dim{position:absolute;inset:0;background:rgba(5,5,5,.72);z-index:5}
@@ -112,8 +115,8 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 <h3>Wordmark and lockup</h3><div class="two"><div class="field"><svg class="wm" style="width:220px"><use href="#wm"/></svg></div><div class="field" id="lock"></div></div>
 </section>
 <section id="opening"><h2>Opening</h2><p class="sub">Plays once, when the app starts from closed. A reminder tap or a shared photo skips it and goes straight in.</p>
-<div class="duo"><div class="phone" id="op" inert></div><div class="panel"><button class="btn" id="replay">Play again</button>
-<label class="sw"><input type="checkbox" id="slowmo">Slow motion (quarter speed)</label><label class="sw"><input type="checkbox" id="slowhome">First screen is slow (holds the last frame for 4 s)</label><label class="sw"><input type="checkbox" class="rmsw">Reduced motion</label>
+<div class="duo"><div class="phone" id="op"></div><div class="panel"><button class="btn" id="replay">Play again</button><button class="sec2 tog" id="hold" aria-pressed="false">Hold it and turn it in the light</button>
+<label class="sw"><input type="checkbox" id="slowmo">Slow motion (quarter speed)</label><label class="sw"><input type="checkbox" id="slowhome">First screen is slow (the card waits up to 4 s)</label><label class="sw"><input type="checkbox" class="rmsw">Reduced motion</label>
 <button class="sec2" id="still">Show only the phone's own launch frame</button><p class="log" id="oplog" role="status"></p></div></div></section>
 <section id="walk"><h2>Walk through</h2><p class="sub">Tap Creator to load the list, tap a template to open it, then Preview and Save to phone. Start with your photos works too.</p>
 <div class="duo"><div class="phone" id="app"><div class="route" id="route"></div></div><div class="panel">
@@ -182,19 +185,82 @@ const post=(t,x)=>`<span class="post ${t[6]}" style="--c1:${t[3]};--c2:${t[4]};-
 const I={gear:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>',note:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',grid:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>'};
 const cards=k=>T[k].map((t,i)=>`<button class="card" data-t="${k}:${i}">${post(t)}<b>${t[0]}</b><em>${t[1]}</em><small>${t[2]}</small></button>`).join('');
 const homeHTML=k=>`<div class="scr"><div class="scroll"><div class="hd">${wm(118)}<span class="rnd">${I.gear}</span></div><div class="starts"><button class="start" data-a="photos">Start with your photos<small>We make the post</small></button><span class="start sg">${I.note}Start with a song</span></div><div class="pc"><button data-k="Personal" aria-pressed="${k==='Personal'}">Personal<small>49</small></button><button data-k="Creator" aria-pressed="${k==='Creator'}">Creator<small>15</small></button></div><div class="sec">Pick a template. Add your photos. Post.</div><div class="grid">${cards(k)}</div></div><div class="bar"><span class="on">${I.grid}Templates</span><span>${I.note}Music</span></div></div>`;
-/* opening */
-let opRun=0,anims=[];const op=$('#op');
-const layer=full=>`<div class="splash">${full?mark({bg:0,cls:'m'})+wm(99,1):mark({bg:0,chip:0,cls:'m'})}</div>`;
-function native(){opRun++;op.innerHTML=homeHTML('Personal')+layer(0);op.dataset.at='native';$('#oplog').textContent="The phone draws this frame before the app has started."}
-function play(){const id=++opRun,rate=$('#slowmo').checked?.25:1,rm=RM(),t0=performance.now();op.innerHTML=homeHTML('Personal')+layer(1);op.dataset.at='playing';
- const s=$('.splash',op),m=$('.m',s),c=$('.chip',s),w=$('.wm',s),snap='cubic-bezier(.7,0,.2,1)';let a=[];
- /* Each move starts on its own timer, so until then the first frame is painted exactly like the phone's own frame. */
- const A=(e,k,d,l)=>{Object.assign(e.style,k[0]);setTimeout(()=>{if(id!==opRun)return;const x=e.animate(k,{duration:l/rate,easing:snap,fill:'both'});a.push(x)},d/rate)};
- if(rm){m.style.transform='translateY(-40px)'}else{A(c,[{transform:'scale(0)'},{transform:'scale(1)'}],120,180);A(m,[{transform:'none'},{transform:'translateY(-40px)'}],300,460);A(w,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],300,460)}
- anims=a;$('#oplog').textContent='Playing';const hold=Math.max(1060/rate,$('#slowhome').checked?4000:0);
- if(hold>1060/rate)setTimeout(()=>id===opRun&&($('#oplog').textContent='Holding the last frame until Home is ready'),1060/rate);
- setTimeout(()=>{if(id!==opRun)return;const f=s.animate([{opacity:1},{opacity:0}],{duration:200/rate,easing:'cubic-bezier(.4,0,1,1)',fill:'both'});f.onfinish=()=>{if(id!==opRun)return;s.remove();op.dataset.at='home';$('#oplog').textContent=`Home is open after ${((performance.now()-t0)/1000).toFixed(2)} s`}},hold)}
-$('#replay').onclick=play;$('#still').onclick=native;
+/* opening: a foil card in the light. One canvas, 2D only. Colour is worked out on two tiny buffers (55x68 and 50x50 points) and stretched, so a frame is a few picture copies. */
+const bez=(a,b,c,d)=>x=>{if(x<=0)return 0;if(x>=1)return 1;let l=0,h=1,t=x;for(let i=0;i<18;i++){t=(l+h)/2;const u=1-t;(3*u*u*t*a+3*u*t*t*c+t*t*t<x)?l=t:h=t}const u=1-t;return 3*u*u*t*b+3*u*t*t*d+t*t*t};
+const snap=bez(.7,0,.2,1),glide=bez(.3,0,.25,1),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),span=(t,a,b)=>cl((t-a)/(b-a));
+const CW=218,CH=272,DY=37; /* the card at launch-frame scale; its middle sits 37 px under the mark's middle */
+/* Thin-film colours: bone and lime carry it, the cool and rose bands are narrow. */
+const FILM=(()=>{const s=[[0,242,239,232],[.11,236,255,170],[.23,215,255,61],[.34,96,240,176],[.45,92,205,255],[.56,132,120,255],[.65,255,120,206],[.73,255,206,190],[.86,250,240,222],[1,242,239,232]],o=new Uint8Array(1024*3);for(let i=0;i<1024;i++){const p=i/1024;let k=0;while(s[k+1][0]<=p)k++;const f=(p-s[k][0])/(s[k+1][0]-s[k][0]);for(let c=0;c<3;c++)o[i*3+c]=s[k][c+1]+(s[k+1][c+1]-s[k][c+1])*f}return o})();
+const Foil=(cv,K)=>{const R=K*Math.min(2,Math.max(1,devicePixelRatio||1)),mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);return c},W=Math.round(CW*R),H=Math.round(CH*R);cv.width=W;cv.height=H;
+ const g=cv.getContext('2d'),full=()=>{const c=mk(W,H),x=c.getContext('2d');x.scale(R,R);x.fillStyle=x.strokeStyle='#fff';return[c,x]};
+ /* letters */
+ const[let_,lx]=full();{lx.save();lx.translate(CW/2-144,CH/2-DY-144);lx.scale(288/1024,288/1024);lx.fill(new Path2D(P),'evenodd');lx.restore();lx.save();const k=99/4929;lx.translate(CW/2-49.5,CH/2-DY+121.5);lx.scale(k,k);lx.translate(-68.6,803.9);lx.fill(new Path2D($('#wm path').getAttribute('d')));lx.fillRect(2645.6,-803.9,156.7,195.9);lx.restore()}
+ /* engraving: 4:5 frames growing out of the bowl, and the card's own edge */
+ const[eng,ex]=full(),[edge,gx]=full(),cx=CW/2,cy=CH/2-DY-11.25,rr=(x,y,w,h,r)=>{const p=new Path2D;p.roundRect(x,y,w,h,r);return p},card=rr(.5,.5,CW-1,CH-1,13);
+ ex.clip(card);ex.lineWidth=.8;for(let r=5;r<56;r+=1.25){ex.globalAlpha=r%5<1?1:.5;ex.strokeRect(cx-r*4,cy-r*5,r*8,r*10)}
+ gx.lineWidth=1.1;gx.stroke(card);
+ /* the letters' own grid: 4:5 cells */
+ const PW=4.4,PH=5.5,[gap,px]=full();px.fillStyle='#050505';for(let x=0;x<CW;x+=PW)px.fillRect(x,0,.5,CH);for(let y=0;y<CH;y+=PH)px.fillRect(0,y,CW,.5);
+ const FW=55,FH=68,a=mk(FW,FH),ax=a.getContext('2d'),ai=ax.createImageData(FW,FH),b=mk(FW,FH),bx=b.getContext('2d'),bi=bx.createImageData(FW,FH),c=mk(50,50),dx=c.getContext('2d'),ci=dx.createImageData(50,50);
+ const n=FW*FH,warp=new Float32Array(n),ring=new Float32Array(n),side=new Float32Array(n);for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){const k=j*FW+i,x=(i+.5)*4,y=(j+.5)*4,u=x/CW,v=y/CH;warp[k]=u*1.25+v*1.05+.16*Math.sin(u*5.1+v*2.3)+.11*Math.sin(v*8.2-u*3.7);const X=(x-cx)/4,Y=(y-cy)/5;ring[k]=Math.max(Math.abs(X),Math.abs(Y));side[k]=Math.atan2(Y,X)}
+ const hash=new Float32Array(2500);for(let i=0;i<2500;i++){const h=Math.sin(i*127.1)*43758.5453;hash[i]=h-Math.floor(h)}
+ const o1=mk(W,H),q1=o1.getContext('2d'),o2=mk(W,H),q2=o2.getContext('2d');
+ /* s: lx, ly light angle -1..1 · sweep 0..1 the light edge · calm 0..1 back to flat bone · film 0..1 the card itself */
+ return s=>{const{lx:L,ly:M,sweep,calm,film}=s;let d=ai.data;
+  for(let k=0;k<n;k++){const w=warp[k]+L*.95+M*.6,q=(((w*1.15)%1+1)%1*1024|0)*3,m=.5+.5*Math.cos((w*1.7-.2)*6.2832),l=.6+.42*m*m,wh=cl((m-.82)*3.2),z=k*4;d[z]=cl(FILM[q]*l+wh*70,0,255);d[z+1]=cl(FILM[q+1]*l+wh*70,0,255);d[z+2]=cl(FILM[q+2]*l+wh*70,0,255);d[z+3]=255}ax.putImageData(ai,0,0);
+  d=bi.data;const go=L*9+M*6;for(let k=0;k<n;k++){const r=ring[k],p=r*.052-go*.075,f=((p%1)+1)%1,fan=.5+.5*Math.cos(side[k]*2-L*3.1-M*2+.6),lit=Math.exp(-((f-.5)*(f-.5))/.030),q=(((r*.021+fan*.35+L*.6)%1+1)%1*1024|0)*3,z=k*4;d[z]=FILM[q];d[z+1]=FILM[q+1];d[z+2]=FILM[q+2];d[z+3]=255*cl((.2+.95*lit)*(.3+.7*fan))}bx.putImageData(bi,0,0);
+  d=ci.data;for(let k=0;k<2500;k++){const i=k%50,j=k/50|0,w=i*.021+j*.017+hash[k]*.55+L*1.3+M*.8,f=((w%1)+1)%1,e=cl(1-Math.abs(f-.5)*9),q=(((w*2.1+hash[k])%1+1)%1*1024|0)*3,z=k*4;d[z]=(FILM[q]+510)/3;d[z+1]=(FILM[q+1]+510)/3;d[z+2]=(FILM[q+2]+510)/3;d[z+3]=235*e}dx.putImageData(ci,0,0);
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,W,H);
+  if(film>0){g.globalAlpha=film;g.fillStyle='#0b0b0d';g.save();g.scale(R,R);g.fill(card);g.restore();
+   q2.globalCompositeOperation='copy';q2.drawImage(b,0,0,W,H);q2.globalCompositeOperation='destination-in';q2.drawImage(eng,-L*2*R,-M*2*R);g.globalAlpha=film;g.drawImage(o2,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=film*.13;g.drawImage(b,0,0,W,H);g.globalCompositeOperation='source-over';
+   q2.globalCompositeOperation='copy';q2.drawImage(a,0,0,W,H);q2.globalCompositeOperation='destination-in';q2.drawImage(edge,0,0);g.globalAlpha=film*.95;g.drawImage(o2,0,0)}
+  /* letters stand above the card: a dark copy slips the other way */
+  q1.globalCompositeOperation='copy';q1.imageSmoothingEnabled=true;q1.drawImage(a,0,0,W,H);q1.globalCompositeOperation='source-over';q1.imageSmoothingEnabled=false;q1.drawImage(c,0,0,50*PW*R,50*PH*R);q1.globalAlpha=.34;q1.drawImage(gap,0,0);q1.globalAlpha=1;
+  if(calm>0){q1.globalAlpha=calm;q1.fillStyle='#F2EFE8';q1.fillRect(0,0,W,H);q1.globalAlpha=1}
+  q1.globalCompositeOperation='destination-in';q1.drawImage(let_,0,0);
+  if(film>0){g.globalAlpha=.34*film;g.drawImage(o1,-L*3.4*R,-M*3.4*R)}
+  g.globalAlpha=1;g.drawImage(o1,0,0);
+  /* the light edge: foil only exists where it has passed */
+  if(sweep<1){const l=(CW*.62+CH)*R,at=-.16+sweep*1.32,G=g.createLinearGradient(0,0,l*.45,l*.72),st=(v,k)=>G.addColorStop(cl(v),k);
+   st(at-.10,'rgba(242,239,232,0)');st(at-.022,'rgba(215,255,61,.16)');st(at,'rgba(255,253,246,.95)');st(at+.012,'rgba(255,253,246,0)');g.globalCompositeOperation='source-atop';g.fillStyle=G;g.fillRect(0,0,W,H);
+   const D=g.createLinearGradient(0,0,l*.45,l*.72);D.addColorStop(cl(at),'#fff');D.addColorStop(cl(at+.02),'rgba(255,255,255,0)');g.globalCompositeOperation='destination-in';g.fillStyle=D;g.fillRect(0,0,W,H)}
+  g.globalCompositeOperation='source-over'}};
+let opRun=0,held=false,aim={x:0,y:0},cost=[];const op=$('#op');
+const layer=full=>`<div class="splash"><div class="ink"></div><div class="tilt">${full?mark({bg:0,chip:0,cls:'m'})+'<canvas class="foil" aria-hidden="true"></canvas>'+mark({bg:0,cls:'m top'}).replace(/<path[^>]*>/,''):mark({bg:0,chip:0,cls:'m'})}</div></div>`;
+function native(){opRun++;op.innerHTML=homeHTML('Personal')+layer(0);op.dataset.at='native';$('#oplog').textContent='The phone draws this frame before the app has started.'}
+const END=1300,LAND=960;
+function play(){const id=++opRun,rate=$('#slowmo').checked?.25:1,rm=RM(),slow=$('#slowhome').checked;op.innerHTML=homeHTML('Personal')+layer(1);op.dataset.at='playing';$('#oplog').textContent='Playing';cost=[];
+ const s=$('.splash',op),ink=$('.ink',s),card=$('.tilt',s),m=$('.m',s),chip=$('.chip',s),cv=$('.foil',s),K=Math.min(1.36,(op.clientWidth-36)/CW);chip.style.transform='scale(0)';
+ let draw,t0,late=0,sx=0,sy=0,landed=0,said='';const say=t=>{if(t!==said)$('#oplog').textContent=said=t},parked=()=>held||slow&&(t0?performance.now()-t0:0)<4000;
+ const pose=(k,ry,rx)=>card.style.transform=k===0&&!ry&&!rx?'':`translate3d(0,${-DY*k}px,0) scale(${1+(K-1)*k}) rotateX(${rx}deg) rotateY(${ry}deg)`;
+ const leave=()=>{s.remove();op.dataset.at='home';say(`Home is open after ${((performance.now()-t0)/1000).toFixed(2)} s`+(cost.length?`. Drawing took ${(cost.reduce((a,b)=>a+b)/cost.length).toFixed(1)} ms a frame.`:''))};
+ const frame=now=>{if(id!==opRun)return;if(!t0){t0=now;draw=Foil(cv,K)}let t=(now-t0)*rate-late;
+  if(t>LAND-20&&parked()){late+=t-(LAND-20);t=LAND-20;say(held?'Held. Drag on the picture to turn it in the light.':'Holding until Home is ready')}
+  if(rm){m.style.visibility='hidden';pose(1,0,0);const c=performance.now();if(!frame.done||held){draw({lx:held?aim.x:.18,ly:held?aim.y:.05,sweep:1,calm:0,film:1});cost.push(performance.now()-c);frame.done=1}chipAt(1);if(t>=LAND){s.animate([{opacity:1},{opacity:0}],{duration:200/rate,fill:'both'}).onfinish=()=>id===opRun&&leave();return}return requestAnimationFrame(frame)}
+  if(t>=100){const k=glide(span(t,100,560)),sw=span(t,110,620),calm=glide(span(t,LAND-60,LAND+20)),w=span(t,100,LAND);
+   /* one turn of the card: away, then towards you; the light angle follows the turn */
+   let ang=Math.sin(w*Math.PI*1.9)*(1-.25*w);sx+=((late?aim.x:0)-sx)*.14;sy+=((late?aim.y:0)-sy)*.14;const L=-.75+1.5*w+.45*w*w+sx*.8,M=.25*Math.sin(w*3.1)+sy*.7;
+   const c=performance.now();draw({lx:L,ly:M,sweep:sw,calm,film:(1-span(t,LAND-20,LAND+110))*span(t,110,300)});cost.push(performance.now()-c);
+   pose(k,(-ang*17+sx*16)*(1-calm),(ang*6-sy*14)*(1-calm));if(sw>=.7)m.querySelector('path').style.visibility='hidden';chipAt(snap(span(t,250,430)))}
+  if(t>=LAND+20&&!landed){landed=1;land()}
+  if(landed&&t>=LAND+130)cv.style.visibility='hidden';
+  if(t<END+30)requestAnimationFrame(frame);else leave()};
+ const chipAt=v=>chip.style.transform=`scale(${v})`;
+ /* the hand-over: the mark becomes the p, the chip becomes the dot of the i, the name goes to its place on Home */
+ function land(){const B=op.getBoundingClientRect(),hw=$('.hd .wm',op),h=hw.getBoundingClientRect(),ox=op.clientWidth/2,oy=op.clientHeight/2,hx=h.left-B.left-1,hy=h.top-B.top-1,k=h.width/4929,o={duration:(END-LAND-20)/rate,easing:'cubic-bezier(.7,0,.2,1)',fill:'both'};
+  const box=(html,x,y,w,hh,X,Y,WW,HH,f)=>{const e=document.createElement('div');e.className='fly';e.style.cssText=`left:${X}px;top:${Y}px;width:${WW}px;height:${HH}px`;e.innerHTML=html;s.append(e);e.animate(f([{transform:`translate(${x-X}px,${y-Y}px) scale(${w/WW},${hh/HH})`},{transform:'none'}]),o)};
+  const nw=99*K,nh=nw*993.1/4929;hw.style.visibility='hidden';card.style.zIndex=0;
+  box(wm(h.width,1),ox-nw/2,oy+(121.5-DY)*K,nw,nh,hx,hy,h.width,h.height,f=>f);
+  const mw=90*K,mh=135*K,my=oy-(DY+67.5)*K;
+  box(`<svg viewBox="352 272 320 480" preserveAspectRatio="none" width="100%" height="100%"><path fill="#F2EFE8" fill-rule="evenodd" d="${P}"/></svg>`,ox-mw/2,my,mw,mh,hx,hy+264.7*k,628*k,728*k,f=>[{...f[0],opacity:1},{opacity:1,offset:.72},{...f[1],opacity:0}]);
+  const c=288/1024*K;box('<i></i>',ox+(620-512)*c,oy-DY*K+(687-512)*c,52*c,65*c,hx+(2645.6-68.6)*k,hy,156.7*k,195.9*k,f=>f);
+  cv.style.visibility=m.style.visibility=chip.style.visibility='hidden';ink.animate([{opacity:1},{opacity:0}],{duration:250/rate,delay:40/rate,easing:'cubic-bezier(.4,0,.6,1)',fill:'both'});
+  $('.scr',op).animate([{transform:'scale(.965)'},{transform:'none'}],{...o,duration:300/rate,easing:'cubic-bezier(.2,.7,.2,1)'})}
+ requestAnimationFrame(frame)}
+$('#replay').onclick=()=>{held=false;$('#hold').setAttribute('aria-pressed',false);play()};$('#still').onclick=native;
+$('#hold').onclick=()=>{held=!held;$('#hold').setAttribute('aria-pressed',held);aim={x:0,y:0};if(held||op.dataset.at!=='playing')play()};
+op.addEventListener('pointermove',e=>{const r=op.getBoundingClientRect();aim={x:cl((e.clientX-r.left)/r.width*2-1,-1),y:cl((e.clientY-r.top)/r.height*2-1,-1)}});
+addEventListener('deviceorientation',e=>{if(e.gamma!=null)aim={x:cl(e.gamma/32,-1),y:cl((e.beta-45)/32,-1)}});
 /* captions and waits */
 let lastCap='';const pick=k=>{const l=CAPS[k].filter(x=>x!==lastCap);return lastCap=l[Math.random()*l.length|0]};
 function captions(el,state,t0){const ts=[],at=(ms,f)=>ts.push(setTimeout(f,Math.max(0,t0+ms-performance.now())));
