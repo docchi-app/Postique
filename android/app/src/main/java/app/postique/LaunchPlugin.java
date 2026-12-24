@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
@@ -30,7 +31,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @CapacitorPlugin(name = "Launch")
 public class LaunchPlugin extends Plugin {
     private static final String TAG = "PQLaunch"; // read by android/ci/launch.sh
-    private static final long LIMIT_MS = 3000;
+    /**
+     * For a page that never says it has drawn. Not shorter: when the frame goes before the page is there, the WebView under it is empty, so the mark
+     * would vanish and come back. A slow phone needs over 3 s from here to the page's first frame (an API 34 emulator did). index.html gives up after 10 s too.
+     */
+    private static final long LIMIT_MS = 10000;
 
     /** True once a page of this app process has asked for its mode. Its own flag: NativeInfo's coldStart is used up by whoever asks first. */
     private static final AtomicBoolean asked = new AtomicBoolean();
@@ -50,6 +55,17 @@ public class LaunchPlugin extends Plugin {
      */
     static boolean held(android.content.Context c, String at) {
         return BuildConfig.DEBUG && at.equals(Settings.Global.getString(c.getContentResolver(), "pq_hold"));
+    }
+
+    /**
+     * The test's hold at the system's launch screen: the activity is slow to start, as on a slow phone. It has no window yet, so what is on screen is the
+     * system's own. (Holding back the window's first draw instead left API 30 with a black screen that no real start shows.)
+     */
+    static void holdSplash(android.content.Context c) {
+        if (!held(c, "splash")) return;
+        Log.i(TAG, "held at the system's launch screen");
+        for (int i = 0; i < 120 && held(c, "splash"); i++) SystemClock.sleep(100);
+        Log.i(TAG, "hold over");
     }
 
     @Override
@@ -108,6 +124,7 @@ public class LaunchPlugin extends Plugin {
         /** The page has drawn its first frame. */
         @JavascriptInterface
         public void painted() {
+            Log.i(TAG, "painted");
             main.post(LaunchPlugin.this::onPainted);
         }
     }
@@ -131,7 +148,7 @@ public class LaunchPlugin extends Plugin {
 
     @SuppressLint("ClickableViewAccessibility")
     private void remove(String why) {
-        if (frame == null || held(getContext(), "splash")) return;
+        if (frame == null) return;
         if (held(getContext(), "frame")) {
             Log.i(TAG, "held at the launch frame: " + why);
             return;

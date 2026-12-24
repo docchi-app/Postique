@@ -58,7 +58,8 @@
         if (o && L) window.addEventListener('pq-launch-gone', go);
         requestAnimationFrame(function () {
           if (!L) return requestAnimationFrame(go);
-          setTimeout(go, 300);
+          // Only for a launch frame that never says it is gone. One that has mode() always does, on a slow phone late: starting under it would show as a jump.
+          setTimeout(go, L.mode ? 1500 : 300);
           try { L.painted(); } catch (e) { go(); }
         });
       })();

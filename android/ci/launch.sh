@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Cold start on an emulator (brand kit A8; run through emu-run.sh from .github/workflows/android.yml, job "launch").
-# 1. The start from the launcher icon, recorded: launch.mp4, strip.png (first 3 s, 10 frames a second), drawer.png (the icon), logcat.txt.
+# 1. The start from the launcher icon, recorded: launch.mp4, strip.png (first 3 s, 10 frames a second), handover.png (the same from just before the opening
+#    moves), drawer.png (the icon), logcat.txt.
 # 2. The mark's place: the launch is held (debug build, setting pq_hold, LaunchPlugin) at the system's launch screen, the launch frame and the page's first
 #    frame, each photographed (<nav>-splash.png, <nav>-frame.png, <nav>-page.png), with 3-button and, from API 29, gesture navigation. launch.py measures.
 # 3. PQLaunch.mode(): play on a plain cold start; skip after the activity was destroyed in a living process, and for a notification tap.
-# Fails when: the mark moves by more than 1 px between the three pictures; the page does not take over the launch frame in time (painted());
+# Fails when: the mark moves by more than 1 px between the three pictures; it vanishes and comes back in the recording; the page does not take over the
+# launch frame (painted()), or later than 3 s after it was there;
 # a mode is wrong; Home is not reached (API 34 only: the older images have a WebView that cannot run the app).
 # Needs ffmpeg and python3 with Pillow on the host.
 # Usage: android/ci/launch.sh path/to/app-debug.apk <output-dir> <api-level>
@@ -22,11 +24,26 @@ log() { adb logcat -d -v time -s PQLaunch:I | tr -d '\r'; }
 wait_log() { local i; for ((i = 0; i < $2 * 2; i++)); do log | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 # As the launcher starts it; more arguments are added to the intent.
 start() { adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$PKG/.MainActivity" "$@" > /dev/null || fail "am start"; }
-cold() { adb shell am force-stop "$PKG"; adb logcat -c; start "$@"; }
+# From the home screen at rest, as people do it.
+cold() { adb shell am force-stop "$PKG"; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c; start "$@"; }
+# Milliseconds from the first PQLaunch line with $1 to the first with $2; empty when one is missing.
+ms() {
+  log | awk -v a="$1" -v b="$2" 'function t(s, p) { split(s, p, /[:.]/); return ((p[1] * 60 + p[2]) * 60 + p[3]) * 1000 + p[4] }
+    !x && index($0, a) { x = t($2) } x && index($0, b) { print t($2) - x; exit }'
+}
+# The page took over: it said so, and not later than 3 s after it was there (its mode() call).
+took_over() { # $1 = what
+  local gap; gap=$(ms 'mode ' 'launch frame off')
+  echo "note: $1: page there to frame off ${gap:-?} ms, painted() to frame off $(ms painted 'launch frame off') ms"
+  if ! log | grep -q 'launch frame off: page painted'; then fail "$1: the page did not take over the launch frame"
+  elif [ "${gap:-9999}" -gt 3000 ]; then fail "$1: the launch frame stayed over 3 s after the page was there"
+  else echo "ok: $1: the page took over"; fi
+}
 
 adb install -r "$APK" || { echo "FAIL: install"; exit 1; }
 adb shell settings put global heads_up_notifications_enabled 0
 adb shell settings delete global pq_hold > /dev/null
+adb logcat -G 8M # a long recording must not push the PQLaunch lines out
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
 W=${size%x*}; H=${size#*x}
 echo "screen $size, $(adb shell wm density | tr -d '\r' | tail -1), WebView $(adb shell dumpsys package com.google.android.webview com.android.chrome | grep -m1 versionName | tr -d '\r ')"
@@ -41,7 +58,8 @@ adb exec-out screencap -p > "$OUT/drawer.png"
 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
 icon=$(adb shell cat /sdcard/ui.xml | grep -o 'text="Postique"[^>]*' | grep -o 'bounds="[^"]*"' | head -1 | grep -o '[0-9]*' | tr '\n' ' ')
 adb logcat -c
-adb shell screenrecord --time-limit 15 /sdcard/launch.mp4 &
+# Half size: at full size the API 34 emulator's encoder stopped before the page came.
+adb shell screenrecord --time-limit 25 --size $((W / 2))x$((H / 2)) /sdcard/launch.mp4 &
 REC=$!
 sleep 2
 if [ -n "$icon" ]; then read -r x1 y1 x2 y2 <<< "$icon"; echo "note: started by a tap on the icon"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
@@ -51,7 +69,7 @@ adb pull /sdcard/launch.mp4 "$OUT/launch.mp4" > /dev/null || fail "no recording"
 adb exec-out screencap -p > "$OUT/after.png"
 adb logcat -d > "$OUT/logcat.txt"
 log
-log | grep -q 'launch frame off: page painted' || fail "the page did not take over the launch frame (no painted())"
+took_over "from the launcher"
 log | grep -q 'mode play' || fail "cold start from the launcher: mode is not play"
 [ "$API" -lt 34 ] || grep -q '\[postique\] home ready' "$OUT/logcat.txt" || fail "Home was not reached"
 
@@ -62,12 +80,13 @@ shots() { # $1 = navigation
     adb shell settings put global pq_hold $at
     cold
     case $at in
-      splash) sleep 4 ;;
+      splash) wait_log "held at the system's launch screen" 20 || fail "$1: not held at the system's launch screen"; sleep 1 ;;
       frame) wait_log 'held at the launch frame: page painted' 20 || fail "$1: not held at the launch frame" ;;
       page) wait_log 'launch frame off: page painted' 20 || fail "$1: the page's first frame did not come" ;;
     esac
     sleep 1.5
     adb exec-out screencap -p > "$OUT/$1-$at.png"
+    log | grep -q 'hold over' && fail "$1: the hold was over before the picture was taken"
     log | sed "s/^/$1 $at: /"
   done
   adb shell settings delete global pq_hold > /dev/null
@@ -80,13 +99,15 @@ if [ "$API" -ge 29 ]; then
   sleep 4
 fi
 shots buttons
-python3 "$HERE/launch.py" "$OUT" || status=1
+python3 "$HERE/launch.py" "$OUT" "$API" || status=1
 
 # ---- 3. mode ----
 expect() { # $1 = mode, $2 = what
-  wait_log 'launch frame off' 15
-  if log | grep -q "mode $1"; then echo "ok: $2: $1"; else fail "$2: mode is not $1"; fi
-  if log | grep -q 'launch frame off: page painted'; then echo "ok: $2: no 3 s hold"; else fail "$2: the launch frame waited for its time limit"; fi
+  local mode
+  wait_log 'mode ' 30; wait_log 'launch frame off' 15
+  mode=$(log | grep -o 'mode [a-z]*' | head -1) # the first page's; a reload asks again
+  if [ "$mode" = "mode $1" ]; then echo "ok: $2: $1"; else fail "$2: mode is '$mode', not $1"; fi
+  took_over "$2"
   log | sed 's/^/  /'
 }
 cold; expect play "plain cold start"; sleep 4

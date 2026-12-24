@@ -35,24 +35,54 @@ for nav in sorted({os.path.basename(f).split('-')[0] for f in glob.glob(f'{out}/
         print(f"{'ok' if ok else 'FAIL'}: {nav}: {a} to {b}: the mark's edges move by {d} px (left, top, right, bottom; 1 allowed)")
 
 frames = sorted(glob.glob(f'{tmp}/*.png'))
-first = next((i for i, f in enumerate(frames) if mark_box(Image.open(f).convert('RGB'))), None)
+boxes, blank = [], []
+for f in frames:
+    img = Image.open(f).convert('RGB')
+    boxes.append(mark_box(img))
+    w, h = img.size
+    blank.append(max(img.crop((w * 3 // 10, h * 35 // 100, w * 7 // 10, h * 65 // 100)).convert('L').getextrema()) < 40)
+first = next((i for i, b in enumerate(boxes) if b), None)
 if first is None:
     sys.exit('FAIL: the mark is in no frame of the recording')
 print(f'{len(frames)} frames in the recording; the mark is first in frame {first + 1}')
 
-# The strip: 3 s from the first frame with the mark.
+
+def at_start(b):
+    return b is not None and max(abs(q - p) for p, q in zip(boxes[first], b)) <= 3  # video pixels
+
+
+# Empty ink and then the launch mark again: the launch frame went before the page was there.
+last = max(i for i, b in enumerate(boxes) if at_start(b))
+gone = [i + 1 for i in range(first, last) if blank[i]]
+if gone:
+    print(f'FAIL: the mark vanishes and comes back in the recording (empty frames {gone})')
+    bad = True
+else:
+    print(f'ok: the mark never vanishes in the recording (at its place in frames {first + 1} to {last + 1})')
+
 times = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', f'{out}/launch.mp4'],
                        capture_output=True, text=True, check=True).stdout.split()
 t = [float(x.strip(',')) for x in times]
-picks = []
-for k in range(30):
-    at = t[first] + k / 10
-    picks.append(frames[max(i for i in range(len(t)) if t[i] <= at + 1e-3)])
-w, h = Image.open(picks[0]).size
-cw, ch = 216, h * 216 // w
-strip = Image.new('RGB', (cw * 10 + 36, ch * 3 + 8), (128, 128, 128))
-for k, f in enumerate(picks):
-    strip.paste(Image.open(f).convert('RGB').resize((cw, ch)), (k % 10 * (cw + 4), k // 10 * (ch + 4)))
-strip.save(f'{out}/strip.png')
+
+
+def strip(start, name):
+    """3 s from `start`, 10 frames a second."""
+    picks = [frames[max(i for i in range(len(t)) if t[i] <= max(start + k / 10, t[0]) + 1e-3)] for k in range(30)]
+    w, h = Image.open(picks[0]).size
+    cw, ch = 216, h * 216 // w
+    img = Image.new('RGB', (cw * 10 + 36, ch * 3 + 8), (128, 128, 128))
+    for k, f in enumerate(picks):
+        img.paste(Image.open(f).convert('RGB').resize((cw, ch)), (k % 10 * (cw + 4), k // 10 * (ch + 4)))
+    img.save(f'{out}/{name}.png')
+
+
+strip(t[first], 'strip')
+moved = next((i for i in range(first, len(boxes)) if not at_start(boxes[i])), None)
+if moved is None:
+    # From API 34 the WebView runs the app, so the opening must be in the picture; otherwise the recording proves nothing about the hand-over.
+    bad |= int(sys.argv[2]) >= 34
+    print(f"{'FAIL' if int(sys.argv[2]) >= 34 else 'note'}: the mark stays at its place to the end of the recording: no handover.png")
+else:
+    strip(t[moved] - 0.5, 'handover')
 
 sys.exit(1 if bad else 0)
