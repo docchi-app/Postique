@@ -180,6 +180,8 @@ export function App() {
   const createdHere = useRef(false);
   const uiRef = useRef<EditorUi | undefined>(undefined);
   const initialUi = useRef<EditorUi | undefined>(undefined);
+  // Goes up each time a draft is shown: the Editor is keyed on it, so one draft replacing another (a notification tap) starts it afresh.
+  const [shown, setShown] = useState(0);
   // The person said "Don't save this one" at the full-storage prompt: this post is not kept as a draft.
   const [noSaveShown, setNoSaveState] = useState(false);
   const noSave = useRef(false);
@@ -318,57 +320,73 @@ export function App() {
       setDraft(null);
     });
   // Leaves outright, taking the editor's history entry with it (the popstate that follows finds no editor and is ignored).
-  const leave = () => {
-    didLeave.current = true;
+  /** The editor's session ends: what the save queue holds for this post is dropped, and nothing is remembered about it. */
+  const drop = () => {
     if (idRef.current) saver.forget(idRef.current);
     idRef.current = null;
     exported.current = null;
     noSave.current = false;
     setNoSaveState(false);
+  };
+  const leave = () => {
+    didLeave.current = true;
+    drop();
     draftRef.current = null;
     history.back();
     showHome();
     draftsChanged(true);
   };
   const leaving = useRef(false);
-  /** Save, then leave. If the post cannot be kept, ask. */
-  const leaveFlow = async () => {
-    if (leaving.current) return;
+  /** Saves the post before it goes. False when it cannot be kept: the question is up and the person stays. */
+  const keep = async (): Promise<boolean> => {
+    await creating.current;
+    const id = idRef.current;
+    if (!id) {
+      // Nothing is kept: a post the person chose not to save asks before it goes; one with no edits just goes.
+      if (!noSave.current || !edited()) return true;
+      setConfirm('discard');
+      return false;
+    }
+    if (await saver.flush()) {
+      if (!edited() && createdHere.current && !exported.current) {
+        // Changed and changed back: the post is as it was when it opened, so the draft made this session was never needed.
+        await db.deleteDrafts([id]).catch(() => undefined);
+      } else if (edited()) {
+        toast(sRef.current.toastSavedDraft);
+        noteDraftSaved();
+      }
+      return true;
+    }
+    // Back to how it was when opened, restored or last exported: nothing is lost by leaving.
+    if (!edited()) return true;
+    setConfirm('fail');
+    return false;
+  };
+  /** `keep`, one at a time, then `go`. False when the post stays (or another leave is already running). */
+  const keepThen = async (go: () => void): Promise<boolean> => {
+    if (leaving.current) return false;
     leaving.current = true;
     try {
-      await creating.current;
-      const id = idRef.current;
-      if (!id) {
-        // Nothing is kept: a post the person chose not to save asks before it goes; one with no edits just goes.
-        if (noSave.current && edited()) setConfirm('discard');
-        else leave();
-        return;
-      }
-      if (await saver.flush()) {
-        if (!edited() && createdHere.current && !exported.current) {
-          // Changed and changed back: the post is as it was when it opened, so the draft made this session was never needed.
-          await db.deleteDrafts([id]).catch(() => undefined);
-        } else if (edited()) {
-          toast(sRef.current.toastSavedDraft);
-          noteDraftSaved();
-        }
-        leave();
-      } else if (!edited()) {
-        // Back to how it was when opened, restored or last exported: nothing is lost by leaving.
-        leave();
-      } else setConfirm('fail');
+      if (!(await keep())) return false;
+      go();
+      return true;
     } finally {
       leaving.current = false;
     }
   };
+  /** Save, then leave. If the post cannot be kept, ask. */
+  const leaveFlow = () => keepThen(leave);
   // Nothing was kept and nothing needs asking: leaving is just leaving.
   const nothingToKeep = () => !idRef.current && !creating.current && !(noSave.current && edited());
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
     if (opening.current) {
       opening.current = null;
-      history.back();
-      return true;
+      // With a draft still on screen (another one was about to replace it) Back leaves that one, as usual, below.
+      if (!draftRef.current) {
+        history.back();
+        return true;
+      }
     }
     if (sviewRef.current) {
       history.back();
@@ -392,9 +410,9 @@ export function App() {
     const onPop = (e: PopStateEvent) => {
       const d = draftRef.current;
       if (opening.current) {
-        // The browser already stepped back off the entry the open pushed: just drop the open.
+        // The browser already stepped back off the entry the open pushed: just drop the open. (With a draft on screen the entry was its own.)
         opening.current = null;
-        return;
+        if (!d) return;
       }
       if (sviewRef.current) {
         // Settings: one level per step; the state says which one is showing now.
@@ -467,6 +485,7 @@ export function App() {
     saver.clearState();
     setSview(null);
     setDraft(d);
+    setShown((n) => n + 1);
     window.scrollTo(0, 0);
   };
 
@@ -517,7 +536,7 @@ export function App() {
    * Reads a draft back and shows it, for the open that holds `token`. With `quiet` (the person tapped a template, not this draft) an unreadable draft
    * says nothing and returns false, and the caller opens the template fresh. True otherwise: shown, cancelled by Back, or the failure was reported.
    */
-  const restore = async (id: string, token: object, quiet = false): Promise<boolean> => {
+  const restore = async (id: string, token: object, quiet = false, replaces?: () => Promise<boolean>): Promise<boolean> => {
     let rec: db.DraftRecord | undefined;
     try {
       rec = await db.getDraft(id);
@@ -534,7 +553,8 @@ export function App() {
       return true;
     }
     // A quiet continue has no photos to read: no progress screen.
-    if (!quiet) setRestoring({ tplId: rec.tplId, plain: rec.plain, done: 0, total: 0, slow: false });
+    // (Replacing a draft on screen always shows it: it also keeps fingers off the post that is about to be saved.)
+    if (!quiet || replaces) setRestoring({ tplId: rec.tplId, plain: rec.plain, done: 0, total: 0, slow: false });
     const slow = window.setTimeout(() => setRestoring((r) => r && { ...r, slow: true }), 3000);
     try {
       const recs = await db.getPhotos(photoIdsIn(rec.json));
@@ -544,13 +564,26 @@ export function App() {
       // Sample pictures only show while the post has none of the person's own.
       if (!d.raw.some(Boolean)) await preload(d);
       if (opening.current !== token) return true;
-      savedDraft.current = d;
-      cancelDrafts([id]);
       const status = rec.status;
       const ui = rec.ui as EditorUi | undefined;
+      // Another draft is on screen: it is saved now, with everything on it, and only then gives way.
+      if (replaces && !(await replaces())) {
+        if (opening.current === token) opening.current = null;
+        return true;
+      }
+      if (opening.current !== token) return true;
+      cancelDrafts([id]);
       transition(() => {
         if (opening.current !== token) return true;
         opening.current = null;
+        // savedDraft moves with the screen: until here the old post is still measured against its own.
+        savedDraft.current = d;
+        if (replaces) {
+          drop();
+          // The editor's history entry stays and now names this draft, so Back from it goes Home.
+          history.replaceState(stateOf({ editor: id }), '');
+          draftsChanged(true);
+        }
         show(d, id, status === 'saved' ? d : null, ui);
       });
     } catch (e) {
@@ -588,8 +621,34 @@ export function App() {
     await popped;
     return true;
   };
+  /**
+   * A tapped draft takes the place of the one in the editor, without Home in between: mounting all of Home between two drafts
+   * kept the phone busy for many seconds. False when this is not that case (or the tapped draft cannot be read): the long way, through Home.
+   */
+  const swapDraft = async (id: string): Promise<boolean> => {
+    if (!draftRef.current || sviewRef.current || opening.current) return false;
+    const rec = await db.getDraft(id).catch(() => undefined);
+    if (!rec || rec.status === 'saved' || !templateOf(rec.tplId)) return false;
+    // Something else moved while the record was read.
+    if (!draftRef.current || sviewRef.current || opening.current) return false;
+    haptic();
+    const token = {};
+    opening.current = token;
+    setExporting(false);
+    setConfirm(null);
+    // The keyboard goes too: nothing more is typed into the post on its way out.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    const opened = await restore(id, token, true, () => keepThen(() => undefined));
+    // Read but not openable (restore marked it): off the old draft to Home, with the note a failed open shows there.
+    if (!opened && opening.current === token) {
+      opening.current = null;
+      if (await leaveFlow()) toast(sRef.current.restoreFail);
+    }
+    return true;
+  };
   const onTap = async (r: TapRoute) => {
     if (r.kind === 'draft' && draftRef.current && idRef.current === r.draftId) return;
+    if (r.kind === 'draft' && (await swapDraft(r.draftId))) return;
     if (!(await leaveForTap())) return;
     if (r.kind === 'new') {
       // New designs live on Templates: step off the Music tab first (same settle as above), then Home picks the side and scrolls to the card.
@@ -627,6 +686,7 @@ export function App() {
   const view = draft ? (
     <>
       <Editor
+        key={shown}
         d={draft}
         set={(fn) => setDraft((d) => (d ? fn(d) : d))}
         s={s}
