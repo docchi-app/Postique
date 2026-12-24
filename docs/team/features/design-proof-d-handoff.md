@@ -10,3 +10,10 @@ Design `qa/design-engine/proofs/proof-d.json`, pictures `docs/team/research/proo
 
 **Still weak:** in the plain set the second man on slide 2 has dark eyes; so has the front man on the small slide 7 of the 10-slide set, and the man at the back of slide 4. The label covers the front man's chin. In the 3-slide set the tear cuts the second man's face at its edge. The fold cross still sits at one height on every poster. Slide 9 of 10 (popcorn) is a lot of solid red.
 **Not checked:** the redrawn cover-110 was not looked at (the cover's photo and words are the same, its shadows are a little lighter); editor, saving time of the new shadow step, Hindi, real phone photos.
+
+## Face crops (last pass)
+- New opt-in `sampleAtOf` on a photo part (also inside `beside`): `sampleAt` for one sample id, so an added slide that repeats the layout keeps its own crop.
+- Slide 2: the woman in the hat is whole, and the join falls between faces. The man in front moved to the slide 3 side. The top of the cap is cropped; no face is.
+- Slide 4: the woman in the hat and the man behind are whole. Slide 7 of 10 is now `shore-hug` (was `selfie-thumb`, sun flare).
+- 3-slide set: slide 2 has its own crop, no face cut by the tear; the label still covers the front man's chin.
+- Plain set: unchanged, because `sampleAt` is for samples only. Its slide 2 still cuts heads at the top.

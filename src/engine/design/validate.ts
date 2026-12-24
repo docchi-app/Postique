@@ -17,7 +17,7 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', beside: 'list', lift: 'bool', pasted: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', light: 'list', slice: 'bool', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), sampleAt: 'list', shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides', stand: 'bool' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', beside: 'list', lift: 'bool', pasted: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', light: 'list', slice: 'bool', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), sampleAt: 'list', sampleAtOf: 'list', shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides', stand: 'bool' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', beside: 'list', paper: 'bool', over: 'bool', shadow: 'bool', pasted: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, holes: 'list', z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
@@ -190,7 +190,7 @@ export function validateDesign(input: unknown): string[] {
       if (p.beside !== undefined)
         for (const [side, place] of Object.entries(p.beside as object))
           for (const [k, v] of isObject(place) ? Object.entries(place) : [['', 0] as const])
-            if (!['prev', 'next', 'both'].includes(side) || !['x', 'y', 'w', 'h', 'rot', 'ripCorner'].includes(k) || !spec.fields[k] || wrong(v, spec.fields[k])) out.push(`${who}: "beside" holds prev, next or both, each with other values for x, y, w, h, rot or ripCorner.`);
+            if (!['prev', 'next', 'both'].includes(side) || !['x', 'y', 'w', 'h', 'rot', 'ripCorner', 'sampleAtOf'].includes(k) || !spec.fields[k] || wrong(v, spec.fields[k])) out.push(`${who}: "beside" holds prev, next or both, each with other values for x, y, w, h, rot or ripCorner.`);
       if (p.kind === 'photo') {
         out.push(...[...inkFaults(p), ...edgeFaults(p), ...pasteFaults(p)].map((l) => `${who}: ${l}`));
         const { frame, w, h } = p as { frame?: unknown; w?: unknown; h?: unknown };

@@ -231,11 +231,25 @@
         "tr",
         66,
         "on"
-       ]
+       ],
+       "sampleAtOf": {
+        "selfie-shout": [
+         0.41,
+         0.5,
+         1
+        ]
+       }
       },
       "both": {
        "w": 326
       }
+     },
+     "sampleAtOf": {
+      "selfie-shout": [
+       0.3,
+       0.555,
+       1.21
+      ]
      }
     },
     {
@@ -387,6 +401,18 @@
        "x": 2,
        "w": 360
       }
+     },
+     "sampleAtOf": {
+      "selfie-pout": [
+       0.43,
+       0.5,
+       1
+      ],
+      "shore-hug": [
+       0.553,
+       0.5,
+       1
+      ]
      }
     },
     {
@@ -513,7 +539,7 @@
   "selfie-best",
   "selfie-table",
   "selfie-notready",
-  "selfie-thumb",
+  "shore-hug",
   "popcorn-movie",
   "hands-linked"
  ]

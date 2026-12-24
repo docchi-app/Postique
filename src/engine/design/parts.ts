@@ -182,7 +182,7 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   const white = isWhite(p);
   // The same photo in ink again is a pasted row of posters: it stays sharp.
   const blur = !!p.blur || (again && !white && !p.ink && p.frame !== 'stamp');
-  const [u, v, z] = p.sampleAt ?? [];
+  const [u, v, z] = (photo?.sample && p.sampleAtOf?.[photo.sample.id]) || p.sampleAt || [];
   const own = z && photo?.sample && !photo.pan ? { ...photo, pan: { u: u!, v: v!, z: z / (p.zoom ?? 1) } } : photo;
   const shown = blur ? blurred(own) : own;
   const img = isInked(p) ? printed(shown, p) : shown;

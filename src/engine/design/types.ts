@@ -19,7 +19,7 @@ export const WIDE = 1.15;
  * Carousels: where a part stands instead when the slide before (`prev`) or after (`next`) is not the one it was drawn beside, because the person
  * added or removed one. `both`: with both neighbours changed, on top of the other two. The end of a design uses `prev`, its cover `next`.
  */
-export type Place = Partial<Record<'x' | 'y' | 'w' | 'h' | 'rot', number>> & Pick<Rip, 'ripCorner'>;
+export type Place = Partial<Record<'x' | 'y' | 'w' | 'h' | 'rot', number>> & Pick<Rip, 'ripCorner'> & Pick<PhotoPart, 'sampleAtOf'>;
 export type Beside = { prev?: Place; next?: Place; both?: Place };
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
 
@@ -58,6 +58,8 @@ export type PhotoPart = Box & Rip & {
   zoom?: number;
   /** The sample photo's own place, set by hand: its point (0…1 across and down) in the middle of the box, and the whole zoom. A person's photo ignores it. */
   sampleAt?: [u: number, v: number, zoom: number];
+  /** `sampleAt` for one sample by its id, before `sampleAt`: an added slide shows another photo in the same layout and needs its own place. */
+  sampleAtOf?: Record<string, [u: number, v: number, zoom: number]>;
   /** Other values for a wide photo: see `Wide`. */
   wide?: Wide;
   /** Which part of a photo taller than its box shows when no face is known: 0 its top … 1 its foot (default 0.4). Low values keep heads in. */
