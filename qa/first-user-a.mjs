@@ -193,6 +193,22 @@ tests[4] = () =>
     check('#4 the note says how many pages are left out', out > 0 && !/Empty pages are left out\./.test(note) && (!images || images === 7 - out), `out ${out}, images ${images}`);
   });
 
+/* #8 the header shows the design's whole name. */
+tests[8] = async () => {
+  for (const vp of [{ w: 360, h: 640 }, { w: 390, h: 844 }])
+    for (const lang of langs)
+      await run({ ...vp, lang }, async (page) => {
+        await home(page);
+        await openCard(page, lang === 'hi' ? 'फ़ोटो डंप स्टोरी' : 'Photo dump story');
+        // Devanagari marks stand a few px outside their line: that is not a cut.
+        const [w, ch, h, btn] = await page.evaluate(() => {
+          const e = document.querySelector('.v2-title .title-name');
+          return [[e.scrollWidth, e.clientWidth], [e.scrollHeight, e.clientHeight], document.querySelector('.v2-title').getBoundingClientRect().height, document.querySelector('.v2-hbtn').getBoundingClientRect().width];
+        });
+        check(`#8 whole name ${vp.w} ${lang}`, w[0] <= w[1] + 1 && ch[0] <= ch[1] + 5 && h <= 56 && btn >= 44, `width ${w.join('/')}, height ${ch.join('/')}, title ${Math.round(h)}`);
+      });
+};
+
 for (const [k, t] of Object.entries(tests)) if (!only.length || only.includes(k)) await t().catch((e) => check(`#${k} ran`, false, String(e).split('\n')[0]));
 console.log(`\n${st.n - st.bad}/${st.n} passed`);
 process.exit(st.bad ? 1 : 0);

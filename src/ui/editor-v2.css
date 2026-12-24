@@ -73,12 +73,18 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Up to two lines: the header's buttons leave about 95 px for it on a phone. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  text-align: center;
+  line-height: 17px;
   font-size: 15px;
-  line-height: 20px;
 }
 html[lang='hi'] .v2-title .title-name {
-  line-height: 24px;
+  line-height: 18px;
+  font-size: 14px;
 }
 .v2-sub {
   display: flex;
