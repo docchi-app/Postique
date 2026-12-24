@@ -109,7 +109,7 @@ export class PhotoGone extends Error {
  * The picked file at full size. A file deleted from the gallery since it was picked can't be read again: the copy
  * its draft stored (the same bytes) is used then. Any other failure is passed on as it is.
  */
-async function original(file: File) {
+export async function original(file: File) {
   try {
     return await decode(file);
   } catch (e) {
