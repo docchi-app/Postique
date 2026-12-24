@@ -2027,6 +2027,8 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .ci-cut > span { flex: 1; min-width: 0; font-size: 14px; }
 .ci-cut .round, .ci-cut .chip { min-width: 44px; height: 44px; flex: none; }
 .ci-cut :disabled { opacity: .35; }
+/* the one-time "name bar still showing?" line is the one hint the half sheet keeps */
+.a-body.hz .ci-items > .ci-cut-ask { display: block; }
 
 /* Drag and zoom a photo: the note where a design places the photo itself. */
 .pan-note {
