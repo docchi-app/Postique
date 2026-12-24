@@ -6,6 +6,7 @@
  * so "Undo" is just putting it back.
  */
 import { bankText, bodyEdited, followCounts, nextSlide, samplesOf, seqSlots, slideList, slotMap, type SetId } from '../engine/seq';
+import { withoutSlide } from '../engine/placed';
 import type { CropPick, Img, SeqSlide } from '../engine/types';
 import { isDevanagari } from '../engine/text';
 import type { Draft } from './Editor';
@@ -15,7 +16,11 @@ export type Spare = { img: Img; crop: CropPick };
 /** Which word set new slides take their words from: the one the post is on (Hinglish), Hindi when the cover is in Devanagari, else English. */
 export function setOf(d: Draft, hinglish: boolean): SetId {
   if (hinglish) return 'hinglish';
-  const cover = d.tpl.seq?.head[0]?.fields.find((f) => f.key === 'title')?.key ?? d.tpl.seq?.head[0]?.fields[0]?.key ?? '';
+  // No cover (a design's single post): its first middle slide, whose words are stored under the slide's id.
+  const head = d.tpl.seq?.head[0];
+  const fields = (head ?? d.tpl.seq?.body[0])?.fields;
+  const key = fields?.find((f) => f.key === 'title')?.key ?? fields?.[0]?.key ?? '';
+  const cover = head ? key : `${d.seq?.[0]?.id}.${key}`;
   return isDevanagari(d.text[cover] ?? '') ? 'hindi' : 'en';
 }
 
@@ -68,7 +73,9 @@ function takeOut(d: Draft, id: string): Draft {
   // The words stay under the slide's id for a "+" that brings it back, but only if the person wrote them: words that are still a copy set's
   // own (what "+" would give again, in whatever language the post is in by then) are dropped.
   const text = bodyEdited(d.tpl, at, d.text) ? d.text : Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.startsWith(id + '.')));
-  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text) };
+  // The places of its words go the same way: kept with words of the person's, else the next slide with this id starts clean.
+  const edit = text === d.text ? d.edit : withoutSlide(d.edit, id);
+  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text), ...(edit === d.edit ? {} : { edit }) };
 }
 
 /**

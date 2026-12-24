@@ -2,9 +2,8 @@
  * The box round the selected words, its handles and the lines the words snap to (basic-editing spec, slices 3a and 3b). While a
  * finger drags, the place lives in a small store: only this box and the picture follow it, and the draft changes once, on release.
  */
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Box, Edit, SnapLine } from '../engine/placed';
-import { SLIDE_W } from '../engine/types';
 
 /** What a finger on a word or a handle can do. Distances are in design units from where the finger went down. */
 export type WordDrag = {
@@ -18,6 +17,8 @@ export type WordDrag = {
 };
 /** Two fingers on the selected words. `by`: how much further apart they are than at the start. */
 export type WordPinch = { move: (by: number) => void; end: (keep: boolean) => void };
+/** The handles tell the picture about their fingers, so two fingers are a pinch wherever they start. `down`: true when this finger made one. */
+export type HandFingers = { down: (e: PointerEvent<HTMLElement>) => boolean; up: (id: number) => void };
 
 /** The words under the finger now: their field, box and snap lines, in design units, and the edit the picture is drawn with. */
 export type LiveWords = { key: string; box: Box; lines: SnapLine[]; edit?: Edit };
@@ -57,13 +58,64 @@ export function WordBox({ store, box, at, children }: { store: WordStore; box: B
 }
 
 export type Handle = 'left' | 'right' | 'size';
+/** What takes a finger (px), how far it stays off the ring, and the half of the dot with its dark rim. */
+const GRIP = 44;
+const OFF = 2;
+const DOT = 8.5;
+type Seen = { k: number; x0: number; y0: number; x1: number; y1: number };
+/** The part of the preview that nothing cuts off, in px from its corner, and how many px a design unit is. */
+function seenPart(preview: Element, unitsWide: number): Seen {
+  const p = preview.getBoundingClientRect();
+  const s = { k: p.width / unitsWide, x0: -p.x, y0: -p.y, x1: innerWidth - p.x, y1: innerHeight - p.y };
+  for (let e: Element | null = preview; e && e !== document.body; e = e.parentElement) {
+    if (getComputedStyle(e).overflowX === 'visible') continue;
+    const r = e.getBoundingClientRect();
+    s.x0 = Math.max(s.x0, r.x - p.x);
+    s.y0 = Math.max(s.y0, r.y - p.y);
+    s.x1 = Math.min(s.x1, r.right - p.x);
+    s.y1 = Math.min(s.y1, r.bottom - p.y);
+  }
+  return s;
+}
+const within = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
+/** Where the corner handle and its dot go, from the ring's inner corner. `up`: at the top right, when it would be cut off below. */
+function cornerAt(b: Box, seen: Seen, up?: boolean) {
+  // the ring is 4 units outside the words, its line 2 px wide
+  const ring = { x: (b.x - 4) * seen.k + 2, y: (b.y - 4) * seen.k + 2, r: (b.x + b.w + 4) * seen.k - 2, b: (b.y + b.h + 4) * seen.k - 2 };
+  up ??= ring.b + OFF + GRIP > seen.y1 && ring.y - OFF - GRIP >= seen.y0;
+  const put = (x: number, y: number, half: number): CSSProperties => ({ left: within(x, seen.x0 + half, seen.x1 - half) - half - ring.x, top: within(y, seen.y0 + half, seen.y1 - half) - half - ring.y });
+  const far = OFF + GRIP / 2;
+  return { up, grip: put(ring.r, up ? ring.y - far : ring.b + far, GRIP / 2), dot: put(ring.r + 5, up ? ring.y - 5 : ring.b + 5, DOT) };
+}
 /**
  * The handles on the ring: a corner for the size and, with `sides`, one on each side for the width. The parts that take a finger lie
  * outside the ring (44 px each), so the words stay free to drag however small they are. A tap goes through to what is below.
+ * The corner one is always whole: it goes to the top corner when there is no room below, and stays inside what is in view.
  */
-export function WordHandles({ sides, grab, onTap }: { sides: boolean; grab: (h: Handle) => WordDrag | null; onTap: (ux: number, uy: number) => void }) {
+export function WordHandles({ store, box, sides, view, grab, onTap, hand }: { store: WordStore; /** The words at rest, in the units of `view`; `store` holds them from the same slide's corner. */ box: Box; hand: RefObject<HandFingers | null>; sides: boolean; /** The part of the frame the preview shows, in design units. */ view: { x: number; y: number; w: number; /** Where the slide of the words starts. */ dx: number }; /** `up`: the corner handle is the top one. */ grab: (h: Handle, up: boolean) => WordDrag | null; onTap: (ux: number, uy: number) => void }) {
   const at = useRef<{ id: number; x: number; y: number; k: number; dx: number; dy: number; on: boolean; raf: number; drag: WordDrag } | null>(null);
   const travelled = useRef(false);
+  const live = useSyncExternalStore(store.on, store.get);
+  const root = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState<Seen | null>(null);
+  useLayoutEffect(() => {
+    const preview = root.current?.closest('.preview');
+    if (!preview) return;
+    const look = () => {
+      const s = seenPart(preview, view.w);
+      setSeen((o) => (o && (Object.keys(s) as (keyof Seen)[]).every((q) => Math.abs(o[q] - s[q]) < 0.01) ? o : s));
+    };
+    look();
+    const ro = new ResizeObserver(look);
+    for (let e: Element | null = preview; e && !e.classList.contains('editor'); e = e.parentElement) ro.observe(e);
+    return () => ro.disconnect();
+  }, [view.w, view.y]);
+  // While words change the handle keeps its corner: it would jump away from the finger.
+  const rest = seen && cornerAt({ ...box, x: box.x - view.x, y: box.y - view.y }, seen);
+  const kept = useRef(false);
+  if (!live) kept.current = !!rest?.up;
+  const atTop = kept.current;
+  const corner = live && seen ? cornerAt({ ...live.box, x: live.box.x + view.dx - view.x, y: live.box.y - view.y }, seen, atTop) : rest;
   const stop = (keep: boolean) => {
     const g = at.current;
     at.current = null;
@@ -74,11 +126,17 @@ export function WordHandles({ sides, grab, onTap }: { sides: boolean; grab: (h: 
     g.drag.end(keep);
   };
   useEffect(() => () => stop(false), []);
-  const unit = (el: Element) => SLIDE_W / (el.closest('.preview')?.getBoundingClientRect().width || 1);
+  const unit = (el: Element) => view.w / (el.closest('.preview')?.getBoundingClientRect().width || 1);
   const down = (e: PointerEvent<HTMLElement>, h: Handle) => {
-    if (e.button > 0 || at.current) return;
+    if (e.button > 0) return;
+    if (hand.current?.down(e)) {
+      // the pinch has both fingers now; this one must not count as a tap
+      travelled.current = true;
+      return stop(false);
+    }
+    if (at.current) return;
     travelled.current = false;
-    const drag = grab(h);
+    const drag = grab(h, atTop);
     if (!drag) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     at.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: unit(e.currentTarget), dx: 0, dy: 0, on: false, raf: 0, drag };
@@ -100,27 +158,33 @@ export function WordHandles({ sides, grab, onTap }: { sides: boolean; grab: (h: 
       if (at.current === g) g.drag.move(g.dx, g.dy);
     });
   };
-  const up = (e: PointerEvent) => void (at.current?.id === e.pointerId && stop(e.type !== 'pointercancel'));
+  const up = (e: PointerEvent) => {
+    hand.current?.up(e.pointerId);
+    if (at.current?.id === e.pointerId) stop(e.type !== 'pointercancel');
+  };
   return (
-    <>
+    <div ref={root} className={atTop ? 'w-up' : undefined}>
       {(sides ? (['left', 'right', 'size'] as const) : (['size'] as const)).map((h) => (
         <div key={h} aria-hidden>
-          <i className={'w-knob ' + h} />
+          <i className={'w-knob ' + h} style={h === 'size' ? corner?.dot : undefined} />
           <i
             className={'w-grip ' + h}
+            style={h === 'size' ? corner?.grip : undefined}
             onPointerDown={(e) => down(e, h)}
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={up}
+            // the finger went to a pinch on the picture
+            onLostPointerCapture={(e) => at.current?.id === e.pointerId && stop(false)}
             // the text field keeps its focus, so the keyboard stays as it is
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
               const r = e.currentTarget.closest('.preview')?.getBoundingClientRect();
-              if (r && !travelled.current) onTap((e.clientX - r.x) * unit(e.currentTarget), (e.clientY - r.y) * unit(e.currentTarget));
+              if (r && !travelled.current) onTap(view.x + (e.clientX - r.x) * unit(e.currentTarget), view.y + (e.clientY - r.y) * unit(e.currentTarget));
             }}
           />
         </div>
       ))}
-    </>
+    </div>
   );
 }

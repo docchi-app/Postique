@@ -932,7 +932,7 @@ await section('ONE', async () => {
   const L = await launch();
   const { page } = L;
   await U.goHome(page, URL_);
-  const card = () => page.locator('.grid .card[data-tid]').first();
+  const card = () => page.locator('.grid .card[data-tid]:not([data-tid^="d-"])').first();
   const tpl = await card().getAttribute('data-tid');
   const opened = async () => {
     await page.waitForSelector('.editor.v2 .a-sheet');

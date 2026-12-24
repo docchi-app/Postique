@@ -360,6 +360,9 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
     await page.waitForSelector('.dr .dc .dc-open', { timeout: 15000 });
   };
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The preview draws the photo from whichever shrunk copy was ready first (resize.ts `covered`), so two visits can settle on copies of
+  // other sizes: the same place, other pixels (up to about 33 of 255). Copies made on the spot are always the same size, so any difference is real.
+  await page.evaluate(() => localStorage.setItem('postique.flags', '{"ladderPrefetch":false}'));
   await open(/^Birthday wish$/, 'en');
   await page.evaluate(() => new Promise((res) => ((indexedDB.deleteDatabase('postique-drafts').onsuccess = res), setTimeout(res, 1500))));
   await open(/^Birthday wish$/, 'en');

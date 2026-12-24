@@ -1,5 +1,5 @@
 import { resize } from './resize';
-import type { Img } from './types';
+import type { Img, Pan } from './types';
 
 /*
  * How bright is the photo behind a piece of text? Every picture gets a 16×16 grid of brightness
@@ -88,6 +88,8 @@ type Rec = {
   movable: boolean;
   /** How far the photo was zoomed to keep faces clear of a join (1 = not). */
   joinZ: number;
+  /** A design's print: the moves it has made to keep faces clear of a join. */
+  at?: Pan['at'];
 };
 const MAX = 40;
 const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, x: 0, y: 0, w: 0, h: 0, bx: 0, by: 0, bw: 0, bh: 0, slot: -1, shape: 'rect', movable: false, joinZ: 1 }));
@@ -133,8 +135,8 @@ export function keepCovers<T>(fn: () => T): T {
 export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, bx = x, by = y, bw = w, bh = h) {
   if (count >= MAX) return;
   const r = recs[count++];
-  r.img = img;
-  r.slot = slotList ? slotList.indexOf(img) : -1;
+  r.img = img.of ?? img;
+  r.slot = slotList ? slotList.indexOf(r.img) : -1;
   r.bx = bx;
   r.by = by;
   r.bw = bw;
@@ -151,13 +153,15 @@ export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: numbe
   r.w = w;
   r.h = h;
   r.movable = false;
+  r.at = undefined;
 }
 
 /** Called right after `noteCover` by `cover()`: this picture can be dragged and zoomed. Other painters place their own. */
-export function noteMovable(joinZ = 1) {
+export function noteMovable(joinZ = 1, at?: Pan['at']) {
   if (count === 0) return;
   recs[count - 1].movable = true;
   recs[count - 1].joinZ = joinZ;
+  recs[count - 1].at = at;
 }
 
 /** The last picture drawn stays put (a spot that frames itself). */
@@ -363,6 +367,8 @@ export function panTarget(slot: number, px: number, py: number) {
       h: r.h,
       /** The zoom the photo is drawn at now, so a drag starts from what is on screen. */
       z: (r.img.pan?.z ?? 1) * r.joinZ,
+      /** The moves of every print that shows the photo: they stay as they are from now on. */
+      at: recs.slice(0, count).reduce<Pan['at']>((all, q) => (q.slot === slot && q.at ? { ...all, ...q.at } : all), undefined),
       bx: r.bx,
       by: r.by,
       bw: r.bw,
@@ -391,3 +397,6 @@ export function drawCutOff(ctx: CanvasRenderingContext2D, slot: number) {
   ctx.drawImage(r.img!.el, r.x, r.y, r.w, r.h);
   ctx.restore();
 }
+
+/** STUDY: every photo drawn last frame. */
+export const studyRecs = () => recs.slice(0, count).map((r) => ({ ...r }));

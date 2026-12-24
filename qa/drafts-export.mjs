@@ -324,8 +324,8 @@ async function ac7() {
   const cnt = await countText(p);
   check(`AC7 setup: ${N} photos in the editor`, cnt.startsWith(N + ' of'), cnt);
   await useWords(p);
-  await p.locator('.a-sheet .fields input').first().fill('qa export');
-  const field0 = await p.locator('.a-sheet .fields input').first().inputValue();
+  await p.locator('.a-sheet .fields input[data-key]').first().fill('qa export');
+  const field0 = await p.locator('.a-sheet .fields input[data-key]').first().inputValue();
   let rec;
   for (let i = 0; i < 60; i++) {
     rec = (await readDb(p)).drafts[0];
@@ -362,7 +362,7 @@ async function ac7() {
   const toolOnRestore = await p.evaluate(() => [...document.querySelectorAll('.v2-bar .v2-tool')].findIndex((e) => e.classList.contains('on')) + 1);
   console.log('     tool open right after restore: ' + toolOnRestore + ' (1 Photos, 2 Words; the draft was left in Words)');
   await useWords(p);
-  check(`AC7 restored editor has the same word and all ${N} photos`, (await p.locator('.a-sheet .fields input').first().inputValue()) === field0 && (await countText(p)).startsWith(N + ' of'), field0);
+  check(`AC7 restored editor has the same word and all ${N} photos`, (await p.locator('.a-sheet .fields input[data-key]').first().inputValue()) === field0 && (await countText(p)).startsWith(N + ' of'), field0);
   const restored = await doExport(p, prof, out, 'restored');
   console.log(`     restored: ${restored.files.length} files in ${(restored.makeMs / 1000).toFixed(1)} s; make: ${fmtMem(restored.mem)}`);
   const same = key(fresh1) === key(restored);
@@ -503,7 +503,7 @@ async function ac6() {
   await loaded(p);
   await p.waitForTimeout(800);
   await useWords(p);
-  await p.locator('.a-sheet .fields input').first().fill('ota one');
+  await p.locator('.a-sheet .fields input[data-key]').first().fill('ota one');
   let rec;
   for (let i = 0; i < 40; i++) {
     rec = (await readDb(p)).drafts[0];
@@ -546,7 +546,7 @@ async function ac6() {
   const pd = shotA.hash === shotB.hash ? { n: 0, max: 0, total: 1 } : await pixDiff(p, shotA.buf, shotB.buf);
   console.log(`     screenshots A vs B: ${shotA.hash === shotB.hash ? 'byte-identical' : `${pd.n} of ${pd.total} pixels differ, largest channel difference ${pd.max}/255`} (resting frames ${sha8(shotA.hash)} ${shotA.n}/12, ${sha8(shotB.hash)} ${shotB.n}/12; ${common} byte-identical frame(s) in both)`);
   check('AC6 ... and the resting screenshot is the same picture (reduced motion, status text masked): at most 0.01% of pixels differ, by at most 4 levels', pd.n / pd.total <= 0.0001 && pd.max <= 4, shotA.hash === shotB.hash ? 'byte-identical' : `${pd.n} px, max ${pd.max}`);
-  await p.locator('.a-sheet .fields input').first().fill('ota two');
+  await p.locator('.a-sheet .fields input[data-key]').first().fill('ota two');
   let recB;
   for (let i = 0; i < 40; i++) {
     recB = (await readDb(p)).drafts[0];
@@ -567,9 +567,9 @@ async function ac6() {
   await p.locator('.dr .dc-open').first().click();
   await p.waitForSelector('.editor.v2 .a-sheet');
   await loaded(p);
-  const back = await p.locator('.a-sheet .fields input').first().inputValue().catch(() => '');
+  const back = await p.locator('.a-sheet .fields input[data-key]').first().inputValue().catch(() => '');
   await useWords(p);
-  check('AC6 rolling back to build A opens the edited draft too', (await p.locator('.a-sheet .fields input').first().inputValue()) === 'ota two', back);
+  check('AC6 rolling back to build A opens the edited draft too', (await p.locator('.a-sheet .fields input[data-key]').first().inputValue()) === 'ota two', back);
   await L.close();
   fs.rmSync(prof, { recursive: true, force: true });
 

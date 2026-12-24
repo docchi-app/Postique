@@ -3,6 +3,7 @@
  * every frame, 0.3 s dissolves, the template's signature move, the chosen level) once, on a canvas laid over the preview, then drops back to the still.
  * No second renderer: one clip of `motionPlan`, painted with `motionPainter`. The clock is wall time (rAF), so a slow phone skips frames, it never slows the motion.
  */
+import type { WordStore } from '../ui/WordBox';
 import { useEffect, useRef, useState } from "react";
 import { motionPainter, motionPlan } from "../engine/export";
 import { motionLevel, type MotionBeat } from "../engine/doc/motion";
@@ -34,6 +35,8 @@ type Props = {
   stopLabel: string;
   /** The draft's `reel` (the song chosen in the editor). With a song the clip is timed on its beats and runs on the AUDIO clock (9:16 only). */
   reel?: ReelChoice;
+  /** Given while words are selected: a finger reaches them through the clip, and the clip stops when it drags them. */
+  fingers?: WordStore;
 };
 
 type Tune = { beat: MotionBeat; song: Song; start: number; vol: number };
@@ -48,6 +51,7 @@ export function MotionPlay({
   label,
   stopLabel,
   reel,
+  fingers,
 }: Props) {
   const [playing, setPlaying] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -96,11 +100,12 @@ export function MotionPlay({
     clearTimeout(timer.current);
     if (offRef.current || reducedMotion()) return;
     timer.current = window.setTimeout(
-      () => !offRef.current && setPlaying(true),
+      () => !offRef.current && !fingers?.get() && setPlaying(true),
       400,
     );
   }, [playKey]);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => fingers?.on(() => fingers.get() && setPlaying(false)), [fingers]);
   // a tap on the preview plays it now, from the start
   const prevTap = useRef(tapKey);
   useEffect(() => {
@@ -210,6 +215,7 @@ export function MotionPlay({
           ref={cv}
           className="cr-mplay-cv"
           data-mplay="1"
+          style={fingers && { pointerEvents: "none" }}
           onPointerDown={() => setPlaying(false)}
         />
       )}

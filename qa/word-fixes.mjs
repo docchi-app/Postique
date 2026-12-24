@@ -162,7 +162,8 @@ if (part === 'pull')
     const end = c.y + c.h * 0.87;
     check(`${lang}: the words wrap where they start`, to.h > r.h * 1.5 && to.w < r.w * 0.8, `${r.h.toFixed(0)} to ${to.h.toFixed(0)} high, ${r.w.toFixed(0)} to ${to.w.toFixed(0)} wide`);
     check(`${lang}: they go up only as far as they must`, to.b <= end + 4 && (Math.abs(to.y - r.y) < 2 || (to.y < r.y && Math.abs(to.b - end) < 5)), `top ${r.y.toFixed(0)} to ${to.y.toFixed(0)}, bottom ${to.b.toFixed(0)} of ${end.toFixed(0)}`);
-    // moved just above the name, the new rows grow down onto it: the note shows, and again after a small drag
+    // moved just above the name, the new rows grow up, away from it, with no note (in Hindi the words above are close, so
+    // the last 3 px come from the spare room below); a small drag onto it shows the note
     await drag(to.cx, to.cy, 0, -r.h * 2.6);
     await pause(3300);
     const q = await rect('.w-grip.right');
@@ -171,11 +172,11 @@ if (part === 'pull')
     await shot('pull-up-' + lang);
     const low = await ring();
     const over = lang === 'en' ? 'over other words' : 'दूसरे शब्दों';
-    check(`${lang}: rows grow down, the first stays`, low.h > r.h * 1.5 && Math.abs(low.y - up.y) < 2, `${up.y.toFixed(0)} to ${low.y.toFixed(0)}, ${low.h.toFixed(0)} high`);
-    check(`${lang}: rows that reach the name show the note`, (await note(over)) > 0);
+    check(`${lang}: rows grow up, away from the name, the last stays`, low.h > r.h * 1.5 && Math.abs(low.b - up.b) < 4, `bottom ${up.b.toFixed(0)} to ${low.b.toFixed(0)}, ${low.h.toFixed(0)} high`);
+    check(`${lang}: they stay clear of the name: no note`, (await note(over)) === 0);
     await pause(3300);
     await drag(low.cx, low.cy, 0, 12);
-    check(`${lang}: ... also after a small drag`, (await note(over)) > 0);
+    check(`${lang}: dragged onto the name they show the note`, (await note(over)) > 0);
   }
 
 if (part === 'tools')

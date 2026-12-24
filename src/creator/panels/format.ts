@@ -1,6 +1,7 @@
 import type { Draft } from '../../ui/Editor';
 import { defaultGrid } from '../../engine/layout';
 import { nextSlide, seqFields, seqOfLength, seqSlots, slotMap } from '../../engine/seq';
+import { renumberPlaces } from '../../engine/placed';
 import type { Template } from '../../engine/types';
 import { withPerFrame } from '../../engine/doc/compile';
 import { DEFAULT_REEL } from '../../engine/beat/choice';
@@ -16,18 +17,20 @@ const ITEM_KEY = /^b\d+\./;
  * and reads them by position (`b1…`), so going there renames them into display order and drops the words of removed items. Items the target has no room
  * for stay stored: a Reel keeps them after its own slots, a `seq` post keeps their photos as spare.
  */
-export function recast(d: Draft, tpl: Template): Pick<Draft, 'seq' | 'raw' | 'crop' | 'text' | 'spare'> {
+export function recast(d: Draft, tpl: Template): Pick<Draft, 'seq' | 'raw' | 'crop' | 'text' | 'spare' | 'edit'> {
   const doc = docById(tpl.id) ?? docById(d.tpl.id);
   const fixed = doc?.items.fixed ?? 0;
   const st = doc?.items.photo ?? 1;
   const spec = tpl.seq;
   let seq: Draft['seq'];
   let text = d.text;
+  let edit = d.edit;
   let from = d.raw.map((img, i) => ({ img, crop: d.crop[i] ?? ('auto' as const) }));
   if (!spec) {
     if (d.tpl.seq && d.seq) {
       const bodies = slotMap(d.tpl, d.seq).bodies;
       text = Object.fromEntries(Object.entries(d.text).filter(([k]) => !ITEM_KEY.test(k)));
+      edit = renumberPlaces(d.edit, bodies.map((b) => b.id));
       bodies.forEach((b, i) => {
         for (const [k, v] of Object.entries(d.text)) if (k.startsWith(b.id + '.')) text[`b${i + 1}${k.slice(b.id.length)}`] = v;
       });
@@ -48,6 +51,7 @@ export function recast(d: Draft, tpl: Template): Pick<Draft, 'seq' | 'raw' | 'cr
   return {
     seq,
     text,
+    ...(d.edit ? { edit } : {}),
     raw: Array.from({ length: slots }, (_, i) => from[i]?.img ?? null),
     crop: Array.from({ length: slots }, (_, i) => from[i]?.crop ?? 'auto'),
     ...(spare.length ? { spare } : {}),

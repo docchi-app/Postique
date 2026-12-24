@@ -6,6 +6,7 @@ import { liveKit } from '../../creator/live';
 import { creatorOf } from '../../templates/creator/stubs';
 import { themeOf } from '../../creator/oklch';
 import { SLIDE_W, STORY_H, type Field, type Img, type Slide, type Template } from '../types';
+import { drawing } from '../moved';
 import { chunkBodies, defaultSeq, defineSeq, slideList } from '../seq';
 import type { SeqSlide } from '../types';
 import { drawPage, type PageData, type PageItem } from './draw';
@@ -18,6 +19,12 @@ import { jobName } from './jobdoc';
 import { hasProductSwitch, itemWord, productWord, shownText } from './productwords';
 
 const noop = () => {};
+
+/** The words of a page of this kind: a `head@body` (line breaks for a moved word, placed.ts) counts instead of `head` on body pages. The same object when there is none. */
+const pageWords = (text: Record<string, string>, kind: string) => {
+  const own = Object.entries(text).filter(([k]) => k.endsWith('@' + kind));
+  return own.length ? { ...text, ...Object.fromEntries(own.map(([k, v]) => [k.slice(0, -kind.length - 1), v])) } : text;
+};
 
 /** Pages of a post: the head/tail pages and the bodies grouped `per` at a time (the last group may be shorter). Mirrors seq.ts `slidesOf` for any `per`. */
 export function pagesFor(tpl: Template, seq: SeqSlide[], per: number, text?: Record<string, string>) {
@@ -185,7 +192,7 @@ export function compileDoc(doc: TemplateDoc): Template {
       // a page far off the canvas is skipped (as defineSeq does): the strip draws on demand
       const x0 = m.a * (i * SLIDE_W - 48) + m.e;
       const x1 = m.a * ((i + 1) * SLIDE_W + 48) + m.e;
-      if (x1 <= 0 || x0 >= a.ctx.canvas.width) return;
+      if (drawing.only !== undefined ? drawing.only !== i : x1 <= 0 || x0 >= a.ctx.canvas.width) return;
       const items: PageItem[] = pg.ids.map((id, j) => ({
         id,
         name: productWord(doc, a.text, c.show, id, 'name'),
@@ -202,9 +209,14 @@ export function compileDoc(doc: TemplateDoc): Template {
       const body0 = pages.find((q) => q.kind === 'body');
       const id0 = body0?.ids[0];
       const recap = pg.kind === 'tail' && body0 && id0 ? { first: { id: id0, name: itemWord(a.text, c.show, id0, 'name'), price: itemWord(a.text, c.show, id0, 'price'), note: '', photo: a.photos[body0.slots[0]], sharp: !!c.sharp[body0.slots[0]] }, n: pages.filter((q) => q.kind === 'body').reduce((n, q) => n + q.ids.length, 0) } : undefined;
-      const page: PageData = { kind: pg.kind, index: i, count, recap, pages: bodyItems, items, shared: shownText(a.text, c.show), fixed: Array.from({ length: fx }, (_, k) => ({ photo: a.photos[k], sharp: !!c.sharp[k] })) };
+      const page: PageData = { kind: pg.kind, index: i, count, recap, pages: bodyItems, items, shared: shownText(pageWords(a.text, pg.kind), c.show), fixed: Array.from({ length: fx }, (_, k) => ({ photo: a.photos[k], sharp: !!c.sharp[k] })) };
       a.ctx.save();
-      drawPage(a.ctx, doc, pg.kind === 'head' ? doc.head : pg.kind === 'tail' ? doc.tail : doc.body, page, c, th, i, { t: a.t, beat: a.beat });
+      drawing.slide = i;
+      try {
+        drawPage(a.ctx, doc, pg.kind === 'head' ? doc.head : pg.kind === 'tail' ? doc.tail : doc.body, page, c, th, i, { t: a.t, beat: a.beat });
+      } finally {
+        drawing.slide = undefined;
+      }
       a.ctx.restore();
     });
   };

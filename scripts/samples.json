@@ -807,5 +807,474 @@
    "y": 0.45
   },
   "alt": "A pale blue drip cake topped with doughnuts, macarons and sprinkles"
- }
+ },
+  {
+    "id": "mehndi-face",
+    "page": "https://pixabay.com/photos/indian-culture-henna-wedding-5117279/",
+    "photographer": "vireshstudio",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.38
+    },
+    "alt": "A bride hiding her face behind two hands covered in mehndi"
+  },
+  {
+    "id": "haldi-hands",
+    "page": "https://pixabay.com/photos/couple-wedding-indian-wedding-india-6570391/",
+    "photographer": "anoop1992",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.55,
+      "y": 0.35
+    },
+    "alt": "Two people in yellow clasping hands at a haldi ceremony"
+  },
+  {
+    "id": "haldi-palms",
+    "page": "https://pixabay.com/photos/haldi-ceremony-rituals-india-5050547/",
+    "photographer": "Natalye2409",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Open palms with haldi paste over a yellow saree"
+  },
+  {
+    "id": "mehndi-circle",
+    "page": "https://pixabay.com/photos/hands-henna-tattoo-tradition-body-5504603/",
+    "photographer": "hamidkhalid786",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "alt": "Many hands with mehndi held out in a circle over yellow clothes"
+  },
+  {
+    "id": "mehndi-palms",
+    "page": "https://pixabay.com/photos/mehendi-hands-wedding-bangles-4004294/",
+    "photographer": "ApertureWorks",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "alt": "Two open palms with dark red mehndi and gold bangles"
+  },
+  {
+    "id": "bride-feet",
+    "page": "https://pixabay.com/photos/henna-bride-wedding-culture-1370136/",
+    "photographer": "Nawalescape",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.4,
+      "y": 0.5
+    },
+    "alt": "A bride in red, her hennaed hands on her knees and marigolds at her feet"
+  },
+  {
+    "id": "mehndi-diya",
+    "page": "https://pixabay.com/photos/mehndi-designs-henna-bride-design-1745052/",
+    "photographer": "Nawalescape",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.65,
+      "y": 0.48
+    },
+    "alt": "Hennaed hands holding a small lamp over green embroidered cloth"
+  },
+  {
+    "id": "marigold-strings",
+    "page": "https://pixabay.com/photos/flowers-garland-marigold-366345/",
+    "photographer": "saumya",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Strings of orange marigolds hanging in rows"
+  },
+  {
+    "id": "couple-fingers",
+    "page": "https://pixabay.com/photos/wedding-henna-hand-ceremony-love-10414440/",
+    "photographer": "Mahfuz_Sykot",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A couple in white linking their little fingers"
+  },
+  {
+    "id": "wedding-water",
+    "page": "https://pixabay.com/photos/wedding-india-indian-bride-bangles-5073997/",
+    "photographer": "niravjaniphotography",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.52,
+      "y": 0.38
+    },
+    "alt": "A couple holding hands as water falls, blue evening light"
+  },
+  {
+    "id": "bride-bangles",
+    "page": "https://pixabay.com/photos/indian-henna-wedding-bridal-mehndi-4388167/",
+    "photographer": "vireshstudio",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.6
+    },
+    "alt": "A bride's folded hands with bangles, mehndi and white flowers"
+  },
+  {
+    "id": "marigold-hanging",
+    "page": "https://pixabay.com/photos/flowers-petals-floral-hindu-5628058/",
+    "photographer": "Nishantskul",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Marigolds and white flowers hanging against a pale background"
+  },
+  {
+    "id": "lake-haveli",
+    "page": "https://pixabay.com/photos/india-temple-water-reflection-lake-342/",
+    "photographer": "Simon",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "city",
+    "focus": {
+      "x": 0.35,
+      "y": 0.5
+    },
+    "alt": "Yellow haveli walls rising from the lake in Udaipur"
+  },
+  {
+    "id": "lake-flags",
+    "page": "https://pixabay.com/photos/island-picholasee-india-waters-3229686/",
+    "photographer": "Glavo",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "city",
+    "focus": {
+      "x": 0.6,
+      "y": 0.45
+    },
+    "alt": "Flags along a white lakeside palace terrace in Udaipur"
+  },
+  {
+    "id": "lake-birds",
+    "page": "https://pixabay.com/photos/lake-sky-sunrise-sunset-udaipur-6974978/",
+    "photographer": "roshan_bhatia",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "beach",
+    "focus": {
+      "x": 0.62,
+      "y": 0.6
+    },
+    "alt": "Birds over a small lake pavilion in Udaipur under an orange sky"
+  },
+  {
+    "id": "lake-gold",
+    "page": "https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/",
+    "photographer": "srikanthingilela",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "beach",
+    "focus": {
+      "x": 0.6,
+      "y": 0.5
+    },
+    "alt": "Golden evening light on the lake in Udaipur"
+  },
+  {
+    "id": "lake-palace",
+    "page": "https://pixabay.com/photos/udaipur-india-rajasthan-lake-2311788/",
+    "photographer": "5350755",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "city",
+    "focus": {
+      "x": 0.55,
+      "y": 0.55
+    },
+    "alt": "A white palace on the lake with hills behind it, Udaipur"
+  },
+  {
+    "id": "hands-walk",
+    "page": "https://pixabay.com/photos/couple-holding-hands-together-date-6976409/",
+    "photographer": "nhuhang9261",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.65
+    },
+    "alt": "Two people holding hands on a walk, seen from the shoulders down"
+  },
+  {
+    "id": "rain-umbrella",
+    "page": "https://pixabay.com/photos/couple-pedestrian-rain-raining-4602505/",
+    "photographer": "Horacio30",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "city",
+    "focus": {
+      "x": 0.72,
+      "y": 0.55
+    },
+    "alt": "Two people under one umbrella crossing a wet road, from behind"
+  },
+  {
+    "id": "friends-three",
+    "page": "https://pixabay.com/photos/landscape-travel-nature-sunset-sky-4254269/",
+    "photographer": "VoyZan",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.6
+    },
+    "alt": "Three friends in silhouette against an orange and teal sky"
+  },
+  {
+    "id": "sparkler",
+    "page": "https://pixabay.com/photos/sparkler-fireworks-colors-diwali-500001/",
+    "photographer": "thestorychef",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.4,
+      "y": 0.4
+    },
+    "alt": "A hand holding a lit sparkler in the dark"
+  },
+  {
+    "id": "bombay-skyline",
+    "page": "https://pixabay.com/photos/mumbai-india-bombay-travel-city-7216381/",
+    "photographer": "akashyadav26786",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "city",
+    "focus": {
+      "x": 0.5,
+      "y": 0.66
+    },
+    "alt": "A hazy orange sky over the Mumbai skyline, one small boat on the water"
+  },
+  {
+    "id": "bombay-sealink",
+    "page": "https://pixabay.com/photos/mumbai-india-bombay-sea-boat-7216380/",
+    "photographer": "akashyadav26786",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "city",
+    "focus": {
+      "x": 0.5,
+      "y": 0.6
+    },
+    "alt": "Coloured fishing boats in front of the Bandra-Worli Sea Link in haze"
+  },
+  {
+    "id": "marine-drive",
+    "page": "https://pixabay.com/photos/mumbai-india-bombay-tourism-3545198/",
+    "photographer": "kumarfotographer",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "city",
+    "focus": {
+      "x": 0.62,
+      "y": 0.5
+    },
+    "alt": "Marine Drive in Mumbai from above, in black and white"
+  },
+  {
+    "id": "dough-hands",
+    "page": "https://pixabay.com/photos/dough-bread-hands-bakery-baked-6762777/",
+    "photographer": "Irenna_____",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.45,
+      "y": 0.5
+    },
+    "alt": "Two floury hands kneading dough on a dark table"
+  },
+  {
+    "id": "bangle-help",
+    "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+    "photographer": "Pulivinod",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.55,
+      "y": 0.5
+    },
+    "alt": "Hands with green glass bangles tie a thread around another wrist"
+  },
+  {
+    "id": "rangoli-hands",
+    "page": "https://pixabay.com/photos/woman-hand-legs-saree-nails-8060193/",
+    "photographer": "shibnarayaninpace",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.6,
+      "y": 0.5
+    },
+    "alt": "Hands with bangles and a silk sleeve working by lamplight"
+  },
+  {
+    "id": "hands-over-hands",
+    "page": "https://pixabay.com/photos/christmas-wallpaper-hands-old-2906458/",
+    "photographer": "sabinevanerp",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.6,
+      "y": 0.55
+    },
+    "alt": "A younger hand resting on an older pair of hands"
+  },
+  {
+    "id": "baby-grip",
+    "page": "https://pixabay.com/photos/love-hand-children-family-newborn-10531368/",
+    "photographer": "Jupilu",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A baby holds on to a grown-up hand, in black and white"
+  },
+  {
+    "id": "beach-walk-hands",
+    "page": "https://pixabay.com/photos/care-cute-child-love-family-mum-9719575/",
+    "photographer": "iddea_photo",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.6
+    },
+    "alt": "A small child holds a grown-up by the hand on a beach"
+  },
+  {
+    "id": "saree-wind",
+    "page": "https://pixabay.com/photos/woman-indian-woman-saree-5977329/",
+    "photographer": "hajelaabhishek",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.36,
+      "y": 0.5
+    },
+    "alt": "A woman, turned away, holds up a long orange and pink saree in the wind"
+  },
+  {
+    "id": "saree-walk",
+    "page": "https://pixabay.com/photos/women-kimono-femininity-temple-5534478/",
+    "photographer": "pixelRaw",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.2,
+      "y": 0.55
+    },
+    "alt": "Two women in sarees walk away past a long sweep of gold cloth"
+  },
+  {
+    "id": "saree-silk",
+    "page": "https://pixabay.com/photos/silk-saristoff-gold-weaving-52003/",
+    "photographer": "LoggaWiggler",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.62,
+      "y": 0.6
+    },
+    "alt": "Folds of pink, orange and blue silk sarees"
+  },
+  {
+    "id": "saree-back",
+    "page": "https://pixabay.com/photos/woman-old-indian-52030/",
+    "photographer": "LoggaWiggler",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "portrait",
+    "focus": {
+      "x": 0.48,
+      "y": 0.5
+    },
+    "alt": "A woman in a turmeric yellow cotton saree, seen from behind"
+  },
+  {
+    "id": "loom-hands",
+    "page": "https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/",
+    "photographer": "aiworldexplore",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.3,
+      "y": 0.65
+    },
+    "alt": "Hands weaving cloth on a handloom"
+  },
+  {
+    "id": "saree-bangles",
+    "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+    "photographer": "Pulivinod",
+    "license": "Pixabay Content License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "alt": "Older hands in a green saree holding a hennaed hand with bangles",
+    "files": "bangle-help"
+  }
 ]

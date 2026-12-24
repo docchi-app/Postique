@@ -25,6 +25,8 @@ export type Img = {
   info?: PhotoInfo;
   /** The person's choice of crop for this photo. Missing or `auto` lets the faces decide. */
   bias?: CropBias;
+  /** A softened copy: the picture it was made from, so a tap on it finds the person's photo. */
+  of?: Img;
   /** The person's own drag and zoom; wins over `bias` and the automatic crop. */
   pan?: Pan;
   /** Chat screenshot: the person's own "cut the top" (0..0.45 of the height); absent = automatic. It stays with the photo. */
@@ -46,7 +48,13 @@ export type SampleMark = {
 /** Up and down position of the crop when a photo is taller than its spot. */
 export type CropBias = 'auto' | 'top' | 'centre' | 'bottom';
 /** Zoom 1 to 4, and the point of the photo (0..1) to hold in the middle of its frame. */
-export type Pan = { z: number; u: number; v: number };
+export type Pan = {
+  z: number;
+  u: number;
+  v: number;
+  /** Designs: how far the print itself had been moved to keep faces off a join when the person placed the photo (design/clear.ts). It stays there. */
+  at?: Record<string, number>;
+};
 /** What a photo slot keeps: a named crop, or the person's own drag and zoom. */
 export type CropPick = CropBias | Pan;
 
@@ -67,6 +75,8 @@ export type PhotoInfo = {
   /** What `focus` came from: a face finder, the busiest part of the picture, or nothing found. */
   kind: 'none' | 'face' | 'saliency';
   faces: Face[];
+  /** Boxes the finder is less sure of (a turned or half-hidden face, or a patch that looks like one). Only designs read them, and only after `faces`. */
+  maybe?: Face[];
   /** The point to keep in frame (0..1 of the picture). */
   focus: { x: number; y: number } | null;
   /** Variance of the Laplacian on a fixed-size grey copy; higher is sharper. */
@@ -140,8 +150,14 @@ export type SlideArgs = Omit<DrawArgs, 'photos' | 'text' | 'seq'> & {
   photoTotal: number;
   /** Variable-slide posts: the slide before this one, for a layout that depends on it. From the post, never from what has been drawn. */
   prev?: Slide;
+  /** The slide after this one. */
+  next?: Slide;
   /** Photos shown on the slides before this one (for numbered prints). */
   num0: number;
+  /** Which paint pass this is, 0-based (see `SeqSpec.passes`). */
+  pass?: number;
+  /** Slides with `spots`: which of them show their photo blurred, because the post already shows it big. */
+  blur?: boolean[];
   /** All words of the post, for a slide that needs a word from another slide (the cover's handle). Body keys are namespaced. */
   all: Record<string, string>;
 };
@@ -157,14 +173,22 @@ export type Slide = {
   samples?: SampleId[];
   /** Photos this slide prints for the post's photo count and print numbers (defaults to its photo count). */
   prints?: number;
+  /** Designs only: every place that shows a photo (`photo`: which of this slide's), so a photo shows big and sharp once in the post (design/photos.ts). */
+  spots?: { photo: number; small: boolean }[];
   draw: (a: SlideArgs) => void;
 };
 
 /** A variable-slide carousel: 1 cover + N bodies + 1 end. Counts are of BODY slides; the post is at most 10 slides. */
 export type SeqSpec = {
+  /** All slides are drawn once per pass (default 1), so a print of slide 2 can lie over the ground of slide 3. */
+  passes?: number;
+  /** How far (design units) a slide's own parts reach past its edges (default 48). */
+  reach?: number;
   /** Empty spots are never saved as a blur: empty body slides are left out and the other empty spots repeat the person's photos (ui/seqEdit.ts `savedDraft`).
    *  Its photos run across the joins, so faces are kept clear of them (crop.ts `joinCrop`). */
   own?: boolean;
+  /** "+" gives the body variants with a photo spot first; one with words only comes back after those are used up (seq.ts `nextSlide`). */
+  photosFirst?: boolean;
   head: Slide[];
   /** Body variants. A new slide takes the next variant in turn (A, B, A, B…) and keeps it. */
   body: Slide[];
@@ -261,6 +285,8 @@ export type Template = {
   noAuto?: boolean;
   /** Type style a new draft starts with. Missing means Original. */
   typeDefault?: PackId;
+  /** Waits for files only this template needs (a Hindi face), before a picture or video is saved. */
+  ready?: (text: Record<string, string>) => Promise<unknown>;
   /** Draws one frame in design units: 360×640 for a story, (360 × pages)×450 for a carousel. */
   draw: (a: DrawArgs) => void;
 };

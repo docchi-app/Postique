@@ -216,5 +216,185 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "imazite",
   "page": "https://pixabay.com/photos/cake-food-dessert-delicious-baking-3669245/",
   "licence": "Pixabay Content License"
+ },
+ "mehndi-face": {
+  "by": "vireshstudio",
+  "page": "https://pixabay.com/photos/indian-culture-henna-wedding-5117279/",
+  "licence": "Pixabay Content License"
+ },
+ "haldi-hands": {
+  "by": "anoop1992",
+  "page": "https://pixabay.com/photos/couple-wedding-indian-wedding-india-6570391/",
+  "licence": "Pixabay Content License"
+ },
+ "haldi-palms": {
+  "by": "Natalye2409",
+  "page": "https://pixabay.com/photos/haldi-ceremony-rituals-india-5050547/",
+  "licence": "Pixabay Content License"
+ },
+ "mehndi-circle": {
+  "by": "hamidkhalid786",
+  "page": "https://pixabay.com/photos/hands-henna-tattoo-tradition-body-5504603/",
+  "licence": "Pixabay Content License"
+ },
+ "mehndi-palms": {
+  "by": "ApertureWorks",
+  "page": "https://pixabay.com/photos/mehendi-hands-wedding-bangles-4004294/",
+  "licence": "Pixabay Content License"
+ },
+ "bride-feet": {
+  "by": "Nawalescape",
+  "page": "https://pixabay.com/photos/henna-bride-wedding-culture-1370136/",
+  "licence": "Pixabay Content License"
+ },
+ "mehndi-diya": {
+  "by": "Nawalescape",
+  "page": "https://pixabay.com/photos/mehndi-designs-henna-bride-design-1745052/",
+  "licence": "Pixabay Content License"
+ },
+ "marigold-strings": {
+  "by": "saumya",
+  "page": "https://pixabay.com/photos/flowers-garland-marigold-366345/",
+  "licence": "Pixabay Content License"
+ },
+ "couple-fingers": {
+  "by": "Mahfuz_Sykot",
+  "page": "https://pixabay.com/photos/wedding-henna-hand-ceremony-love-10414440/",
+  "licence": "Pixabay Content License"
+ },
+ "wedding-water": {
+  "by": "niravjaniphotography",
+  "page": "https://pixabay.com/photos/wedding-india-indian-bride-bangles-5073997/",
+  "licence": "Pixabay Content License"
+ },
+ "bride-bangles": {
+  "by": "vireshstudio",
+  "page": "https://pixabay.com/photos/indian-henna-wedding-bridal-mehndi-4388167/",
+  "licence": "Pixabay Content License"
+ },
+ "marigold-hanging": {
+  "by": "Nishantskul",
+  "page": "https://pixabay.com/photos/flowers-petals-floral-hindu-5628058/",
+  "licence": "Pixabay Content License"
+ },
+ "lake-haveli": {
+  "by": "Simon",
+  "page": "https://pixabay.com/photos/india-temple-water-reflection-lake-342/",
+  "licence": "Pixabay Content License"
+ },
+ "lake-flags": {
+  "by": "Glavo",
+  "page": "https://pixabay.com/photos/island-picholasee-india-waters-3229686/",
+  "licence": "Pixabay Content License"
+ },
+ "lake-birds": {
+  "by": "roshan_bhatia",
+  "page": "https://pixabay.com/photos/lake-sky-sunrise-sunset-udaipur-6974978/",
+  "licence": "Pixabay Content License"
+ },
+ "lake-gold": {
+  "by": "srikanthingilela",
+  "page": "https://pixabay.com/photos/landscape-india-rajasthan-travel-5046298/",
+  "licence": "Pixabay Content License"
+ },
+ "lake-palace": {
+  "by": "5350755",
+  "page": "https://pixabay.com/photos/udaipur-india-rajasthan-lake-2311788/",
+  "licence": "Pixabay Content License"
+ },
+ "hands-walk": {
+  "by": "nhuhang9261",
+  "page": "https://pixabay.com/photos/couple-holding-hands-together-date-6976409/",
+  "licence": "Pixabay Content License"
+ },
+ "rain-umbrella": {
+  "by": "Horacio30",
+  "page": "https://pixabay.com/photos/couple-pedestrian-rain-raining-4602505/",
+  "licence": "Pixabay Content License"
+ },
+ "friends-three": {
+  "by": "VoyZan",
+  "page": "https://pixabay.com/photos/landscape-travel-nature-sunset-sky-4254269/",
+  "licence": "Pixabay Content License"
+ },
+ "sparkler": {
+  "by": "thestorychef",
+  "page": "https://pixabay.com/photos/sparkler-fireworks-colors-diwali-500001/",
+  "licence": "Pixabay Content License"
+ },
+ "bombay-skyline": {
+  "by": "akashyadav26786",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-travel-city-7216381/",
+  "licence": "Pixabay Content License"
+ },
+ "bombay-sealink": {
+  "by": "akashyadav26786",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-sea-boat-7216380/",
+  "licence": "Pixabay Content License"
+ },
+ "marine-drive": {
+  "by": "kumarfotographer",
+  "page": "https://pixabay.com/photos/mumbai-india-bombay-tourism-3545198/",
+  "licence": "Pixabay Content License"
+ },
+ "dough-hands": {
+  "by": "Irenna_____",
+  "page": "https://pixabay.com/photos/dough-bread-hands-bakery-baked-6762777/",
+  "licence": "Pixabay Content License"
+ },
+ "bangle-help": {
+  "by": "Pulivinod",
+  "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+  "licence": "Pixabay Content License"
+ },
+ "rangoli-hands": {
+  "by": "shibnarayaninpace",
+  "page": "https://pixabay.com/photos/woman-hand-legs-saree-nails-8060193/",
+  "licence": "Pixabay Content License"
+ },
+ "hands-over-hands": {
+  "by": "sabinevanerp",
+  "page": "https://pixabay.com/photos/christmas-wallpaper-hands-old-2906458/",
+  "licence": "Pixabay Content License"
+ },
+ "baby-grip": {
+  "by": "Jupilu",
+  "page": "https://pixabay.com/photos/love-hand-children-family-newborn-10531368/",
+  "licence": "Pixabay Content License"
+ },
+ "beach-walk-hands": {
+  "by": "iddea_photo",
+  "page": "https://pixabay.com/photos/care-cute-child-love-family-mum-9719575/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-wind": {
+  "by": "hajelaabhishek",
+  "page": "https://pixabay.com/photos/woman-indian-woman-saree-5977329/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-walk": {
+  "by": "pixelRaw",
+  "page": "https://pixabay.com/photos/women-kimono-femininity-temple-5534478/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-silk": {
+  "by": "LoggaWiggler",
+  "page": "https://pixabay.com/photos/silk-saristoff-gold-weaving-52003/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-back": {
+  "by": "LoggaWiggler",
+  "page": "https://pixabay.com/photos/woman-old-indian-52030/",
+  "licence": "Pixabay Content License"
+ },
+ "loom-hands": {
+  "by": "aiworldexplore",
+  "page": "https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/",
+  "licence": "Pixabay Content License"
+ },
+ "saree-bangles": {
+  "by": "Pulivinod",
+  "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
+  "licence": "Pixabay Content License"
  }
 };

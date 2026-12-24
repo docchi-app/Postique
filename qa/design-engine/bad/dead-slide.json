@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "id": "d-bad-dead-slide",
+ "name": "dead-slide",
+ "nameHi": "dead-slide",
+ "paper": "#F4EFE4",
+ "ink": "#1C1A17",
+ "accent": "#B3402A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 100,
+     "y": 40,
+     "w": 280,
+     "h": 330
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 318,
+     "y": 408,
+     "w": 40,
+     "h": 40
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 20,
+     "y": 40,
+     "w": 320,
+     "h": 320
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "mehndi-face",
+  "couple-fingers",
+  "haldi-hands"
+ ]
+}

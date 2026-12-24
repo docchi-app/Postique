@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * A face finder that answers late, held back by this script: what a save gives when the answer lands in the middle of it, and whether a draft closed
- * before the answer is looked at again. Against a built site:  URL=http://localhost:4173 node qa/late-faces.mjs [case,case]
+ * before the answer is looked at again. Against a built site:  URL=http://localhost:4173 node qa/late-faces.mjs [case,case] [template name]
  *   mid    the answers land after slide AFTER (1) of a save: every slide of that save must equal the next save (what the editor shows at the end)
  *   video  the same, while the swipe video is being drawn (its slides were made first, in the same save)
  *   soon   the answers land just after Save was pressed: the save must use them
@@ -10,12 +10,12 @@
  *   noface answered "no face" after the draft was last written, then closed: not asked again;  faces: the same, and the faces are kept
  *   pan    a photo the person has placed stays where it is when the answer comes after reopening
  */
-import { launch, photos, readDb } from './drafts-lib.mjs';
+import { launch, readDb } from './drafts-lib.mjs';
 const app = process.env.URL || 'http://localhost:4173';
 const want = (process.argv[2] || 'mid,video,soon,never,error,closed,gone,noface,faces,pan').split(',');
-const name = 'Long view';
-// Upright samples: their spots cut a good part of the height away, so the finder is asked about them.
-const files = ['bottle-steel', 'cake-candles', 'dupatta-turned', 'flowers-window', 'friends-dhaba', 'ladakh-tall', 'market-spice', 'monsoon-rain'].map((n) => photos.find((p) => p.includes(`/${n}.`)));
+const name = process.argv[3] || 'Long view';
+const dir = new URL('./design-engine/faces/', import.meta.url).pathname;
+const files = ['couple-standing', 'tailor', 'saree-garden', 'young-man', 'thumbs-up', 'friend-road', 'bride-groom', 'at-the-tub'].map((f) => dir + f + '.jpg');
 let bad = 0;
 const line = (ok, s) => (ok || bad++, console.log(`${ok ? 'ok  ' : 'FAIL'} ${s}`));
 

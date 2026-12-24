@@ -1,0 +1,556 @@
+{
+ "schema": 1,
+ "id": "d-bad-recolour",
+ "name": "Bombay, by the sea",
+ "nameHi": "बंबई, समंदर किनारे",
+ "paper": "#2A1B3D",
+ "ink": "#F7F0E6",
+ "accent": "#FF7A59",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper"
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 318
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "label": [
+      "Title",
+      "टाइटल"
+     ],
+     "text": {
+      "en": "Bombay, by the sea",
+      "hinglish": "Bombay, samundar kinaare",
+      "hindi": "बंबई, समंदर किनारे"
+     },
+     "x": 26,
+     "y": 374,
+     "w": 310,
+     "size": 42,
+     "min": 28,
+     "face": "serif"
+    },
+    {
+     "kind": "word",
+     "key": "date",
+     "label": [
+      "Date or place",
+      "तारीख़ या जगह"
+     ],
+     "text": {
+      "en": "one evening, six stops",
+      "hinglish": "ek shaam, chhe stop",
+      "hindi": "एक शाम, छह पड़ाव"
+     },
+     "x": 28,
+     "y": 404,
+     "w": 300,
+     "size": 10.5,
+     "face": "mono",
+     "col": "accent"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 318,
+     "x2": 360,
+     "y2": 318,
+     "width": 0.8,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 28,
+     "y": 220,
+     "w": 130,
+     "h": 98
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 212,
+     "y": 82,
+     "w": 316,
+     "h": 236
+    },
+    {
+     "kind": "word",
+     "key": "time",
+     "label": [
+      "Time",
+      "समय"
+     ],
+     "text": {
+      "en": "5:40 pm",
+      "hinglish": "5:40 pm",
+      "hindi": "शाम 5:40"
+     },
+     "x": 28,
+     "y": 342,
+     "w": 140,
+     "size": 10,
+     "face": "mono",
+     "col": "accent"
+    },
+    {
+     "kind": "word",
+     "key": "note",
+     "label": [
+      "Caption",
+      "कैप्शन"
+     ],
+     "text": {
+      "en": "The sea was flat.",
+      "hinglish": "Samundar ekdum shaant tha.",
+      "hindi": "समंदर एकदम शांत था।"
+     },
+     "x": 28,
+     "y": 370,
+     "w": 304,
+     "size": 24,
+     "min": 17,
+     "lines": 2,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 318,
+     "x2": 360,
+     "y2": 318,
+     "width": 0.8,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 228,
+     "y": 179,
+     "w": 104,
+     "h": 139
+    },
+    {
+     "kind": "word",
+     "key": "time",
+     "label": [
+      "Time",
+      "समय"
+     ],
+     "text": {
+      "en": "6:05 pm",
+      "hinglish": "6:05 pm",
+      "hindi": "शाम 6:05"
+     },
+     "x": 28,
+     "y": 342,
+     "w": 140,
+     "size": 10,
+     "face": "mono",
+     "col": "accent"
+    },
+    {
+     "kind": "word",
+     "key": "note",
+     "label": [
+      "Caption",
+      "कैप्शन"
+     ],
+     "text": {
+      "en": "We found a place to sit.",
+      "hinglish": "Baithne ki jagah mil gayi.",
+      "hindi": "बैठने की जगह मिल गई।"
+     },
+     "x": 28,
+     "y": 370,
+     "w": 304,
+     "size": 24,
+     "min": 17,
+     "lines": 2,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper"
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 318,
+     "bw": true
+    },
+    {
+     "kind": "word",
+     "key": "time",
+     "label": [
+      "Time",
+      "समय"
+     ],
+     "text": {
+      "en": "6:30 pm",
+      "hinglish": "6:30 pm",
+      "hindi": "शाम 6:30"
+     },
+     "x": 28,
+     "y": 342,
+     "w": 140,
+     "size": 10,
+     "face": "mono",
+     "col": "accent"
+    },
+    {
+     "kind": "word",
+     "key": "note",
+     "label": [
+      "Caption",
+      "कैप्शन"
+     ],
+     "text": {
+      "en": "Nobody spoke for ten minutes.",
+      "hinglish": "Das minute koi kuch nahi bola.",
+      "hindi": "दस मिनट कोई कुछ नहीं बोला।"
+     },
+     "x": 28,
+     "y": 370,
+     "w": 304,
+     "size": 24,
+     "min": 17,
+     "lines": 2,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 318,
+     "x2": 360,
+     "y2": 318,
+     "width": 0.8,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 28,
+     "y": 318,
+     "w": 304,
+     "h": 100
+    },
+    {
+     "kind": "word",
+     "key": "num",
+     "label": [
+      "Number",
+      "नंबर"
+     ],
+     "text": {
+      "en": "7:02",
+      "hinglish": "7:02",
+      "hindi": "7:02"
+     },
+     "x": 24,
+     "y": 312,
+     "w": 312,
+     "size": 150,
+     "min": 80,
+     "face": "serif"
+    },
+    {
+     "kind": "word",
+     "key": "note",
+     "label": [
+      "Caption",
+      "कैप्शन"
+     ],
+     "text": {
+      "en": "sun down",
+      "hinglish": "suraj dooba",
+      "hindi": "सूरज डूबा"
+     },
+     "x": 28,
+     "y": 46,
+     "w": 200,
+     "size": 10.5,
+     "face": "mono",
+     "col": "accent"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 318,
+     "x2": 360,
+     "y2": 318,
+     "width": 0.8,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 196,
+     "y": 46,
+     "w": 300,
+     "h": 272
+    },
+    {
+     "kind": "word",
+     "key": "time",
+     "label": [
+      "Time",
+      "समय"
+     ],
+     "text": {
+      "en": "7:20 pm",
+      "hinglish": "7:20 pm",
+      "hindi": "शाम 7:20"
+     },
+     "x": 28,
+     "y": 342,
+     "w": 140,
+     "size": 10,
+     "face": "mono",
+     "col": "accent"
+    },
+    {
+     "kind": "word",
+     "key": "note",
+     "label": [
+      "Caption",
+      "कैप्शन"
+     ],
+     "text": {
+      "en": "Then the lights came on.",
+      "hinglish": "Phir battiyan jal gayin.",
+      "hindi": "फिर बत्तियाँ जल गईं।"
+     },
+     "x": 28,
+     "y": 370,
+     "w": 304,
+     "size": 24,
+     "min": 17,
+     "lines": 2,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 318,
+     "x2": 360,
+     "y2": 318,
+     "width": 0.8,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 178,
+     "y": 112,
+     "w": 154,
+     "h": 206
+    },
+    {
+     "kind": "word",
+     "key": "time",
+     "label": [
+      "Time",
+      "समय"
+     ],
+     "text": {
+      "en": "7:45 pm",
+      "hinglish": "7:45 pm",
+      "hindi": "शाम 7:45"
+     },
+     "x": 28,
+     "y": 342,
+     "w": 140,
+     "size": 10,
+     "face": "mono",
+     "col": "accent"
+    },
+    {
+     "kind": "word",
+     "key": "note",
+     "label": [
+      "Caption",
+      "कैप्शन"
+     ],
+     "text": {
+      "en": "Two cutting, please.",
+      "hinglish": "Bhaiya, do cutting.",
+      "hindi": "भैया, दो कटिंग।"
+     },
+     "x": 28,
+     "y": 370,
+     "w": 304,
+     "size": 24,
+     "min": 17,
+     "lines": 2,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 318,
+     "x2": 360,
+     "y2": 318,
+     "width": 0.8,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 28,
+     "y": 116,
+     "w": 304,
+     "h": 202,
+     "bw": true
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "label": [
+      "Last words",
+      "आख़िरी शब्द"
+     ],
+     "text": {
+      "en": "Same bench tomorrow?",
+      "hinglish": "Kal phir yahin?",
+      "hindi": "कल फिर यहीं?"
+     },
+     "x": 26,
+     "y": 374,
+     "w": 310,
+     "size": 42,
+     "min": 28,
+     "face": "serif"
+    },
+    {
+     "kind": "word",
+     "key": "sign",
+     "label": [
+      "Small line",
+      "छोटी लाइन"
+     ],
+     "text": {
+      "en": "send this to the one who is always late",
+      "hinglish": "usse bhejo jo hamesha late aata hai",
+      "hindi": "उसे भेजो जो हमेशा देर से आता है"
+     },
+     "x": 28,
+     "y": 404,
+     "w": 304,
+     "size": 10.5,
+     "min": 8.7,
+     "face": "mono",
+     "col": "accent"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "bombay-skyline",
+  "sand-feet",
+  "bombay-sealink",
+  "friends-two-now",
+  "friends-beach-backs",
+  "sunset-silhouette",
+  "mumbai-seaface",
+  "friends-dhaba",
+  "marine-drive"
+ ]
+}

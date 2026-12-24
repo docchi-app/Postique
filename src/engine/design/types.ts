@@ -1,0 +1,108 @@
+/*
+ * A design as data: JSON a designer writes by hand, compiled into an ordinary variable-slide Template.
+ * A colour (`col`) is any CSS colour, or 'ink', 'paper' or 'accent' for the design's own; 'accent' follows the colour the person picks.
+ * Paint order over the whole post: sheets and full photos, then prints, tape and lines, then words.
+ * Units: a slide is 360 × 450. A box may start left of 0 or run past 360 (it crosses that join, at most one slide away).
+ */
+import type { SampleId } from '../samples.data';
+import type { Surface } from './surfaces';
+
+export type Three = { en: string; hinglish: string; hindi: string };
+export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
+
+/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. */
+export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth';
+export type PhotoPart = Box & {
+  kind: 'photo';
+  frame: Frame;
+  bw?: boolean;
+  /** Darkened, 0…1. */
+  dim?: number;
+  blur?: boolean;
+  /** Shows the same photo as photo `same` of this slide (0-based, counting photos after shortcuts are expanded), usually as its blurred ground. */
+  same?: number;
+  /** Darkens one end, for light words that lie on the photo. */
+  shade?: 'foot' | 'top';
+  zoom?: number;
+  /** Which part of a photo taller than its box shows when no face is known: 0 its top … 1 its foot (default 0.4). Low values keep heads in. */
+  fy?: number;
+  /** Set by the `strip` shortcut: the frame lies on white paper. */
+  onPaper?: boolean;
+  /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
+  set?: number;
+  /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
+  torn?: string;
+  /** Layer inside its paint pass; higher is on top. Default: list order. */
+  z?: number;
+};
+/** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
+export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
+export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
+export type WordPart = {
+  kind: 'word';
+  /** Unique on its slide. A middle slide's word is stored as `b3.title`; cover and end words keep a plain key, so those two must differ. */
+  key: string;
+  label?: [en: string, hi: string];
+  text: Three;
+  /** The left, middle or right of the text (by `align`), and the baseline of the first line (the last with `up`). */
+  x: number;
+  y: number;
+  w: number;
+  size: number;
+  /** Hindi only: times the size, for a big title whose Hindi lines would run into what stands below. */
+  hindi?: number;
+  /** Smallest size it may shrink to. Never below MIN_WORD. */
+  min?: number;
+  lines?: number;
+  up?: boolean;
+  face: 'hand' | 'serif' | 'sans' | 'mono';
+  weight?: number;
+  italic?: boolean;
+  lead?: number;
+  align?: 'left' | 'center' | 'right';
+  rot?: number;
+  /** Default: the design's ink. */
+  col?: string;
+  /** Letters set loose: [dx, dy] steps, repeated along the word. */
+  loose?: [dx: number, dy: number][];
+  /** Painted among the prints: whatever comes later in the list (or has a higher `z`) lies over it. One line, only its foot or one end hidden. */
+  under?: boolean;
+  z?: number;
+  /** Widely spaced: the gap between letters, times the size. Hindi is spaced between words, so its top line stays whole. */
+  track?: number;
+  /** Letters stacked from top to bottom, middle on `x`, first baseline on `y`; `w` is then the height of the column. */
+  vertical?: boolean;
+};
+/** Shortcuts: each expands to the free parts above before anything is drawn or checked. */
+export type PatternPart =
+  | (Box & { kind: 'contact'; cols: number; rows: number; gap: number; bw?: boolean; /** Cells that stay in colour. */ colour?: number[]; /** Lies on its own white paper, with a margin. */ sheet?: boolean })
+  | (Box & { kind: 'strip'; n: number; dir: 'down' | 'across'; bw?: boolean })
+  | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number });
+
+export type FreePart = PhotoPart | SheetPart | TapePart | LinePart | WordPart;
+export type Part = FreePart | PatternPart;
+export type DesignSlide = { parts: Part[] };
+export type Design = {
+  schema: 1;
+  id: string;
+  name: string;
+  nameHi: string;
+  paper: string;
+  /** Paper fibres (default true) or a flat colour. */
+  fibres?: boolean;
+  /** Cloth or stone in the paper's colour, in place of paper. */
+  surface?: Surface;
+  ink: string;
+  accent: string;
+  /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
+  slides: DesignSlide[];
+  /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */
+  samples: SampleId[];
+};
+
+/** 26 px on a saved slide 1080 wide. */
+export const MIN_WORD = (26 * 360) / 1080;
+/** A photo covering less than this share of its slide is a small print. */
+export const SMALL_SHARE = 0.2;
+export const isSmall = (b: Box) => (b.w * b.h) / (360 * 450) < SMALL_SHARE;

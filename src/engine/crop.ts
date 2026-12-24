@@ -1,6 +1,9 @@
 import { SLIDE_W, type CropBias, type CropPick, type Face, type Img, type Pan, type PhotoInfo } from './types';
+import { findPlace, type Near } from './design/place';
 
 export const MAX_PAN_ZOOM = 4;
+/** Below 1 only in a design whose own zoom was taken back to keep a face whole; `cover()` never lets a gap show. */
+const MIN_PAN_ZOOM = 0.4;
 
 /** A light copy of the photo carrying the slot's crop pick. Preview, saved file, share and draft thumbnail all go through here. */
 export function withCrop(img: Img, pick: CropPick | undefined): Img {
@@ -17,7 +20,8 @@ export function zoomedSide(img: Img, side: number) {
 export function readPan(p: unknown): Pan | null {
   const o = p as Pan | null;
   if (!o || ![o.z, o.u, o.v].every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
-  return { z: Math.min(MAX_PAN_ZOOM, Math.max(1, o.z)), u: Math.min(1, Math.max(0, o.u)), v: Math.min(1, Math.max(0, o.v)) };
+  const at = Object.entries(o.at && typeof o.at === 'object' ? o.at : {}).filter(([, by]) => typeof by === 'number' && Math.abs(by) <= SLIDE_W);
+  return { z: Math.min(MAX_PAN_ZOOM, Math.max(MIN_PAN_ZOOM, o.z)), u: Math.min(1, Math.max(0, o.u)), v: Math.min(1, Math.max(0, o.v)), ...(at.length ? { at: Object.fromEntries(at) } : {}) };
 }
 
 /*
@@ -40,7 +44,7 @@ export const cropLive = { on: false, now: 0 };
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
 
-type Cfg = { faces: Face[] | null; sal: { x: number; y: number } | null; bias: CropBias };
+type Cfg = { faces: Face[] | null; /** Read by designs only (`solveNear`). */ maybe: Face[] | null; sal: { x: number; y: number } | null; bias: CropBias };
 type Iv = { a: number; b: number };
 
 /** How far past a face the window should reach: hair above, a little under the chin, a little to each side. */
@@ -64,6 +68,16 @@ export function mainFaces(faces: Face[]): Face[] {
   if (best < MIN_BEST) return [];
   const ok = faces.filter((f) => (f.score ?? 1) >= MIN_SCORE);
   const big = Math.max(...ok.map((f) => f.h));
+  return ok.filter((f) => f.h >= big * MIN_REL_H).sort((a, b) => b.w * b.h - a.w * a.h);
+}
+
+/** Below this a box is noise more often than a face. */
+const MAYBE_SCORE = 0.6;
+
+/** The boxes just under the line, biggest first: for designs, which cut photos in more places. `main`: what `mainFaces()` kept. */
+export function maybeFaces(faces: Face[], main: Face[]): Face[] {
+  const ok = faces.filter((f) => (f.score ?? 1) >= MAYBE_SCORE && !main.includes(f));
+  const big = Math.max(...(main.length ? main : ok).map((f) => f.h));
   return ok.filter((f) => f.h >= big * MIN_REL_H).sort((a, b) => b.w * b.h - a.w * a.h);
 }
 
@@ -143,12 +157,13 @@ function cfgOf(img: Img): Cfg {
   const ready = !!info && info.state !== 'pending';
   return {
     faces: ready && info!.faces.length ? info!.faces : null,
+    maybe: ready && info!.maybe?.length ? info!.maybe : null,
     sal: ready && info!.kind === 'saliency' ? info!.focus : null,
     bias: img.bias ?? 'auto',
   };
 }
 
-const same = (a: Cfg, b: Cfg) => a.bias === b.bias && a.faces === b.faces && a.sal === b.sal;
+const same = (a: Cfg, b: Cfg) => a.bias === b.bias && a.faces === b.faces && a.maybe === b.maybe && a.sal === b.sal;
 
 type Ease = { cfg: Cfg; from: Cfg; t0: number };
 
@@ -347,16 +362,47 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
   return best!;
 }
 
+/** Answers for designs, kept: the look for one takes a few milliseconds and a preview asks every frame. */
+const known = new WeakMap<object, Map<string, Spot>>();
+/** A design's photo: `near` knows what lies on it, so faces are kept clear of that too, both ways (design/place.ts). */
+function solveNear(cfg: Cfg, g: Room, near: Near, s: DOMMatrix, x: number, y: number): Spot {
+  const at = { fx: 0, fy: 0 };
+  solve(cfg, g.dw, g.dh, g.w, g.h, g.fy, at, g.fx);
+  const r = (v: number) => Math.round(v * 100) / 100;
+  const o = { dx: r((g.w - g.dw) * at.fx), dy: r((g.h - g.dh) * at.fy) };
+  const spot = (dx: number, dy: number, z: number, own: boolean): Spot => ({ cx: (g.w / 2 - dx) / (g.dw * z), cy: (g.h / 2 - dy) / (g.dh * z), z, own });
+  // Both lists come from one answer of the finder, so either names it.
+  const list = cfg.faces ?? cfg.maybe;
+  if (!list) return spot(o.dx, o.dy, 1, false);
+  const f = { a: s.a, b: s.b, c: s.c, d: s.d, e: r(s.a * x + s.c * y + s.e), f: r(s.b * x + s.d * y + s.f - near.lift), w: r(g.w), h: r(g.h), dw: r(g.dw), dh: r(g.dh) };
+  const key = [cfg.bias, cfg.maybe?.length, o.dx, o.dy, r(f.b * 10), f.e, f.f, f.w, f.h, f.dw, near.wide, ...[...near.over, ...near.words].flatMap((q) => [r(q.x), r(q.y), r(q.hw), r(q.hh)])].join();
+  let mine = known.get(list);
+  if (!mine) known.set(list, (mine = new Map()));
+  let hit = mine.get(key);
+  if (!hit) {
+    const { place, moved } = findPlace(cfg.faces ?? [], f, near, o, cfg.bias === 'auto', cfg.maybe ?? []);
+    if (mine.size > 40) mine.clear();
+    mine.set(key, (hit = spot(place.dx, place.dy, place.z, moved)));
+  }
+  return hit;
+}
+
+/** Live: how far along (0…1) the ease is after this photo's faces arrived. For a print that moves because of them. */
+export function arrived(img: Img): number {
+  if (!cropLive.on || !img.info || img.info.state === 'pending') return 1;
+  return easeOut((cropLive.now - easeState(img.info, cfgOf(img)).t0) / EASE_MS);
+}
+
 /**
  * The crop of a photo that a join runs through, or null when `cropFor()` decides as always: no strip, no faces, no join in the
  * box, or faces already clear of it. `m`: the box's transform. `dw`/`dh`: the photo's size once it has settled. `to`: faces stay
  * left of this x (what lies right of it is covered by another photo). `size`: the zoom to pick the picture's resolution for.
  */
-export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, dw: number, dh: number, fy: number, fx: number, to?: number, inset = 0) {
+export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, x: number, y: number, w: number, h: number, dw: number, dh: number, fy: number, fx: number, to?: number, inset = 0, near?: Near) {
   const info = img.info;
   // The person's own place wins: no moving clear of a join.
   if (img.pan) return null;
-  if (strip.ctx !== ctx || !info || info.state === 'pending' || !info.faces.length) return null;
+  if (strip.ctx !== ctx || !info || info.state === 'pending' || !(info.faces.length || (near && info.maybe?.length))) return null;
   const s = strip.inv!.multiply(m);
   if (!(s.a > 0.5)) return null;
   const round = (v: number) => Math.round(v * 1000) / 1000;
@@ -367,7 +413,7 @@ export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, 
     const j = round((i * SLIDE_W - x0) / s.a);
     if (Math.max(j, j - k * h) > 1 && Math.min(j, j - k * h) < w - 1) joins.push(j);
   }
-  if (!joins.length && to === undefined) return null;
+  if (!joins.length && to === undefined && !near) return null;
   // The original's proportions: a smaller copy is a rounded pixel off, which could tip a close call the other way.
   const shape = info.ow / info.oh;
   if (Math.abs((dw / dh) / shape - 1) < 0.01) {
@@ -378,10 +424,11 @@ export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, 
   const g: Room = { w, h, dw, dh, fx, fy, to: Math.min(w, to === undefined ? w : to - x), inset, joins, k };
   const cfg = cfgOf(img);
   const e = cropLive.on ? easeState(info, cfg) : null;
-  const end = solveJoin(cfg, g);
+  const best = (c: Cfg) => (near ? solveNear(c, g, near, s, x, y) : solveJoin(c, g));
+  const end = best(cfg);
   const p = e ? easeOut((cropLive.now - e.t0) / EASE_MS) : 1;
   if (p >= 1) return end.own ? { ...end, size: end.z } : null;
-  const from = solveJoin(e!.from, g);
+  const from = best(e!.from);
   if (!end.own && !from.own) return null;
   const mix = (a: number, b: number) => a + (b - a) * p;
   return { cx: mix(from.cx, end.cx), cy: mix(from.cy, end.cy), z: mix(from.z, end.z), size: end.z };

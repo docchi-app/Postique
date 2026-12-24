@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "id": "d-bad-cut-face",
+ "name": "cut-face",
+ "nameHi": "cut-face",
+ "paper": "#F4EFE4",
+ "ink": "#1C1A17",
+ "accent": "#B3402A",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 80,
+     "y": 15,
+     "w": 200,
+     "h": 420
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "mehndi-face"
+ ]
+}

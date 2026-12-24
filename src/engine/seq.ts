@@ -10,8 +10,10 @@
  *   words         cover and end keep their keys; a body's are `${id}.${key}`
  *   numbers       shown from position (the counter, the tip number), never stored
  */
-import type { Field, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
+import type { Field, Img, Slide, SlideArgs, SeqSlide, Template, SeqSpec } from './types';
 import { closeStrip, openStrip } from './crop';
+import { drawing } from './moved';
+import { showOnce } from './design/photos';
 import { SLIDE_H, SLIDE_W } from './types';
 import type { SampleId } from './samples.data';
 import { byDate } from '../templates/datecopy';
@@ -34,8 +36,16 @@ type Placed = {
 const bodyOf = (spec: SeqSpec, v: number) => spec.body[((v % spec.body.length) + spec.body.length) % spec.body.length];
 const slotsOfBody = (spec: SeqSpec, v: number) => bodyOf(spec, v).slots ?? 0;
 
-/** A body slide's variant is a function of its id (b1 → A, b2 → B, b3 → A …), so the same id always makes the same kind of slide. */
-const variantOf = (spec: SeqSpec, num: number) => Math.max(0, num - 1) % spec.body.length;
+/**
+ * A body slide's variant is a function of its id (b1 → A, b2 → B, b3 → A …), so the same id always makes the same kind of slide.
+ * With `photosFirst`, ids after the first round take the variants with a photo spot only.
+ */
+export function variantOf(spec: Pick<SeqSpec, 'body' | 'photosFirst'>, num: number) {
+  const at = Math.max(0, num - 1);
+  const n = spec.body.length;
+  const shots = at >= n && spec.photosFirst ? spec.body.flatMap((b, v) => (b.slots ? [v] : [])) : [];
+  return shots.length ? shots[(at - n) % shots.length] : at % n;
+}
 
 /** The body slides a new draft starts with: ids b1…, variants A, B, A… */
 export function defaultSeq(spec: SeqSpec): SeqSlide[] {
@@ -50,8 +60,17 @@ const idNum = (id: string) => parseInt(id.replace(/\D/g, ''), 10) || 0;
  */
 export function nextSlide(spec: SeqSpec, seq: SeqSlide[]): SeqSlide {
   const used = new Set(seq.map((s) => idNum(s.id)));
-  let num = 1;
-  while (used.has(num)) num++;
+  const free = (ok: (num: number) => boolean) => {
+    let num = 1;
+    while (used.has(num) || !ok(num)) num++;
+    return num;
+  };
+  let num = free(() => true);
+  if (spec.photosFirst && !bodyOf(spec, variantOf(spec, num)).slots) {
+    // Ids stay within the most slides a post can have: words moved by the person are kept for those only (placed.ts).
+    const shot = free((k) => k > spec.max || !!bodyOf(spec, variantOf(spec, k)).slots);
+    if (shot <= spec.max) num = shot;
+  }
   return { id: 'b' + num, v: variantOf(spec, num) };
 }
 
@@ -335,6 +354,19 @@ function onScreen(ctx: CanvasRenderingContext2D, i: number, pad = 48) {
   return b > 0 && a < ctx.canvas.width;
 }
 
+/** The spots of each slide that show their photo blurred, for slides that name their `spots`. The same photo is the same file, however it was resized or filtered. */
+export function repeats(list: Placed[], photos: (Img | undefined)[]): (boolean[] | undefined)[] {
+  if (!list.some((p) => p.slide.spots)) return [];
+  const spots = list.flatMap((p) => p.slide.spots ?? []);
+  const ids = list.flatMap((p) => (p.slide.spots ?? []).map((s) => {
+    const img = photos[p.slots[s.photo]];
+    return !img || img.ph || img.fill ? undefined : (img.info ?? img.sample?.id ?? img.el);
+  }));
+  const shown = showOnce(spots, ids);
+  let at = 0;
+  return list.map((p) => p.slide.spots?.map(() => shown[at++].blur));
+}
+
 type SeqTemplate = Omit<Template, 'draw' | 'slots' | 'samples' | 'fields' | 'pages' | 'seq' | 'copy'> & { seq: SeqSpec };
 
 /**
@@ -356,26 +388,31 @@ export function defineSeq(base: SeqTemplate): Template {
       const n = list.length;
       const bodies = n - spec.head.length - spec.tail.length;
       const total = printCount(tpl, seq ?? def);
+      const blur = repeats(list, photos);
       let num0 = 0;
       spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
       if (spec.own) openStrip(ctx, n);
       try {
-        for (let i = 0; i < n; i++) {
+        for (let q = 0; q < (spec.passes ?? 1) * n; q++) {
+          const i = q % n;
+          if (!i) num0 = 0;
           const p = list[i];
           const before = num0;
           num0 += p.slide.prints ?? p.slots.length;
-          if (!onScreen(ctx, i)) continue;
+          if (drawing.only !== undefined ? drawing.only !== i : !onScreen(ctx, i, spec.reach)) continue;
           let local = text;
           if (p.kind === 'body') {
             local = {};
             for (const f of p.slide.fields) local[f.key] = text[`${p.id}.${f.key}`] ?? '';
           }
           ctx.save();
-          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide };
+          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide, next: list[i + 1]?.slide, pass: Math.floor(q / n), blur: blur[i] };
+          drawing.slide = i;
           p.slide.draw(a);
           ctx.restore();
         }
       } finally {
+        drawing.slide = undefined;
         closeStrip();
       }
       spec.after?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H);

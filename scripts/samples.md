@@ -35,14 +35,16 @@ Read the licence rules first; they are not optional.
    }
    ```
    A photo that is not fetched from Unsplash (Pixabay, or one cropped by hand) is committed under `qa/fixtures/` and named in
-   `"src"` (a repo path) in place of `photoPath`.
-3. Run `python3 scripts/samples.py` (needs Python 3 with Pillow built with WebP, and curl). It downloads the photo to
+   `"src"` (a repo path) in place of `photoPath`. Once its files are made, drop the fixture and the `src` line: the files in
+   `public/samples` are then the only copy (to make them again, download the photo from its `page`).
+3. Run `python3 scripts/samples.py` (needs Python 3 with Pillow built with WebP, and curl). It leaves photos that already have files alone (`--all` encodes them again), downloads a new photo to
    `scripts/.raw` (not committed), writes
    `public/samples/thumb/<id>.<hash>.webp|jpg` (long side 480, aim ≤ 20 KB) and
    `public/samples/full/<id>.<hash>.webp|jpg` (long side 1440, aim ≤ 110 KB), and regenerates
    `public/samples/CREDITS.md`, `src/engine/samples.data.ts` (the registry, with an 8×8 brightness grid for instant
    text-colour decisions) and `src/engine/credits.data.ts` (names for the in-app Photo credits page). The script prints a
    warning when a file is over its aim.
+   The same photo needed with another focus: a second entry with `"files": "<id of the first>"`, placed after it, shares its files.
 4. Use the id in a template's `samples` array (slot order; one distinct id per slot inside a template).
 5. Check the editor at 390×844 and on a desktop: crop, text readability (every text colour), the Sample chip, offline fallback.
 
