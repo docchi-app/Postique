@@ -1,22 +1,22 @@
-# Proof A "Out all day": handoff 3 (crop started, stopped at the context limit)
-**Nothing drawn has changed.** Pictures, design and score are those of handoff 2. New file `src/engine/design/whole.ts` is NOT used anywhere yet; only `tsc -b` ran on it.
+# Proof A "Out all day": handoff 4 (slices keep people whole)
+**True now.** `slice` photos of a person's own files find their sideways place with `src/engine/design/whole.ts`: height and zoom stay, and a hand-set sample is untouched (the 6-slide picture has the same bytes as before). `slice` is used by this design only.
 
-**1. Why the narrow slices cut people (measured)**
-- The hand-set version uses the sample's `focus`; a person's photo has only the face finder. In `shore-hands` it finds no face at all in the whole photo, and one unsure box (the man) in the plain one. So the slice falls back to the middle.
-- The plain photo of `shore-hands` is itself at fault: `plain()` in `show.ts` cuts 35% to 83% of the sample's width, the couple stands at 46% to 87.5%. The woman is cut before any slice sees it; no crop can show both. Shift that window (centre 0.665) as `plain()` already does for heads of tall samples, say so to the lead, and also draw a set from the whole sample files (`strip(d, k, true)` in `show.ts` does that).
-- `shore-blanket`: three faces known; losing the woman or the standing one costs the same (`harmOf`: 0.7 x 0.6 each), so the smaller move wins.
+- **How:** `nearOf` (clear.ts) sets `whole`, `joinCrop` (crop.ts) lets such a photo through without faces, `solveNear` asks `wholeAt`. It goes by faces, unsure boxes and figures (what stands apart from the photo's edges).
+- **No face found:** figures count only when four fifths of them stand in at most 42% of the columns (`FEW`). Measured: most photos of people 0.13 to 0.34, busy scenes 0.45 and up (`rain-umbrella` 0.54, `saree-walk` 0.51); those keep the crop of before. The limit comes from about 28 samples, not from real phone photos.
+- **Added on the way:** a slice with nobody whole in it now shows the most of one person; the first version could pick the empty place beside them.
+- **Test photo changed (the lead agreed):** `plain()` in `show.ts` cut the woman out of `shore-hands` itself. Its window is now centred between the two people (`BOTH`, 0.665). No other photo's window moved.
 
-**`whole.ts`:** `figureOf` (columns where something stands apart from the photo's edges) and `wholeAt` (start of the slice from faces, unsure boxes and figures). Tried on 24 samples, looked at small, once:
-- Good: `shore-hands` at w 300 holds both, `shore-blanket` at w 248 holds the seated couple whole, `shore-hug`, `friends-sunset-backs`, `vintage-then`, `friends-three`.
-- Bad: `rain-umbrella` and `saree-walk` miss the people (busy scene, no face), `move-in-floor` at 248 and `selfie-best` cut someone. Idea: with no face, trust figures only when they fill few columns, else keep today's crop.
+**Pictures** (`docs/team/research/proofs/`): `proof-a.jpg` (6 slides, hand-set), `proof-a-3.jpg` (a true 3 slides: `--bodies 1`; `--bodies` counts middle slides), `proof-a-plain.jpg`, and `proof-a-plain-whole.jpg` (the whole sample files read as a person's own, `strip(d, 2, true)`). No face or body is cut in an ugly way in any of them; the hugging woman's hat touches the edge in two.
 
-**To hook it in:** `Near` (place.ts) gets `whole?: true`, set in `nearOf` (clear.ts) for `slice` photos; `joinCrop` (crop.ts) must not return null for it when there are no faces; `solveNear` then takes `wholeAt` for the sideways place, zoom 1, height as today. Joins in shares of the slice. Samples have no `info`, so the hand-set picture keeps its pixels. `slice` is used by this design only.
+**Still weak**
+- A slice cuts somebody when the people stand wider than it, or when a busy scene has no found face: `rain-umbrella` cuts the couple, `saree-walk` misses them. In group selfies someone at the edge is cut. At w 130 two people never fit.
+- When the finder answers "no face", the slice may move at once instead of easing (seen in the code, not tried in the editor).
+- 3 slides: the closing words are dark on the sea. Added slides repeat words and photos. Both are being done on feat/proof-a-b.
 
-**2. Added slides, not started.** The words come from `bank` in `compile.ts` (an added slide repeats its layout's words) and the photos from `samplePool` (spare samples, then `MORE`, which ends in the chai photo). Needs an opt-in list of words for added slides, or none, and more spare samples of the same day.
-
-**3. Closing words at 3 slides, not started.** `inkOn` (ground.ts) picks one ink for the whole word from its hardest tenth; at 3 slides the strip is 2.4:1, so horizon and sea lie elsewhere. Measure it first. `proof-a-3.jpg` in the repo shows 5 slides, not 3.
-
-**Not run in this session:** build, check, joins, old.mjs, any redraw.
+**Checks**
+- `tsc -b`, `check.mjs` (live designs and this one), the design-engine shape test: pass. `joins.mjs` passes, also with this design copied into `designs/` for the run (it does not look in `proofs/`). Plain slides drawn alone match the strip: 0 pixels differ on all 6.
+- `old.mjs` against main: `d-dabba hindi` flickers between two hashes from run to run, on main's own code too (each tree gave each hash at least once), so a single "1 differ" there is not a change. Drawn 14 times on its own it is the same in both trees. Cause not looked for.
+- Not run: editor.mjs, saved.mjs, saving time, bad.mjs, drift, `--no-finder`, real phone photos.
 
 ---
 # Proof A "Out all day": handoff 2 (drawn)
@@ -24,7 +24,7 @@ Design `qa/design-engine/proofs/proof-a.json`, pictures `docs/team/research/proo
 
 - New opt-in fields: photo `light` (two pale colours, sky to horizon, multiplied in: photos of different days share one evening), photo `slice` (cut at its slide's edge, never made smaller), ground `inks` (words take the dark or light one from the photo really there, a soft glow where neither reads), `side` in samples.json (a larger sample for a ground).
 - Changed from the brief: no small slice on slide 2 (it read as a sticker), title 81 not 92 and 217 wide not 252, slice 1 w 300 at x 262 (both people and their joined hands fit), slice 4 at x 290 w 130, slice 5 w 248, ground `fy` 0.565, `light` in place of a flat warm tint (flat turned skies khaki).
-- Weak: added slides repeat "4:40, still not hungry" (8 slides); with blurred plain photos slices can cut the second person; at 3 slides the last words turn dark on the sea; a person as ground is readable, not good; letters and a logo on clothes; the 8-slide sample pool ends in an old chai photo.
+- Weak: added slides repeat "4:40, still not hungry" (8 slides); at 3 slides the last words turn dark on the sea; a person as ground is readable, not good; letters and a logo on clothes; the 8-slide sample pool ends in an old chai photo.
 - Not run: editor.mjs, saved.mjs and saving time, bad.mjs, drift, `--no-finder`.
 
 ---
