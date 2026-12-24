@@ -529,12 +529,6 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Andrew Heald",
   "page": "https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc"
  },
-  "by": "Eduardo Barrios",
-  "page": "https://unsplash.com/photos/man-in-white-red-and-blue-floral-button-up-shirt-XMCLLGGMMYU"
- },
-  "by": "Alice Qu",
-  "page": "https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU"
- },
  "selfie-shout": {
   "by": "Vitaly Gariev",
   "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc"
