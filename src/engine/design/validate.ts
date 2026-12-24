@@ -149,6 +149,8 @@ export function validateDesign(input: unknown): string[] {
         else if (p.torn || p.rot) out.push(`${who}: a standing photo has straight, level edges, remove "torn" and "rot".`);
         else if (!bands?.some((b) => foot > b.y && foot <= b.y + b.h)) out.push(`${who}: its foot is at ${foot}, on no band of the ground, move it so y + h lies on a band.`);
       }
+      // Decided: not open yet (saving within 10% and dragging a photo behind a window come first). The code for them stays.
+      if (p.kind === 'sheet' && p.holes !== undefined) out.push(`${who}: "holes" are not open to designs yet.`);
       if (p.kind === 'sheet' && p.holes !== undefined) {
         if (!Array.isArray(p.holes) || p.holes.length > 12) out.push(`${who}: "holes" must be a list of at most 12 windows.`);
         else p.holes.forEach((o, k) => {

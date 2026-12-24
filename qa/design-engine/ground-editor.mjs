@@ -87,6 +87,53 @@ try {
   await choose(tile(), BACK);
   await off();
 
+  /** The post drawn from the draft itself: the same however the view stands. */
+  const seen = () => page.evaluate(async () => {
+    const [{ draftInput }, { slotImages }, { renderFrame, STILL_TIME }, { withCrop }] = await Promise.all(['/src/ui/draftInput.ts', '/src/ui/Editor.tsx', '/src/engine/render.ts', '/src/engine/crop.ts'].map((p) => import(p)));
+    const [d, c] = [window.t.draft(), document.createElement('canvas')];
+    [c.width, c.height] = [d.seq.length * 720 + 1440, 900];
+    renderFrame(c, { ...draftInput(d), photos: slotImages(d).map((im, i) => withCrop(im, d.crop?.[i])), watermark: false }, STILL_TIME, { x: 0, w: c.width / 2 });
+    return c.toDataURL();
+  });
+  const apart = (a, b) => page.evaluate(async (two) => {
+    const [x, y] = await Promise.all(two.map(async (u) => {
+      const i = new Image(); i.src = u; await i.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d');
+      c.drawImage(i, 0, 0);
+      return c.getImageData(0, 0, i.width, i.height).data;
+    }));
+    return x.length === y.length ? x.reduce((s, v, i) => s + Math.abs(v - y[i]), 0) / x.length : 255;
+  }, [a, b]);
+  // Moved with one finger, zoomed with two, taken back, and opened again as it was.
+  const pan = async () => J((await state()).crop);
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, ...at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) });
+  const box = await page.locator('.v2 .preview-canvas canvas').first().boundingBox();
+  // Low on slide 1, under its print: only the ground is there.
+  const [gx, gy] = [box.x + box.width * 0.3, box.y + box.height * 0.88];
+  await touch('touchStart', [gx, gy]); await touch('touchEnd'); await page.waitForTimeout(500);
+  check('a tap beside the prints chooses the ground', (await page.locator('.h-thumb.on').getAttribute('aria-label')) === 'Background');
+  const k0 = await seen();
+  const g0 = await pan(), m0 = await pic();
+  await touch('touchStart', [gx, gy]); await page.waitForTimeout(300);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', [gx + i * 5, gy - i * 7]);
+  await touch('touchEnd');
+  const m1 = await pic(), g1 = await pan();
+  check('moved with one finger', g1 !== g0 && m1 !== m0, g1.slice(-120));
+  await touch('touchStart', [gx, gy], [gx + 60, gy]); await page.waitForTimeout(200);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', [gx - i * 3, gy], [gx + 60 + i * 8, gy]);
+  await touch('touchEnd');
+  const m2 = await pic(), g2 = await pan();
+  check('zoomed with two fingers', g2 !== g1 && m2 !== m1, g2.slice(-120));
+  await shot('zoomed');
+  await off();
+  const kept = await pan(), k1 = await state(), k2 = await seen();
+  await page.evaluate(() => window.t.reopen()); await page.waitForTimeout(1200);
+  // Opened again, photos are prepared at another size: the same picture, not the same bytes.
+  const off2 = await apart(k2, await seen());
+  check('moved and zoomed: saved and opened again the same', (await pan()) === kept && J((await state()).raw) === J(k1.raw) && off2 * 10 < (await apart(k0, k2)), `mean difference ${off2.toFixed(2)} of 255; the picture before the move is ${(await apart(k0, k2)).toFixed(2)} off`);
+
+
   const add = page.locator('.a-row .pchip.add:not(.rm)'), rm = page.locator('.a-row .pchip.add.rm');
   await add.click(); await page.waitForTimeout(700);
   const s4 = await state();
@@ -110,6 +157,13 @@ try {
   const a1 = await press(0);
   check('Arrange again: other places, the same ground', last(a1) === basename(BACK) && front(a1) !== front(s5) && a1.tpl === s5.tpl && !a1.raw.slice(0, -1).includes(basename(BACK)), J(a1.raw));
 
+  // A photo placed by hand makes "Another design" keep the open post as a copy: the ground must be in the new one all the same.
+  await page.locator('.h-thumb[aria-label^="1 of "]:visible').first().click(); await page.waitForTimeout(400);
+  await choose(act('Replace'), file('bangles-hands'));
+  if (await page.locator('.h-thumb.on:visible').count()) await page.locator('.h-thumb.on:visible').first().click();
+  const h1 = await press(1);
+  check('Another design with a photo placed by hand: the ground is still there', h1.tpl !== a1.tpl && [h1.raw.at(-1), ...h1.spare].includes(basename(BACK)), J([h1.tpl, h1.raw, h1.spare]));
+
   // Another design, some with a place for it and some without.
   const met = { yes: 0, no: 0 };
   const has = (id) => given.has(id.replace(/^d-/, '') + '.json') || id === 'd-sea-line';
@@ -126,13 +180,6 @@ try {
   await shot('another');
 
   // Only the ground: saved, opened again.
-  const seen = () => page.evaluate(async () => {
-    const [{ draftInput }, { slotImages }, { renderFrame, STILL_TIME }] = await Promise.all(['/src/ui/draftInput.ts', '/src/ui/Editor.tsx', '/src/engine/render.ts'].map((p) => import(p)));
-    const [d, c] = [window.t.draft(), document.createElement('canvas')];
-    [c.width, c.height] = [d.seq.length * 720 + 1440, 900];
-    renderFrame(c, { ...draftInput(d), photos: slotImages(d), watermark: false }, STILL_TIME, { x: 0, w: c.width / 2 });
-    return c.toDataURL();
-  });
   await page.evaluate(() => window.t.old('sea-line'));
   await page.waitForTimeout(1200);
   await choose(tile(), BACK);
@@ -151,7 +198,7 @@ try {
   const b2 = await state();
   check('a draft from before: every photo, crop and word as it was, the ground empty', len === b1.raw.length - 1 && J(b1) === J(b2) && last(b2) === '-' && (await seen()) === r1, `${len} stored, ${b2.raw.length} opened`);
 } catch (e) {
-  check('ran to the end', false, e.message.split('\n')[0]);
+  check('ran to the end', false, e.message.split('\n').slice(0, 3).join(' '));
   await shot('error');
 }
 await browser.close();
