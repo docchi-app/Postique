@@ -195,7 +195,7 @@ await section('ASK', async () => {
   check('ASK ... and nothing asked of Android yet', (await calls(page, 'requestPermission')).length === 0);
 
   // The first draft, with a photo, made through the real UI.
-  const { toast, homeAt } = await makeDraft(page, { tpl: 'Trip', photos: 3, word: 'Weekend away' });
+  const { toast, homeAt } = await makeDraft(page, { tpl: 'Birthday', photos: 3, word: 'Weekend away' });
   check('ASK the draft saves with the "Saved as draft" toast and one record', toast && (await draftCount(page)) === 1);
   const shown = await waitFor(() => sheetUp(page), 8000, 50);
   const dt = Date.now() - homeAt;
