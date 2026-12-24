@@ -79,7 +79,7 @@ async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar B
       g.fill();
       const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
       const { createCreatorDraft } = await import('/src/creator/draft.ts');
-      return createCreatorDraft({ job, fmt, photos: [{ blob, ow: 3000, oh: 4000 }], ...(text ? { text } : {}) });
+      return createCreatorDraft({ job, fmt, photos: [{ blob, ow: 3000, oh: 4000 }], ...(text ? { text } : job === 'cr-offer' ? { text: { big: '15' } } : {}) });
     },
     [job, fmt, name, lang, kind, text ?? null, items, handle ?? null],
   );

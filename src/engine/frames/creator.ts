@@ -17,6 +17,38 @@ const INK_SHADOW = '27,23,20';
 /** The mockup's house grade (tpl.js `photo()`): sepia .07, saturate 1.04, contrast .97, then 10 % multiply of the ground and a matte black point. */
 const GRADE = 'sepia(.07) saturate(1.04) contrast(.97)';
 
+/** A colour as the grade below leaves it on a photo in a frame, as "r,g,b". */
+export function gradedColour(rgb: [number, number, number], ground: string): string {
+  const key = rgb.join() + ground;
+  let out = graded.get(key);
+  if (!out) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 1;
+    const g = cv.getContext('2d')!;
+    if ('filter' in g) g.filter = GRADE;
+    g.fillStyle = `rgb(${rgb.join()})`;
+    g.fillRect(0, 0, 1, 1);
+    if ('filter' in g) g.filter = 'none';
+    gradeOver(g, 1, 1, ground);
+    if (graded.size > 60) graded.clear();
+    graded.set(key, (out = [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)].join()));
+  }
+  return out;
+}
+const graded = new Map<string, string>();
+/** The second half of the grade: 10 % multiply of the ground and a matte black point. */
+function gradeOver(ctx: CanvasRenderingContext2D, w: number, h: number, ground: string) {
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = 0.1;
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'lighten';
+  ctx.fillStyle = 'rgb(16,13,11)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 type Rect = { x: number; y: number; w: number; h: number };
 type Shadow = { a: number; y: number; b: number };
 
@@ -115,17 +147,7 @@ function gradedPhotoIn(ctx: Ctx, o: FrameOpts, r: Rect, path: Path2D | null, sha
   cover(ctx, o.photo ?? undefined, 0, 0, r.w, r.h, o.zoom ?? 1, o.fy ?? 0.5, o.fx ?? 0.5);
   photoShape('rect');
   if ('filter' in ctx) ctx.filter = 'none';
-  if (o.photo && !o.photo.ph) {
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = 0.1;
-    ctx.fillStyle = o.theme.ground;
-    ctx.fillRect(0, 0, r.w, r.h);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'lighten';
-    ctx.fillStyle = 'rgb(16,13,11)';
-    ctx.fillRect(0, 0, r.w, r.h);
-    ctx.globalCompositeOperation = 'source-over';
-  }
+  if (o.photo && !o.photo.ph) gradeOver(ctx, r.w, r.h, o.theme.ground);
   ctx.restore();
 }
 

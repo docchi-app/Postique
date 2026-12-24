@@ -2,12 +2,14 @@
  * compileDoc (S1.1): TemplateDoc → an ordinary `Template` (study A §2.1). Items are seq bodies (S0.2); the page grouping (`perFrame`) is applied by the draw
  * and, for the slide COUNT, by `withPerFrame(tpl, n)`. Everything that reads templates today (Home, codec, seq.ts, render, export) keeps working.
  */
+import { jobDoc } from './jobdoc';
+import { W } from '../../creator/strings-b2';
 import { liveKit } from '../../creator/live';
 import { creatorOf } from '../../templates/creator/stubs';
 import { themeOf } from '../../creator/oklch';
 import { SLIDE_W, STORY_H, type Field, type Img, type Slide, type Template } from '../types';
 import { drawing } from '../moved';
-import { chunkBodies, defaultSeq, defineSeq, slideList } from '../seq';
+import { chunkBodies, defaultSeq, defineSeq, slideList, tailPlaced } from '../seq';
 import type { SeqSlide } from '../types';
 import { drawPage, type PageData, type PageItem } from './draw';
 import { validateDoc } from './validate';
@@ -35,11 +37,17 @@ export function pagesFor(tpl: Template, seq: SeqSlide[], per: number, text?: Rec
   const groups = chunkBodies(seq, per, text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined, text && spec.fits ? (g) => spec.fits!(text, g.map((b) => b.id)) : undefined);
   for (const p of list) if (p.kind === 'head') out.push({ kind: 'head', slots: p.slots, ids: [] });
   for (const g of groups) out.push({ kind: 'body', slots: g.flatMap((b) => slotsOf.get(b.id)!), ids: g.map((b) => b.id) });
-  for (const p of list) if (p.kind === 'tail') out.push({ kind: 'tail', slots: p.slots, ids: [] });
+  for (const p of tailPlaced(spec, text)) out.push({ kind: 'tail', slots: p.slots, ids: [] });
   return out;
 }
 
-const labelOf = (f: { key: string; label: [string, string]; multiline?: boolean; placeholder?: [string, string] }): Field => ({ key: f.key, label: f.label[0], labelHi: f.label[1], value: '', multiline: f.multiline, placeholder: f.placeholder?.[0] });
+const labelOf = (f: { key: string; label: [string, string]; multiline?: boolean; placeholder?: [string, string] }): Field => ({ key: f.key, label: f.label[0], labelHi: f.label[1], value: '', multiline: f.multiline, placeholder: f.placeholder?.[0], ...(f.key === 'big' || f.key === 'ends' ? example(f.key) : {}) });
+/** The offer's number and date hints say "e.g." and never a day already gone: read when shown, in the app's language. */
+const example = (key: 'big' | 'ends') => ({
+  get placeholder() {
+    return W[globalThis.localStorage?.getItem('postique.lang') === 'hi' ? 'hi' : 'en'][`${key}Hint`];
+  },
+});
 
 
 /**
@@ -174,9 +182,20 @@ export function compileDoc(doc: TemplateDoc): Template {
       copy: { hinglish: {}, hindi: {} },
     },
   });
-  // a conditional tail page: the spec's tail list is read live (kit), so the slide count follows it
+  // a conditional tail page: the spec's tail list is read live (kit), so the slide count follows it. Without the number the page stays for
+  // words the person typed on it (the button on it draws nothing without a number)
   const TAIL = edge(doc.tail);
-  if (TAIL.length) Object.defineProperty(tpl.seq!, 'tail', { enumerable: true, get: () => (!doc.tailWhen || liveKit().wa?.number?.trim() ? TAIL : []) });
+  if (TAIL.length) {
+    const number = () => !doc.tailWhen || !!liveKit().wa?.number?.trim();
+    // the page's own words, each with the starter words a new draft carried
+    const own = (text: Record<string, string>) =>
+      Object.entries(text).filter(([k]) => /^o(t|\ds?)(@|$)/.test(k)).map(([k, v]) => ({ v: v.trim(), start: [jobDoc(doc.job)?.day1?.en[k.split('@')[0]], jobDoc(doc.job)?.day1?.hi[k.split('@')[0]]] }));
+    Object.defineProperty(tpl.seq!, 'tail', { enumerable: true, get: () => (number() ? TAIL : []) });
+    tpl.seq!.tailFor = (text) => (number() || own(text).some((w) => !!w.v && !w.start.includes(w.v)) ? TAIL : []);
+    // a box the person cleared stays, so it can be typed in again
+    tpl.seq!.tailBox = (text) => number() || own(text).some((w) => (w.start[0] ? !w.start.includes(w.v) : !!w.v));
+  }
+
   tpl.draw = (a) => {
     const c = creatorOf(a, doc.job, doc.format);
     const th = themeOf(c.kit, c.look);

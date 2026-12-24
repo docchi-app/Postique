@@ -46,6 +46,7 @@ const en = {
   sample: 'Sample',
   sampleChip: 'Sample photos',
   swap: 'Swap',
+  swapWith: 'Tap the photo to swap with',
   holdCompare: 'Hold the preview to see it without the filter',
   tapAgain: 'Tap again to change strength',
   strength: 'Strength',
@@ -139,7 +140,11 @@ const en = {
   addFirst: 'Add your photos first',
   addFirstSub: 'The sample photos are only for the preview. Your file is made from your own photos.',
   filledNote: 'Empty spots are filled with a soft blur of your own photos.',
-  repeatNote: 'Empty pages are left out. Empty spots repeat your photos.',
+  // What the saved post does with empty spots: `out` pages are left out; `repeats`: some spot shows a photo again.
+  repeatNote: (out: number, repeats: boolean) =>
+    [out && (out === 1 ? '1 empty page is left out.' : `${out} empty pages are left out.`), repeats && (out ? 'Other empty spots repeat your photos.' : 'Empty spots repeat your photos.')]
+      .filter(Boolean)
+      .join(' '),
   credits: 'Photo credits',
   creditsTitle: 'Photo credits',
   creditsIntro: 'The sample photos in the previews are free to use under the Unsplash License, unless a photo names another licence. Thank you to the photographers. They are never saved in your files.',
@@ -147,7 +152,7 @@ const en = {
   creditsBy: 'by',
   tapToAdd: 'Tap a grey + to add a photo there, or tap a photo to replace it.',
   slidesOut: 'Slides',
-  slidesOutSub: (n: number) => `${n} images · 2160×2700 · post as a carousel`,
+  slidesOutSub: (n: number) => `${n === 1 ? '1 image' : `${n} images`} · 2160×2700 · post as a carousel`,
   swipeVideoOut: 'Swipe video',
   swipeVideoSub: (sec: number, ext: string) => `About ${sec} sec · 1080×1920 · ${ext.toUpperCase()} · Reels, Shorts, Status`,
   makeFiles: (n: number) => (n === 1 ? 'Make 1 file' : `Make ${n} files`),
@@ -198,7 +203,7 @@ const en = {
   wordsLeft: 'Left',
   wordsMiddle: 'Middle',
   wordsRight: 'Right',
-  wordsRemove: 'Remove',
+  wordsRemove: 'Remove words',
   wordsRemoved: 'Words removed',
   wordsFixed: 'These words stay on their shape',
   wordsOnPrint: 'This label is also on the print, so it stays',
@@ -400,6 +405,7 @@ const hi: Dict = {
   sample: 'नमूना',
   sampleChip: 'नमूना फ़ोटो',
   swap: 'अदला-बदली',
+  swapWith: 'जिस फ़ोटो से बदलनी है, उस पर टैप करें',
   holdCompare: 'बिना फ़िल्टर देखने के लिए प्रीव्यू दबाकर रखें',
   tapAgain: 'तेज़ी बदलने के लिए फिर टैप करें',
   strength: 'तेज़ी',
@@ -493,7 +499,10 @@ const hi: Dict = {
   addFirst: 'पहले अपनी फ़ोटो जोड़ें',
   addFirstSub: 'नमूना फ़ोटो सिर्फ़ प्रीव्यू के लिए हैं। आपकी फ़ाइल आपकी अपनी फ़ोटो से बनती है।',
   filledNote: 'ख़ाली जगहें आपकी अपनी फ़ोटो की हल्की धुंधली कॉपी से भरी जाएँगी।',
-  repeatNote: 'ख़ाली पेज हटा दिए जाएँगे। ख़ाली जगहों में आपकी ही फ़ोटो दोबारा आएँगी।',
+  repeatNote: (out, repeats) =>
+    [out && (out === 1 ? '1 ख़ाली पेज हटा दिया जाएगा।' : `${out} ख़ाली पेज हटा दिए जाएँगे।`), repeats && `${out ? 'बाक़ी ' : ''}ख़ाली जगहों में आपकी ही फ़ोटो दोबारा आएँगी।`]
+      .filter(Boolean)
+      .join(' '),
   credits: 'फ़ोटो क्रेडिट',
   creditsTitle: 'फ़ोटो क्रेडिट',
   creditsIntro: 'प्रीव्यू की नमूना फ़ोटो Unsplash लाइसेंस के तहत मुफ़्त हैं; जहाँ दूसरा लाइसेंस है, वहाँ फ़ोटो के साथ लिखा है। फ़ोटोग्राफ़रों का शुक्रिया। ये आपकी फ़ाइलों में कभी सेव नहीं होतीं।',
@@ -552,7 +561,7 @@ const hi: Dict = {
   wordsLeft: 'बाएँ',
   wordsMiddle: 'बीच में',
   wordsRight: 'दाएँ',
-  wordsRemove: 'हटाएँ',
+  wordsRemove: 'शब्द हटाएँ',
   wordsRemoved: 'शब्द हटाए गए',
   wordsFixed: 'ये शब्द अपनी जगह पर ही रहते हैं',
   wordsOnPrint: 'यह लेबल प्रिंट पर भी है, इसलिए यहीं रहेगा',

@@ -17,6 +17,7 @@ import { askLater, askSnoozed, clearAskSnooze, lastMode, lastTarget, rememberMod
 import { layoutFor, targetsFor, type Target } from './targets';
 import type { Installed } from '../../platform/shareKit';
 import './share.css';
+import type { Goto, Missing } from '../missing';
 
 
 /** What the Share sheet needs to know about one post. The host (editor, Today card) builds it from the draft and the live kit. */
@@ -43,6 +44,9 @@ export type ShareSubject = {
   canMotion?(fmt: Fmt): boolean;
   /** A share or save went through (the draft becomes "Saved ✓" like the old Save sheet). */
   onShared?: () => void;
+  /** The thing this post is for is not there yet: one line and a button to its box. Share and Save still work. */
+  missing?: Missing;
+  goTo?(to: Goto): void;
 };
 
 const Ic = ({ children, size = 22, sw = 1.8 }: { children: ReactNode; size?: number; sw?: number }) => (
@@ -208,6 +212,8 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   const labelId = useId();
 
   const close = () => !busy && setClosing(true);
+  // The second tap of a double tap on Share lands on the backdrop: it must not close what the first one opened.
+  const [openedAt] = useState(() => performance.now());
   useBack(true, close);
   useScrollLock();
   // A Reel still being made when the sheet goes away stops (its files would never be used).
@@ -269,7 +275,10 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   // Save is on the same sheet as the chips, so with chips on screen it gives what they show.
   const modeFor = (x: Target): 'video' | 'photo' => {
     const k = x.kind === 'save' && motionT ? motionT.kind : x.kind;
-    return picks[k] ?? (k === 'save' ? lastMode() : k === 'post' ? 'photo' : 'video');
+    if (picks[k]) return picks[k]!;
+    if (x.kind !== 'save') return k === 'post' ? 'photo' : 'video';
+    // Save of a Post (4:5) is a photo until the person chose otherwise for posts, as the Post tile is.
+    return subject.onScreen === 'feed45' ? (lastMode('feed45') ?? 'photo') : k === 'save' ? (lastMode(subject.onScreen) ?? 'video') : k === 'post' ? 'photo' : 'video';
   };
   const motionFor = (x: Target) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt) && modeFor(x) === 'video';
   const [thumb, setThumb] = useState<string | null>(null);
@@ -341,7 +350,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
       if (ac.signal.aborted) return;
       if (files.some((f) => f.name.endsWith('.webm'))) toast(t.webmNote);
       // a Reel has no Video / Photo choice: saving one leaves the remembered choice alone
-      if (save && target.fmt !== 'reel916') rememberMode(asMotion ? 'video' : 'photo');
+      if (save && target.fmt !== 'reel916') rememberMode(asMotion ? 'video' : 'photo', target.fmt);
       if (!save && files.some((f) => f.type.startsWith('video') && f.blob.size > MAX_VIDEO_BYTES)) return void toast(t.reelBig);
       setBusy((b = { video, stage: 'send', p: 0 }));
       if (save) {
@@ -383,7 +392,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
       <button key={x.id} className={lead ? 'shd-lead' : 'shd-row'} onClick={() => void go(x)}>
         <span className="shd-ic">{ICONS[x.kind]}</span>
         <span className="shd-tx">
-          <b>{l.title}</b>
+          <b>{x.kind === 'save' && subject.missing ? (lang === 'hi' ? 'फिर भी सेव करें' : 'Save anyway') : l.title}</b>
           <small>{sub}</small>
         </span>
         {lead && thumb && x.fmt !== 'reel916' && (
@@ -396,7 +405,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   };
 
   return (
-    <div className={'sheet-wrap' + (closing ? ' out' : '')} onClick={(e) => e.target === e.currentTarget && close()}>
+    <div className={'sheet-wrap' + (closing ? ' out' : '')} onClick={(e) => e.target === e.currentTarget && performance.now() - openedAt > 500 && close()}>
       <div
         ref={sheetRef}
         className="sheet shd"
@@ -414,6 +423,13 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
           </button>
         </div>
         <div className="shd-body">
+          {subject.missing && (
+            <div className="shd-added shd-miss" role="alert">
+              <span>{subject.missing.line}</span>
+              <span className="sp" />
+              {subject.goTo && <button onClick={() => (subject.goTo!(subject.missing!.to), onClose())}>{subject.missing.button}</button>}
+            </div>
+          )}
           <div className="shd-cap">
             <div className={'shd-cap-h' + (copied ? ' done' : '')} role="status">
               {copied && <IcCheck />}
@@ -472,8 +488,8 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
                     return (
                       <button key={x.id} className="shd-tile" onClick={() => void go(x)}>
                         {ICONS[x.kind]}
-                        <b>{l.tileTitle}</b>
-                        <small>{l.tileSub}</small>
+                        <b>{x.kind === 'save' && subject.missing ? (lang === 'hi' ? 'फिर भी सेव करें' : 'Save anyway') : l.tileTitle}</b>
+                        <small>{x.kind === 'save' && motionT && modeFor(x) !== modeFor(motionT) ? `${modeFor(x) === 'photo' ? t.asPhoto : t.asVideo} · ${l.tileSub}` : l.tileSub}</small>
                       </button>
                     );
                   })}

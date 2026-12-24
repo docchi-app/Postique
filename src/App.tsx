@@ -23,7 +23,7 @@ import { StartPhotos, startWith, usePhotoPicker, type Arranging, type StartJob }
 import { hideUndoToast, undoToast } from './ui/undoToast';
 import { haptic, reducedMotion, transition } from './ui/motion';
 import { setScreen } from './platform/measure';
-import { closeTopOverlay, listenNativeBack } from './platform/back';
+import { closeSheetOnPage, closeTopOverlay, guardOverlays, listenNativeBack } from './platform/back';
 import { isNative } from './platform';
 import { toast } from './platform/toast';
 import * as db from './drafts/db';
@@ -41,7 +41,7 @@ import { CreatorShare } from './creator/share/CreatorShare';
 
 // A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
 // Same for a Music-tab entry when the tab is off (an older bundle with the tab on, or the flag switched off since).
-if (history.state?.editor || history.state?.settings || (history.state?.tab && !musicTab())) history.back();
+if (history.state?.editor || history.state?.settings || history.state?.guard || (history.state?.tab && !musicTab())) history.back();
 
 /** One post in the editor, from when it is shown until it is left. `id`: its draft, once it has one. */
 type Post = {
@@ -529,7 +529,12 @@ export function App() {
     return true;
   };
   useEffect(() => {
+    const guard = guardOverlays(
+      () => !draftRef.current && !sviewRef.current && !opening.current,
+      () => stateOf({}),
+    );
     const onPop = (e: PopStateEvent) => {
+      if (guard.pop()) return;
       const d = draftRef.current;
       if (opening.current) {
         // The browser already stepped back off the entry the open pushed: just drop the open. (With a draft on screen the entry was its own.)
@@ -538,13 +543,15 @@ export function App() {
         if (!d) return;
       }
       if (sviewRef.current) {
-        // Settings: one level per step; the state says which one is showing now.
+        // Settings: one level per step; the state says which one is showing now. A sheet on top closes first and the page stays.
+        if (closeSheetOnPage()) return void history.pushState(stateOf({ settings: sviewRef.current }), '');
         setSview((e.state?.settings as SettingsView | undefined) ?? null);
         return;
       }
       if (!d) {
         // Forward onto an editor or Settings entry from earlier: step off it again.
-        if (e.state?.editor || e.state?.settings) history.back();
+        // An overlay's entry left underneath something that has since closed goes the same way.
+        if (e.state?.editor || e.state?.settings || e.state?.guard) history.back();
         else if (tabs) {
           // A sheet or menu open on the Music tab: back closes it and keeps the entry (the editor does the same below).
           if (tabRef.current === 'music' && closeMusicOverlay()) return void history.pushState(stateOf({}), '');
@@ -565,6 +572,7 @@ export function App() {
     const stopNative = listenNativeBack(requestLeave);
     return () => {
       window.removeEventListener('popstate', onPop);
+      guard.stop();
       stopNative();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

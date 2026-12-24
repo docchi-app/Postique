@@ -13,7 +13,7 @@ import { hcOf, kitColourFrom } from './kitColour';
 import { STRINGS_A } from './strings-a';
 
 /** [hue, chroma, name] */
-const COLOURS: [number, number][] = [
+export const COLOURS: [number, number][] = [
   [8, 0.15],
   [28, 0.16],
   [50, 0.13],
@@ -26,6 +26,14 @@ const COLOURS: [number, number][] = [
   [335, 0.13],
 ];
 
+const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+/** Which of the ten is nearest to the colour in use. */
+export const colourIndex = (seed: Kit['colour']): number => {
+  const { h } = hcOf(seed);
+  return COLOURS.reduce((best, [c], i) => (hueGap(c, h) < hueGap(COLOURS[best]![0], h) ? i : best), 0);
+};
+
 export function ColourSheet({ kit, lang, onClose }: { kit: Kit; lang: Lang; onClose: () => void }) {
   const t = STRINGS_A[lang];
   const [closing, setClosing] = useState(false);
@@ -33,7 +41,7 @@ export function ColourSheet({ kit, lang, onClose }: { kit: Kit; lang: Lang; onCl
   useBack(true, () => setClosing(true));
   useScrollLock();
   const cur = hcOf(kit.colour);
-  const near = (h: number) => Math.min(Math.abs(h - cur.h), 360 - Math.abs(h - cur.h)) < 6;
+  const near = (h: number) => hueGap(h, cur.h) < 6;
   const run = async (f: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -59,11 +67,11 @@ export function ColourSheet({ kit, lang, onClose }: { kit: Kit; lang: Lang; onCl
           {t.colourPhotos}
         </button>
         <div className="cr-swatches" role="group" aria-label={t.colourSheet}>
-          {COLOURS.map(([h, c]) => {
+          {COLOURS.map(([h, c], i) => {
             const on = !kit.colourAuto && near(h);
             const hex = kitColourFrom(h, c).seed;
             return (
-              <button key={h} className={'cr-sw' + (on ? ' on' : '')} aria-pressed={on} disabled={busy} aria-label={`${h}°`} onClick={() => void run(() => pickKitColour(kit, h, c))}>
+              <button key={h} className={'cr-sw' + (on ? ' on' : '')} aria-pressed={on} disabled={busy} aria-label={t.colourNames[i]} onClick={() => void run(() => pickKitColour(kit, h, c))}>
                 <i style={{ background: hex }} />
               </button>
             );

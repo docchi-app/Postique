@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Draft } from '../../ui/Editor';
 import { Thumb } from '../../ui/Thumb';
 import { haptic } from '../../ui/motion';
 import { addSlide, canAdd, canRemove, removeSlide, setOf } from '../../ui/seqEdit';
 import { ITEMS_STR } from '../strings-b3';
-import { autoTop, CUT_MAX, CUT_STEP } from '../../engine/doc/photofx';
+import { autoTop, CUT_MAX, CUT_STEP, keptRows } from '../../engine/doc/photofx';
 import { CHAT_CROP } from '../../engine/doc/chatLayouts';
+import { firstLine, type Cover } from '../../engine/doc/chatlines';
+import { HideLines } from './hideLines';
 import { pagesFor } from '../../engine/doc/compile';
 import { hasProductSwitch } from '../../engine/doc/productwords';
-import { crItems, docOf, frameCount, itemsRange, moveItem, perFrameFor, setCrItem, setPerFrame, useCrItem } from './model';
+import { crItems, docOf, frameCount, itemsRange, moveItem, perFrameFor, setCrItem, setPerFrame, useCrItem, onePhotoSet, shownItems } from './model';
 
 /*
  * The Items panel (S3.1, mockup 1): the item strip (photo thumb + number, current one ringed), Add item (≤ max), Reorder (‹ › on the current item), Remove,
@@ -20,8 +22,12 @@ export type ItemsProps = { d: Draft; set: (f: (d: Draft) => Draft) => void; hi: 
 export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, sel, onSel }: ItemsProps) {
   const T = ITEMS_STR[hi ? 'hi' : 'en'];
   const c = d.creator!;
-  const items = crItems(d);
-  const cur = useCrItem(items.length);
+  const all = crItems(d);
+  const cur = useCrItem(all.length);
+  const items = shownItems(d, all, cur);
+  const photos = onePhotoSet(d);
+  const nameOf = (n: number) => (photos ? T.photoN(n) : T.item(n));
+  const spare = all[items.length]; // a Reel's next free spot
   const { max, allowed } = itemsRange(d);
   const [reorder, setReorder] = useState(false);
   const [undo, setUndo] = useState<{ prev: Draft; n: number } | null>(null);
@@ -45,6 +51,14 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
   const chatPic = hasChat && picked !== null ? d.raw[picked] : null;
   const cutNow = chatPic ? (chatPic.cut ?? autoTop(chatPic, CHAT_CROP.top!)) : 0;
   const setCut = (v?: number) => (haptic(), set((x) => ({ ...x, raw: x.raw.map((r, k) => (r && k === picked ? { ...r, cut: v === undefined ? undefined : Math.round(Math.min(CUT_MAX, Math.max(0, v)) * 1000) / 1000 } : r)) })));
+  // Hide a line: the covers sit on this spot's picture, like the cut
+  const [lines, setLines] = useState(false);
+  const setCovers = (v: Cover[]) => set((x) => ({ ...x, raw: x.raw.map((r, k) => (r && k === picked ? { ...r, covers: v.length ? v : undefined } : r)) }));
+  const noFirst = useMemo(() => {
+    if (!hideName || !chatPic || chatPic.ph) return false;
+    const { sy, sh } = keptRows(chatPic, CHAT_CROP);
+    return !firstLine(chatPic, sy, sh);
+  }, [hideName, chatPic]);
   // A short picture keeps only 12% off by itself, so its name bar may still show: say so, once
   const [askFor, setAskFor] = useState<unknown>(null);
   const short = chatPic && chatPic.h / chatPic.w < 1.2 ? chatPic.el : null;
@@ -106,7 +120,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
               <i aria-hidden />
             </button>
           </div>
-          <p className="hint cr-cap">{T.hideNameHint}</p>
+          <p className="hint cr-cap" role={noFirst ? 'status' : undefined}>{noFirst ? T.noFirstLine : T.hideNameHint}</p>
         </>
       )}
       {hasKind && (
@@ -139,7 +153,7 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
                   key={k}
                   className={'ci-thumb' + (i === cur ? ' on' : '') + (img ? '' : ' empty')}
                   aria-pressed={i === cur}
-                  aria-label={lab ? `${T.item(it.n)}, ${lab}` : T.item(it.n)}
+                  aria-label={lab ? `${nameOf(it.n)}, ${lab}` : nameOf(it.n)}
                   onClick={() => (haptic(), setCrItem(i), slot !== null && (img ? onSel?.(slot) : fillSlot(slot)))}
                 >
                   {img ? <Thumb img={img} className="slot-img" /> : slot === null ? null : <span className="ci-plus" aria-hidden>+</span>}
@@ -147,10 +161,10 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
                 </button>
               ))}
             </div>
-            {it.slot !== null && soft?.includes(it.slot) && (
+            {it.img && (it.slot2 === undefined || it.img2) && it.slot !== null && soft?.includes(it.slot) && (
               <button className="slot-soft" aria-label={T.softBadge} onClick={() => openNote?.(it.slot!)} />
             )}
-            <span className="ci-cap">{it.img || it.slot === null ? T.item(it.n) : T.needPhoto}</span>
+            <span className="ci-cap" onClick={!it.img && it.slot !== null ? () => (haptic(), setCrItem(i), fillSlot(it.slot!)) : undefined}>{it.img || it.slot === null ? nameOf(it.n) : T.needPhoto}</span>
             {reorder && i === cur && (
               <div className="ci-move" role="group">
                 <button className="round" disabled={i === 0} aria-label={T.moveLeft} onClick={() => move(-1)}>‹</button>
@@ -159,6 +173,14 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
             )}
           </div>
         ))}
+        {!d.tpl.seq && spare && spare.slot !== null && (
+          <div className="ci-item">
+            <button className="ci-thumb add" aria-label={T.more} onClick={() => (haptic(), setCrItem(items.length), fillSlot(spare.slot!))}>
+              <span className="ci-plus" aria-hidden>+</span>
+            </button>
+            <span className="ci-cap">{T.more}</span>
+          </div>
+        )}
         {many && items.length < max && (
           <div className="ci-item">
             <button className="ci-thumb add" aria-label={T.add} onClick={add}>
@@ -173,28 +195,19 @@ export function ItemsPanel({ d, set, hi, addPhotos, fillSlot, soft, openNote, se
           <button className="chip" onClick={() => (haptic(), fillSlot(picked))}>
             {T.replace}
           </button>
-          {hasChat && <span className="pan-note">{T.noMove}</span>}
+          {chatPic && (
+            <button className="chip" aria-haspopup="dialog" onClick={() => (haptic(), setLines(true))}>
+              {T.hideLine}
+            </button>
+          )}
           {!hasChat && typeof d.crop[picked!] === 'object' && (
             <button className="chip put-back" onClick={() => (haptic(), set((x) => ({ ...x, crop: x.crop.map((c, k) => (k === picked ? 'auto' : c)) })))}>
               {T.putBack}
             </button>
           )}
-          {hasChat && (
-            <div className="cr-seg" role="group" aria-label={T.crop}>
-              {(['top', 'centre', 'bottom'] as const).map((v) => (
-                <button
-                  key={v}
-                  className={'chip' + (d.crop[picked] === v ? ' on' : '')}
-                  aria-pressed={d.crop[picked] === v}
-                  onClick={() => (haptic(), set((x) => ({ ...x, crop: x.crop.map((c, k) => (k === picked ? v : c)) })))}
-                >
-                  {T.cropAt[v]}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       )}
+      {lines && chatPic && <HideLines img={chatPic} blur={hideName} hi={hi} onChange={setCovers} onClose={() => setLines(false)} />}
       {chatPic && (
         <>
           <div className="ci-cut" role="group" aria-label={T.cutTop}>

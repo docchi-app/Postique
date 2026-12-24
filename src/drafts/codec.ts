@@ -71,7 +71,7 @@ const MIGRATIONS: Record<number, (j: Json) => Json> = {
 export const versionOf = (d: Pick<Draft, 'creator'> & { tpl: Pick<Draft['tpl'], 'id'> }) => (d.tpl.id.startsWith('d-') ? 4 : d.creator ? 3 : 1);
 
 type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'maybe' | 'focus' | 'sharp' | 'blocky'>;
-type StoredPhoto = { p: string; info?: StoredInfo; cut?: number };
+type StoredPhoto = { p: string; info?: StoredInfo; cut?: number; covers?: Img['covers'] };
 type StoredSpare = StoredPhoto & { crop: CropBias; pan?: Pan };
 
 type StoredDraft = {
@@ -138,7 +138,7 @@ const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
 
 /** `idOf` gives the stored id of a photo file (every file of the draft has one by the time the draft is encoded). */
 export function encode(d: Draft, idOf: (f: File) => string): string {
-  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info), cut: i.cut });
+  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info), cut: i.cut, covers: i.covers });
   const out: StoredDraft = {
     tpl: d.tpl.id,
     ...(d.tpl.design?.isPlain ? { plain: true as const } : {}),
@@ -275,7 +275,9 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   const pick = (r: StoredPhoto | null) => {
     const img = r ? (imgs.get(r.p) ?? null) : null;
     // the cut belongs to this spot's copy of the picture (the same file may sit in two spots)
-    return img && typeof r!.cut === 'number' && isFinite(r!.cut) ? { ...img, cut: r!.cut } : img;
+    const cut = typeof r?.cut === 'number' && isFinite(r.cut) ? r.cut : undefined;
+    const covers = Array.isArray(r?.covers) ? r.covers.filter((c) => Array.isArray(c) && c.length === 4 && c.every((n) => typeof n === 'number' && isFinite(n))) : undefined;
+    return img && (cut !== undefined || covers?.length) ? { ...img, cut, covers } : img;
   };
   // A record written by an older build may lack fields; the template's own defaults fill the gaps (a missing `seq` is the default slide set).
   const seq = j.seq ?? (tpl.seq ? defaultSeq(tpl.seq) : undefined);

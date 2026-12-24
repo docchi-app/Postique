@@ -12,10 +12,11 @@ import { shareKit } from './kit';
 import { feedSlidesOf } from './headline';
 import { factsOf, renderDraft, variantOf } from './render';
 import { inputPages } from '../../engine/render';
+import { GOTO, missingOf } from '../missing';
 import { motionLevel } from '../../engine/doc/motion';
 import { ShareSheet, type ShareSubject } from './ShareSheet';
 
-function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
+function subjectOf(d: Draft, lang: Lang, onShared?: () => void): ShareSubject {
   const job = d.creator!.job;
   return {
     formats: JOBS[job].formats,
@@ -43,10 +44,13 @@ function subjectOf(d: Draft, onShared?: () => void): ShareSubject {
       return fmt !== 'reel916' && !!dv?.tpl.seq && !!dv.creator && motionLevel(dv.creator.look) !== 'none';
     },
     onShared,
+    missing: missingOf(d, lang === 'hi') ?? undefined,
+    // only the editor's sheet has a box to go to (the Today card's has no editor under it: `onSaved` is the editor's)
+    goTo: onShared && ((to) => void window.dispatchEvent(new CustomEvent(GOTO, { detail: to }))),
   };
 }
 
 export function CreatorShare({ d, lang, onClose, onSaved }: { d: Draft; lang: Lang; onClose: () => void; onSaved?: () => void }) {
-  const subject = useMemo(() => subjectOf(d, onSaved), [d]); // eslint-disable-line react-hooks/exhaustive-deps
+  const subject = useMemo(() => subjectOf(d, lang, onSaved), [d, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return <ShareSheet subject={subject} lang={lang} onClose={onClose} />;
 }

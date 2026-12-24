@@ -74,7 +74,7 @@ const IcoLock = () => (
 /** The Settings page (an overlay over Home or the editor). Browser/phone back goes one level: Drafts → Settings → where you were. */
 export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClose, onOpenDraft }: Props) {
   // Back (the phone's button) closes the newest layer: the editor's own sheets under this page do not get it first.
-  useBack(true, onClose);
+  useBack(true, onClose, true);
   useScrollLock();
   const { items, usage } = useDrafts();
   const notify = useNotifySettings();

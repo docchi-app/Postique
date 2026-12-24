@@ -77,7 +77,7 @@ async function prepare(d: Draft, side: number, report: (p: number) => void, sign
     const best = await forExport(pick, zoomedSide(pick, side));
     const out = applyFilter(best, d.filter, d.strength);
     if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
-    photos[k] = i.cut === undefined ? out : { ...out, cut: i.cut };
+    photos[k] = i.cut === undefined && !i.covers ? out : { ...out, cut: i.cut, covers: i.covers };
     report(++done / Math.max(1, used));
   }
   const light = isLightInput({ template: d.tpl, photos: [], text: d.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: d.seq });

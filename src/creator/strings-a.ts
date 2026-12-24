@@ -50,9 +50,11 @@ export type StringsA = {
   fKind: string;
   fColour: string;
   fColourAuto: string;
-  fColourPick: string;
+  /** The ten colours of the colour sheet, in its order. */
+  colourNames: string[];
   fNumber: string;
   fNumberHint: string;
+  fNumberUnsaved: string;
   fPhotos: string;
   fPrices: string;
   fPricesNone: string;
@@ -124,8 +126,9 @@ const en: StringsA = {
   fKind: 'Kind',
   fColour: 'Colour',
   fColourAuto: 'From your photos',
-  fColourPick: 'Pick a colour',
+  colourNames: ['Rose', 'Red', 'Orange', 'Mustard', 'Olive', 'Green', 'Teal', 'Blue', 'Purple', 'Pink'],
   fNumber: 'WhatsApp number',
+  fNumberUnsaved: 'Not saved yet.',
   fNumberHint: 'Optional. Goes on your posts as “Order on WhatsApp”.',
   fPhotos: 'Photos',
   fPrices: 'Price lists',
@@ -213,8 +216,9 @@ const hi: StringsA = {
   fKind: 'किस तरह की',
   fColour: 'रंग',
   fColourAuto: 'आपकी फ़ोटो से',
-  fColourPick: 'रंग चुनें',
+  colourNames: ['गुलाबी लाल', 'लाल', 'नारंगी', 'सरसों', 'ऑलिव', 'हरा', 'फ़िरोज़ी', 'नीला', 'बैंगनी', 'गुलाबी'],
   fNumber: 'व्हाट्सऐप नंबर',
+  fNumberUnsaved: 'अभी सेव नहीं हुआ।',
   fNumberHint: 'ज़रूरी नहीं। पोस्ट पर “व्हाट्सऐप पर ऑर्डर” के साथ दिखेगा।',
   fPhotos: 'फ़ोटो',
   fPrices: 'रेट लिस्ट',
