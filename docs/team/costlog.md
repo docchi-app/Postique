@@ -34,3 +34,4 @@
 - brand kit spec + mockup, first session · T2 · designer $2.8
 - brand kit mockup, acceptance list · T1 · designer $1.9
 - brand kit round 2, hologram + loaders · T2 · designer $2.5
+- export of a photo deleted from the gallery · T1 · builder $1.0
