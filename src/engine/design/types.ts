@@ -60,6 +60,8 @@ export type PhotoPart = Box & Rip & {
   over?: boolean;
   /** Seen only by the bulbs of a `wire`: bright up to this many units from a lit one, dark beyond, with edges that fall off into the wall. */
   lit?: number;
+  /** `lit` only: the photo starts at the wire and follows its curve, and fades out all round with the light: no box to see. The wire can never cross a head. */
+  below?: boolean;
   /** Photos tied to their place by words or a row: a person's photo may only change places with another of the same group (arrange.ts). Unmarked spots are one group. Draws nothing. */
   group?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
@@ -71,6 +73,8 @@ export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {
   kind: 'word';
+  /** The slide's number as it is now, in the accent colour and the title face: x, y, size. It goes when the word does. */
+  count?: [x: number, y: number, size: number];
   /** Unique on its slide. A middle slide's word is stored as `b3.title`; cover and end words keep a plain key, so those two must differ. */
   key: string;
   label?: [en: string, hi: string];
@@ -126,7 +130,7 @@ export type Part = FreePart | PatternPart;
 export const ABOUT = ['any', 'trip', 'family', 'wedding', 'food', 'friends', 'shop'] as const;
 export type About = (typeof ABOUT)[number];
 /** One line through all slides. `points` are one slide's worth, from x 0 to 360, repeated on every slide: the last `y` is the first. */
-export type Thread = WireEnd & { kind: 'cord' | 'road' | 'ribbon' | 'stitch' | 'wire'; width: number; col: string; /** `wire` only: nails and bulbs of its own for the cover or the end. The nail next to the join stays the same. */ cover?: WireEnd; end?: WireEnd };
+export type Thread = WireEnd & { kind: 'cord' | 'road' | 'ribbon' | 'stitch' | 'wire'; width: number; col: string; /** `wire` only: nails and bulbs of its own for the cover or the end. The nail next to the join stays the same. */ cover?: WireEnd; end?: WireEnd; /** `wire` only: how each middle slide hangs, in turn, so the wire does not repeat. Their first and last nails are the thread's own. */ mids?: WireEnd[] };
 /** For a `wire` the points are nails, none on a join, and the third number says how far it hangs after that nail. `bulbs`: their x places in the order they are lit, one more on each slide, all on the last (wire.ts). */
 export type WireEnd = { points: [x: number, y: number, sag?: number][]; bulbs?: number[] };
 /** Where all shadows of the design fall, in units, for a print lying on the page (`dx` 0, `dy` 3 is a design without it), and how soft they are (1: as without it). */

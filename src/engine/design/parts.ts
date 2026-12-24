@@ -436,6 +436,16 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
   if (w.under && isDevanagari(s)) w = { ...w, y: w.y - w.size * (w.hindi ?? 1) * HINDI_LIFT };
   const { ctx, t } = a;
   const start = 0.35 + wait;
+  if (w.count) {
+    const [x, y, size] = w.count;
+    ctx.save();
+    ctx.fillStyle = colour('accent', look, a);
+    ctx.font = f(700, size, FACE.display);
+    ctx.textAlign = 'left';
+    ctx.translate(a.x + x, y);
+    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => ctx.fillText(String(a.i + 1), 0, 0));
+    ctx.restore();
+  }
   ctx.save();
   ctx.fillStyle = colour(w.col ?? 'ink', look, a);
   const loose = (w.vertical || w.track) && !s.includes('\n') ? layLetters(ctx, w, s) : w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;

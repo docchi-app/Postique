@@ -7,12 +7,13 @@
 import type { PhotoPart, Thread, WireEnd } from './types';
 
 const W = 360;
-type Place = 'cover' | 'mid' | 'end';
+/** A middle slide with a way of hanging of its own (`mids`) goes by its number, 0 the first. */
+type Place = 'cover' | 'mid' | 'end' | number;
 type Nail = [x: number, y: number, sag?: number];
 type Bulb = { x: number; y: number; on: boolean };
 
-const placeOf = (i: number, n: number): Place => (n === 1 ? 'mid' : i <= 0 ? 'cover' : i >= n - 1 ? 'end' : 'mid');
-const own = (t: Thread, p: Place): WireEnd => (p === 'cover' && t.cover) || (p === 'end' && t.end) || t;
+const placeOf = (i: number, n: number, t?: Thread): Place => (n === 1 ? 'mid' : i <= 0 ? 'cover' : i >= n - 1 ? 'end' : t?.mids ? (i - 1) % t.mids.length : 'mid');
+const own = (t: Thread, p: Place): WireEnd => (typeof p === 'number' && t.mids?.[p]) || (p === 'cover' && t.cover) || (p === 'end' && t.end) || t;
 
 /** How far the wire hangs under the straight line between two nails: a little different each time, as hung by hand. */
 const sagOf = ([x, y, sag]: Nail, to: Nail) => sag ?? Math.hypot(to[0] - x, to[1] - y) * (0.13 + 0.045 * Math.sin(x * 7.3));
@@ -49,7 +50,7 @@ export const wirePlace = placeOf;
 /** The bulbs of slide `i`, in strip units: the middle of the glass, which hangs from a socket under the wire. */
 const DROP = 8.6;
 function bulbsOf(t: Thread, i: number, n: number): Bulb[] {
-  const place = placeOf(i, n);
+  const place = placeOf(i, n, t);
   const at = own(t, place).bulbs ?? t.bulbs ?? [];
   const { y } = wireAt(t, place);
   return at.map((x, k) => ({ x: i * W + x, y: y(x) + DROP, on: i === n - 1 || k <= i }));
@@ -88,7 +89,21 @@ export function wireFaults(t: Thread): string[] {
     // How far the end hangs after its first nail is its own matter: that curve does not cross the join.
     if (!(k === 'end' ? a[0] === b[0] && a[1] === b[1] : same(a, b))) out.push(`${who}: its ${k === 'cover' ? 'last' : 'first'} nail must be the same as the thread's, ${JSON.stringify(b)}, so the wire meets itself at the join.`);
   }
-  for (const k of ['cover', 'mid', 'end'] as const) {
+  if (t.mids !== undefined) {
+    if (!Array.isArray(t.mids) || !t.mids.length) return [...out, 'thread: "mids" must be a list of { "points": nails, "bulbs": places }.'];
+    t.mids.forEach((e, i) => {
+      const who = `thread, middle ${i + 1}`;
+      if (!e || typeof e !== 'object' || Object.keys(e).some((f) => f !== 'points' && f !== 'bulbs')) return out.push(`${who}: must be { "points": nails, "bulbs": places }.`);
+      const before = out.length;
+      nails(e.points, who);
+      bulbs(e.bulbs, who);
+      if (out.length > before) return;
+      const [a, b] = [e.points[0], t.points[0]];
+      if (a[0] !== b[0] || a[1] !== b[1] || !same(e.points[e.points.length - 1], t.points[t.points.length - 1])) out.push(`${who}: its first and last nail must be the thread's own, so the wire meets itself at the join.`);
+    });
+    if (out.length) return out;
+  }
+  for (const k of ['cover', 'mid', 'end', ...(t.mids ?? []).keys()] as Place[]) {
     const { y } = wireAt(t, k);
     for (let x = 0; x <= W; x += 3) if (y(x) < 0 || y(x) > 440) return [...out, `thread: the wire leaves the slide at y ${Math.round(y(x))}, move the nails or let it hang less.`];
   }
@@ -186,7 +201,7 @@ function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: numbe
   const path = (dy: number) => {
     g.beginPath();
     for (const d of [-1, 0, 1]) {
-      const place = placeOf(i + d, n);
+      const place = placeOf(i + d, n, t);
       const w = wireAt(t, place);
       const xs = [...Array.from({ length: 121 }, (_, j) => j * 3), ...w.nails.map((p) => p[0])].sort((a, b) => a - b);
       xs.forEach((x, j) => g[d === -1 && !j ? 'moveTo' : 'lineTo'](d * W + x, w.y(x) + dy));
@@ -227,7 +242,7 @@ function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: numbe
       paintBulb(g, col, b.on);
       g.restore();
     }
-    for (const [x, y] of wireAt(t, placeOf(i + d, n)).nails) {
+    for (const [x, y] of wireAt(t, placeOf(i + d, n, t)).nails) {
       dot(g, d * W + x + 0.4, y + 1.4, 2.3, 'rgba(8,5,14,0.3)');
       dot(g, d * W + x, y - 0.3, 1.6, '#6F6876');
       dot(g, d * W + x - 0.4, y - 0.8, 0.6, '#C9C1CE');
@@ -255,9 +270,9 @@ export function drawWire(ctx: CanvasRenderingContext2D, t: Thread, n: number, co
   const wide = ctx.canvas.width;
   const f = tidy(m.f);
   const y = Math.floor(f);
-  const ys = [t, t.cover, t.end].flatMap((e) => e?.points.flatMap((p) => [p[1], p[1] + (p[2] ?? 60)]) ?? []);
+  const ys = [t, t.cover, t.end, ...(t.mids ?? [])].flatMap((e) => e?.points.flatMap((p) => [p[1], p[1] + (p[2] ?? 60)]) ?? []);
   onCanvas(ctx, m, n, (i, x, w, e) => {
-    const near = [-1, 0, 1].map((d) => placeOf(i + d, n)).join();
+    const near = [-1, 0, 1].map((d) => placeOf(i + d, n, t)).join();
     const lamps = allBulbs(t, n, i - 1, i + 1).filter((b) => b.on).map((b) => ({ ...b, x: b.x - i * W }));
     const s = sprite(id + JSON.stringify([t, near, lamps, e - x, f - y]), k, [-6, 0, W + 6, Math.min(450, Math.max(...ys) + 40)], e - x, f - y, (g) => paintWire(g, t, col, i, n, lamps));
     ctx.drawImage(s.cv, s.x, 0, w, s.cv.height, x, y - s.y, w, s.cv.height);
@@ -361,11 +376,11 @@ const ease = (v: number) => {
 type Maps = { light: HTMLCanvasElement; there: HTMLCanvasElement; more?: { map: HTMLCanvasElement; tall: number } };
 const maps = new Map<string, Maps>();
 /** Small pictures of a photo's box: the colour of the light on it, what it gets on top of its own brightness (`more`), and how much of the photo is there at all (nothing at its edge, little in the dark). */
-function mapsOf(p: PhotoPart, bulbs: Bulb[]) {
+function mapsOf(p: PhotoPart, bulbs: Bulb[], /** `below`: the wire's height over the photo's columns. */ top?: number[]) {
   const r = p.lit!;
   const [cx, cy, cos, sin] = [p.x + p.w / 2, p.y + p.h / 2, Math.cos(p.rot ?? 0), Math.sin(p.rot ?? 0)];
   const lamps = bulbs.filter((b) => b.on && Math.hypot(b.x - cx, b.y - cy) < r + Math.hypot(p.w, p.h) / 2);
-  const key = JSON.stringify([p.x, p.y, p.w, p.h, p.rot, p.frame, r, lamps]);
+  const key = JSON.stringify([p.x, p.y, p.w, p.h, p.rot, p.frame, r, lamps, top]);
   const had = maps.get(key);
   if (had) return had;
   const [nx, ny] = [Math.ceil(p.w / CELL), Math.ceil(p.h / CELL)];
@@ -386,7 +401,7 @@ function mapsOf(p: PhotoPart, bulbs: Bulb[]) {
       // From the wall's own evening blue to warm light, and past the photo's own brightness right under a bulb.
       const f = 1 - dark;
       // A photo that fills the slide lies behind the bulbs themselves: a little under full, or they would not shine on it.
-      const lamp = p.frame === 'full' ? Math.min(0.64, 0.7 * f) : 0.8 * f + 1.05 * hot;
+      const lamp = p.frame === 'full' ? Math.min(0.64, 0.7 * f) : 0.8 * f + (top ? 0.5 : 1.05) * hot;
       [0.22 + 1.05 * lamp, 0.2 + 0.86 * lamp, 0.32 + 0.46 * lamp].forEach((v, o) => {
         light.data[q + o] = 255 * Math.min(1, v);
         more.data[q + o] = 255 * (1 - 1 / Math.min(1.5, Math.max(1, v)));
@@ -395,7 +410,11 @@ function mapsOf(p: PhotoPart, bulbs: Bulb[]) {
       more.data[q + 3] = 255;
       light.data[q + 3] = 255;
       // A photo that fills the slide has no edge to fall off, and no wall to sink into.
-      there.data[q + 3] = p.frame === 'full' ? 255 : 255 * ease(Math.min(u, p.w - u) / EDGE) * ease(Math.min(v, p.h - v) / EDGE) * (0.3 + 0.7 * ease(f * 1.5));
+      if (top) {
+        // Round where the light ends, not a box: straight under the wire, then further out at the middle than at the corners.
+        const far = ((Math.abs(dx) / (p.w / 2)) ** 2.8 + (Math.max(0, dy) / (p.h / 2)) ** 2.8) ** (1 / 2.8);
+        there.data[q + 3] = 255 * ease((y - top[i]) / 24) * ease(v / 24) * ease((1 - far) / 0.3) * ease(f * 2.2);
+      } else there.data[q + 3] = p.frame === 'full' ? 255 : 255 * ease(Math.min(u, p.w - u) / EDGE) * ease(Math.min(v, p.h - v) / EDGE) * (0.3 + 0.7 * ease(f * 1.5));
     }
   const small = (d: ImageData) => {
     const cv = Object.assign(document.createElement('canvas'), { width: nx, height: ny });
@@ -428,7 +447,10 @@ export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, 
   const g = wall?.getContext('2d');
   g?.drawImage(ctx.canvas, x0, y0, w, h, 0, 0, w, h);
   photo();
-  const { light, there, more } = mapsOf({ ...p, x: i * W + p.x }, allBulbs(t, n, i - 2, i + 2));
+  const top = p.below
+    ? Array.from({ length: Math.ceil(p.w / CELL) }, (_, c, x = i * W + p.x + (c + 0.5) * CELL, s = Math.min(n - 1, Math.max(0, Math.floor(x / W)))) => Math.round(wireAt(t, placeOf(s, n, t)).y(x - s * W) * 10) / 10)
+    : undefined;
+  const { light, there, more } = mapsOf({ ...p, x: i * W + p.x }, allBulbs(t, n, i - 2, i + 2), top);
   const lay = (c: CanvasRenderingContext2D, map: HTMLCanvasElement, tall = p.h) => {
     c.translate(mx, my);
     c.rotate(p.rot ?? 0);

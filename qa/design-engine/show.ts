@@ -27,10 +27,10 @@ function plain(id: string, i: number): Img {
   const g = c.getContext('2d', { willReadFrequently: true })!;
   const s = Math.max(w / src.w, h / src.h) * 1.04;
   const f = SAMPLES[id].focus;
-  // A wide photo from a tall sample keeps its top: nobody frames a photo without the heads.
+  // A wide photo from a tall sample keeps its top: nobody frames a photo without the heads. Where the sample's own point (a head, often) would end up at the foot or below, the frame moves down to it.
   const tall = src.h > src.w && w > h;
   const at = (room: number, k: number) => -Math.max(0, Math.min(room, room * k + (i % 3 - 1) * 40));
-  g.drawImage(src.el, at(src.w * s - w, f.x), tall ? 0 : at(src.h * s - h, f.y), src.w * s, src.h * s);
+  g.drawImage(src.el, at(src.w * s - w, f.x), tall ? -Math.min(src.h * s - h, Math.max(0, f.y * src.h * s - h * 0.6)) : at(src.h * s - h, f.y), src.w * s, src.h * s);
   const px = g.getImageData(0, 0, w, h);
   const day = i % 4 === 3 ? 0.72 : 1;
   let r = 7 + i * 131;
@@ -186,11 +186,11 @@ const api = {
       return m ? `${m} in ${x0},${y0}-${x1},${y1} max ${top}` : 0;
     });
   },
-  /** The design with `bodies` middle slides, or with one photo in every spot (`one`). */
-  async other(d: Design, o: { bodies?: number; one?: boolean }, k: number) {
+  /** The design with `bodies` middle slides, or only those in `keep` (1 = the first), or with one photo in every spot (`one`). */
+  async other(d: Design, o: { bodies?: number; one?: boolean; keep?: number[]; set?: Set }, k: number) {
     const t = compileDesign(d);
-    const seq = o.bodies ? seqOfLength(t.seq!, o.bodies) : defaultSeq(t.seq!);
-    if (!o.one) return jpg((await draw(t, 'en', k, seq)).c);
+    const seq = o.bodies ? seqOfLength(t.seq!, o.bodies) : defaultSeq(t.seq!).filter((_, i) => !o.keep || o.keep.includes(i + 1));
+    if (!o.one) return jpg((await draw(t, o.set ?? 'en', k, seq)).c);
     await loadSample(d.samples[0], 'full', true);
     return jpg((await draw(t, 'en', k, seq, samplesOf(t, seq).map(() => sampleImg(d.samples[0], 'full')))).c);
   },

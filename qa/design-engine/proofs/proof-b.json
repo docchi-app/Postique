@@ -1,0 +1,435 @@
+{
+ "schema": 1,
+ "id": "proof-b",
+ "name": "One more light",
+ "nameHi": "One more light",
+ "plainName": {
+  "en": "One more light",
+  "hi": "One more light"
+ },
+ "paper": "#2A2438",
+ "ink": "#F7EAD2",
+ "accent": "#F0A24B",
+ "keepTop": true,
+ "pulledClear": true,
+ "thread": {
+  "kind": "wire",
+  "width": 1.2,
+  "col": "#0E0D16",
+  "points": [
+   [
+    64,
+    40,
+    24
+   ],
+   [
+    300,
+    30,
+    16
+   ]
+  ],
+  "bulbs": [
+   180,
+   110,
+   250,
+   40,
+   320,
+   215,
+   145,
+   75,
+   340
+  ],
+  "cover": {
+   "points": [
+    [
+     64,
+     40,
+     50
+    ],
+    [
+     300,
+     30,
+     16
+    ]
+   ],
+   "bulbs": [
+    206,
+    104,
+    20,
+    332,
+    150,
+    60,
+    252,
+    290
+   ]
+  },
+  "mids": [
+   {
+    "points": [
+     [
+      64,
+      40,
+      12
+     ],
+     [
+      146,
+      56,
+      26
+     ],
+     [
+      300,
+      30,
+      16
+     ]
+    ],
+    "bulbs": [
+     182,
+     262,
+     104,
+     30,
+     330,
+     220,
+     142,
+     68
+    ]
+   },
+   {
+    "points": [
+     [
+      64,
+      40,
+      14
+     ],
+     [
+      300,
+      30,
+      16
+     ]
+    ],
+    "bulbs": [
+     134,
+     226,
+     48,
+     318,
+     180,
+     90,
+     272,
+     14
+    ]
+   },
+   {
+    "points": [
+     [
+      64,
+      40,
+      10
+     ],
+     [
+      122,
+      26,
+      42
+     ],
+     [
+      300,
+      30,
+      16
+     ]
+    ],
+    "bulbs": [
+     90,
+     196,
+     296,
+     28,
+     248,
+     150,
+     338,
+     56
+    ]
+   },
+   {
+    "points": [
+     [
+      64,
+      40,
+      30
+     ],
+     [
+      222,
+      54,
+      9
+     ],
+     [
+      300,
+      30,
+      16
+     ]
+    ],
+    "bulbs": [
+     150,
+     250,
+     40,
+     318,
+     196,
+     96,
+     284,
+     14
+    ]
+   }
+  ],
+  "end": {
+   "points": [
+    [
+     64,
+     40,
+     18
+    ],
+    [
+     188,
+     34,
+     20
+    ],
+    [
+     300,
+     30,
+     16
+    ]
+   ],
+   "bulbs": [
+    180,
+    110,
+    250,
+    40,
+    320,
+    215,
+    145,
+    75,
+    284,
+    345,
+    12
+   ]
+  }
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 20,
+     "y": 54,
+     "w": 410,
+     "h": 376,
+     "lit": 310,
+     "below": true,
+     "zoom": 1.35,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "One more\nlight",
+      "hinglish": "Ek aur\nlight"
+     },
+     "plain": {
+      "en": "One more\nlight",
+      "hinglish": "Ek aur\nlight"
+     },
+     "x": 24,
+     "y": 370,
+     "w": 312,
+     "size": 42,
+     "face": "display",
+     "weight": 700,
+     "lines": 2,
+     "lead": 1.02
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 66,
+     "y": 44,
+     "w": 300,
+     "h": 352,
+     "lit": 400,
+     "below": true,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "a",
+     "text": {
+      "en": "someone found\nthe switch",
+      "hinglish": "kisi ko switch\nmil gaya"
+     },
+     "plain": {
+      "en": "someone found\nthe switch",
+      "hinglish": "kisi ko switch\nmil gaya"
+     },
+     "x": 76,
+     "y": 394,
+     "w": 260,
+     "size": 23,
+     "face": "sans",
+     "lines": 2,
+     "lead": 1.12,
+     "count": [
+      24,
+      419,
+      42
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 30,
+     "w": 360,
+     "h": 472,
+     "lit": 480,
+     "below": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 40,
+     "w": 190,
+     "h": 350,
+     "lit": 400,
+     "below": true
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 170,
+     "y": 46,
+     "w": 330,
+     "h": 352,
+     "lit": 400,
+     "below": true
+    },
+    {
+     "kind": "word",
+     "key": "b",
+     "text": {
+      "en": "Mummy said\nenough",
+      "hinglish": "Mummy boli\nbas karo"
+     },
+     "plain": {
+      "en": "nobody\nsaid enough",
+      "hinglish": "kisi ne\nbas nahi bola"
+     },
+     "x": 76,
+     "y": 394,
+     "w": 200,
+     "size": 23,
+     "face": "sans",
+     "lines": 2,
+     "lead": 1.12,
+     "count": [
+      24,
+      419,
+      42
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 112,
+     "y": 40,
+     "w": 232,
+     "h": 350,
+     "lit": 400,
+     "below": true
+    },
+    {
+     "kind": "word",
+     "key": "c",
+     "text": {
+      "en": "then\none more",
+      "hinglish": "phir\nek aur"
+     },
+     "plain": {
+      "en": "then\none more",
+      "hinglish": "phir\nek aur"
+     },
+     "x": 76,
+     "y": 394,
+     "w": 200,
+     "size": 23,
+     "face": "sans",
+     "lines": 2,
+     "lead": 1.12,
+     "count": [
+      24,
+      419,
+      42
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -52,
+     "y": 38,
+     "w": 464,
+     "h": 480,
+     "lit": 600,
+     "below": true,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "d",
+     "text": {
+      "en": "okay,\nnow sit",
+      "hinglish": "chalo,\nab baitho"
+     },
+     "plain": {
+      "en": "okay,\nnow sit",
+      "hinglish": "chalo,\nab baitho"
+     },
+     "x": 24,
+     "y": 390,
+     "w": 312,
+     "size": 30,
+     "face": "display",
+     "weight": 700,
+     "lines": 2,
+     "lead": 1.1
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "call-her-laugh",
+  "hands-over-hands",
+  "call-them-wave",
+  "call-her-look",
+  "call-them-dance",
+  "call-her-phone",
+  "call-them-table",
+  "call-them-laptop",
+  "call-her-sofa"
+ ]
+}

@@ -92,7 +92,7 @@ for (const kind of ['cord', 'road', 'ribbon', 'stitch']) {
       };
       let worst = 0;
       for (let i = 1; i < n; i++) {
-        const [a, b] = [wireAt(d.thread, wirePlace(i - 1, n)), wireAt(d.thread, wirePlace(i, n))];
+        const [a, b] = [wireAt(d.thread, wirePlace(i - 1, n, d.thread)), wireAt(d.thread, wirePlace(i, n, d.thread))];
         bend = Math.max(bend, Math.abs(a.y(360) - b.y(0)), Math.abs(a.slope(360) - b.slope(0)));
         const beside = Math.max(...Array.from({ length: 2 * BY }, (_, k) => k - BY).filter((x) => x !== -1).map((x) => jump(i, x)));
         const here = jump(i, -1);
