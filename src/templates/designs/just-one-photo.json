@@ -3,6 +3,7 @@
  "id": "d-just-one-photo",
  "name": "Just one photo",
  "nameHi": "बस एक फ़ोटो",
+ "plainName": {"en": "Just one photo", "hi": "बस एक फ़ोटो"},
  "about": "friends",
  "paper": "#1C1512",
  "ink": "#FBF3E4",
@@ -64,7 +65,7 @@
       "en": "just one photo",
       "hinglish": "bas ek photo",
       "hindi": "बस एक फ़ोटो"
-     },
+     }, "plain": {"en": "just one photo", "hinglish": "bas ek photo", "hindi": "बस एक फ़ोटो"},
      "x": 12,
      "y": 322,
      "w": 336,
@@ -79,7 +80,7 @@
       "en": "it took six minutes",
       "hinglish": "poore chhah minute lage",
       "hindi": "पूरे छह मिनट लगे"
-     },
+     }, "plain": {"en": "that was the plan, anyway", "hinglish": "socha toh yahi tha", "hindi": "सोचा तो यही था"},
      "x": 14,
      "y": 352,
      "w": 300,
@@ -145,7 +146,7 @@
       "en": "wait, we were\nnot ready",
       "hinglish": "ruko, abhi\nready nahi the",
       "hindi": "रुको, अभी\nरेडी नहीं थे"
-     },
+     }, "plain": {"en": "wait, this\none too", "hinglish": "ruko, ye\nwali bhi", "hindi": "रुको, ये\nवाली भी"},
      "x": 24,
      "y": 58,
      "w": 320,
@@ -212,7 +213,7 @@
       "en": "someone\nblinked",
       "hinglish": "phir kisi ki\naankh band!",
       "hindi": "फिर किसी की\nआँख बंद!"
-     },
+     }, "plain": {"en": "and this,\nplease", "hinglish": "aur ye\nbhi, please", "hindi": "और ये\nभी, प्लीज़"},
      "x": 82,
      "y": 258,
      "w": 266,
@@ -230,7 +231,7 @@
       "en": "one more, one more",
       "hinglish": "ek aur, ek aur",
       "hindi": "एक और, एक और"
-     },
+     }, "plain": {"en": "one more, one more", "hinglish": "ek aur, ek aur", "hindi": "एक और, एक और"},
      "x": 85,
      "y": 338,
      "w": 262,
@@ -296,7 +297,7 @@
       "en": "whose thumb is this?",
       "hinglish": "yeh kiska angootha hai?",
       "hindi": "ये किसका अँगूठा है?"
-     },
+     }, "plain": {"en": "how do I pick one?", "hinglish": "ek kaise chunein?", "hindi": "एक कैसे चुनें?"},
      "x": 16,
      "y": 62,
      "w": 330,
@@ -361,7 +362,7 @@
       "en": "give me\nthe phone",
       "hinglish": "la, phone\nmujhe de",
       "hindi": "ला, फ़ोन\nमुझे दे"
-     },
+     }, "plain": {"en": "okay, you\nchoose", "hinglish": "achha, tum\nhi chuno", "hindi": "अच्छा, तुम\nही चुनो"},
      "x": 127,
      "y": 78,
      "w": 222,
@@ -391,7 +392,7 @@
       "en": "this one",
       "hinglish": "yeh wali",
       "hindi": "ये वाली"
-     },
+     }, "plain": {"en": "this one", "hinglish": "yeh wali", "hindi": "ये वाली"},
      "x": 12,
      "y": 390,
      "w": 336,
@@ -406,7 +407,7 @@
       "en": "now send it to the group",
       "hinglish": "ab group mein daal do",
       "hindi": "अब ग्रुप में डाल दो"
-     },
+     }, "plain": {"en": "no wait, the first one", "hinglish": "nahi ruko, pehli wali", "hindi": "नहीं रुको, पहली वाली"},
      "x": 15,
      "y": 422,
      "w": 320,

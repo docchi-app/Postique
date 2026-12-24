@@ -120,6 +120,17 @@ const bright = (hex: string) => {
 const SETS = ['en', 'hinglish', 'hindi'] as const;
 const setOf = (words: WordPart[], set: keyof Three) => Object.fromEntries(words.map((w) => [w.key, w.text[set]]));
 
+/** The design with each word's `plain` text as its text; null when a word has none. */
+export function plainDesign(d: Design): Design | null {
+  const words = d.slides.flatMap((s) => s.parts.filter((p) => p.kind === 'word'));
+  if (!words.length || words.some((w) => !w.plain)) return null;
+  return { ...d, name: d.plainName?.en ?? d.name, nameHi: d.plainName?.hi ?? d.nameHi, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, text: p.plain! } : p)) })) };
+}
+/** The template for a post started from photos: same id, layout and word keys, other default words. Itself when it has no such words. */
+export const plainOf = (t: Template): Template => t.design?.plain?.() ?? t;
+
+const asPlain = (t: Template): Template => Object.defineProperty(t, 'design', { value: { about: 'any', paper: t.design!.paper, isPlain: true }, enumerable: true });
+
 export function compileDesign(d: Design): Template {
   const n = d.slides.length;
   const single = n === 1;
@@ -198,5 +209,8 @@ export function compileDesign(d: Design): Template {
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },
   });
-  return { ...t, design: { about: d.about, paper: d.paper }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
+  const other = plainDesign(d);
+  let plainTpl: Template | undefined;
+  const plain = other ? () => (plainTpl ??= asPlain(compileDesign(other))) : undefined;
+  return { ...t, design: { about: d.about, paper: d.paper, ...(plain ? { plain } : {}) }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
 }

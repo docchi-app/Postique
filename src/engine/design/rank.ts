@@ -1,5 +1,6 @@
 /* Which design suits a person's photos best. Pure: same photos, same answer. Nothing in the live app calls this yet. */
 import { defaultSeq } from '../seq';
+import { plainOf } from './compile';
 import type { SeqSlide, Template } from '../types';
 import { arrange, spotsOf, type Arranged, type Kind, type Shot } from './arrange';
 
@@ -9,8 +10,8 @@ export type Ranked = { tpl: Template; seq: SeqSlide[]; made: Arranged; score: nu
 /** Faults by weight: a fault of one row counts for more than any number in the rows after it. */
 const ROWS: Kind[][] = [['cut', 'hid', 'join', 'word'], ['twice', 'blur', 'next', 'cover', 'large'], ['twins']];
 
-/** Starting from photos: only designs whose words are true of any photo (D-105). */
-export const forAny = (list: Template[]) => list.filter((t) => t.design?.about === 'any');
+/** Starting from photos: only designs whose words are true of any photo (D-105), each with its plain words. Hand the result to `rank`, and open the template it gives. */
+export const forAny = (list: Template[]) => list.map(plainOf).filter((t) => t.design?.about === 'any');
 
 /** The slides for `m` photos: middle slides go, the last first, until no photo has to show large twice. Null: the design cannot hold them, or would leave more than half out. */
 export function seqFor(tpl: Template, m: number): SeqSlide[] | null {

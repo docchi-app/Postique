@@ -12,7 +12,7 @@ const { findPlace, placeOnce } = await server.ssrLoadModule('/src/engine/design/
 const { priceSlide } = await server.ssrLoadModule('/src/engine/design/price.ts');
 const { compileDesign } = await server.ssrLoadModule('/src/engine/design/compile.ts');
 const { DESIGNS, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
-const { defaultSeq, repeats, slideList } = await server.ssrLoadModule('/src/engine/seq.ts');
+const { bodyEdited, defaultSeq, repeats, seqText, slideList } = await server.ssrLoadModule('/src/engine/seq.ts');
 const { slideNow } = await server.ssrLoadModule('/src/engine/design/compile.ts');
 const { isWhite } = await server.ssrLoadModule('/src/engine/design/parts.ts');
 const { forAny, rank, seqFor } = await server.ssrLoadModule('/src/engine/design/rank.ts');
@@ -93,6 +93,22 @@ test('rank: designs that hold the photos, fewest faults first, the same each tim
 });
 test('rank: from photos, only designs marked for any photo', () => {
   assert.deepEqual(forAny([{ id: 'a', design: { about: 'any' } }, { id: 'b', design: { about: 'trip' } }, { id: 'c' }]).map((t) => t.id), ['a']);
+  const list = forAny(DESIGNS);
+  assert.equal(list.length, 9);
+  const photos = Array.from({ length: 6 }, (_, i) => shot(i));
+  const got = rank(list, photos);
+  assert.ok(got.length && got.every((r) => r.tpl.design.about === 'any' && r.tpl.design.isPlain));
+  for (const p of list) {
+    const t = DESIGNS.find((o) => o.id === p.id);
+    const seq = defaultSeq(t.seq);
+    assert.ok(!t.design.isPlain && t.design.about !== 'any');
+    for (const set of ['en', 'hinglish', 'hindi']) {
+      const [a, b] = [seqText(t, seq, set), seqText(p, seq, set)];
+      assert.deepEqual(Object.keys(a), Object.keys(b));
+      assert.notDeepEqual(a, b);
+    }
+    assert.ok(!seq.some((s) => bodyEdited(p, s, seqText(p, seq, 'hindi'))), p.id);
+  }
 });
 const some = (n) => Array.from({ length: n }, (_, i) => shot(i, { shape: i % 3 ? 0.67 : 1.5, faces: [{ x: 0.1 + (i % 4) * 0.2, y: 0.1 + (i % 3) * 0.2, w: 0.2, h: 0.2 }] }));
 test('a photo only ever shown as a blur still has a spot', () => {

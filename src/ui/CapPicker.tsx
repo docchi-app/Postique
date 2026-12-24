@@ -39,7 +39,7 @@ export function CapPicker({ s, lang, kind, items, onDelete, onSkip }: { s: Strin
                 <span className="radio" aria-hidden />
                 <span className="thumb">{!it.openable ? <BrokenMark /> : it.snap ? <img src={it.snap} alt="" /> : null}</span>
                 <span className="tx">
-                  <b>{it.openable ? templateName(it.tplId, lang === 'hi') : brokenTitle(s, it)}</b>
+                  <b>{it.openable ? templateName(it.tplId, lang === 'hi', it.plain) : brokenTitle(s, it)}</b>
                   <span>
                     {ago(it.updated, s)} · {sizeText(it.bytes)}
                   </span>

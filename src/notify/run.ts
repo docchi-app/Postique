@@ -33,7 +33,8 @@ function toNative(p: Planned, recs: db.DraftRecord[]): NativeItem | null {
     const r = recs.find((x) => x.id === p.draftId);
     if (!r) return null;
     const total = r.total ?? 0;
-    const c = draftCopy(notifNameOf(r.tplId), Math.max(0, total - (r.have ?? 0)), total, rotationOf(r.id));
+    // A post with the plain words is not called by the design's name.
+    const c = draftCopy(r.plain ? 'post' : notifNameOf(r.tplId), Math.max(0, total - (r.have ?? 0)), total, rotationOf(r.id));
     return { id: p.id, kind: 'draft', at: p.at, draftId: r.id, ...c, publicTitle: PUBLIC_DRAFT.title, publicBody: PUBLIC_DRAFT.body };
   }
   const names = (p.ids ?? []).map(homeNameOf);

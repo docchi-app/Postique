@@ -1,9 +1,9 @@
-{"schema": 1, "id": "d-window-seat", "name": "Window seat", "nameHi": "खिड़की वाली सीट", "about": "trip", "paper": "#0D0B0B", "fibres": false, "ink": "#F1E9DC", "accent": "#E0A458", "keepTop": true, 
+{"schema": 1, "id": "d-window-seat", "name": "Window seat", "nameHi": "खिड़की वाली सीट", "plainName": {"en": "Just looking", "hi": "बस देखते हुए"}, "about": "trip", "paper": "#0D0B0B", "fibres": false, "ink": "#F1E9DC", "accent": "#E0A458", "keepTop": true, 
   "slides": [
     {"parts": [
       {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "shade": "foot"}, 
-      {"kind": "word", "key": "title", "text": {"en": "WINDOW SEAT", "hinglish": "KHIDKI WALI SEAT", "hindi": "खिड़की वाली सीट"}, "x": 180, "y": 398, "w": 330, "size": 29, "face": "sans", "weight": 600, "track": 0.24, "align": "center"}, 
-      {"kind": "word", "key": "sub", "text": {"en": "the slow train home", "hinglish": "slow train se ghar", "hindi": "धीमी ट्रेन से घर"}, "x": 180, "y": 421, "w": 320, "size": 12, "face": "sans", "align": "center", "track": 0.04}]}, 
+      {"kind": "word", "key": "title", "text": {"en": "WINDOW SEAT", "hinglish": "KHIDKI WALI SEAT", "hindi": "खिड़की वाली सीट"}, "plain": {"en": "JUST LOOKING", "hinglish": "BAS DEKH RAHE HAIN", "hindi": "बस देख रहे हैं"}, "x": 180, "y": 398, "w": 330, "size": 29, "face": "sans", "weight": 600, "track": 0.24, "align": "center"}, 
+      {"kind": "word", "key": "sub", "text": {"en": "the slow train home", "hinglish": "slow train se ghar", "hindi": "धीमी ट्रेन से घर"}, "plain": {"en": "no hurry at all", "hinglish": "koi jaldi nahi", "hindi": "कोई जल्दी नहीं"}, "x": 180, "y": 421, "w": 320, "size": 12, "face": "sans", "align": "center", "track": 0.04}]}, 
     {"parts": [
       {"kind": "photo", "frame": "thin", "x": 26, "y": 126, "w": 238, "h": 214}, 
       {"kind": "sheet", "x": 261.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
@@ -31,8 +31,8 @@
       {"kind": "sheet", "x": 500.1, "y": 110.21, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -1.1781, "over": true}, 
       {"kind": "sheet", "x": 509.51, "y": 116.49, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.7854, "over": true}, 
       {"kind": "sheet", "x": 515.79, "y": 125.9, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.3927, "over": true}, 
-      {"kind": "word", "key": "stop", "text": {"en": "EARLY", "hinglish": "SUBAH SUBAH", "hindi": "सुबह-सुबह"}, "x": 26, "y": 376, "w": 300, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
-      {"kind": "word", "key": "stopt", "text": {"en": "6:40 am, nobody talking yet", "hinglish": "6:40, sab chup the", "hindi": "6:40, सब चुप थे"}, "x": 26, "y": 396, "w": 300, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
+      {"kind": "word", "key": "stop", "text": {"en": "EARLY", "hinglish": "SUBAH SUBAH", "hindi": "सुबह-सुबह"}, "plain": {"en": "FIRST", "hinglish": "SABSE PEHLE", "hindi": "सबसे पहले"}, "x": 26, "y": 376, "w": 300, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
+      {"kind": "word", "key": "stopt", "text": {"en": "6:40 am, nobody talking yet", "hinglish": "6:40, sab chup the", "hindi": "6:40, सब चुप थे"}, "plain": {"en": "easy start, nothing to say yet", "hinglish": "abhi kuch kehna nahi", "hindi": "अभी कुछ कहना नहीं"}, "x": 26, "y": 396, "w": 300, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
     {"parts": [
       {"kind": "photo", "frame": "thin", "x": 176, "y": 126, "w": 158, "h": 214}, 
       {"kind": "sheet", "x": 331.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
@@ -47,8 +47,8 @@
       {"kind": "sheet", "x": 316.1, "y": 110.21, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -1.1781, "over": true}, 
       {"kind": "sheet", "x": 325.51, "y": 116.49, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.7854, "over": true}, 
       {"kind": "sheet", "x": 331.79, "y": 125.9, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.3927, "over": true}, 
-      {"kind": "word", "key": "stop", "text": {"en": "LUNCH", "hinglish": "LUNCH", "hindi": "लंच"}, "x": 176, "y": 376, "w": 170, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
-      {"kind": "word", "key": "stopt", "text": {"en": "1:05 pm, the second one", "hinglish": "1:05, doosri baar", "hindi": "1:05, दूसरी बार"}, "x": 176, "y": 396, "w": 170, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
+      {"kind": "word", "key": "stop", "text": {"en": "LUNCH", "hinglish": "LUNCH", "hindi": "लंच"}, "plain": {"en": "THEN", "hinglish": "PHIR", "hindi": "फिर"}, "x": 176, "y": 376, "w": 170, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
+      {"kind": "word", "key": "stopt", "text": {"en": "1:05 pm, the second one", "hinglish": "1:05, doosri baar", "hindi": "1:05, दूसरी बार"}, "plain": {"en": "this one, a little longer", "hinglish": "ise thoda aur dekho", "hindi": "इसे थोड़ा और देखो"}, "x": 176, "y": 396, "w": 170, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
     {"parts": [
       {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 296, "h": 450}]}, 
     {"parts": [
@@ -65,8 +65,8 @@
       {"kind": "sheet", "x": 456.1, "y": 110.21, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -1.1781, "over": true}, 
       {"kind": "sheet", "x": 465.51, "y": 116.49, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.7854, "over": true}, 
       {"kind": "sheet", "x": 471.79, "y": 125.9, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.3927, "over": true}, 
-      {"kind": "word", "key": "stop", "text": {"en": "NO IDEA WHERE", "hinglish": "PATA NAHI KAHAN", "hindi": "पता नहीं कहाँ"}, "x": 26, "y": 376, "w": 300, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
-      {"kind": "word", "key": "stopt", "text": {"en": "4:20 pm, no network either", "hinglish": "4:20, network bhi nahi", "hindi": "4:20, नेटवर्क भी नहीं"}, "x": 26, "y": 396, "w": 300, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
+      {"kind": "word", "key": "stop", "text": {"en": "NO IDEA WHERE", "hinglish": "PATA NAHI KAHAN", "hindi": "पता नहीं कहाँ"}, "plain": {"en": "NO IDEA WHY", "hinglish": "PATA NAHI KYUN", "hindi": "पता नहीं क्यों"}, "x": 26, "y": 376, "w": 300, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
+      {"kind": "word", "key": "stopt", "text": {"en": "4:20 pm, no network either", "hinglish": "4:20, network bhi nahi", "hindi": "4:20, नेटवर्क भी नहीं"}, "plain": {"en": "but I keep looking at it", "hinglish": "par nazar yahin rukti hai", "hindi": "पर नज़र यहीं रुकती है"}, "x": 26, "y": 396, "w": 300, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
     {"parts": [
       {"kind": "photo", "frame": "thin", "x": 140, "y": 126, "w": 194, "h": 214}, 
       {"kind": "sheet", "x": 331.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
@@ -81,10 +81,10 @@
       {"kind": "sheet", "x": 316.1, "y": 110.21, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -1.1781, "over": true}, 
       {"kind": "sheet", "x": 325.51, "y": 116.49, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.7854, "over": true}, 
       {"kind": "sheet", "x": 331.79, "y": 125.9, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.3927, "over": true}, 
-      {"kind": "word", "key": "stop", "text": {"en": "SUNSET", "hinglish": "SHAAM", "hindi": "शाम"}, "x": 140, "y": 376, "w": 206, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
-      {"kind": "word", "key": "stopt", "text": {"en": "6:50 pm, put the phone away", "hinglish": "6:50, phone rakh diya", "hindi": "6:50, फ़ोन रख दिया"}, "x": 140, "y": 396, "w": 206, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
+      {"kind": "word", "key": "stop", "text": {"en": "SUNSET", "hinglish": "SHAAM", "hindi": "शाम"}, "plain": {"en": "ALMOST", "hinglish": "BAS ZARA", "hindi": "बस ज़रा"}, "x": 140, "y": 376, "w": 206, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
+      {"kind": "word", "key": "stopt", "text": {"en": "6:50 pm, put the phone away", "hinglish": "6:50, phone rakh diya", "hindi": "6:50, फ़ोन रख दिया"}, "plain": {"en": "do not scroll past this", "hinglish": "ise scroll mat karna", "hindi": "इसे स्क्रॉल मत करना"}, "x": 140, "y": 396, "w": 206, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
     {"parts": [
       {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "shade": "top"}, 
-      {"kind": "word", "key": "end", "text": {"en": "LAST STOP", "hinglish": "AAKHRI STATION", "hindi": "आख़िरी स्टेशन"}, "x": 180, "y": 72, "w": 320, "size": 25, "face": "sans", "weight": 600, "track": 0.3, "align": "center"}, 
-      {"kind": "word", "key": "ask", "text": {"en": "who gets the window next time?", "hinglish": "agli baar window kiski?", "hindi": "अगली बार खिड़की किसकी?"}, "x": 180, "y": 96, "w": 320, "size": 12, "face": "sans", "align": "center"}]}], 
+      {"kind": "word", "key": "end", "text": {"en": "LAST STOP", "hinglish": "AAKHRI STATION", "hindi": "आख़िरी स्टेशन"}, "plain": {"en": "LAST ONE", "hinglish": "AAKHRI WALI", "hindi": "आख़िरी वाली"}, "x": 180, "y": 72, "w": 320, "size": 25, "face": "sans", "weight": 600, "track": 0.3, "align": "center"}, 
+      {"kind": "word", "key": "ask", "text": {"en": "who gets the window next time?", "hinglish": "agli baar window kiski?", "hindi": "अगली बार खिड़की किसकी?"}, "plain": {"en": "go back and look again?", "hinglish": "ek baar phir se dekhein?", "hindi": "एक बार फिर से देखें?"}, "x": 180, "y": 96, "w": 320, "size": 12, "face": "sans", "align": "center"}]}], 
   "samples": ["train-red-seats", "train-mist", "golden-field", "train-rails", "train-red-shoes", "train-rushing", "train-dusk", "train-rain-table"]}

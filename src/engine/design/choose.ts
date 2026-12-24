@@ -12,7 +12,8 @@ import { readPhoto, type Reading } from './read';
 /** `order[slot]`: the photo in that slot, a number into the photos given. `unused`: those left for the tray. */
 export type Choice = { design: Template; seq: SeqSlide[]; order: number[]; unused: number[] };
 type Plain = Omit<Choice, 'design'> & { id: string };
-export type Ask = { job: number; ids: string[]; shots: unknown[]; few: number } | { stop: number };
+/** `plain`: which of the designs come with their plain words. */
+export type Ask = { job: number; ids: string[]; plain: string[]; shots: unknown[]; few: number } | { stop: number };
 export type Told = { ready: true } | { job: number; step: true } | { job: number; first: Plain } | { job: number; list?: Plain[]; error?: string };
 export type Choosing = {
   /**
@@ -230,7 +231,7 @@ export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(
       const end = (v: Plain[] | 'news') => { w.postMessage({ stop: job } satisfies Ask); done(v); };
       jobs.set(job, { w, step: () => (quiet = 0), done: (l) => done(Array.isArray(l) && news() ? 'news' : l), first: (c) => (news() ? end('news') : give(full(c))) });
       stop = () => end([]);
-      w.postMessage({ job, ids: from.map((t) => t.id), shots: plain, few } satisfies Ask);
+      w.postMessage({ job, ids: from.map((t) => t.id), plain: from.filter((t) => t.design?.isPlain).map((t) => t.id), shots: plain, few } satisfies Ask);
     });
     clearInterval(beat);
     jobs.delete(job);

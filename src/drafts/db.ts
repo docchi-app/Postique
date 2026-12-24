@@ -19,6 +19,8 @@ export type DraftRecord = {
   /** Format version of `json` (see codec.ts). */
   v: number;
   tplId: string;
+  /** Started from photos (the design's `plain` words and name). */
+  plain?: true;
   /** The encoded draft (codec.ts). A string, so a record is always written whole or not at all. */
   json: string;
   /** The editor's own state (tool, slide, sheet), opaque here. */
@@ -160,9 +162,9 @@ export const listDrafts = () => tx(['drafts'], 'readonly', (t) => wrap(t.objectS
  * The newest unfinished draft of a template that holds none of the person's photos: opening the template again continues it,
  * so one template does not pile up drafts. Null when there is none, or the drafts cannot be read.
  */
-export async function unfinishedOf(tplId: string): Promise<string | null> {
+export async function unfinishedOf(tplId: string, plain = false): Promise<string | null> {
   try {
-    const mine = (await listDrafts()).filter((r) => r.tplId === tplId && r.status === 'draft' && !r.photoIds.length);
+    const mine = (await listDrafts()).filter((r) => r.tplId === tplId && !!r.plain === plain && r.status === 'draft' && !r.photoIds.length);
     return mine.sort((a, b) => b.updated - a.updated)[0]?.id ?? null;
   } catch {
     return null;
