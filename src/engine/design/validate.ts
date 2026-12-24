@@ -4,8 +4,9 @@ import { inShape, type PhotoShape } from '../shapes';
 import { cutOf, expand, pictureOf, widened } from './parts';
 import { areaOf, meet, roomOf, type Area } from './pull';
 import { inkFaults } from './ink';
+import { fogFaults, fogJoinFaults } from './fog';
 import { joinFaults } from './join';
-import { ABOUT, MIN_WORD, type FreePart, type Part, type WordPart } from './types';
+import { ABOUT, MIN_WORD, type FreePart, type Part, type PhotoPart, type WordPart } from './types';
 
 type Kind = 'sides' | 'num' | 'str' | 'bool' | 'list' | { of: string[] } | { min: number; max: number; int?: boolean };
 const range = (min: number, max: number, int = false): Kind => ({ min, max, int });
@@ -13,7 +14,7 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch'] }, edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch'] }, edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', fog: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
@@ -104,7 +105,7 @@ export function validateDesign(input: unknown): string[] {
         if (bad) out.push(`${who}: "${k}" ${bad}.`);
       }
       if (p.kind === 'photo') {
-        out.push(...inkFaults(p).map((l) => `${who}: ${l}`));
+        out.push(...[...inkFaults(p), ...fogFaults(p)].map((l) => `${who}: ${l}`));
         const { frame, w, h } = p as { frame?: unknown; w?: unknown; h?: unknown };
         if (frame === 'circle' && w !== h) out.push(`${who}: a circle needs w and h to be the same.`);
         if (frame === 'arch' && typeof w === 'number' && typeof h === 'number' && h < w * 0.75) out.push(`${who}: an arch needs h of at least ${Math.ceil(w * 0.75)} (three quarters of its w), for straight sides under the curve.`);
@@ -158,6 +159,8 @@ export function validateDesign(input: unknown): string[] {
       if (top?.photo && top.p.kind === 'photo' && !top.p.shade && !((top.p.dim ?? 0) >= 0.3)) out.push(`${who}: it lies on a photo with no shade, add "shade": "foot" or "top" to the photo, or "dim": 0.3 or more, or move the word.`);
     }
   });
+  // Any two slides can meet, so this looks at all of them, once each is right by itself.
+  if (!out.length) out.push(...fogJoinFaults(slides.map((s) => expand((s as { parts: Part[] }).parts).filter((p): p is PhotoPart => p.kind === 'photo'))));
   const words = slides.flatMap((s) => (isObject(s) && Array.isArray(s.parts) ? s.parts.filter((p) => isObject(p) && p.kind === 'word') : [])) as Record<string, unknown>[];
   const without = words.filter((w) => w.plain === undefined);
   if (without.length && without.length < words.length) out.push(`Some words have "plain" and ${without.length} do not (${without.map((w) => `"${w.key}"`).join(', ')}): give it to all, or to none. A word already true of any photo repeats its text.`);

@@ -19,7 +19,7 @@ import { SH, SW, TAU, fitLines, paintLines, rise, seeded, softShadow, type Shado
 
 export type Box = { x: number; y: number; w: number; h: number; rot?: number };
 /** A photo spot: `s` is the photo's number on this slide. The rest is up to the design's skin. */
-export type Spot = Box & { s: number; seed?: number; zoom?: number; /** The up-and-down crop when no face is known (`fy` of cover). */ fy?: number; /** Printed in black and white (a warm grey). */ bw?: boolean; /** Darkened by this much (0…1), for a photo that is the ground under a print. */ dim?: number; /** A photo that is the ground: it fades in where it is, and words may lie on it. */ still?: boolean; /** Faces stay left of this x of the slide: what is right of it lies under another photo. */ to?: number; /** A design's photo: what lies round it (engine/design/place.ts). */ near?: Near };
+export type Spot = Box & { s: number; seed?: number; zoom?: number; /** The up-and-down crop when no face is known (`fy` of cover). */ fy?: number; /** Printed in black and white (a warm grey). */ bw?: boolean; /** Darkened by this much (0…1), for a photo that is the ground under a print. */ dim?: number; /** A photo that is the ground: it fades in where it is, and words may lie on it. */ still?: boolean; /** Faces stay left of this x of the slide: what is right of it lies under another photo. */ to?: number; /** A design's photo: what lies round it (engine/design/place.ts). */ near?: Near ; /** Told where the photo was drawn (`placed` of cover). */ placed?: (el: CanvasImageSource, x: number, y: number, w: number, h: number) => void };
 export type Word = {
   /** The height of the print's white foot, when the words are written in it. */
   foot?: number;
@@ -142,7 +142,7 @@ export function page<S extends Spot>(skin: Skin<S>, p: Page<S>, samples?: Sample
 /** The photo itself, filling its spot (origin at the centre), inside whatever clip is set. `grow` widens it under a ragged edge, which may eat `rag` into the spot. */
 export function fill(ctx: CanvasRenderingContext2D, img: Img | undefined, p: Spot, grow = 0, rag = 0) {
   const [x, y, w, h] = [-p.w / 2 - grow, -p.h / 2 - grow, p.w + grow * 2, p.h + grow * 2];
-  cover(ctx, img, x, y, w, h, p.zoom ?? 1, p.fy, undefined, p.to === undefined && !grow && !p.near ? undefined : { to: p.to === undefined ? undefined : p.to - p.x - p.w / 2, inset: grow + rag, near: p.near });
+  cover(ctx, img, x, y, w, h, p.zoom ?? 1, p.fy, undefined, p.to === undefined && !grow && !p.near && !p.placed ? undefined : { to: p.to === undefined ? undefined : p.to - p.x - p.w / 2, inset: grow + rag, near: p.near, placed: p.placed });
   if (img?.ph) return;
   ctx.save();
   if (p.bw) {

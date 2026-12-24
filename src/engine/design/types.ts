@@ -7,6 +7,7 @@
 import type { SampleId } from '../samples.data';
 import type { Surface } from './surfaces';
 import type { Join } from './join';
+import type { Fog } from './fog';
 
 export type Three = { en: string; hinglish: string; hindi: string };
 /** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
@@ -31,6 +32,8 @@ export type PhotoPart = Box & {
   tint?: [col: string, k: number];
   /** Printed into what lies under it (multiply), not laid on it: the paper shows in the lights. */
   onto?: boolean;
+  /** `full` and `thin` only: fogged glass over the photo, with wiped places (fog.ts). */
+  fog?: Fog;
   /** Darkened, 0…1. */
   dim?: number;
   blur?: boolean;

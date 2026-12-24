@@ -56,8 +56,8 @@ export function cover(
   zoom = 1,
   fy = 0.4,
   fx = 0.5,
-  /** For photos that run across a join: the zoom once the photo has settled, the x that faces stay left of, and how much of the box's edge is hidden (torn paper). `near`: a design's photo, with what lies round it. */
-  own?: { rest?: number; to?: number; inset?: number; near?: Near },
+  /** For photos that run across a join: the zoom once the photo has settled, the x that faces stay left of, and how much of the box's edge is hidden (torn paper). `near`: a design's photo, with what lies round it. `placed`: told the picture and where it was drawn. */
+  own?: { rest?: number; to?: number; inset?: number; near?: Near; placed?: (el: CanvasImageSource, x: number, y: number, w: number, h: number) => void },
 ) {
   if (!img) {
     ctx.fillStyle = '#2A2A2E';
@@ -100,6 +100,7 @@ export function cover(
   noteCover(img, m, dx, dy, dw, dh, x, y, w, h);
   noteMovable(jc?.z, own?.near?.at);
   ctx.drawImage(pic.el, dx, dy, dw, dh);
+  own?.placed?.(pic.el, dx, dy, dw, dh);
 }
 
 /** Draws a picture clipped to a path. */

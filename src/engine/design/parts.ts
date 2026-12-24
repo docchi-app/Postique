@@ -12,6 +12,7 @@ import type { ShadowTrace } from '../../templates/wave0/kit';
 import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Spot, type Torn } from '../../templates/wave5/strip-b';
 import { HINDI_LIFT, areaOf, type Area } from './pull';
 import { hindiFace } from './hindi';
+import { WIPED, layFog, type Placed } from './fog';
 import { inked as printed, isInked } from './ink';
 import type { Near } from './place';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
@@ -178,11 +179,11 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   if (k <= 0) return;
   const white = isWhite(p);
   // The same photo in ink again is a pasted row of posters: it stays sharp.
-  const blur = !!p.blur || (again && !white && !p.ink);
+  const blur = !!p.blur || (again && !white && !p.ink && !p.fog);
   const shown = blur ? blurred(photo) : photo;
   const img = isInked(p) ? printed(shown, p) : shown;
   const { w, h } = p;
-  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: (p.bw && !p.onto) || (again && white && !p.ink), dim: p.dim, near: near && !blur ? { ...near, lift, top: p.top0 } : undefined };
+  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: (p.bw && !p.onto) || (again && white && !p.ink), dim: p.dim ?? (p.fog ? WIPED : undefined), near: near && !blur ? { ...near, lift, top: p.top0 } : undefined };
   centred(
     a,
     p,
@@ -213,7 +214,9 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
         [pw, ph] = [w + 12, h + 12];
       } else ctx.rect(-pw / 2, -ph / 2, pw, ph);
       ctx.clip();
-      fill(ctx, img, { ...spot, w: pw, h: ph });
+      let at: Placed | undefined;
+      fill(ctx, img, { ...spot, w: pw, h: ph, ...(p.fog && { placed: (el, x, y, pic, tall) => (at = { el, x: x + pw / 2, y: y + ph / 2, w: pic, h: tall }) }) });
+      if (p.fog && at) layFog(ctx, p.fog, at, pw, ph);
       if (p.shade && !photo?.ph) {
         if (p.shade === 'top') ctx.rotate(Math.PI);
         footShade(ctx, pw, ph, Math.min(190, ph * 0.6));
