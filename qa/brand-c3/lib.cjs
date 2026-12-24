@@ -1,0 +1,3 @@
+const {chromium}=require('/opt/node22/lib/node_modules/playwright');
+exports.open=async(url,o={})=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:o.w||390,height:o.h||844},hasTouch:true,isMobile:true,reducedMotion:o.rm?'reduce':'no-preference'});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.setDefaultTimeout(o.to||12000);
+await p.goto(url);await p.waitForSelector('[data-tid]');await p.waitForTimeout(o.settle||3200);p.cdp=await c.newCDPSession(p);if(o.cpu)await p.cdp.send('Emulation.setCPUThrottlingRate',{rate:o.cpu});return{b,c,p}};

@@ -1,0 +1,5 @@
+const L=require('./lib.cjs');(async()=>{const [,,url,cpu]=process.argv,r={ed:[],free:[]};const {b,p}=await L.open(url,{cpu:+cpu});
+for(let i=0;i<5;i++){const l=p.locator('[data-tid="d-just-one-photo"]').first();await l.scrollIntoViewIfNeeded();await p.waitForTimeout(600);
+await p.evaluate(()=>{window.__r=null;document.addEventListener('click',()=>{const t=performance.now();let e=0;const f=()=>{const ed=document.querySelector('.editor');if(ed&&!e)e=performance.now()-t;const a=document.querySelector('.arv');if(ed&&!a&&!document.getAnimations().some(x=>String(x.effect?.pseudoElement||'').includes('view-transition')))window.__r=[e,performance.now()-t];else requestAnimationFrame(f)};requestAnimationFrame(f)},{capture:true,once:true})});
+await l.tap();await p.waitForFunction(()=>window.__r);const x=await p.evaluate(()=>window.__r);r.ed.push(x[0]|0);r.free.push(x[1]|0);for(let k=0;k<4&&await p.evaluate(()=>!!document.querySelector('.editor'));k++){await p.evaluate(()=>history.back());await p.waitForTimeout(900)};await p.waitForTimeout(500)}
+const m=a=>a.sort((x,y)=>x-y)[2];console.log(url,'cpu',cpu,'editor mounted',m(r.ed),'all settled',m(r.free));await b.close()})()

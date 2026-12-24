@@ -1,8 +1,10 @@
 import { onFaces } from './engine/focus';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { App as CapApp } from '@capacitor/app';
 import { fontsReady } from './engine/fonts';
-import type { Template } from './engine/types';
+import { designSize, isCarousel, SLIDE_H, SLIDE_W, type Template } from './engine/types';
+import { stripViewOf } from './engine/strip';
 import { STRINGS, type Lang } from './i18n';
 import { loadSample } from './engine/samples';
 import { Editor, V2S, keepSamples, newDraft, sampleTiers, type Draft, type EditorUi } from './ui/Editor';
@@ -36,6 +38,8 @@ import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify
 import { NotifySheet } from './ui/NotifySheet';
 import { creatorR1 } from './ui/shellFlags';
 import { skipOpening } from './brand/opening';
+import { arrive, cancelArrive, type Arrival } from './brand/arrive';
+import { routeBar } from './brand/routeBar';
 import { CreatorFirstRun } from './creator/FirstRun';
 import { ShareIntake } from './creator/Intake';
 import { CreatorShare } from './creator/share/CreatorShare';
@@ -488,11 +492,14 @@ export function App() {
   const keepThen = async (go: () => void): Promise<boolean> => {
     if (leaving.current) return false;
     leaving.current = true;
+    const end = routeBar();
+    let left = false;
     try {
       if (!(await keep())) return false;
       go();
-      return true;
+      return (left = true);
     } finally {
+      end(left);
       leaving.current = false;
     }
   };
@@ -502,6 +509,7 @@ export function App() {
   const nothingToKeep = () => !idRef.current && !creating.current && !(noSave.current && edited());
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
+    cancelArrive();
     if (opening.current) {
       stopStart();
       opening.current = null;
@@ -536,6 +544,7 @@ export function App() {
     );
     const onPop = (e: PopStateEvent) => {
       if (guard.pop()) return;
+      cancelArrive();
       const d = draftRef.current;
       if (opening.current) {
         // The browser already stepped back off the entry the open pushed: just drop the open. (With a draft on screen the entry was its own.)
@@ -602,6 +611,19 @@ export function App() {
       // The preload only makes the intro smoother; the editor opens without it.
     }
   };
+  /** The tapped picture comes forward (C7). Null when the tap had no picture. */
+  const bringForward = (tpl: Template, layout?: string) => {
+    const strip = isCarousel(tpl);
+    const f = strip ? { w: SLIDE_W, h: tpl.seq?.slideH ?? SLIDE_H } : designSize(tpl, layout as Parameters<typeof designSize>[1]);
+    return arrive(f.h / f.w, strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1, lang === 'hi' ? 'टेम्पलेट खुल रहा है' : 'Opening template');
+  };
+  /** The change to the editor: under the picture that came forward, else as a screen transition (going back always uses that one). */
+  const bring = async (a: Arrival | null, change: () => void) => {
+    if (!a) return transition(change);
+    await a.veiled;
+    flushSync(change);
+    a.land();
+  };
   /** Shows a draft in the editor (a fresh one, or one read back from the phone). */
   const show = (d: Draft, id: string | null, ex: Draft | null, ui?: EditorUi) => {
     // The emulator test (android/ci/notify.sh) reads which draft opened from this line.
@@ -637,17 +659,20 @@ export function App() {
     history.pushState(stateOf({ editor: fresh.tpl.id }), '');
     savedDraft.current = fresh;
     opening.current = fresh;
+    const a = bringForward(fresh.tpl, fresh.grid?.layout);
+    await a?.first;
+    if (opening.current !== fresh) return;
     if (resume) {
       const id = await db.unfinishedOf(fresh.tpl.id, !!fresh.tpl.design?.isPlain);
       if (opening.current !== fresh) return;
-      if (id && (await restore(id, fresh, true))) return;
+      if (id && (await restore(id, fresh, true, undefined, a))) return;
       if (opening.current !== fresh) return;
       savedDraft.current = fresh;
     }
     await preload(fresh);
     // Back was pressed meanwhile: the open was dropped.
     if (opening.current !== fresh) return;
-    transition(() => {
+    await bring(a, () => {
       if (opening.current !== fresh) return;
       opening.current = null;
       show(fresh, null, null);
@@ -720,13 +745,16 @@ export function App() {
     opening.current = token;
     // Set at once, before reading the phone, so a back press during the read cancels the open (see `opening`).
     history.pushState(stateOf({ editor: id }), '');
-    await restore(id, token);
+    const end = routeBar();
+    await restore(id, token, false, undefined, null, end);
+    // Shown, dropped or failed: the line goes with the wait.
+    end(!!draftRef.current);
   };
   /**
    * Reads a draft back and shows it, for the open that holds `token`. With `quiet` (the person tapped a template, not this draft) an unreadable draft
    * says nothing and returns false, and the caller opens the template fresh. True otherwise: shown, cancelled by Back, or the failure was reported.
    */
-  const restore = async (id: string, token: object, quiet = false, replaces?: () => Promise<boolean>): Promise<boolean> => {
+  const restore = async (id: string, token: object, quiet = false, replaces?: () => Promise<boolean>, a: Arrival | null = null, end?: (ok?: boolean) => void): Promise<boolean> => {
     let rec: db.DraftRecord | undefined;
     let showing = false;
     // The post on screen stays after all.
@@ -751,7 +779,10 @@ export function App() {
     }
     // A quiet continue has no photos to read: no progress screen.
     // (Replacing a draft on screen always shows it: it also keeps fingers off the post that is about to be saved.)
-    if (!quiet || replaces) setRestoring({ tplId: rec.tplId, plain: rec.plain, done: 0, total: 0, slow: false });
+    if (!quiet) a = bringForward(templateOf(rec.tplId)!);
+    // The picture says it; no line at the top.
+    if (a) end?.(false);
+    if (!a && (!quiet || replaces)) setRestoring({ tplId: rec.tplId, plain: rec.plain, done: 0, total: 0, slow: false });
     const slow = window.setTimeout(() => setRestoring((r) => r && { ...r, slow: true }), 3000);
     try {
       const recs = await db.getPhotos(photoIdsIn(rec.json));
@@ -778,7 +809,7 @@ export function App() {
       if (opening.current !== token) return true;
       cancelDrafts([id]);
       showing = true;
-      transition(() => {
+      await bring(a, () => {
         readDone();
         if (opening.current !== token) return stay();
         opening.current = null;

@@ -1,0 +1,17 @@
+/* A template opening: the tapped picture glides to its place on the page (see arrive.tsx). Delays are in CSS, not timers: the editor mounts
+   meanwhile and a busy page must not hold the light or the words back. Only transform and opacity move. */
+.arv{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;overflow:hidden}
+.arv.landed{pointer-events:none}
+.arv-veil{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--bg)}
+.arv-at{position:absolute;transform-origin:0 0;will-change:transform}
+.arv-at .bl-load{width:100%}
+.arv .bl-cap{left:50%;width:100vw;margin-left:-50vw}
+.arv .bl-fc canvas{display:block;width:100%;height:100%;border-radius:inherit}
+/* the loader's first 0.4 s show nothing but the picture */
+.arv .bl-st.on>.bl-edge{animation:arv-in .4s .4s ease backwards}
+.arv .bl-st.on>.bl-edge i{animation-delay:.4s}
+.arv .bl-under{animation:arv-in .36s .52s ease-out backwards}
+@keyframes arv-in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+.arv .bl-st.on>.bl-edge,.arv .bl-under{animation-duration:1ms!important;animation-delay:.4s!important}
+}

@@ -10,6 +10,14 @@ let running: Promise<unknown> | null = null;
 /** Resolves when no screen transition is running (at once if none is). A preview waits on this before its intro plays. */
 export const settled = (): Promise<void> => (running ?? Promise.resolve()).then(() => undefined);
 
+/** A move that is not a view transition (a template's cover coming forward) holds the preview's intro back the same way. */
+export function hold(p: Promise<void>) {
+  running = p;
+  void p.then(() => {
+    if (running === p) running = null;
+  });
+}
+
 /** Runs a state change as an animated view transition where the browser supports it. */
 export function transition(change: () => void) {
   const d = document as VTDocument;
