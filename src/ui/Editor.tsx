@@ -582,7 +582,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     // The person's crop pick rides on a light copy, so changing it never redoes the filter or fades the preview.
     const pick = (im: Img, i: number) => {
       const c = withCrop(im, d.crop?.[i]);
-      return c.cut === d.raw[i]?.cut ? c : { ...c, cut: d.raw[i]?.cut };
+      return c.cut === d.raw[i]?.cut && c.covers === d.raw[i]?.covers ? c : { ...c, cut: d.raw[i]?.cut, covers: d.raw[i]?.covers };
     };
     return userCount > 0 || ownPhotosOnly(d.creator?.job) ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
   }, [holding, base, filtered, userCount, d.raw, d.crop]);

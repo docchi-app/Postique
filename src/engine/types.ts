@@ -31,6 +31,8 @@ export type Img = {
   pan?: Pan;
   /** Chat screenshot: the person's own "cut the top" (0..0.45 of the height); absent = automatic. It stays with the photo. */
   cut?: number;
+  /** Chat screenshot: the lines the person covered ("Hide a line"), each x, y, w, h as shares of the whole picture (engine/doc/chatlines.ts). */
+  covers?: [number, number, number, number][];
 };
 
 /**

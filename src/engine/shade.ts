@@ -24,7 +24,7 @@ const ids = new WeakMap<object, number>();
 let seq = 0;
 const idOf = (o: object) => ids.get(o) ?? (ids.set(o, ++seq), seq);
 /** One photo, whatever size it was read at. */
-const who = (p: Img | undefined) => p && [p.ph ? 'ph' : idOf(p.info ?? p.src ?? p.sample ?? (p.el as object)), p.bias ?? 'auto', p.pan, p.cut, p.info?.state, p.info?.focus, p.info?.faces.length, p.info?.maybe?.length];
+const who = (p: Img | undefined) => p && [p.ph ? 'ph' : idOf(p.info ?? p.src ?? p.sample ?? (p.el as object)), p.bias ?? 'auto', p.pan, p.cut, p.covers?.join(), p.info?.state, p.info?.focus, p.info?.faces.length, p.info?.maybe?.length];
 
 type Shades = Map<string, Shade>;
 /** By the draft and the very pictures drawn. */

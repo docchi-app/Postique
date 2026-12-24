@@ -16,6 +16,8 @@ import { FLOOR, fontOf, leadOf, trackOf, optsOf, type DocRole, type TextOpts } f
 import { STYLES } from './styles';
 import { boxFor, cellsOf, DEFAULT_AREA, SQUARE } from './itemlayout';
 import { fxImg } from './photofx';
+import { wallOf } from './chatlines';
+import { gradedColour } from '../frames/creator';
 import { PAIR_REEL_AREA, pairFills, pairLayersOf, pickPairLayout, soloPairs } from './pairLayouts';
 import { drawSweep, headScrim } from './pairSweep';
 import { chatLayersOf, pickChatLayout } from './chatLayouts';
@@ -253,6 +255,30 @@ function drawLayer(rt: Rt, L: Layer, grainLater: { on: boolean }, idx: number) {
   moPart(rt, L.part ?? `L${idx}`, box, () => drawLayerAt(rt, L, grainLater), 0, { move: 'soft', t: 0.1 * idx + 0.08 });
 }
 
+/** The picture's two ends fade into `rgb` inside the frame's own window (its scallops, tears and turn included), never over the frame. */
+function fadeEnds(ctx: CanvasRenderingContext2D, res: ReturnType<typeof frame>, fb: PBox, rgb: string) {
+  const r = { x: res.inner.x * PX, y: res.inner.y * PX, w: res.inner.w * PX, h: res.inner.h * PX };
+  ctx.save();
+  ctx.scale(PX, PX);
+  ctx.clip(res.clip);
+  ctx.scale(1 / PX, 1 / PX);
+  ctx.translate(fb.x + fb.w / 2, fb.y + fb.h / 2);
+  ctx.rotate((res.rot * Math.PI) / 180);
+  ctx.translate(-(fb.x + fb.w / 2), -(fb.y + fb.h / 2));
+  const end = (edge: number, to: number) => {
+    const g = ctx.createLinearGradient(0, edge, 0, to);
+    g.addColorStop(0, `rgb(${rgb})`);
+    g.addColorStop(0.3, `rgb(${rgb})`);
+    g.addColorStop(0.65, `rgba(${rgb},.55)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(r.x - 4, Math.min(edge, to), r.w + 8, Math.abs(to - edge));
+  };
+  end(r.y - 2, r.y + Math.min(56, r.h * 0.1));
+  end(r.y + r.h + 2, r.y + r.h - Math.min(110, r.h * 0.2));
+  ctx.restore();
+}
+
 function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
   const { cx, th, W, H } = rt;
   const { ctx } = cx;
@@ -273,7 +299,7 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
       const fixed = L.half !== undefined && !!L.frames;
       const af = fixed ? { frame: L.frames![0], auto: false } : autoFrameDoc(rt.doc, L.frames?.[0] ?? rt.look.frame, sharp, rt.kit);
       // crop / hide the name line before any frame sees the pixels (privacy, D-093); tilt turns the whole framed card about its centre
-      const sub: Cx = { ...cx, photo: L.crop || L.blur ? fxImg(it?.photo, L.crop, L.blur === 'top-line' && rt.show.hideName === true) : it?.photo, sharp: sharp || fixed };
+      const sub: Cx = { ...cx, photo: L.crop || L.blur || it?.photo?.covers?.length ? fxImg(it?.photo, L.crop, L.blur === 'top-line' && rt.show.hideName === true) : it?.photo, sharp: sharp || fixed };
       const typed = (rt.page.shared.label ?? '').trim().toLowerCase();
       const decorate = L.caption && af.frame === 'print' ? printCaption(rt, typed) : undefined;
       const fb = boxFor(af.frame, box);
@@ -283,7 +309,8 @@ function drawLayerAt(rt: Rt, L: Layer, grainLater: { on: boolean }) {
         ctx.rotate((Math.max(-4, Math.min(4, L.tilt)) * Math.PI) / 180);
         ctx.translate(-(fb.x + fb.w / 2), -(fb.y + fb.h / 2));
       }
-      frame(sub, af.frame, fb, rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb * (L.alt && rt.page.again && rt.beat && !rt.beat.outro && rt.beat.seg % 2 === 1 ? L.alt : 1), ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
+      const res = frame(sub, af.frame, fb, rt.look.size, { zoom: (L.zoom ?? 1.06) * rt.kb * (L.alt && rt.page.again && rt.beat && !rt.beat.outro && rt.beat.seg % 2 === 1 ? L.alt : 1), ...(decorate ? { caption: true, rot: L.rot ?? -1.4, seed: 5, decorate } : L.rot != null ? { rot: L.rot } : {}) });
+      if (L.fade && sub.photo && !sub.photo.ph) fadeEnds(ctx, res, fb, gradedColour(wallOf(sub.photo), rt.th.ground));
       if (L.tilt) ctx.restore();
       if (L.shade) {
         const h = Math.round(H * (L.shadeH ?? 0.4));

@@ -5,6 +5,7 @@
  */
 import type { Img } from '../types';
 import type { PhotoCrop } from './types';
+import { commonColour, firstLine } from './chatlines';
 
 /** The blurred strip: the top 9% of the cropped picture (one bubble row of a 9:19.5 screenshot, cut to a card). */
 export const NAME_LINE = 0.09;
@@ -30,12 +31,23 @@ export function autoTop(img: Img, top: number): number {
   return Math.min(0.3, Math.max(0, top, header));
 }
 
-export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): Img | undefined {
-  if (!img || img.ph || (!crop && !hide)) return img;
+/** What of the picture is kept: the first row and the number of rows. */
+export function keptRows(img: Img, crop?: PhotoCrop) {
+  const { top, bot } = sharesOf(img, crop);
+  return { sy: Math.round(img.h * top), sh: Math.max(1, Math.round(img.h * (1 - top - bot))) };
+}
+function sharesOf(img: Img, crop?: PhotoCrop) {
   // the person's own cut (chat pictures only) replaces the automatic one and has its own cap
   const top = crop?.top && img.cut !== undefined ? Math.min(CUT_MAX, Math.max(0, img.cut)) : autoTop(img, crop?.top ?? 0);
   const bot = Math.min(0.3, Math.max(0, crop?.bottom ?? 0));
-  const key = `${top}|${bot}|${hide ? 1 : 0}`;
+  return { top, bot };
+}
+
+export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): Img | undefined {
+  const covers = img?.covers ?? [];
+  if (!img || img.ph || (!crop && !hide && !covers.length)) return img;
+  const { top, bot } = sharesOf(img, crop);
+  const key = `${top}|${bot}|${hide ? 1 : 0}|${covers.join(';')}`;
   let m = cache.get(img.el as object);
   if (!m) cache.set(img.el as object, (m = new Map()));
   const hit = m.get(key);
@@ -46,17 +58,30 @@ export function fxImg(img: Img | undefined, crop?: PhotoCrop, hide?: boolean): I
     m.set(key, again);
     return again;
   }
-  const sy = Math.round(img.h * top);
-  const sh = Math.max(1, Math.round(img.h * (1 - top - bot)));
+  const { sy, sh } = keptRows(img, crop);
   const cv = document.createElement('canvas');
   cv.width = img.w;
   cv.height = sh;
   const g = cv.getContext('2d')!;
   g.drawImage(img.el, 0, sy, img.w, sh, 0, 0, img.w, sh);
-  if (hide) {
-    const bh = Math.min(sh, Math.round(Math.max(sh * NAME_LINE, img.w * NAME_OF_WIDTH)));
+  // the lines the person covered: a solid block of the colour behind the text, so nothing of the letters is left
+  for (const [x, y, w, h] of covers) {
+    const bx = Math.max(0, Math.floor(x * img.w));
+    const by = Math.max(0, Math.floor(y * img.h) - sy);
+    const bw = Math.min(img.w, Math.ceil((x + w) * img.w)) - bx;
+    const bb = Math.min(sh, Math.ceil((y + h) * img.h) - sy) - by;
+    if (bw < 1 || bb < 1) continue;
+    g.fillStyle = `rgb(${commonColour(g.getImageData(bx, by, bw, bb).data).join(',')})`;
+    g.fillRect(bx, by, bw, bb);
+  }
+  // the first line with something on it (looked for in the untouched picture: covering a line must not send the blur to the next one)
+  const line = hide ? firstLine(img, sy, sh) : null;
+  if (line) {
+    const strip = Math.max(sh * NAME_LINE, img.w * NAME_OF_WIDTH);
+    const end = Math.min(line[1] + img.w * 0.01, line[0] + strip);
+    const bh = Math.min(sh, Math.round(line[0] < strip ? Math.max(strip, end) : end));
     // a mosaic of the strip (opaque, deterministic): downscale to ~28 px cells, then scale back up without smoothing
-    const cell = Math.max(12, Math.round(bh / 3));
+    const cell = Math.max(12, Math.round(strip / 3));
     const tw = Math.max(1, Math.ceil(img.w / cell));
     const th = Math.max(1, Math.ceil(bh / cell));
     const tiny = document.createElement('canvas');

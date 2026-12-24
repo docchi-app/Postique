@@ -26,8 +26,8 @@ export async function snapshot(d: Draft): Promise<Blob | null> {
       const s = small(im);
       const cropped = withCrop(s, d.crop?.[i]);
       const out = applyFilter(cropped, d.filter, d.strength);
-      const cut = d.raw[i]?.cut;
-      return cut === undefined ? out : { ...out, cut };
+      const { cut, covers } = d.raw[i] ?? {};
+      return cut === undefined && !covers ? out : { ...out, cut, covers };
     });
     const input: RenderInput = { ...draftInput(d, true), photos, watermark: false };
     const f = frameSize(d.tpl, d.grid?.layout);
