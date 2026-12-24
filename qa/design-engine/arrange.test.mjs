@@ -8,7 +8,7 @@ after(() => server.close());
 const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
 const { alike, takenAt } = await server.ssrLoadModule('/src/engine/design/read.ts');
 const { DESIGNS } = await server.ssrLoadModule('/src/templates/designs/index.ts');
-const { defaultSeq, repeats, slideList } = await server.ssrLoadModule('/src/engine/seq.ts');
+const { bodyEdited, defaultSeq, repeats, seqText, slideList } = await server.ssrLoadModule('/src/engine/seq.ts');
 const { slideNow } = await server.ssrLoadModule('/src/engine/design/compile.ts');
 const { isWhite } = await server.ssrLoadModule('/src/engine/design/parts.ts');
 const { forAny, rank, seqFor } = await server.ssrLoadModule('/src/engine/design/rank.ts');
@@ -89,4 +89,20 @@ test('rank: designs that hold the photos, fewest faults first, the same each tim
 });
 test('rank: from photos, only designs marked for any photo', () => {
   assert.deepEqual(forAny([{ id: 'a', design: { about: 'any' } }, { id: 'b', design: { about: 'trip' } }, { id: 'c' }]).map((t) => t.id), ['a']);
+  const list = forAny(DESIGNS);
+  assert.equal(list.length, 9);
+  const photos = Array.from({ length: 6 }, (_, i) => shot(i));
+  const got = rank(list, photos);
+  assert.ok(got.length && got.every((r) => r.tpl.design.about === 'any' && r.tpl.design.isPlain));
+  for (const p of list) {
+    const t = DESIGNS.find((o) => o.id === p.id);
+    const seq = defaultSeq(t.seq);
+    assert.ok(!t.design.isPlain && t.design.about !== 'any');
+    for (const set of ['en', 'hinglish', 'hindi']) {
+      const [a, b] = [seqText(t, seq, set), seqText(p, seq, set)];
+      assert.deepEqual(Object.keys(a), Object.keys(b));
+      assert.notDeepEqual(a, b);
+    }
+    assert.ok(!seq.some((s) => bodyEdited(p, s, seqText(p, seq, 'hindi'))), p.id);
+  }
 });

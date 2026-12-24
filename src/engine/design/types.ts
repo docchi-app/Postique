@@ -53,6 +53,8 @@ export type WordPart = {
   key: string;
   label?: [en: string, hi: string];
   text: Three;
+  /** The words when a post is started from the person's own photos: true of any photo. All words of a design have it, or none. */
+  plain?: Three;
   /** The left, middle or right of the text (by `align`), and the baseline of the first line (the last with `up`). */
   x: number;
   y: number;
@@ -98,7 +100,7 @@ export type Design = {
   id: string;
   name: string;
   nameHi: string;
-  /** What its words are about. `any`: they are true of any photo, so it may open when a person starts from photos (D-105). Left out: something else. */
+  /** What its words are about. `any`: they are true of any photo, so it may open when a person starts from photos (D-105). A design whose words all have `plain` may too, whatever this says. Left out: something else. */
   about?: About;
   paper: string;
   /** Paper fibres (default true) or a flat colour. */

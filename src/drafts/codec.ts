@@ -1,3 +1,4 @@
+import { plainOf } from '../engine/design/compile';
 import { readPan } from '../engine/crop';
 import type { Draft } from '../ui/Editor';
 import { TEMPLATES } from '../templates';
@@ -75,6 +76,8 @@ type StoredSpare = StoredPhoto & { crop: CropBias; pan?: Pan };
 
 type StoredDraft = {
   tpl: string;
+  /** Started from photos: the design's `plain` words are its defaults. */
+  plain?: true;
   raw: (StoredPhoto | null)[];
   filter: FilterId;
   strength: number;
@@ -135,6 +138,7 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
   const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info), cut: i.cut });
   const out: StoredDraft = {
     tpl: d.tpl.id,
+    ...(d.tpl.design?.isPlain ? { plain: true as const } : {}),
     // A sample photo or an empty spot has no file: it stays null and the template's sample shows again.
     raw: d.raw.map((i) => (i?.src ? ph(i) : null)),
     filter: d.filter,
@@ -231,7 +235,8 @@ export const templateOf = (id: string) => TEMPLATES.find((t) => t.id === id);
  */
 export async function decode(json: string, v: number, photos: Map<string, PhotoRecord>, progress?: (done: number, total: number) => void): Promise<Draft> {
   const j = parse(json, v);
-  const tpl = templateOf(j.tpl);
+  const found = templateOf(j.tpl);
+  const tpl = found && j.plain ? plainOf(found) : found;
   if (!tpl) throw new CantOpen('unknown-template');
   const rawIn = j.raw ?? [];
   const refs = [...rawIn, ...(j.spare ?? [])].filter((r): r is StoredPhoto => !!r);

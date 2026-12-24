@@ -4,6 +4,7 @@
  * Also:  --bodies 8 (that many middle slides)   --one (the same photo in every spot)   --alone (each slide drawn alone = the strip?)
  *        --no-finder (plain photos as before the face finder answers, or where it cannot run: only <name>-plain-nofinder.jpg)   --found (what the finder sees in the plain photos)
  *        --faces (only the faces set)   --find (runs the app's face finder on the faces photos again and saves its boxes)
+ *        --words (the words for a post started from photos, `plain` in the file)
  *        --old w5-album,w5-torn (old carousels, with a pixel hash)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,6 +24,7 @@ const find = flag('find');
 if (!old && !find && !files[0]) throw new Error('Give a design file: node qa/design-engine/show.mjs my-design.json [out folder]');
 const k = flag('big') ? 2 : 1;
 const design = old || find ? null : JSON.parse(readFileSync(files[0], 'utf8'));
+if (design && flag('words')) for (const p of design.slides.flatMap((x) => x.parts)) if (p.kind === 'word') p.text = p.plain ?? p.text;
 const out = resolve((old ? files[0] : files[1]) ?? 'design-out');
 if (!find) mkdirSync(out, { recursive: true });
 

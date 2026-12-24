@@ -14,35 +14,35 @@
       {"kind": "sheet", "x": 0, "y": 225, "w": 360, "h": 225, "col": "#1F2B45"},
       {"kind": "photo", "group": "her", "x": 0, "y": 0, "w": 360, "h": 176, "frame": "full"},
       {"kind": "photo", "group": "them", "x": 0, "y": 274, "w": 360, "h": 176, "frame": "full"},
-      {"kind": "word", "key": "mine", "label": ["Your city", "आपका शहर"], "text": {"en": "Toronto", "hinglish": "Toronto", "hindi": "टोरंटो"}, "x": 16, "y": 215, "w": 200, "size": 42, "face": "serif"},
-      {"kind": "word", "key": "mytime", "label": ["Your time", "आपका समय"], "text": {"en": "8:40 in the morning", "hinglish": "subah 8:40", "hindi": "सुबह 8:40"}, "x": 344, "y": 214, "w": 150, "size": 16, "face": "serif", "align": "right"},
-      {"kind": "word", "key": "theirs", "label": ["Their city", "उनका शहर"], "text": {"en": "Indore", "hinglish": "Indore", "hindi": "इंदौर"}, "x": 16, "y": 263, "w": 200, "size": 42, "face": "serif", "col": "#F6E7CB"},
-      {"kind": "word", "key": "theirtime", "label": ["Their time", "उनका समय"], "text": {"en": "7:10 in the evening", "hinglish": "shaam 7:10", "hindi": "शाम 7:10"}, "x": 344, "y": 262, "w": 150, "size": 16, "face": "serif", "align": "right", "col": "#F6E7CB"}
+      {"kind": "word", "key": "mine", "label": ["Your city", "आपका शहर"], "text": {"en": "Toronto", "hinglish": "Toronto", "hindi": "टोरंटो"}, "plain": {"en": "This side", "hinglish": "Is taraf", "hindi": "इस तरफ़"}, "x": 16, "y": 215, "w": 200, "size": 42, "face": "serif"},
+      {"kind": "word", "key": "mytime", "label": ["Your time", "आपका समय"], "text": {"en": "8:40 in the morning", "hinglish": "subah 8:40", "hindi": "सुबह 8:40"}, "plain": {"en": "one way to see it", "hinglish": "ek nazar aise", "hindi": "एक नज़र ऐसे"}, "x": 344, "y": 214, "w": 150, "size": 16, "face": "serif", "align": "right"},
+      {"kind": "word", "key": "theirs", "label": ["Their city", "उनका शहर"], "text": {"en": "Indore", "hinglish": "Indore", "hindi": "इंदौर"}, "plain": {"en": "That side", "hinglish": "Us taraf", "hindi": "उस तरफ़"}, "x": 16, "y": 263, "w": 200, "size": 42, "face": "serif", "col": "#F6E7CB"},
+      {"kind": "word", "key": "theirtime", "label": ["Their time", "उनका समय"], "text": {"en": "7:10 in the evening", "hinglish": "shaam 7:10", "hindi": "शाम 7:10"}, "plain": {"en": "and another way", "hinglish": "ek nazar waise", "hindi": "एक नज़र वैसे"}, "x": 344, "y": 262, "w": 150, "size": 16, "face": "serif", "align": "right", "col": "#F6E7CB"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 225, "w": 360, "h": 225, "col": "#1F2B45"},
       {"kind": "photo", "group": "her", "x": 0, "y": 0, "w": 360, "h": 225, "frame": "full"},
-      {"kind": "word", "key": "they", "label": ["They say", "वे"], "text": {"en": "Have you\neaten?", "hinglish": "Khana\nkhaya?", "hindi": "खाना\nखाया?"}, "x": 20, "y": 320, "w": 250, "size": 50, "face": "serif", "lines": 3, "lead": 1.05, "col": "#F6E7CB"},
+      {"kind": "word", "key": "they", "label": ["They say", "वे"], "text": {"en": "Have you\neaten?", "hinglish": "Khana\nkhaya?", "hindi": "खाना\nखाया?"}, "plain": {"en": "Have you\nseen this?", "hinglish": "Ye wali\ndekhi?", "hindi": "ये वाली\nदेखी?"}, "x": 20, "y": 320, "w": 250, "size": 50, "face": "serif", "lines": 3, "lead": 1.05, "col": "#F6E7CB"},
       {"kind": "photo", "group": "them", "x": 290, "y": 225, "w": 400, "h": 225, "frame": "thin"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 225, "w": 360, "h": 225, "col": "#1F2B45"},
-      {"kind": "word", "key": "me", "label": ["You say", "आप"], "text": {"en": "Ma, I just\nwoke up.", "hinglish": "Ma, abhi toh\nuthi hoon.", "hindi": "माँ, अभी तो\nउठी हूँ।"}, "x": 16, "y": 86, "w": 206, "size": 42, "face": "serif", "lines": 3, "lead": 1.05},
+      {"kind": "word", "key": "me", "label": ["You say", "आप"], "text": {"en": "Ma, I just\nwoke up.", "hinglish": "Ma, abhi toh\nuthi hoon.", "hindi": "माँ, अभी तो\nउठी हूँ।"}, "plain": {"en": "Wait, look\nat this.", "hinglish": "Ruko, pehle\nye dekho.", "hindi": "रुको, पहले\nये देखो।"}, "x": 16, "y": 86, "w": 206, "size": 42, "face": "serif", "lines": 3, "lead": 1.05},
       {"kind": "photo", "group": "her", "x": 240, "y": 0, "w": 400, "h": 225, "frame": "thin"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 225, "w": 360, "h": 225, "col": "#1F2B45"},
-      {"kind": "word", "key": "they", "label": ["They say", "वे"], "text": {"en": "Papa has\nnews.", "hinglish": "Papa ko kuch\nbatana hai.", "hindi": "पापा को कुछ\nबताना है।"}, "x": 20, "y": 320, "w": 264, "size": 50, "face": "serif", "lines": 3, "lead": 1.05, "col": "#F6E7CB"},
+      {"kind": "word", "key": "they", "label": ["They say", "वे"], "text": {"en": "Papa has\nnews.", "hinglish": "Papa ko kuch\nbatana hai.", "hindi": "पापा को कुछ\nबताना है।"}, "plain": {"en": "Okay, that\nis good.", "hinglish": "Achha, ye bhi\nsahi hai.", "hindi": "अच्छा, ये भी\nसही है।"}, "x": 20, "y": 320, "w": 264, "size": 50, "face": "serif", "lines": 3, "lead": 1.05, "col": "#F6E7CB"},
       {"kind": "photo", "group": "them", "x": 300, "y": 225, "w": 420, "h": 225, "frame": "thin"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 225, "w": 360, "h": 225, "col": "#1F2B45"},
-      {"kind": "word", "key": "me", "label": ["You say", "आप"], "text": {"en": "Is he\ndancing?", "hinglish": "Papa naach\nrahe hain?", "hindi": "पापा नाच\nरहे हैं?"}, "x": 20, "y": 92, "w": 170, "size": 40, "face": "serif", "lines": 3, "lead": 1.05},
+      {"kind": "word", "key": "me", "label": ["You say", "आप"], "text": {"en": "Is he\ndancing?", "hinglish": "Papa naach\nrahe hain?", "hindi": "पापा नाच\nरहे हैं?"}, "plain": {"en": "Is there\nmore?", "hinglish": "Aur bhi\nhain kya?", "hindi": "और भी\nहैं क्या?"}, "x": 20, "y": 92, "w": 170, "size": 40, "face": "serif", "lines": 3, "lead": 1.05},
       {"kind": "photo", "group": "her", "x": 204, "y": 0, "w": 156, "h": 225, "frame": "thin"}
     ] },
     { "parts": [
       {"kind": "photo", "group": "them", "x": 0, "y": 52, "w": 360, "h": 296, "frame": "full", "fy": 0.2},
-      {"kind": "word", "key": "end", "label": ["Last line", "आख़िरी लाइन"], "text": {"en": "Home on Friday.", "hinglish": "Bas, Friday ko ghar!", "hindi": "बस, शुक्रवार को घर!"}, "x": 20, "y": 408, "w": 324, "size": 50, "face": "serif", "lines": 1, "lead": 1.05}
+      {"kind": "word", "key": "end", "label": ["Last line", "आख़िरी लाइन"], "text": {"en": "Home on Friday.", "hinglish": "Bas, Friday ko ghar!", "hindi": "बस, शुक्रवार को घर!"}, "plain": {"en": "Fine, we keep both.", "hinglish": "Chalo, dono rakhte hain!", "hindi": "चलो, दोनों रखते हैं!"}, "x": 20, "y": 408, "w": 324, "size": 50, "face": "serif", "lines": 1, "lead": 1.05}
     ] }
   ],
   "samples": ["call-her-phone", "call-them-laptop", "call-her-sofa", "call-them-table", "call-her-laugh", "call-them-dance", "call-her-look", "call-them-wave"]
