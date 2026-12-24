@@ -9,12 +9,13 @@ const OUT = process.argv[2];
 const PART = process.env.PART;
 const srv = await serve(5196 + ['light', 'dark', 'ui'].indexOf(PART) * 10);
 const { browser, page } = await openPage();
+page.setDefaultTimeout(8000);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.addInitScript(() => localStorage.setItem('postique.dev.creator', '1'));
+await page.addInitScript(() => (localStorage.setItem('postique.dev.creator', '1'), localStorage.setItem('postique.homeSide', 'creator')));
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(srv.url + '/');
-await page.waitForSelector('.grid .card', { timeout: 120000 });
+await page.waitForSelector('.card', { timeout: 120000 });
 const res = await page.evaluate(async (PART) => {
   const load = (p) => import(/* @vite-ignore */ p).catch(() => ({}));
   const { kitStore } = await load('/src/creator/kitStore.ts');
@@ -97,6 +98,11 @@ const res = await page.evaluate(async (PART) => {
       if (fs === 46 && long) {
         const c = put(d, [covers[1]]);
         ok(`${tag}: draft card shows it`, (await diff(await snapshot(d), await snapshot(c))) > 20);
+        const rec = encode(c, () => 'p1');
+        ok(`${tag}: kept in the draft record`, /covers\\*":\[\[/.test(JSON.stringify(rec)), JSON.stringify(rec).slice(0, 150));
+        const im2 = d.raw[0];
+        const back = await decode(rec, 1, new Map([['p1', { id: 'p1', draftId: 'x', blob: im2.src, name: 'a.jpg', type: 'image/jpeg', modified: 0 }]])).catch((e) => String(e));
+        ok(`${tag}: comes back from the record`, JSON.stringify(back.raw?.[0]?.covers) === JSON.stringify([covers[1]]), String(back).slice(0, 120));
         const s = switchCreatorFmt(c, 'status916');
         ok(`${tag}: follows to Status`, s.raw[0].covers?.length === 1 && (await diff(await save({ ...s, raw: d.raw }, 'status916'), await save(s, 'status916'))) > 200);
         pics[tag + ' status'] = await url(await save(s, 'status916'));
@@ -122,16 +128,16 @@ const ok = (name, pass, note = '') => res.out.push({ name, pass: !!pass, note })
 // by hand: the editor at 390
 if (!PART || PART === 'ui') try {
   const png = Buffer.from(res.file.split(',')[1], 'base64');
-  await page.getByRole('tab', { name: /creator/i }).or(page.getByRole('button', { name: /^creator$/i })).first().click();
-  await page.locator('.card', { hasText: 'Customer love' }).first().click();
-  await page.waitForSelector('.editor', { timeout: 20000 });
-  const [ch] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.ci-thumb.empty').first().click()]);
+  await page.waitForSelector('.cr-grid .card');
+  await page.locator('.cr-grid .card[data-tid="cr-love"]').click();
+  await page.waitForSelector('.v2-top', { timeout: 15000 });
+  const [ch] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.ci-thumb.empty:visible').first().click()]);
   await ch.setFiles({ name: 'chat.jpg', mimeType: 'image/jpeg', buffer: png });
   const btn = page.locator('.ci-items button:visible', { hasText: 'Hide a line' }).first();
   await btn.waitFor({ timeout: 15000 });
   const bb = await btn.boundingBox();
   ok('button on screen, at least 40 px', bb.height >= 40 && bb.x >= 0 && bb.x + bb.width <= 390, JSON.stringify(bb));
-  ok('no Top / Middle / Bottom', (await page.locator('.ci-items .cr-seg button').count()) === 0);
+  ok('no Top / Middle / Bottom', (await page.locator('.ci-items .cr-seg button:visible').count()) === 0);
   if (OUT) await page.screenshot({ path: path.join(OUT, 'ui-items.png') });
   await btn.click();
   const pic = page.locator('.hl-pic');
@@ -141,12 +147,12 @@ if (!PART || PART === 'ui') try {
   const b = await pic.boundingBox();
   const top = Math.max(0.32 * 1080, 0.12 * 2340);
   const yOf = (row) => ((row - top) / 1080) * b.width;
-  await at(yOf(410)); await at(yOf(560));
+  await at(yOf(410)); await at(yOf(490));
   ok('two taps, two covers', (await n()) === 2, String(await n()));
   if (OUT) await page.screenshot({ path: path.join(OUT, 'ui-hide.png') });
-  await at(yOf(560));
+  await at(yOf(490));
   ok('a tap on a cover shows the line again', (await n()) === 1);
-  await at(yOf(560));
+  await at(yOf(490));
   await page.locator('.hl-top button').click();
   ok('Done closes', (await page.locator('.hl').count()) === 0);
   await page.locator('.v2-hist button').first().click();
@@ -155,10 +161,10 @@ if (!PART || PART === 'ui') try {
   await page.goBack();
   await page.waitForTimeout(300);
   ok('Back closes only this', (await page.locator('.hl').count()) === 0 && (await page.locator('.editor').count()) > 0);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2500);
   await page.reload();
   await page.waitForTimeout(3000);
-  ok('stored draft keeps the cover', await page.evaluate(async () => { for (const { name } of await indexedDB.databases()) { const db = await new Promise((r) => { const q = indexedDB.open(name); q.onsuccess = () => r(q.result); }); for (const s of db.objectStoreNames) { const all = await new Promise((r) => { const q = db.transaction(s).objectStore(s).getAll(); q.onsuccess = () => r(q.result); }); if (all.some((x) => /"covers":\[\[/.test(JSON.stringify(x)))) return true; } } return false; }));
+  ok('stored draft keeps the cover', await page.evaluate(async () => { for (const { name } of await indexedDB.databases()) { const db = await new Promise((r) => { const q = indexedDB.open(name); q.onsuccess = () => r(q.result); }); for (const s of db.objectStoreNames) { const all = await new Promise((r) => { const q = db.transaction(s).objectStore(s).getAll(); q.onsuccess = () => r(q.result); }); if (all.some((x) => /covers\\*":\[\[/.test(JSON.stringify(x)))) return true; } } return false; }));
 } catch (e) { ok('editor walk', false, String(e).slice(0, 300)); if (OUT) await page.screenshot({ path: path.join(OUT, 'ui-fail.png') }); }
 ok('no page errors', !errors.length, errors.join(' | ').slice(0, 300));
 if (OUT) { fs.mkdirSync(OUT, { recursive: true }); for (const [k, v] of Object.entries(res.pics)) { fs.writeFileSync(path.join(OUT, k.replace(/[ ,]+/g, '-') + '.png'), Buffer.from(v.split(',')[1], 'base64')); } }

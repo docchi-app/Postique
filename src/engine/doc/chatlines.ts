@@ -119,7 +119,7 @@ export function lineAt(img: Img, fx: number, fy: number): Cover {
   const i = runs.reduce((m, q, k) => (m < 0 || far(q) < far(runs[m]) ? k : m), -1);
   const hit = runs[i];
   const at = (a: number, b: number): Cover => [L / W, Math.max(0, (y0 + a) / H), (R - L) / W, Math.min(1, (y0 + b) / H) - Math.max(0, (y0 + a) / H)];
-  if (!hit || far(hit) > W * 0.03 || hit[1] - hit[0] > W * 0.12) return at(py - W * 0.028, py + W * 0.028);
+  if (!hit || far(hit) > W * 0.015 || hit[1] - hit[0] > W * 0.12) return at(py - W * 0.028, py + W * 0.028);
   // a little air on both sides, never into the next line
   const air = W * 0.01;
   const above = i ? (hit[0] - runs[i - 1][1]) / 2 : air;

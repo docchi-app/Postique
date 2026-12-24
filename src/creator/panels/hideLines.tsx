@@ -37,8 +37,11 @@ export function HideLines({ img, blur, hi, onChange, onClose }: { img: Img; blur
     const x = (e.clientX - r.left) / r.width;
     const y = (sy + ((e.clientY - r.top) / r.height) * sh) / img.h;
     haptic();
-    const on = covers.findIndex((c) => x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[3]);
-    onChange(on >= 0 ? covers.filter((_, k) => k !== on) : [...covers, lineAt(img, x, y)]);
+    const over = (px: number, py: number) => covers.findIndex((c) => px >= c[0] && px <= c[0] + c[2] && py >= c[1] && py <= c[1] + c[3]);
+    const line = lineAt(img, x, y);
+    // a tap just beside a covered line finds that line again: it uncovers it too
+    const on = over(x, y) >= 0 ? over(x, y) : over(line[0] + line[2] / 2, line[1] + line[3] / 2);
+    onChange(on >= 0 ? covers.filter((_, k) => k !== on) : [...covers, line]);
   };
   return createPortal(
     <div className="hl" role="dialog" aria-modal="true" aria-label={T.hideLine}>
