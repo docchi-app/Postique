@@ -41,3 +41,8 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 - Face rules run twice: on the design's own samples (the app's finder) and on the faces test photos.
 - Lookalike 0.50 to 0.60 is a warning: show it to the AI look.
 - `node qa/design-engine/bad.mjs` (about 80 s): one bad design per fault in `bad/`, each must be rejected for that fault only.
+
+## Ground, windows, standing photos
+- `"ground"` at the top level, one background under all slides, laid out again for the slide count: `{ "kind": "fade", "cols": [2 to 10] }`, `{ "kind": "bands", "bands": [{ "y", "h", "col", "paper"?, "surface"? }] }`, or `{ "kind": "photo", "sample", "fy"?, "dim"?, "shade"?, "else": a fade or bands }`. Not on a single post for `photo`. Words straight on a ground photo need `shade` or `dim` 0.3.
+- `"holes"` on a sheet: windows `{ "x", "y", "w", "h", "rot"?, "shape"?: "round" | "arch" | "point" }` from the sheet's corner. `"stand": true` on a `thin` or edgeless `arch` photo: its foot must lie on a band.
+- Never add or remove a photo ground in a live design. Join check: `node qa/design-engine/drift.mjs design.json`. Examples: `designs/ground-*.json`.

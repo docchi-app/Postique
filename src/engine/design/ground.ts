@@ -24,11 +24,15 @@ function middleFy(img: Img, w: number, h: number, fy: number) {
   return dh - h > 0.5 ? Math.min(1, Math.max(0, (fy * dh - h / 2) / (dh - h))) : 0.5;
 }
 
+/** Set while one slide is drawn alone with room round it (slide.ts): the ground is only wanted on the slide itself. */
+export const alone: { x?: number } = {};
+
 export function drawGround(ctx: CanvasRenderingContext2D, g: Ground, w: number, h: number, look: Look, accent: string, photo?: Img | null) {
   if (g.kind === 'photo' && groundFit(photo)) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, w, h);
+    if (alone.x === undefined) ctx.rect(0, 0, w, h);
+    else ctx.rect(alone.x - 2, 0, 364, h);
     ctx.clip();
     // The design's place, not the busiest part of the photo: only the person's own drag moves it.
     const img: Img = photo.pan ? photo : { ...photo, info: undefined, bias: undefined, sample: undefined, of: photo.of ?? photo };

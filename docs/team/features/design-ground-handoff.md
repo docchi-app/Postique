@@ -1,31 +1,22 @@
-# Design ground (slices A, B): handoff 1
-Branch `feat/design-ground`, from main 455b7f4. **No engine code written, nothing run except `npm ci`.** Session 1 started at 96K tokens and reached 194K by reading. The plan below comes from reading the code; none of it is tested.
+# Design ground: handoff 2
+Branch `feat/design-ground`, main merged up to 455b7f4. The ground is built; two points fail (below). Read `ground.ts`, then only what you change.
 
-## Read only this (about 25K tokens, not the 98K I spent)
-The spec's "Lead's decisions" and field names; `types.ts`, `compile.ts`, `slide.ts` whole; `parts.ts` from "Painting" to `drawLine`; `validate.ts` from `const PARTS`. Search the rest. Skip `clear.ts`, `pages.ts`, `strip-b.ts`, `show.ts`, `draw.ts`.
+## Built
+- `ground.ts`: `fade`, `bands`, `photo` (+ `sample`, `fy`, `dim`, `shade`, `else`), painted once per post in `before`. `seq.ts` hands the photos to `before`.
+- The ground photo is the last fixed slot (`SeqSpec.ground`), no slide lists it. It shows last in the Photos tab. A pick of several photos and `savedDraft` leave it alone. `groundFit`: wider than tall, original at least 2700 px, no known face; else `else` is drawn.
+- `holes` on a sheet (windows), `stand` on `thin` and edgeless `arch` photos, checks for all of it in `validate.ts`, `drift.mjs`, three example designs `ground-*.json`.
 
-## What the code does today
-- `defineSeq` (`src/engine/seq.ts:394`) calls `spec.before(ctx, w, h, accent)` once for the whole strip, before any slide. It gets no photos. Then every slide's `draw` runs once per pass (0 grounds, 1 prints, 2 words), then `after` (grain).
-- `SlideArgs` has `x`, `i`, `n`, `pass`, `photos` (this slide's only). A slide far off the canvas is skipped (`reach`).
-- `renderSlide` (`slide.ts`) draws a slide with 300 units of room each side, so a saved slide has the strip's pixels.
-- Cover and end photos are `fixed` slots: cover first, then end. Then the middle slides' slots.
-- `repeats()` blurs a photo's second big place, by `slide.spots`. `spots` has one entry per photo part; `arrange.ts:86` and `price.ts:40` index it by photo part, so an extra entry would shift them.
-- `shadow(ctx, shape, w, h, blur, dy, col)` in `strip-b.ts` has no sideways offset, and old carousels use it.
+## Fails
+1. **Saving time** (`saved.mjs --quick`, 3 runs): ground-windows 548-574 ms against 422-449 ms for the same design with no ground, about 26% more; the limit is 10%. Before the ground was clipped to the slide (`alone`) one run gave 646 against 431. The cause was not looked for: photo scaling, windows (the design without a ground has them too) or `cover`. Fade and bands were not compared with a version without a ground.
+2. **Editor**: `ONLY=ground-windows node qa/design-engine/editor.mjs` fails "drag a photo"; every other line was ok. Cause unknown. One guess: the ground takes the drag, as `cover` notes it as movable.
 
-## Plan (proposals, check each)
-1. **fade, bands**: draw in `before`, over `w` = n × 360. Stretches with the slide count by itself, no slide knows about it.
-2. **Ground photo**: `before` has no photos, and `seq.ts` is not in our files. Either ask the lead to let `before` receive them, or draw it from the slides in pass 0, each clipped to its own 360 (then check the joins for a hairline). Open: whose photo is it? The spec says "a photo spot of the post", with no field for which. Ask the lead, or take an own extra `fixed` slot; that one changes slot counts, `samples`, `shape.ts` and drafts.
-   Crop: cover n × 360 by 450, middle kept, own `fy`. Scale once and keep, by photo and n.
-3. **light**: optional last argument for `dx` and softness; missing = the same call as today, so the hashes hold.
-4. **Openings**: `holes` on a `sheet` (boxes from its corner, maybe round or arch by `outline()`), filled with even-odd, a thin inner shadow. A sheet without `over` is in pass 0, so the ground must be under it. `validate.ts` `under()` and `covered()` must know a hole is not paper.
-5. **Photo standing on a band**: frame `thin` has no edge but no shadow either; needs a contact shadow at its foot.
-6. **`hindi` optional**: `Three.hindi?`, `setOf` in `compile.ts` falls back to `en`, two checks in `validate.ts` (text, plain). `wordNotes` in `qa/design-engine/show.ts` reports missing Hindi: drop that for new designs.
-7. **thread (B)**: one slide's points, repeated; first y = last y, and equal slope there for a smooth join. `hang` gives top and turn from the curve in strip coordinates. `pullBack` moves prints sideways, so hang must be worked out after it, and `overhang` and `nearOf` must see the result.
+## Drift
+`drift.mjs`, slide alone against the strip, largest colour difference near the joins, at 3, 5, 8, 10, 5+1, 5-1 slides: bands 0; fade and photo 2 of 255. It measures colour, not a shift in px. The cause of the 2 was not looked for.
 
-## Left: everything in the brief
-A: G1, G3 for ground, G5, openings, standing photos, optional `hindi`. Push, message the lead the sha. Then B: G2, G3 for thread. Per new field an example in `qa/design-engine/designs/`, and `design-engine-tool.md`.
+## Not checked
+- `old.mjs` gave 147 rows, 0 differ, before `alone` was added to `slide.ts` and `ground.ts`: run it again. The build also ran before that; tsc ran after.
+- editor.mjs for fade and bands; a real person's photo as ground; drafts saved and opened with one; torn sheets with holes; arch and round windows at small size; `useAgain` and the photo chooser with a ground slot (they do not know it; slice E); `bad.mjs`, `check.mjs`, `joins.mjs`.
+- `check.mjs` does not notice when a live design gains or loses a photo ground, which would shift the photos of saved drafts.
 
-## How to verify
-- `git worktree add <dir> origin/main`, link `node_modules`, `node qa/design-engine/old.mjs <dir>`: 0 differ. It covers registered templates only.
-- `joins.mjs` tests what prints cover, **not drift**. A drift check at 3, 5, 8 and 10 slides has to be written. `show.mjs --alone` compares slide with strip, but ignores differences up to 12 levels.
-- `saved.mjs` (time at most 10% longer), `editor.mjs`, `check.mjs`, `show.mjs`, `npx tsc`, build.
+## Verify
+`git worktree add <dir> origin/main` (fetch main first), link `node_modules`, `old.mjs <dir> --part 1/3` … `3/3` side by side (all in under 9 minutes).
