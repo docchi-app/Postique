@@ -17,6 +17,7 @@ Branch `feat/brand-c3`, the opening (`feat/brand-c2`) merged in. NOT ready to sh
 ## Open
 1. `leave.cjs drafts` is red: with an unfinished draft, open its row and press Back at 0, 250, 500 ms; the script then finds the editor still open and no draft row. Also red on the build before the c2 merge and the Back fix. On main the script stops for another reason (no arrow yet), so main is not comparable. It was green in the third session. Find out which press leaves the editor open, and whether it is the app or the script.
 2. `opening-ends.mjs` crashed and `home-tabs.mjs` stopped at its set-up ("is not built"); reasons not looked into, main not compared.
+   Also from the lead: (a) Creator's cover shrank and grew (large at 380 ms, small at 559, large at 639 in the old `frames.jpg`), at 320 wide a little too. The new fit after the layout settles should cure it, but Creator and 320 were NOT filmed again. (b) The loader's line still fades over the slide numbers (seen in `frames-4.jpg`, row 1, about 1395 ms): fade `.bl-under` before the page's fade starts, in `land()`.
 3. Not looked at: Reels row, Templates for this song, Hindi header, reduced motion back to Home. /simplify and /code-review not run.
 4. Decided by the lead: the intro does not play by itself after a card; Creator's late cover on a slow phone stays.
 5. The loader's screen reader words are inline in `App.tsx`; English only (D-124).
