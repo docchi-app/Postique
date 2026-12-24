@@ -2,7 +2,22 @@
 Status: SPEC + MOCKUP, waiting for the owner. No app code before the owner's yes. Branch `design/brand-kit`.
 Brief: `brand-kit-brief.md` (design, motion and words are the owner's). Mockup: `mockups/brand-kit/index.html`.
 
-## Round 4 (current): one opening, "the dot becomes the button" (1.66 s)
+## Round 5 (current): the dot is a camera flash; export and save loaders of round 2 are back
+Owner approved the opening and the round 3 loader for the list and opening a template.
+
+**Mark.** The P is the camera body, its hole the lens, the flash sits on the top right of the body in its own seat. On 1024: P `M352 294H540V330H672V650A44 44 0 0 1 628 694H432V774H352Z M432 374V614H592V374Z`; flash x 560, y 250, 112 x 60, square corners, gap 20. Far corner 307 from the middle (safe circle 313). Flat and still. At 32 px and below: the plain P, no flash, no seat. One colour (notification): same shape, the gap keeps it apart.
+Drawn and dropped: cut into the corner (P falls apart, reads "rj"), beside the P (badge), upright on top (antenna), on a foot (water tap), inside the body (too small at 48 px).
+
+**Launch frame** = the mark with its flash (before: no dot). The flash is there from the first frame, nothing grows in.
+
+**Opening, only the start changed** (1.66 s as before): 80-500 ms the flash pops up off the body, swings out to the right over the letters, comes down on the i and turns from a wide flash into the 4:5 dot. It does not fire. Everything from 500 ms on is round 4's.
+**New build note:** the dot needs TWO elements, one per part (`.fd`, then its twin `.tw` from 800 ms). With a movement in each part on one element, the browser holds both back while the page is blocked and the dot sits still. Round 4 had this fault too.
+
+**Export and save:** round 2's pictures (Deal, below), with "Slide 3 of 7", Cancel, captions, and the sleeve's 0.43 s closing. The captions keep round 3's type and fade, so all four waits match.
+
+Checked: see the handoff.
+
+## Round 4 (opening current from 500 ms on; its start, mark and launch frame REPLACED by round 5): one opening, "the dot becomes the button" (1.66 s)
 Replaces Line and Dot of round 3. Icon, loader and captions of round 3 stay. Code to copy from: `mockups/brand-kit/index.html`, from `/* opening: one object` to `/* captions and waits */`.
 
 | ms | What moves | Curve |
@@ -60,7 +75,7 @@ Pages read on 24 Dec 2026. One thing taken from each, principles only.
 
 Blocked, so not used: Plaid's Threads logo case study (Medium, 403), Viget on skeleton screens (429), UX Collective on skeleton screens (403).
 
-## Round 3 (with 3b): icon, loader and captions current; the openings Line and Dot REPLACED by round 4
+## Round 3 (with 3b): list and open loaders and captions current; icon, export and save REPLACED by round 5; the openings Line and Dot REPLACED by round 4
 Replaces round 2's openings and loaders. Words that count: `brand-kit-round3-brief.md`, then `brand-kit-round3b-brief.md`. 3b replaced the dot that walked round the cover.
 
 **Launch frame.** Mark 70 dp tall, name 204 dp wide, 26 dp apart: 16% larger than before, compared standing still; the larger one looks sure of itself, the smaller one lost on the screen. Catch: Android cuts the launch icon to a 192 dp circle, and the larger name is wider than that. So the phone's own frame shows ONLY the mark, same place and size (by calculation its far corner is 95.7 dp from the middle, just inside: check on a phone). The name fades in under it, 0-180 ms, during the opening, no time added. If the owner wants the name in the phone's frame too, the size must go back to 176 dp.
@@ -271,6 +286,6 @@ By reading the drawings: sparkles, stars, wands, play triangles, cameras, film s
 Page at 320, 390 and 1280 wide: no sideways scroll, no page errors, no outside requests.
 
 ## Questions for the owner
-1. The opening: yes, or what should change?
+1. The flash on the P: yes, or what should change?
 2. Lime or orange? Suggested: lime, the dot becomes the lime button.
 3. Replace the old icon, opening files, Home logo and notification icon? Suggested: yes to all four.
