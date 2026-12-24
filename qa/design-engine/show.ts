@@ -18,6 +18,8 @@ import { facePhotos, findAll } from './faces';
 import { judge, wouldFail } from './faults';
 
 export type Set = 'en' | 'hindi' | 'plain' | 'faces';
+/** Samples whose people stand far apart and off the middle: where the middle between them is (share of the width), so a plain photo has all of them in it. */
+const BOTH: Record<string, number> = { 'shore-hands': 0.665 };
 /** A sample made to look like an ordinary phone photo: upright 3:4 or wide 4:3, off-centre, flat, a little yellow, noisy. No crop help comes with it (`plainFound` runs the finder). */
 function plain(id: string, i: number): Img {
   const src = sampleImg(id, 'full');
@@ -32,7 +34,8 @@ function plain(id: string, i: number): Img {
   // This one has its people low in a very wide frame, with dark garden over them: at its own point the window would hold no face.
   const aim = id === 'night-toast' ? { x: 0.98, y: 1 } : f;
   const at = (room: number, k: number) => -Math.max(0, Math.min(room, room * k + (i % 3 - 1) * 40));
-  g.drawImage(src.el, at(src.w * s - w, aim.x), tall ? -Math.min(src.h * s - h, Math.max(0, f.y * src.h * s - h * 0.6)) : at(src.h * s - h, aim.y), src.w * s, src.h * s);
+  const left = BOTH[id] === undefined ? at(src.w * s - w, aim.x) : -Math.max(0, Math.min(src.w * s - w, src.w * s * BOTH[id] - w / 2));
+  g.drawImage(src.el, left, tall ? -Math.min(src.h * s - h, Math.max(0, f.y * src.h * s - h * 0.6)) : at(src.h * s - h, aim.y), src.w * s, src.h * s);
   const px = g.getImageData(0, 0, w, h);
   const day = i % 4 === 3 ? 0.72 : 1;
   let r = 7 + i * 131;

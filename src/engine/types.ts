@@ -226,7 +226,9 @@ export type SeqSpec = {
   /** Words for a new body slide, one entry per slide number (en, Hinglish, hi). Keys are the body's local field keys. At least `max` entries. */
   bank: { en: Record<string, string>[]; hinglish: Record<string, string>[]; hindi: Record<string, string>[] };
   /** Strip-wide painting before the slides (a ground that runs across the seams), over `w` × `h` design units. */
-  before?: (ctx: CanvasRenderingContext2D, w: number, h: number, accent: string) => void;
+  before?: (ctx: CanvasRenderingContext2D, w: number, h: number, accent: string, photo?: Img) => void;
+  /** The post may have one more photo, which `before` paints behind all slides: this is its sample. It is optional and not counted: it comes after every slide's photos (`groundAt`), and a pick of several leaves it alone. */
+  ground?: SampleId;
   /** Strip-wide painting after every slide (grain), over `w` × `h` design units. */
   after?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
   /** Example copy for the cover and end slides (the body slides' words come from `bank`). The English set is the fields' own values. */

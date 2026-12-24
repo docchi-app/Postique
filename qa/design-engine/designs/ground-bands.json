@@ -1,0 +1,119 @@
+{
+ "schema": 1,
+ "id": "d-ground-bands",
+ "name": "ground-bands",
+ "nameHi": "ground-bands",
+ "paper": "#ECE8DF",
+ "ink": "#2B2723",
+ "accent": "#A8452E",
+ "keepTop": true,
+ "ground": {
+  "kind": "bands",
+  "bands": [
+   {
+    "y": 0,
+    "h": 330,
+    "col": "#C9D3C4"
+   },
+   {
+    "y": 330,
+    "h": 8,
+    "col": "#F3EFE4"
+   },
+   {
+    "y": 338,
+    "h": 112,
+    "col": "#8A5A3C"
+   }
+  ]
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 50,
+     "y": 110,
+     "w": 250,
+     "h": 250,
+     "stand": true
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "on the shelf",
+      "hinglish": "on the shelf",
+      "hindi": "on the shelf"
+     },
+     "x": 180,
+     "y": 70,
+     "w": 300,
+     "size": 38,
+     "face": "serif",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 70,
+     "y": 90,
+     "w": 190,
+     "h": 280,
+     "stand": true
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 270,
+     "y": 220,
+     "w": 160,
+     "h": 150,
+     "stand": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 110,
+     "y": 140,
+     "w": 180,
+     "h": 220,
+     "stand": true
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "all of us",
+      "hinglish": "all of us",
+      "hindi": "all of us"
+     },
+     "x": 200,
+     "y": 100,
+     "w": 280,
+     "size": 28,
+     "face": "serif",
+     "align": "center"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "dupatta-turned",
+  "friends-dhaba",
+  "hands-linked",
+  "friends-beach-backs",
+  "chai-hand",
+  "bangles-hands",
+  "sand-feet"
+ ]
+}

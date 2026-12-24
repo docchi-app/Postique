@@ -19,8 +19,8 @@ import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
 import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type CropPick, type Img, type Pan, type SeqSlide, type Template } from '../engine/types';
 import { inputPages, STILL_TIME } from '../engine/render';
-import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
-import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
+import { type CountWarn, countWarnings, defaultSeq, groundAt, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
+import { addSlide, canAdd, canRemove, countedSpots, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
 import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, slidesOfKey, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
@@ -158,7 +158,7 @@ export function newDraft(tpl: Template): Draft {
   return {
     tpl,
     seq: tpl.seq ? defaultSeq(tpl.seq) : undefined,
-    raw: Array(tpl.slots).fill(null),
+    raw: Array(tpl.slots + (tpl.seq?.ground ? 1 : 0)).fill(null),
     filter: 'original',
     strength: 70,
     text: Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])),
@@ -166,7 +166,7 @@ export function newDraft(tpl: Template): Draft {
     watermark: true,
     grid: defaultGrid(tpl),
     type: { ...DEFAULT_TYPE, pack: tpl.typeDefault ?? 'original' },
-    crop: Array(tpl.slots).fill('auto'),
+    crop: Array(tpl.slots + (tpl.seq?.ground ? 1 : 0)).fill('auto'),
     reel: tpl.beat ? { ...DEFAULT_REEL, ...pendingReel(tpl.id) } : undefined,
   };
 }
@@ -625,11 +625,15 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
+  /** The optional photo behind the whole post is not counted: "6 of 6" is every photo the slides show. */
+  const back = d.seq ? groundAt(d.tpl, d.seq) : -1;
+  const counted = back < 0 ? shown : back;
+  const filledCounted = back < 0 ? filledShown : d.raw.slice(0, back).filter(Boolean).length;
   // Photos in slots the layout does not show are kept, in case the user switches back.
   const cap = d.grid?.auto ? d.tpl.slots : shown;
   // A post of many slides holds many photos at once: each is kept a little smaller. `n` is the number of photo spots the post will have.
   const sideFor = (n: number) => (d.seq || d.tpl.slots > 10 ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
-  const pickSide = sideFor(d.raw.length);
+  const pickSide = sideFor(countedSpots(d));
 
   // ── Variable-slide carousels: add / remove a slide, and the one-step undo.
   const seqOn = !!d.tpl.seq && !!d.seq;
@@ -644,7 +648,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const cur = pgs[slide]?.[0];
   const onBody = cur?.kind === 'body';
   // Photo spots in the order the person reads the post (cover, pages, end): the Photos tab and a multi-pick follow it.
-  const order = useMemo(() => (seqOn ? slotMap(d.tpl, d.seq!).reading : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown]);
+  const order = useMemo(() => (seqOn ? [...slotMap(d.tpl, d.seq!).reading, ...(back < 0 ? [] : [back])] : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown, back]);
   /** Which word set new slides take: Hinglish while the post is on it, Hindi when the cover is in Devanagari, else English. */
   const wordSet = (x: Draft) => setOf(x, copySetOf(x.tpl, x.text, layoutOf(x.tpl, x.grid?.layout), x.seq) === 'hinglish');
   // Anything keyed by photo spot (busy shimmers, the soft-photo note) means something else once slides come or go.
@@ -779,8 +783,8 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     const made = grow(d).raw.length - d.raw.length;
     set(grow);
     if (made === 1) {
-      slotRef.current = d.raw.length;
-      setWant(d.raw.length);
+      slotRef.current = countedSpots(d);
+      setWant(countedSpots(d));
       oneRef.current?.click();
     } else if (made > 1) multiRef.current?.click();
   };
@@ -824,7 +828,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     setLoadError(false);
     try {
       // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
-      const imgs = await loadFiles(list, sideFor(at.raw.length));
+      const imgs = await loadFiles(list, sideFor(countedSpots(at)));
       if (imgs.some((i) => !i)) setLoadError(true);
       // Words may have been typed since the slides came: they go before the step that adds slides and photos.
       if (added.length) hist.gather(pick, (x, before) => ({ ...added.reduce(removeSlide, x), spare: before.spare }));
@@ -2422,7 +2426,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           <Ico n="plus" />
           <span>{t2.add}</span>
           {/* The header's own two numbers (and the tray's spots), not the most the design could ever take. */}
-          {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledShown}/${shown}`}</em>}
+          {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledCounted}/${counted}`}</em>}
         </button>
         {(() => {
           const imgs = slotImages(d, tiers, samples);
@@ -2432,7 +2436,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
             <div className="h-slot" key={i}>
               <button
                 className={'h-thumb' + (sel === i ? ' on' : '') + (busy.includes(i) ? ' loading' : '')}
-                aria-label={s.photoCount(pos + 1, shown)}
+                aria-label={i === back ? s.background : s.photoCount(pos + 1, counted)}
                 onClick={() => {
                   haptic();
                   if (!d.raw[i]) {
@@ -2823,7 +2827,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
-  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledCounted}/${counted}` : toolLabel(tool);
   const head = (
     <div
       className="a-head"
@@ -2962,7 +2966,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
               <div className={'pg-tile' + (sel === i ? ' on' : '')} key={i}>
                 <button
                   className={'pg-btn' + (busy.includes(i) ? ' loading' : '')}
-                  aria-label={s.photoCount(pos + 1, shown)}
+                  aria-label={i === back ? s.background : s.photoCount(pos + 1, counted)}
                   aria-pressed={sel === i}
                   onClick={() => {
                     haptic();
@@ -3008,7 +3012,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   }, [carousel, slide, pages, narrow, rowHidden]);
   const photoActions =
     sel !== null && d.raw[sel] ? (
-          <div className="pg-actions" role="group" aria-label={s.photoCount(selPos + 1, shown)}>
+          <div className="pg-actions" role="group" aria-label={sel === back ? s.background : s.photoCount(selPos + 1, counted)}>
             {cropOpen ? (
               <div className="hrow">
                 <button className="chip ico" aria-label={t2.back} onClick={() => setCropOpen(false)}>
@@ -3294,7 +3298,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           {/* "(post)" and "(Reel)" only tell Home's two cards apart: in the header they take the name's room. */}
           <span className={'title-name' + (name.replace(/ \((post|Reel)\)$/, '').length > 18 ? ' long' : '')}>{name.replace(/ \((post|Reel)\)$/, '')}</span>
           <span className="v2-sub">
-            <b aria-live="polite">{s.photoCount(filledShown, mustFill(d, shown, filledShown))}</b>
+            <b aria-live="polite">{s.photoCount(filledCounted, mustFill(d, counted, filledCounted))}</b>
             {saveSignal}
           </span>
         </span>

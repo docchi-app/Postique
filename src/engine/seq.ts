@@ -182,11 +182,14 @@ export function slideList(tpl: Template, seq: SeqSlide[]): Placed[] {
   return out;
 }
 
-/** Total photo slots of a draft with this `seq`. */
+/** Total photo slots of a draft with this `seq`, the optional ground photo not counted. */
 export function seqSlots(tpl: Template, seq: SeqSlide[]) {
   const spec = tpl.seq!;
   return spec.fixed + seq.reduce((n, b) => n + slotsOfBody(spec, b.v), 0);
 }
+
+/** Where the optional photo behind the whole post sits in `Draft.raw`: after all others, so no slide's photo moves for it. -1: this template has none. */
+export const groundAt = (tpl: Template, seq?: SeqSlide[]) => (tpl.seq?.ground && seq ? seqSlots(tpl, seq) : -1);
 
 /** Where each body's photos sit in `Draft.raw` (`start`, `count`) and the slots in reading order. */
 export function slotMap(tpl: Template, seq: SeqSlide[]) {
@@ -230,7 +233,7 @@ const pooledSlots = (spec: SeqSpec, v: number) => {
 /**
  * The sample photo for each slot: the cover and end's own, then the pool in turn for the bodies. Where a body starts in the pool comes
  * from its id (the pooled spots of the slides before it, as if none was removed), not from how many slides are in front of it, so
- * taking a slide out never changes the pictures of the others.
+ * taking a slide out never changes the pictures of the others. The ground's sample, if there is one, is last.
  */
 export function samplesOf(tpl: Template, seq: SeqSlide[]): SampleId[] {
   const spec = tpl.seq!;
@@ -243,6 +246,7 @@ export function samplesOf(tpl: Template, seq: SeqSlide[]): SampleId[] {
     let next = start[idNum(b.id)] ?? 0;
     for (let j = 0; j < slotsOfBody(spec, b.v); j++) out.push(own?.[j] ?? spec.samplePool[next++ % spec.samplePool.length]);
   }
+  if (spec.ground) out.push(spec.ground);
   return out;
 }
 
@@ -395,7 +399,7 @@ export function defineSeq(base: SeqTemplate): Template {
       const total = printCount(tpl, seq ?? def);
       const blur = repeats(list, photos);
       let num0 = 0;
-      spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
+      spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent, photos[groundAt(tpl, seq ?? def)]);
       if (spec.own) openStrip(ctx, n);
       try {
         for (let q = 0; q < (spec.passes ?? 1) * n; q++) {

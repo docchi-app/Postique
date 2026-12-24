@@ -153,5 +153,11 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `night-girl-gran.52b0bd` (thumb/, full/) | https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-toast.484104` (thumb/, full/) | https://www.pexels.com/photo/cheerful-family-toasting-during-evening-dinner-5638749/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-pour.56642d` (thumb/, full/) | https://www.pexels.com/photo/cheerful-family-having-party-in-backyard-5638676/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `dume-cliffs.7b1465` (thumb/, full/) | https://unsplash.com/photos/1pkXE0wcIAA | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
+| `shore-hands.8e695c` (thumb/, full/) | https://unsplash.com/photos/man-in-blue-long-sleeve-shirt-and-brown-shorts-walking-on-beach-shore-during-daytime-yneAy8qJl7w | Katrina Berban (@kattrinnaaaaa) | Unsplash License | 2026-12-24 |
+| `shore-hug.51cbec` (thumb/, full/) | https://unsplash.com/photos/woman-hugging-other-woman-while-smiling-at-beach-0-uzdU3gUYw | Omar Lopez (@omarlopez1) | Unsplash License | 2026-12-24 |
+| `shore-blanket.78a3e5` (thumb/, full/) | https://unsplash.com/photos/man-in-black-jacket-sitting-beside-man-in-orange-jacket-0xpe1lKjYXw | Omar Lopez (@omarlopez1) | Unsplash License | 2026-12-24 |
+| `shore-walk.258424` (thumb/, full/) | https://unsplash.com/photos/two-people-walking-on-a-beach-next-to-the-ocean-FUgXzcrdFCY | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
+| `shore-picnic.2f45a0` (thumb/, full/) | https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis | Roberto Nickson (@rpnickson) | Unsplash License | 2026-12-24 |
 
 Edited by us, background only: `night-she-stands` (the photo's own bulbs and cord painted out) and `night-toast` (dark garden added above, its top darkened). Nothing is painted on the people.

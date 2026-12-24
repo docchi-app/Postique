@@ -10,11 +10,12 @@ import { hindiReady } from './hindi';
 import { ownReady } from './latin';
 import { PASSES, colour, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, photoEdge, waitOf, widened } from './parts';
 import { drawJoins } from './join';
+import { drawGround, endCol, inkOn } from './ground';
 import { clearJoins, nearOf } from './clear';
 import { drawOver, drawPegs, drawThread, hang } from './thread';
 import { drawLit, lightWall } from './wire';
 import { aside } from './night';
-import { areaOf, pullBack, type Neighbour } from './pull';
+import { areaOf, meet, pullBack, roomOf, type Neighbour } from './pull';
 import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
 /** A post is at most 10 slides. */
@@ -39,6 +40,15 @@ type Settle = (a: Pick<SlideArgs, 'i' | 'n' | 'photos' | 'blur' | 'prev' | 'next
 type Made = { slide: Omit<Slide, 'fixed' | 'slots'>; settle: Settle; photos: number; words: WordPart[]; reach: number };
 /** Each slide of the spec → its place in the design and its parts, to know a slide's neighbours after an add or a remove. */
 const placed = new WeakMap<Slide, Neighbour>();
+/** The ground photo of the post being drawn: `before` runs right before its slides. */
+const grounds = new WeakMap<Design, Img | null | undefined>();
+/** The ink of a word that lies on the ground photo and nothing else. */
+function inkFor(d: Design, a: SlideArgs, w: WordPart, parts: FreePart[]) {
+  if (d.ground?.kind !== 'photo' || !d.ground.inks) return undefined;
+  const r = roomOf(w);
+  if (parts.some((p) => (p.kind === 'photo' || p.kind === 'sheet') && meet(areaOf(p), r) > (r.x1 - r.x0) * (r.y1 - r.y0) * 0.25)) return undefined;
+  return inkOn(d.ground, grounds.get(d), a.n * 360, 450, { ...r, x0: r.x0 + a.x, x1: r.x1 + a.x }, colour(w.col ?? 'ink', d, a));
+}
 /** Each slide of the spec → where its parts are in a post: pulled back for new neighbours, moved to keep faces off a join. */
 const settled = new WeakMap<Slide, Settle>();
 
@@ -104,7 +114,7 @@ function makeSlide(d: Design, at: number, first: (what: 'thread' | 'wall') => bo
         } else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);
-        else drawWord(a, p, d, wait, moved);
+        else drawWord(a, p, d, wait, moved, inkFor(d, a, p, moved));
       }));
     },
   };
@@ -147,7 +157,8 @@ const setOf = (words: WordPart[], set: keyof Three) => Object.fromEntries(words.
 export function plainDesign(d: Design): Design | null {
   const words = d.slides.flatMap((s) => s.parts.filter((p) => p.kind === 'word'));
   if (!words.length || words.some((w) => !w.plain)) return null;
-  return { ...d, name: d.plainName?.en ?? d.name, nameHi: d.plainName?.hi ?? d.nameHi, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, text: p.plain! } : p)) })) };
+  const added = d.added?.flatMap((l) => (l.plain ? [{ text: l.plain }] : []));
+  return { ...d, ...(added ? { added } : {}), name: d.plainName?.en ?? d.name, nameHi: d.plainName?.hi ?? d.nameHi, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, text: p.plain! } : p)) })) };
 }
 /** The template for a post started from photos: same id, layout and word keys, other default words. Itself when it has no such words. */
 export const plainOf = (t: Template): Template => t.design?.plain?.() ?? t;
@@ -172,6 +183,8 @@ export function compileDesign(d: Design): Template {
   const body = single ? made : made.slice(1, -1);
   const headN = head[0]?.photos ?? 0;
   const tailN = tail[0]?.photos ?? 0;
+  const back = d.ground?.kind === 'photo' ? d.ground : undefined;
+  if (single && back) throw new Error(`${d.id}: a single post has no ground photo`);
   const ends = [...head, ...tail].flatMap((m) => m.words);
   if (new Set(ends.map((w) => w.key)).size < ends.length) throw new Error(`${d.id}: a cover word and an end word have the same key`);
 
@@ -187,8 +200,11 @@ export function compileDesign(d: Design): Template {
   });
 
   const max = single ? 1 : MOST - 2;
-  // One row of words per middle slide. An added slide repeats a layout, so it starts with that layout's words.
-  const bank = Object.fromEntries(SETS.map((set) => [set, Array.from({ length: max }, (_, i) => setOf(body[variantOf({ body: spec.body, photosFirst: true }, i + 1)].words, set))])) as SeqSpec['bank'];
+  // One row of words per middle slide. An added slide repeats a layout: it starts with that layout's words, or with the design's next line for added slides.
+  const rows = Array.from({ length: max }, (_, i) => body[variantOf({ body: spec.body, photosFirst: true }, i + 1)].words);
+  const lineAt = (i: number) => d.added?.[rows.slice(body.length, i).filter((r) => r.length).length]?.text;
+  const rowOf = (r: WordPart[], i: number, set: keyof Three) => (d.added && i >= body.length ? Object.fromEntries(r.map((w, k) => [w.key, k ? '' : (lineAt(i)?.[set] ?? '')])) : setOf(r, set));
+  const bank = Object.fromEntries(SETS.map((set) => [set, rows.map((r, i) => rowOf(r, i, set))])) as SeqSpec['bank'];
   const spare = d.samples.slice(total);
   // Photos the design already shows big would come out blurred on an added slide.
   let count = 0;
@@ -200,6 +216,8 @@ export function compileDesign(d: Design): Template {
   const last = expand(d.slides[n - 1].parts);
   const darkEnd = last.some((p) => p.kind === 'photo' && p.frame === 'full' && p.x + p.w >= 350 && p.y + p.h >= 440);
   const light = bright(d.paper) > 0.55;
+  const foot = d.ground && endCol(d.ground);
+  const lightFoot = back && ((back.dim ?? 0) >= 0.3 || back.shade === 'foot') ? false : foot ? bright(colour(foot, d, d)) > 0.55 : light;
 
   const words = made.flatMap((m) => m.words);
   const t = defineSeq({
@@ -208,7 +226,7 @@ export function compileDesign(d: Design): Template {
     nameHi: d.nameHi,
     categories: ['carousel'],
     light,
-    endLight: light && !darkEnd,
+    endLight: lightFoot && !darkEnd,
     duration: 4,
     accents: [d.accent],
     seq: {
@@ -221,6 +239,7 @@ export function compileDesign(d: Design): Template {
       max,
       def: body.length,
       fixed: headN + tailN,
+      ...(back ? { ground: back.sample } : {}),
       fixedSamples: single ? [] : [...d.samples.slice(0, headN), ...d.samples.slice(total - tailN, total)],
       // In reading order, so an added slide walks on to the spare ones.
       samplePool: [...d.samples.slice(headN, total - tailN), ...spare, ...MORE.filter((s) => !big.has(s) && !spare.includes(s))],
@@ -228,10 +247,12 @@ export function compileDesign(d: Design): Template {
       badge: single ? { en: '1 slide', hi: '1 स्लाइड' } : { en: `3–${MOST} slides`, hi: `3–${MOST} स्लाइड` },
       bank,
       copy: { hinglish: setOf(ends, 'hinglish'), hindi: setOf(ends, 'hindi') },
-      before: (ctx, w, h) => {
+      before: (ctx, w, h, accent, photo) => {
         due.add('thread').add('wall');
         ctx.fillStyle = d.surface || d.fibres !== false ? paperOn(ctx, d.paper, d.surface) : d.paper;
         ctx.fillRect(0, 0, w, h);
+        if (d.ground?.kind === 'photo' && d.ground.inks) grounds.set(d, photo);
+        if (d.ground) drawGround(ctx, d.ground, w, h, d, accent, photo);
       },
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },

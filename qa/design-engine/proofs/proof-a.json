@@ -1,0 +1,42 @@
+{
+ "schema": 1,
+ "id": "d-proof-a",
+ "name": "Out all day",
+ "nameHi": "Out all day",
+ "about": "trip",
+ "paper": "#E7D3BC",
+ "fibres": false,
+ "ink": "#33202A",
+ "accent": "#A8452E",
+ "keepTop": true,
+ "pulledClear": true,
+ "ground": {"kind": "photo", "sample": "dume-cliffs", "fy": 0.565, "inks": ["#33202A", "#FBF1DF"], "else": {"kind": "fade", "cols": ["#C9D5DC", "#EFC9A0", "#D98F6A"]}},
+ "slides": [
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "slice": true, "x": 262, "y": 0, "w": 300, "h": 450, "light": ["#CFE0EC", "#FFE4C4"]},
+   {"kind": "word", "key": "title", "text": {"en": "Out\nall day", "hinglish": "Out\nall day", "hindi": "Out\nall day"}, "x": 22, "y": 96, "w": 226, "size": 81, "lines": 2, "lead": 0.9, "face": "poster"}
+  ]},
+  {"parts": [
+   {"kind": "word", "key": "where", "text": {"en": "nobody\nsaid\nwhere", "hinglish": "nobody\nsaid\nwhere", "hindi": "nobody\nsaid\nwhere"}, "x": 226, "y": 60, "w": 120, "size": 26, "lines": 3, "lead": 1.1, "face": "poster"}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "slice": true, "x": 36, "y": 0, "w": 288, "h": 450, "light": ["#CFE0EC", "#FFE4C4"]}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "slice": true, "x": 290, "y": 0, "w": 130, "h": 450, "light": ["#CFE0EC", "#FFE4C4"]},
+   {"kind": "word", "key": "hungry", "text": {"en": "4:40,\nstill not hungry", "hinglish": "4:40,\nstill not hungry", "hindi": "4:40,\nstill not hungry"}, "x": 24, "y": 60, "w": 200, "size": 26, "lines": 2, "lead": 1.1, "face": "poster"}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "slice": true, "x": 112, "y": 0, "w": 248, "h": 450, "light": ["#CFE0EC", "#FFE4C4"]}
+  ]},
+  {"parts": [
+   {"kind": "word", "key": "close", "text": {"en": "we left\naround seven", "hinglish": "we left\naround seven", "hindi": "we left\naround seven"}, "x": 24, "y": 424, "w": 312, "size": 40, "lines": 2, "up": true, "lead": 1, "face": "poster", "col": "#FBF1DF"}
+  ]}
+ ],
+ "added": [
+  {"text": {"en": "5:20,\nshoes still off", "hinglish": "5:20,\nshoes still off", "hindi": "5:20,\nshoes still off"}},
+  {"text": {"en": "one last photo,\ntwelve times", "hinglish": "one last photo,\ntwelve times", "hindi": "one last photo,\ntwelve times"}},
+  {"text": {"en": "nobody wants\nto drive", "hinglish": "nobody wants\nto drive", "hindi": "nobody wants\nto drive"}}
+ ],
+ "samples": ["shore-hands", "shore-hug", "shore-walk", "shore-blanket", "shore-picnic", "sand-feet", "friends-two-now", "friends-sunset-backs"]
+}
