@@ -1,20 +1,25 @@
 {
  "schema": 1,
  "id": "d-round-again",
- "name": "More of this",
+ "name": "Round again",
  "nameHi": "थोड़ा और",
- "plainName": {"en": "More of this", "hi": "थोड़ा और"},
+ "plainName": {
+  "en": "Round again",
+  "hi": "थोड़ा और"
+ },
  "about": "any",
  "paper": "#EFE9DF",
  "ink": "#C5361C",
  "accent": "#C5361C",
  "keepTop": true,
  "slides": [{"parts": [
-  {"kind": "photo", "frame": "thin", "x": 82, "y": 108, "w": 196, "h": 236},
-  {"kind": "word", "key": "top", "label": ["Top", "ऊपर"], "text": {"en": "more", "hinglish": "thoda", "hindi": "यही सब"}, "plain": {"en": "more", "hinglish": "thoda", "hindi": "यही सब"}, "x": 14, "y": 96, "w": 264, "size": 122, "face": "sans", "weight": 800, "hindi": 0.66},
-  {"kind": "word", "key": "right", "label": ["Right side", "दाईं तरफ़"], "text": {"en": "of this", "hinglish": "sa aur", "hindi": "और भी"}, "plain": {"en": "of this", "hinglish": "sa aur", "hindi": "और भी"}, "x": 290, "y": 28, "w": 332, "size": 82, "face": "sans", "weight": 800, "rot": 1.5708, "hindi": 0.86},
-  {"kind": "word", "key": "foot", "label": ["Below", "नीचे"], "text": {"en": "more", "hinglish": "thoda", "hindi": "यही सब"}, "plain": {"en": "more", "hinglish": "thoda", "hindi": "यही सब"}, "x": 346, "y": 421, "w": 264, "size": 122, "face": "sans", "weight": 800, "align": "right", "hindi": 0.66},
-  {"kind": "word", "key": "left", "label": ["Left side", "बाईं तरफ़"], "text": {"en": "of this", "hinglish": "sa aur", "hindi": "और भी"}, "plain": {"en": "of this", "hinglish": "sa aur", "hindi": "और भी"}, "x": 70, "y": 422, "w": 332, "size": 82, "face": "sans", "weight": 800, "rot": -1.5708, "hindi": 0.86}
+  {"kind": "photo", "frame": "thin", "x": 66, "y": 93, "w": 228, "h": 264, "wide": {"x": 70, "y": 122, "w": 220, "h": 204}},
+  {"kind": "word", "key": "top", "label": ["Top", "ऊपर"], "text": {"en": "more", "hinglish": "thoda", "hindi": "और भी"}, "plain": {"en": "more", "hinglish": "thoda", "hindi": "और भी"}, "x": 12, "y": 84, "w": 276, "size": 126, "min": 26, "ink": [80, 6], "hindi": 0.72, "hindiY": 3, "face": "sans", "weight": 800, "wide": {"x": 12, "y": 112, "w": 336, "size": 158, "ink": [104, 9], "hindi": 0.8}},
+  {"kind": "word", "key": "right", "label": ["Right side", "दाईं तरफ़"], "text": {"en": "of this", "hinglish": "sa aur", "hindi": "यही सब"}, "plain": {"en": "of this", "hinglish": "sa aur", "hindi": "यही सब"}, "x": 303, "y": 14, "w": 340, "size": 76, "min": 26, "rot": 1.5708, "ink": [56, 8], "hindi": 0.9, "face": "sans", "weight": 800, "wide": {"x": 300, "y": 122, "w": 204, "size": 70, "ink": [56, 9]}},
+  {"kind": "word", "key": "foot", "label": ["Below", "नीचे"], "text": {"en": "more", "hinglish": "thoda", "hindi": "और भी"}, "plain": {"en": "more", "hinglish": "thoda", "hindi": "और भी"}, "x": 348, "y": 436, "w": 276, "size": 126, "min": 26, "align": "right", "ink": [74, 13], "hindi": 0.72, "hindiY": 6, "face": "sans", "weight": 800, "wide": {"x": 348, "y": 420, "w": 336, "size": 158, "ink": [90, 24], "hindi": 0.8, "hindiY": 15}},
+  {"kind": "word", "key": "left", "label": ["Left side", "बाईं तरफ़"], "text": {"en": "of this", "hinglish": "sa aur", "hindi": "यही सब"}, "plain": {"en": "of this", "hinglish": "sa aur", "hindi": "यही सब"}, "x": 57, "y": 436, "w": 340, "size": 76, "min": 26, "rot": -1.5708, "ink": [56, 8], "hindi": 0.9, "face": "sans", "weight": 800, "wide": {"x": 60, "y": 326, "w": 204, "size": 70, "ink": [56, 9]}}
  ]}],
- "samples": ["call-her-laugh"]
+ "samples": [
+  "call-her-laugh"
+ ]
 }

@@ -8,6 +8,10 @@ import type { SampleId } from '../samples.data';
 import type { Surface } from './surfaces';
 
 export type Three = { en: string; hinglish: string; hindi: string };
+/** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
+export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi' | 'hindiY', number>> & { ink?: [up: number, down: number] };
+/** Width ÷ height from which a photo counts as wide. */
+export const WIDE = 1.15;
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
 
 /** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. arch: a window with a flat foot. */
@@ -28,6 +32,8 @@ export type PhotoPart = Box & {
   /** Darkens one end, for light words that lie on the photo. */
   shade?: 'foot' | 'top';
   zoom?: number;
+  /** Other values for a wide photo: see `Wide`. */
+  wide?: Wide;
   /** Which part of a photo taller than its box shows when no face is known: 0 its top … 1 its foot (default 0.4). Low values keep heads in. */
   fy?: number;
   /** Set by the design's `keepTop`: the `fy` of a person's photo with no known face. */
@@ -62,6 +68,12 @@ export type WordPart = {
   size: number;
   /** Hindi only: times the size, for a big title whose Hindi lines would run into what stands below. */
   hindi?: number;
+  /** Hindi only: the baseline this much lower, for a word that grows upwards (its marks stand above the top line). */
+  hindiY?: number;
+  /** The real letters stay within this far above and below the baseline: tall letters, tails and Hindi marks make the word smaller instead of reaching the photo or the edge. One line. */
+  ink?: [up: number, down: number];
+  /** Other values for a wide photo: see `Wide`. */
+  wide?: Wide;
   /** Smallest size it may shrink to. Never below MIN_WORD. */
   min?: number;
   lines?: number;

@@ -89,6 +89,9 @@ function open(p: Part): FreePart[] {
   return [p];
 }
 
+/** The parts as they stand for a wide photo; the same list when none has other values for it. */
+export const widened = <P extends Part>(parts: P[]): P[] => (parts.some((p) => 'wide' in p) ? parts.map((p) => ('wide' in p && p.wide ? { ...p, ...p.wide, wide: undefined } : p)) : parts);
+
 /* ── Painting ──────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** 0: the ground, under every print of the post. 1: prints, tape, lines. 2: words. */
@@ -288,6 +291,15 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   // fitLines steps by 2, so it can cut the words before it has tried the smallest size, and typed lines can take it under the floor.
   const cut = () => !s.includes('…') && l.lines.some((x) => x.includes('…'));
   if (l.size !== min && (cut() || l.size < MIN_WORD)) l = fit(min);
+  if (w.ink) {
+    const dy = hindi ? (w.hindiY ?? 0) : 0;
+    ctx.font = make(l.size);
+    const over = Math.max(...l.lines.map((line, i) => {
+      const m = ctx.measureText(line);
+      return Math.max((m.actualBoundingBoxAscent - i * l.lead) / (w.ink![0] + dy), (m.actualBoundingBoxDescent + i * l.lead) / (w.ink![1] - dy));
+    }));
+    if (over > 1) l = fitLines(ctx, make, s, w.w, w.lines ?? 1, l.size / over, Math.min(min, l.size / over), lead, 'design ' + w.key);
+  }
   return { make, size, min, l, cut: cut() };
 }
 
@@ -341,6 +353,7 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number) {
   const s = (a.text[w.key] ?? '').trim();
   if (!s) return;
   if (w.under && isDevanagari(s)) w = { ...w, y: w.y - w.size * (w.hindi ?? 1) * HINDI_LIFT };
+  if (w.hindiY && isDevanagari(s)) w = { ...w, y: w.y + w.hindiY, ink: w.ink && [w.ink[0] + w.hindiY, w.ink[1] - w.hindiY], hindiY: undefined };
   const { ctx, t } = a;
   const start = 0.35 + wait;
   ctx.save();

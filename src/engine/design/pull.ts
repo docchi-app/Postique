@@ -16,8 +16,8 @@ export function roomOf(w: WordPart): Area {
   if (w.vertical) return { x0: w.x - w.size * 0.6, y0: w.y - w.size * 0.75, x1: w.x + w.size * 0.6, y1: w.y - w.size * 0.75 + w.w };
   const x0 = w.x - (w.align === 'center' ? w.w / 2 : w.align === 'right' ? w.w : 0);
   const more = ((w.lines ?? 1) - 1) * w.size * (w.lead ?? 1.2);
-  const y0 = w.y - w.size * (w.under ? Math.max(0.75, (0.75 + HINDI_LIFT) * (w.hindi ?? 1)) : 0.75) - (w.up ? more : 0);
-  const flat = { x0, y0, x1: x0 + w.w, y1: w.y + w.size * 0.2 + (w.up ? 0 : more) };
+  const y0 = w.ink ? w.y - w.ink[0] : w.y - w.size * (w.under ? Math.max(0.75, (0.75 + HINDI_LIFT) * (w.hindi ?? 1)) : 0.75) - (w.up ? more : 0);
+  const flat = { x0, y0, x1: x0 + w.w, y1: w.ink ? w.y + w.ink[1] : w.y + w.size * 0.2 + (w.up ? 0 : more) };
   if (Math.abs(w.rot ?? 0) < 1.4) return flat;
   // Set on its side: the room turns with it, about (x, y). A slight tilt is left out, as it always was.
   const [c, s] = [Math.cos(w.rot!), Math.sin(w.rot!)];
