@@ -69,7 +69,7 @@ async function pickPhoto(page, canvas, n) {
   await page.locator(`.v2 [aria-label="Go to slide 1 of ${n}"]`).first().click();
   await page.waitForTimeout(1200);
   const b = await canvas.boundingBox();
-  for (const [x, y] of [...(page.round ? [[0.6, 0.45]] : []), [0.5, 0.6], [0.4, 0.45], [0.6, 0.72], [0.35, 0.3], [0.65, 0.35]]) {
+  for (const [x, y] of [[0.5, 0.6], [0.4, 0.45], [0.6, 0.72], [0.35, 0.3], [0.65, 0.35]]) {
     page.photoAt = [b.x + b.width * x, b.y + b.height * y];
     await page.touchscreen.tap(...page.photoAt);
     await page.waitForTimeout(600);
@@ -212,8 +212,6 @@ async function run(d) {
     const page = await ctx.newPage();
     await page.addInitScript(tapFinder);
     page.setDefaultTimeout(30000);
-    // A cover photo in a circle is taken near its middle: a pinch by the rim zooms nothing.
-    page.round = d.slides[0].parts.some((p) => p.frame === 'circle');
     page.on('pageerror', (e) => line(false, `${d.id} page error ${e.message.slice(0, 90)}`));
     await page.goto(app);
     await page.locator('.grid .card', { has: page.getByText(d.name, { exact: true }) }).first().click();

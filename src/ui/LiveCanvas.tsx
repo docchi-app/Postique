@@ -155,6 +155,8 @@ type PanGesture = {
   now: Pan;
   moved: boolean;
   raf: number;
+  /** Began as a pinch: never a tap, also when nothing moved. */
+  two?: boolean;
 };
 
 /** Midpoint of the fingers in the photo's drawing units, and how far apart two of them are on screen. */
@@ -767,15 +769,39 @@ export function LiveCanvas({
     const at = pointOf(e);
     const target = panTarget(panSlot, at.px, at.py);
     if (!target) return false;
-    const z = target.z;
-    pan.current = {
-      slot: panSlot,
-      target,
-      at: new Map([[e.pointerId, at]]),
-      now: { z, u: (target.bx + target.bw / 2 - target.x) / target.w, v: (target.by + target.bh / 2 - target.y) / target.h, ...(target.at ? { at: target.at } : {}) },
-      moved: false,
-      raf: 0,
-    };
+    pan.current = panOf(panSlot, target, [[e.pointerId, at]]);
+    return true;
+  };
+  const panOf = (slot: number, target: PanGesture['target'], fingers: [number, ReturnType<typeof pointOf>][]): PanGesture => ({
+    slot,
+    target,
+    at: new Map(fingers),
+    now: { z: target.z, u: (target.bx + target.bw / 2 - target.x) / target.w, v: (target.by + target.bh / 2 - target.y) / target.h, ...(target.at ? { at: target.at } : {}) },
+    moved: false,
+    raf: 0,
+  });
+  /**
+   * A second finger after a first that missed the photo (just off a circle or an arch, or on words beside it): both are the photo's
+   * when either is on it, or both are within its box. Not once the first is swiping the strip or dragging words.
+   */
+  const lateInPan = (e: PointerEvent<HTMLDivElement>) => {
+    const first = finger.current;
+    if (e.isPrimary || !first || first.pointerId === e.pointerId || pan.current || panSlot === undefined || (wholeRef.current && strip)) return false;
+    if (gest.current?.dragging || word.current?.on) return false;
+    const [a, b] = [pointOf(first), pointOf(e)];
+    const on = (p: typeof a, box?: boolean) => panTarget(panSlot, p.px, p.py, box);
+    const target = on(a) ?? on(b) ?? (on(a, true) && on(b, true));
+    if (!target) return false;
+    pan.current = panOf(panSlot, target, [[first.pointerId, a], [e.pointerId, b]]);
+    pan.current.two = true;
+    for (const id of pan.current.at.keys()) e.currentTarget.setPointerCapture?.(id);
+    // Whatever the first finger had started is over: no tap, no hold to compare.
+    const g = gest.current;
+    if (g) clearTimeout(g.timer);
+    if (g?.held) cb.current.onHold?.(false);
+    gest.current = null;
+    word.current = null;
+    tap.current = null;
     return true;
   };
   const panMove = (e: PointerEvent<HTMLDivElement>, p: PanGesture) => {
@@ -935,7 +961,7 @@ export function LiveCanvas({
     if (e.button > 0 || profileRef.current) return;
     if (pinch.current) return;
     if (e.isPrimary) (finger.current = e), (onHandle.current = false);
-    else if (pinchDown(e)) return;
+    else if (pinchDown(e) || (!words?.still && lateInPan(e))) return;
     // Any other second finger while one is on a word does nothing.
     if (word.current && !e.isPrimary) return;
     tap.current = null;
@@ -1011,7 +1037,7 @@ export function LiveCanvas({
     if (finger.current?.pointerId === e.pointerId) finger.current = null;
     const p = pan.current;
     if (p) {
-      const one = p.at.size === 1;
+      const one = p.at.size === 1 && !p.two;
       if (!panUp(e, p) && one && e.type !== 'pointercancel') {
         const { px, py } = toCanvas(e);
         tap.current = { px, py };

@@ -335,15 +335,18 @@ export function slotFixed(slot: number) {
 
 /**
  * What a drag needs about the photo under canvas point (px,py), if it is `slot` and can move: the picture and box as last
- * drawn, and a function from canvas pixels to the photo's own drawing units.
+ * drawn, and a function from canvas pixels to the photo's own drawing units. `box`: anywhere in the photo's box will do, its shape and
+ * what lies over it aside (the second finger of a pinch that missed the shape).
  */
-export function panTarget(slot: number, px: number, py: number) {
-  hitSlot(px, py);
-  if (hit.slot !== slot || hit.empty) return null;
+export function panTarget(slot: number, px: number, py: number, box = false) {
+  if (!box) {
+    hitSlot(px, py);
+    if (hit.slot !== slot || hit.empty) return null;
+  }
   for (let i = count - 1; i >= 0; i--) {
     const r = recs[i];
     const det = r.a * r.d - r.b * r.c;
-    if (r.slot !== slot || !r.img || Math.abs(det) < 1e-9) continue;
+    if (r.slot !== slot || !r.img || r.img.ph || Math.abs(det) < 1e-9) continue;
     inverse(r, det, px, py);
     if (P[0] < r.bx || P[0] > r.bx + r.bw || P[1] < r.by || P[1] > r.by + r.bh) continue;
     if (!r.movable) return null;

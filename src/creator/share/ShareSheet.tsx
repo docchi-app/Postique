@@ -260,12 +260,16 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     }
     return p;
   };
-  // M1.4: Status / Story / Reel default to video ("Photo instead"), an Instagram post to a photo ("Video"); Save remembers the last choice.
-  const [picks, setPicks] = useState<Partial<Record<Target['kind'], 'video' | 'photo'>>>({});
-  const modeFor = (x: Target): 'video' | 'photo' => (picks[x.kind] ?? (x.kind === 'save' ? lastMode() : x.kind === 'post' ? 'photo' : 'video'));
-  const motionFor = (x: Target) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt) && modeFor(x) === 'video';
   // S6: the Video / Photo choice shows whenever some target of the sheet can be a clip (not only the lead), and is kept per kind of target
   const motionT = lay ? [lay.lead, ...lay.rows, ...lay.tiles].find((x) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt)) : undefined;
+  // M1.4: Status / Story / Reel default to video ("Photo instead"), an Instagram post to a photo ("Video"); Save remembers the last choice.
+  const [picks, setPicks] = useState<Partial<Record<Target['kind'], 'video' | 'photo'>>>({});
+  // Save is on the same sheet as the chips, so with chips on screen it gives what they show.
+  const modeFor = (x: Target): 'video' | 'photo' => {
+    const k = x.kind === 'save' && motionT ? motionT.kind : x.kind;
+    return picks[k] ?? (k === 'save' ? lastMode() : k === 'post' ? 'photo' : 'video');
+  };
+  const motionFor = (x: Target) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt) && modeFor(x) === 'video';
   const [thumb, setThumb] = useState<string | null>(null);
   const leadFmt = lay && lay.lead.fmt !== 'reel916' ? lay.lead.fmt : null; // never make a video just for a thumbnail
   useEffect(() => {
