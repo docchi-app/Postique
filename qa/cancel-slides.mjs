@@ -3,10 +3,14 @@
  * Cancel while a carousel is being saved ("Save and share": slides + swipe video). Taps Cancel some time into the save and times how long the sheet takes to
  * come back (.kinds). Then: save, cancel, save again, and the files must be byte-equal to a save nobody cancelled; no errors, the draft keeps its photos.
  *   npm run build && npx vite preview --port 4173, then   node qa/cancel-slides.mjs
+ *   STUB=1 REPS=0 node qa/cancel-slides.mjs   against the dev server (npx vite, port 5173): the video is made frame by frame, so its bytes are compared too
  * env: URL, REPS (8; 0 = only the file checks), DELAYS (100,500,1000,2000 ms), LIMIT (1000 ms, the longest median that passes), WORST (2500 ms, the longest single answer), TIME_ONLY=1,
  * THROTTLE (1; 6 = a page six times slower, like a weak phone)
  */
-import { launch, home, openCard, addPhotos, readDb, makeChecker } from './drafts-lib.mjs';
+import { exposeTranscodeStub, stubSource } from './slowstub.mjs';
+const STUB = !!process.env.STUB;
+if (STUB) process.env.URL = (process.env.URL || 'http://localhost:5173').replace(/\/?$/, '/?vrung=b');
+const { launch, home, openCard, addPhotos, readDb, makeChecker } = await import('./drafts-lib.mjs');
 const REPS = +(process.env.REPS || 8);
 const DELAYS = (process.env.DELAYS || '100,500,1000,2000').split(',').map(Number);
 const LIMIT = +(process.env.LIMIT || 1000);
@@ -35,6 +39,10 @@ const init = () => {
 
 async function open() {
   const L = await launch({ init });
+  if (STUB) {
+    await L.page.addInitScript(stubSource);
+    await exposeTranscodeStub(L.page);
+  }
   await home(L.page);
   await openCard(L.page, 2);
   await addPhotos(L.page, 7);
@@ -57,15 +65,21 @@ async function cancelAt(page, ms) {
   return r;
 }
 
-/** name, size and SHA-256 of every file in the result, in order. */
+/**
+ * Kind, size and SHA-256 of every file in the result, in order. Desktop Chromium has no H.264, so without STUB the video is recorded in real time and no
+ * two takes are alike (not on a build without a cancel either): there it only has to be there and not empty. STUB=1 compares its bytes too.
+ */
 async function files(page) {
+  const t0 = Date.now();
   await page.waitForSelector('.sheet .result, .sheet .warn', { timeout: 300000 });
-  return page.$$eval('.sheet .result img, .sheet .result video', (els) =>
+  console.log(`(this save took ${Math.round((Date.now() - t0) / 1000)} s)`);
+  return page.$$eval('.sheet .result img, .sheet .result video', (els, all) =>
     Promise.all(els.map(async (e) => {
       const b = await (await fetch(e.src)).arrayBuffer();
+      if (e.tagName === 'VIDEO' && !all) return `VIDEO ${b.byteLength > 100000 ? 'made' : 'EMPTY'}`;
       const h = new Uint8Array(await crypto.subtle.digest('SHA-256', b));
       return `${e.tagName} ${b.byteLength} ${[...h].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16)}`;
-    })));
+    })), STUB);
 }
 
 const all = new Map(DELAYS.map((d) => [d, []]));
