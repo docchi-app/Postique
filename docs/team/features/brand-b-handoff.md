@@ -17,7 +17,6 @@ Branch `feat/brand-b`, code at 3aa1c941 (contains C's e2f3ed3, mark.ts). `tsc` a
 - List wait: only the Personal/Creator template grid waits; the "Reels with music" row and CreatorFeed do not.
 - "Also save a silent copy" keeps its old progress bar (not one of the four waits).
 - Old WebView: conic-gradient has a linear fallback, unchecked.
-- `useEased` `shownBusy` and `Progress` for save are now unused except for the silent copy.
 
 ## Verify
 `npm run build && npx vite preview`; mockup: `git show origin/design/brand-kit:mockups/brand-kit/index.html`.
