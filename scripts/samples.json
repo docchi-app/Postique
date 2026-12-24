@@ -1,813 +1,813 @@
 [
-  {
-    "id": "chai-hand",
-    "photoPath": "photo-1633069683078-b180ba2afd89",
-    "page": "https://unsplash.com/photos/a-person-holding-a-cup-of-tea-on-a-wooden-table-_w_9J1qJD9E",
-    "photographer": "Harshit Mahabale",
-    "handle": "@harshit_mahabale",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "cafe",
-    "focus": {
-      "x": 0.3,
-      "y": 0.55
-    },
-    "alt": "A hand holding a cup of chai on a weathered wooden table, a small brass kulhad beside it"
+ {
+  "id": "chai-hand",
+  "photoPath": "photo-1633069683078-b180ba2afd89",
+  "page": "https://unsplash.com/photos/a-person-holding-a-cup-of-tea-on-a-wooden-table-_w_9J1qJD9E",
+  "photographer": "Harshit Mahabale",
+  "handle": "@harshit_mahabale",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "cafe",
+  "focus": {
+   "x": 0.3,
+   "y": 0.55
   },
-  {
-    "id": "kulhad-chai",
-    "photoPath": "photo-1792143663827-c77f1c1f2d71",
-    "page": "https://unsplash.com/photos/glass-of-masala-chai-on-wood-c9nTmIvehyM",
-    "photographer": "Tirth Patel",
-    "handle": "@piedcipher",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "cafe",
-    "focus": {
-      "x": 0.4,
-      "y": 0.62
-    },
-    "alt": "A cutting-chai glass of milky masala chai on a rough wooden table against a peeling green wall."
+  "alt": "A hand holding a cup of chai on a weathered wooden table, a small brass kulhad beside it"
+ },
+ {
+  "id": "kulhad-chai",
+  "photoPath": "photo-1792143663827-c77f1c1f2d71",
+  "page": "https://unsplash.com/photos/glass-of-masala-chai-on-wood-c9nTmIvehyM",
+  "photographer": "Tirth Patel",
+  "handle": "@piedcipher",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "cafe",
+  "focus": {
+   "x": 0.4,
+   "y": 0.62
   },
-  {
-    "id": "cafe-window",
-    "photoPath": "photo-1644334886959-3248897635c6",
-    "page": "https://unsplash.com/photos/a-cup-of-coffee-sitting-on-top-of-a-table-UfIQnvGQQtc",
-    "photographer": "Hrushi Chavhan",
-    "handle": "@hcphotos",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "cafe",
-    "focus": {
-      "x": 0.52,
-      "y": 0.55
-    },
-    "alt": "A glass espresso cup on a pale marble table in bright window light with leafy shadows falling across it."
+  "alt": "A cutting-chai glass of milky masala chai on a rough wooden table against a peeling green wall."
+ },
+ {
+  "id": "cafe-window",
+  "photoPath": "photo-1644334886959-3248897635c6",
+  "page": "https://unsplash.com/photos/a-cup-of-coffee-sitting-on-top-of-a-table-UfIQnvGQQtc",
+  "photographer": "Hrushi Chavhan",
+  "handle": "@hcphotos",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "cafe",
+  "focus": {
+   "x": 0.52,
+   "y": 0.55
   },
-  {
-    "id": "thali",
-    "photoPath": "photo-1789994405563-b372d9a270c2",
-    "page": "https://unsplash.com/photos/indian-thali-meal-with-curry-9iDRF3gVngk",
-    "photographer": "Zoshua Colah",
-    "handle": "@zoshuacolah",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Overhead view of a green tray holding a dal, curry, papad, rotis, raita, onion and pickle in small bowls."
+  "alt": "A glass espresso cup on a pale marble table in bright window light with leafy shadows falling across it."
+ },
+ {
+  "id": "thali",
+  "photoPath": "photo-1789994405563-b372d9a270c2",
+  "page": "https://unsplash.com/photos/indian-thali-meal-with-curry-9iDRF3gVngk",
+  "photographer": "Zoshua Colah",
+  "handle": "@zoshuacolah",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "chaat",
-    "photoPath": "photo-1788620473431-df599434a3d3",
-    "page": "https://unsplash.com/photos/_JvzS0ZX17Q",
-    "photographer": "Zoshua Colah",
-    "handle": "@zoshuacolah",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "food",
-    "focus": {
-      "x": 0.48,
-      "y": 0.6
-    },
-    "alt": "A hand holding a leaf bowl of chaat topped with yogurt and green chutney, with a wooden spoon, on a Jaipur street at night."
+  "alt": "Overhead view of a green tray holding a dal, curry, papad, rotis, raita, onion and pickle in small bowls."
+ },
+ {
+  "id": "chaat",
+  "photoPath": "photo-1788620473431-df599434a3d3",
+  "page": "https://unsplash.com/photos/_JvzS0ZX17Q",
+  "photographer": "Zoshua Colah",
+  "handle": "@zoshuacolah",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "food",
+  "focus": {
+   "x": 0.48,
+   "y": 0.6
   },
-  {
-    "id": "mithai",
-    "photoPath": "photo-1760263215450-b13943da7e17",
-    "page": "https://unsplash.com/photos/K6ZduGK1WPo",
-    "photographer": "Zoshua Colah",
-    "handle": "@zoshuacolah",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "A tall pile of golden imarti sweets on a steel tray under a warm hanging lamp in a Delhi mithai shop."
+  "alt": "A hand holding a leaf bowl of chaat topped with yogurt and green chutney, with a wooden spoon, on a Jaipur street at night."
+ },
+ {
+  "id": "mithai",
+  "photoPath": "photo-1760263215450-b13943da7e17",
+  "page": "https://unsplash.com/photos/K6ZduGK1WPo",
+  "photographer": "Zoshua Colah",
+  "handle": "@zoshuacolah",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "dosa-breakfast",
-    "photoPath": "photo-1668236543090-82eba5ee5976",
-    "page": "https://unsplash.com/photos/dosa-with-masala-and-chutney-breakfast-5oF7d_hPJG4",
-    "photographer": "Paul",
-    "handle": "@paul19977",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "A large rolled dosa on a teal plate with steel bowls of potato masala, sambar, coconut and green chutneys and a sweet."
+  "alt": "A tall pile of golden imarti sweets on a steel tray under a warm hanging lamp in a Delhi mithai shop."
+ },
+ {
+  "id": "dosa-breakfast",
+  "photoPath": "photo-1668236543090-82eba5ee5976",
+  "page": "https://unsplash.com/photos/dosa-with-masala-and-chutney-breakfast-5oF7d_hPJG4",
+  "photographer": "Paul",
+  "handle": "@paul19977",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "biryani",
-    "photoPath": "photo-1752673508949-f4aeeaef75f0",
-    "page": "https://unsplash.com/photos/delicious-rice-dish-served-in-a-clay-bowl-tPI0nbTSMJY",
-    "photographer": "ANOOF C",
-    "handle": "@anoofc",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Biryani of saffron rice with fried onions and herbs in a terracotta handi, with raita in a plastic cup beside it."
+  "alt": "A large rolled dosa on a teal plate with steel bowls of potato masala, sambar, coconut and green chutneys and a sweet."
+ },
+ {
+  "id": "biryani",
+  "photoPath": "photo-1752673508949-f4aeeaef75f0",
+  "page": "https://unsplash.com/photos/delicious-rice-dish-served-in-a-clay-bowl-tPI0nbTSMJY",
+  "photographer": "ANOOF C",
+  "handle": "@anoofc",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "maggi-hills",
-    "photoPath": "photo-1692273212247-f5efb3fc9b87",
-    "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-food-on-top-of-a-wooden-table-778v4yb3G8s",
-    "photographer": "Kaushal Premlani",
-    "handle": "@premlani",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "food",
-    "focus": {
-      "x": 0.48,
-      "y": 0.7
-    },
-    "alt": "Steaming masala instant noodles topped with tomato and coriander on a yellow enamel plate, on a dark wooden table."
+  "alt": "Biryani of saffron rice with fried onions and herbs in a terracotta handi, with raita in a plastic cup beside it."
+ },
+ {
+  "id": "maggi-hills",
+  "photoPath": "photo-1692273212247-f5efb3fc9b87",
+  "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-food-on-top-of-a-wooden-table-778v4yb3G8s",
+  "photographer": "Kaushal Premlani",
+  "handle": "@premlani",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "food",
+  "focus": {
+   "x": 0.48,
+   "y": 0.7
   },
-  {
-    "id": "coffee-view",
-    "photoPath": "photo-1632494570925-189fd0025985",
-    "page": "https://unsplash.com/photos/a-cup-sitting-on-a-window-sill-in-front-of-a-window-QscGYfYmjKg",
-    "photographer": "Maheima Kapur",
-    "handle": "@maheima_kapur",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "cafe",
-    "focus": {
-      "x": 0.31,
-      "y": 0.6
-    },
-    "alt": "A plain white cup on a wooden window sill, with open windows and misty blue Nilgiri hills behind."
+  "alt": "Steaming masala instant noodles topped with tomato and coriander on a yellow enamel plate, on a dark wooden table."
+ },
+ {
+  "id": "coffee-view",
+  "photoPath": "photo-1632494570925-189fd0025985",
+  "page": "https://unsplash.com/photos/a-cup-sitting-on-a-window-sill-in-front-of-a-window-QscGYfYmjKg",
+  "photographer": "Maheima Kapur",
+  "handle": "@maheima_kapur",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "cafe",
+  "focus": {
+   "x": 0.31,
+   "y": 0.6
   },
-  {
-    "id": "flowers-window",
-    "photoPath": "photo-1789971649652-ae5dfeeaa7b4",
-    "page": "https://unsplash.com/photos/marigold-and-jasmine-flower-garlands-EEeGY0XgNSw",
-    "photographer": "Sangram Rakate",
-    "handle": "@najaratonajaria",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "portrait",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "Strings of orange marigold and white jasmine garlands hanging from a wooden beam against soft greenish bokeh."
+  "alt": "A plain white cup on a wooden window sill, with open windows and misty blue Nilgiri hills behind."
+ },
+ {
+  "id": "flowers-window",
+  "photoPath": "photo-1789971649652-ae5dfeeaa7b4",
+  "page": "https://unsplash.com/photos/marigold-and-jasmine-flower-garlands-EEeGY0XgNSw",
+  "photographer": "Sangram Rakate",
+  "handle": "@najaratonajaria",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "popcorn-movie",
-    "photoPath": "photo-1768851062753-4face8de185c",
-    "page": "https://unsplash.com/photos/g21ELpRV_es",
-    "photographer": "barak ziv",
-    "handle": "@bzwork",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "cafe",
-    "focus": {
-      "x": 0.45,
-      "y": 0.65
-    },
-    "alt": "A steel bowl heaped with popcorn in a dark room with warm red light at the edge."
+  "alt": "Strings of orange marigold and white jasmine garlands hanging from a wooden beam against soft greenish bokeh."
+ },
+ {
+  "id": "popcorn-movie",
+  "photoPath": "photo-1768851062753-4face8de185c",
+  "page": "https://unsplash.com/photos/g21ELpRV_es",
+  "photographer": "barak ziv",
+  "handle": "@bzwork",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "cafe",
+  "focus": {
+   "x": 0.45,
+   "y": 0.65
   },
-  {
-    "id": "mehendi-hands",
-    "photoPath": "photo-1770346279037-89853a3e8c60",
-    "page": "https://unsplash.com/photos/womans-hand-with-intricate-mehndi-and-rings-eS1T_VCxH6E",
-    "photographer": "Sandy Millar",
-    "handle": "@sandym10",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "portrait",
-    "focus": {
-      "x": 0.38,
-      "y": 0.62
-    },
-    "alt": "Close-up of a hand covered in dark red-brown henna with a peacock ring and a diamond ring, against warm blurred red and pink."
+  "alt": "A steel bowl heaped with popcorn in a dark room with warm red light at the edge."
+ },
+ {
+  "id": "mehendi-hands",
+  "photoPath": "photo-1770346279037-89853a3e8c60",
+  "page": "https://unsplash.com/photos/womans-hand-with-intricate-mehndi-and-rings-eS1T_VCxH6E",
+  "photographer": "Sandy Millar",
+  "handle": "@sandym10",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.38,
+   "y": 0.62
   },
-  {
-    "id": "mumbai-seaface",
-    "photoPath": "photo-1662509418097-956310de88f0",
-    "page": "https://unsplash.com/photos/a-city-skyline-at-sunset-bAwT-vSd46Y",
-    "photographer": "Garvit",
-    "handle": "@photophilic_spook",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "city",
-    "focus": {
-      "x": 0.5,
-      "y": 0.6
-    },
-    "alt": "Pink and violet dusk sky over the Mumbai skyline, seen across the dark Arabian Sea from Marine Drive."
+  "alt": "Close-up of a hand covered in dark red-brown henna with a peacock ring and a diamond ring, against warm blurred red and pink."
+ },
+ {
+  "id": "mumbai-seaface",
+  "photoPath": "photo-1662509418097-956310de88f0",
+  "page": "https://unsplash.com/photos/a-city-skyline-at-sunset-bAwT-vSd46Y",
+  "photographer": "Garvit",
+  "handle": "@photophilic_spook",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
   },
-  {
-    "id": "delhi-lane",
-    "photoPath": "photo-1685110191139-eb2caaac220d",
-    "page": "https://unsplash.com/photos/a-man-is-walking-down-a-narrow-alley-way-g8baCZ9_nGw",
-    "photographer": "Touann Gatouillat Vergos",
-    "handle": "@touann",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "city",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "A hazy, backlit Old Delhi lane with shuttered shops, tangled wires and a few figures in silhouette."
+  "alt": "Pink and violet dusk sky over the Mumbai skyline, seen across the dark Arabian Sea from Marine Drive."
+ },
+ {
+  "id": "delhi-lane",
+  "photoPath": "photo-1685110191139-eb2caaac220d",
+  "page": "https://unsplash.com/photos/a-man-is-walking-down-a-narrow-alley-way-g8baCZ9_nGw",
+  "photographer": "Touann Gatouillat Vergos",
+  "handle": "@touann",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "autorickshaw",
-    "photoPath": "photo-1564291886459-a39ad7415125",
-    "page": "https://unsplash.com/photos/Qtd0c_FanWg",
-    "photographer": "Akshay Nanavati",
-    "handle": "@anphotos",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "city",
-    "focus": {
-      "x": 0.62,
-      "y": 0.47
-    },
-    "alt": "A green-and-yellow auto-rickshaw panned at speed on a city street, background streaked with motion blur."
+  "alt": "A hazy, backlit Old Delhi lane with shuttered shops, tangled wires and a few figures in silhouette."
+ },
+ {
+  "id": "autorickshaw",
+  "photoPath": "photo-1564291886459-a39ad7415125",
+  "page": "https://unsplash.com/photos/Qtd0c_FanWg",
+  "photographer": "Akshay Nanavati",
+  "handle": "@anphotos",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "city",
+  "focus": {
+   "x": 0.62,
+   "y": 0.47
   },
-  {
-    "id": "market-spice",
-    "photoPath": "photo-1704712125222-f1569c7f3441",
-    "page": "https://unsplash.com/photos/a-bunch-of-bags-filled-with-lots-of-flowers-BxzoLudpOtg",
-    "photographer": "M Nitin Bhaskar",
-    "handle": "@nitinbhaskar",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "city",
-    "focus": {
-      "x": 0.55,
-      "y": 0.45
-    },
-    "alt": "Heaps of orange and yellow marigolds wrapped in red, pink and orange cloth bundles at a flower market in Jaipur."
+  "alt": "A green-and-yellow auto-rickshaw panned at speed on a city street, background streaked with motion blur."
+ },
+ {
+  "id": "market-spice",
+  "photoPath": "photo-1704712125222-f1569c7f3441",
+  "page": "https://unsplash.com/photos/a-bunch-of-bags-filled-with-lots-of-flowers-BxzoLudpOtg",
+  "photographer": "M Nitin Bhaskar",
+  "handle": "@nitinbhaskar",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "city",
+  "focus": {
+   "x": 0.55,
+   "y": 0.45
   },
-  {
-    "id": "night-city-neon",
-    "photoPath": "photo-1774986435782-a95f390f8d1e",
-    "page": "https://unsplash.com/photos/car-driving-at-night-with-light-streaks-Xn1wT1vMJCQ",
-    "photographer": "Atul Pandey",
-    "handle": "@iatulp",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "city",
-    "focus": {
-      "x": 0.47,
-      "y": 0.5
-    },
-    "alt": "A car silhouette sweeps through blue, yellow and red light streaks on a dark night street."
+  "alt": "Heaps of orange and yellow marigolds wrapped in red, pink and orange cloth bundles at a flower market in Jaipur."
+ },
+ {
+  "id": "night-city-neon",
+  "photoPath": "photo-1774986435782-a95f390f8d1e",
+  "page": "https://unsplash.com/photos/car-driving-at-night-with-light-streaks-Xn1wT1vMJCQ",
+  "photographer": "Atul Pandey",
+  "handle": "@iatulp",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "city",
+  "focus": {
+   "x": 0.47,
+   "y": 0.5
   },
-  {
-    "id": "monsoon-rain",
-    "photoPath": "photo-1659370427925-5d40b64689b0",
-    "page": "https://unsplash.com/photos/ch-gw66rdAg",
-    "photographer": "Sehajpal Singh",
-    "handle": "@fujix_pal",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "city",
-    "focus": {
-      "x": 0.5,
-      "y": 0.62
-    },
-    "alt": "Shallow-focus view of people from behind under black umbrellas on a wet, rainy city street."
+  "alt": "A car silhouette sweeps through blue, yellow and red light streaks on a dark night street."
+ },
+ {
+  "id": "monsoon-rain",
+  "photoPath": "photo-1659370427925-5d40b64689b0",
+  "page": "https://unsplash.com/photos/ch-gw66rdAg",
+  "photographer": "Sehajpal Singh",
+  "handle": "@fujix_pal",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.62
   },
-  {
-    "id": "rajasthan-wall",
-    "photoPath": "photo-1670158575220-3beebb2be99b",
-    "page": "https://unsplash.com/photos/a-blue-door-with-a-window-Lw6Q0ip7-rM",
-    "photographer": "Rahul Chakraborty",
-    "handle": "@hckmstrrahul",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "city",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "A scalloped-arch alcove in a vivid Jodhpur-blue wall with terracotta pots and a wooden shutter in strong sun."
+  "alt": "Shallow-focus view of people from behind under black umbrellas on a wet, rainy city street."
+ },
+ {
+  "id": "rajasthan-wall",
+  "photoPath": "photo-1670158575220-3beebb2be99b",
+  "page": "https://unsplash.com/photos/a-blue-door-with-a-window-Lw6Q0ip7-rM",
+  "photographer": "Rahul Chakraborty",
+  "handle": "@hckmstrrahul",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "city",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "jaipur-gate",
-    "photoPath": "photo-1746542296681-2ed4aa1b8133",
-    "page": "https://unsplash.com/photos/a-long-arched-corridor-with-light-and-shadows-_yj-jov2Z1s",
-    "photographer": "R B",
-    "handle": "@raghavb",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "city",
-    "focus": {
-      "x": 0.54,
-      "y": 0.36
-    },
-    "alt": "A long peach-coloured arched corridor with sunlit and shadowed bays receding to a small doorway."
+  "alt": "A scalloped-arch alcove in a vivid Jodhpur-blue wall with terracotta pots and a wooden shutter in strong sun."
+ },
+ {
+  "id": "jaipur-gate",
+  "photoPath": "photo-1746542296681-2ed4aa1b8133",
+  "page": "https://unsplash.com/photos/a-long-arched-corridor-with-light-and-shadows-_yj-jov2Z1s",
+  "photographer": "R B",
+  "handle": "@raghavb",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "city",
+  "focus": {
+   "x": 0.54,
+   "y": 0.36
   },
-  {
-    "id": "dupatta-turned",
-    "photoPath": "photo-1615743768916-43dae70e0fb0",
-    "page": "https://unsplash.com/photos/woman-in-black-shirt-standing-near-brown-wooden-wall-during-daytime-3pa_x4vXqp4",
-    "photographer": "Ravi Sharma",
-    "handle": "@ravinepz",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "portrait",
-    "focus": {
-      "x": 0.55,
-      "y": 0.62
-    },
-    "alt": "A woman with long auburn hair seen fully from behind, standing before a red sandstone wall in Delhi."
+  "alt": "A long peach-coloured arched corridor with sunlit and shadowed bays receding to a small doorway."
+ },
+ {
+  "id": "dupatta-turned",
+  "photoPath": "photo-1615743768916-43dae70e0fb0",
+  "page": "https://unsplash.com/photos/woman-in-black-shirt-standing-near-brown-wooden-wall-during-daytime-3pa_x4vXqp4",
+  "photographer": "Ravi Sharma",
+  "handle": "@ravinepz",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.55,
+   "y": 0.62
   },
-  {
-    "id": "silhouette-window",
-    "photoPath": "photo-1514249848804-48ed94022aeb",
-    "page": "https://unsplash.com/photos/a-silhouette-of-a-person-looking-out-of-a-window-od-2xks9Alc",
-    "photographer": "sean Kong",
-    "handle": "@seankkkkkkkkkkkkkk",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "portrait",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "Black profile silhouette of a person with wavy hair against a grey-blue window."
+  "alt": "A woman with long auburn hair seen fully from behind, standing before a red sandstone wall in Delhi."
+ },
+ {
+  "id": "silhouette-window",
+  "photoPath": "photo-1514249848804-48ed94022aeb",
+  "page": "https://unsplash.com/photos/a-silhouette-of-a-person-looking-out-of-a-window-od-2xks9Alc",
+  "photographer": "sean Kong",
+  "handle": "@seankkkkkkkkkkkkkk",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "goa-beach-wide",
-    "photoPath": "photo-1515307638821-8c2ece10bf6a",
-    "page": "https://unsplash.com/photos/palm-trees-near-seashore-WSe6NAwwESA",
-    "photographer": "Kotagauni Srinivas",
-    "handle": "@kotagauni_srinivas",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "beach",
-    "focus": {
-      "x": 0.6,
-      "y": 0.7
-    },
-    "alt": "Tilted coconut palms frame golden-hour Palolem Beach, calm sea and hills beyond."
+  "alt": "Black profile silhouette of a person with wavy hair against a grey-blue window."
+ },
+ {
+  "id": "goa-beach-wide",
+  "photoPath": "photo-1515307638821-8c2ece10bf6a",
+  "page": "https://unsplash.com/photos/palm-trees-near-seashore-WSe6NAwwESA",
+  "photographer": "Kotagauni Srinivas",
+  "handle": "@kotagauni_srinivas",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.6,
+   "y": 0.7
   },
-  {
-    "id": "gokarna-coast",
-    "photoPath": "photo-1576440742053-8820cffa7bae",
-    "page": "https://unsplash.com/photos/grass-covered-mountain-island-during-day-9L7Trfh_H0E",
-    "photographer": "Darshan Gajara",
-    "handle": "@weirdowizard",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "beach",
-    "focus": {
-      "x": 0.45,
-      "y": 0.5
-    },
-    "alt": "A green wooded headland and dark rocks meet a sandy cove and calm sea at Paradise Beach, Gokarna."
+  "alt": "Tilted coconut palms frame golden-hour Palolem Beach, calm sea and hills beyond."
+ },
+ {
+  "id": "gokarna-coast",
+  "photoPath": "photo-1576440742053-8820cffa7bae",
+  "page": "https://unsplash.com/photos/grass-covered-mountain-island-during-day-9L7Trfh_H0E",
+  "photographer": "Darshan Gajara",
+  "handle": "@weirdowizard",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.45,
+   "y": 0.5
   },
-  {
-    "id": "kerala-backwater",
-    "photoPath": "photo-1785932413547-cdd1159e1f1e",
-    "page": "https://unsplash.com/photos/houseboat-on-palm-lined-kerala-backwaters-gz7xAGTQiC4",
-    "photographer": "RANJIT MIRDHA | Alphawilds.IN",
-    "handle": "@alphawildsin",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "beach",
-    "focus": {
-      "x": 0.45,
-      "y": 0.7
-    },
-    "alt": "A traditional Kerala kettuvallam houseboat glides across calm backwaters in front of dense palms."
+  "alt": "A green wooded headland and dark rocks meet a sandy cove and calm sea at Paradise Beach, Gokarna."
+ },
+ {
+  "id": "kerala-backwater",
+  "photoPath": "photo-1785932413547-cdd1159e1f1e",
+  "page": "https://unsplash.com/photos/houseboat-on-palm-lined-kerala-backwaters-gz7xAGTQiC4",
+  "photographer": "RANJIT MIRDHA | Alphawilds.IN",
+  "handle": "@alphawildsin",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.45,
+   "y": 0.7
   },
-  {
-    "id": "sunset-silhouette",
-    "photoPath": "photo-1717177724724-075c564922b0",
-    "page": "https://unsplash.com/photos/the-sun-is-setting-over-the-ocean-waves-vMUWnbJ5-90",
-    "photographer": "Joydeep Sensarma",
-    "handle": "@jsensarma",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "beach",
-    "focus": {
-      "x": 0.49,
-      "y": 0.47
-    },
-    "alt": "A red sun sinks over the horizon above rolling waves and an orange-streaked sky in Goa."
+  "alt": "A traditional Kerala kettuvallam houseboat glides across calm backwaters in front of dense palms."
+ },
+ {
+  "id": "sunset-silhouette",
+  "photoPath": "photo-1717177724724-075c564922b0",
+  "page": "https://unsplash.com/photos/the-sun-is-setting-over-the-ocean-waves-vMUWnbJ5-90",
+  "photographer": "Joydeep Sensarma",
+  "handle": "@jsensarma",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.49,
+   "y": 0.47
   },
-  {
-    "id": "sunset-tall",
-    "photoPath": "photo-1724998524041-6ad55dd1a8dc",
-    "page": "https://unsplash.com/photos/a-palm-tree-is-silhouetted-against-a-sunset-over-the-ocean-kxAbk9vwaeA",
-    "photographer": "Milin John",
-    "handle": "@milinjohn",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "beach",
-    "focus": {
-      "x": 0.3,
-      "y": 0.5
-    },
-    "alt": "A coconut palm silhouetted against a peach-to-pink sunset sky above a calm sea with a distant sailboat."
+  "alt": "A red sun sinks over the horizon above rolling waves and an orange-streaked sky in Goa."
+ },
+ {
+  "id": "sunset-tall",
+  "photoPath": "photo-1724998524041-6ad55dd1a8dc",
+  "page": "https://unsplash.com/photos/a-palm-tree-is-silhouetted-against-a-sunset-over-the-ocean-kxAbk9vwaeA",
+  "photographer": "Milin John",
+  "handle": "@milinjohn",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.3,
+   "y": 0.5
   },
-  {
-    "id": "spiti-valley",
-    "photoPath": "photo-1741790966255-aa769e7d77da",
-    "page": "https://unsplash.com/photos/scenic-mountain-landscape-with-a-winding-road-OW-VyhNWIpg",
-    "photographer": "Rohit Dey",
-    "handle": "@rohit16dey",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "mountain",
-    "focus": {
-      "x": 0.5,
-      "y": 0.6
-    },
-    "alt": "A gravel road winds past a glacial stream under a snow-flecked Himalayan peak in Spiti Valley."
+  "alt": "A coconut palm silhouetted against a peach-to-pink sunset sky above a calm sea with a distant sailboat."
+ },
+ {
+  "id": "spiti-valley",
+  "photoPath": "photo-1741790966255-aa769e7d77da",
+  "page": "https://unsplash.com/photos/scenic-mountain-landscape-with-a-winding-road-OW-VyhNWIpg",
+  "photographer": "Rohit Dey",
+  "handle": "@rohit16dey",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.6
   },
-  {
-    "id": "ladakh-tall",
-    "photoPath": "photo-1753120709457-c04872420861",
-    "page": "https://unsplash.com/photos/prayer-flags-flutter-above-a-snowy-mountain-yI-2Dv7MwDA",
-    "photographer": "jewad alnabi",
-    "handle": "@jewadalnabi",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "mountain",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "Blurred colourful prayer flags in the foreground with a snow-streaked Ladakh peak against deep blue sky."
+  "alt": "A gravel road winds past a glacial stream under a snow-flecked Himalayan peak in Spiti Valley."
+ },
+ {
+  "id": "ladakh-tall",
+  "photoPath": "photo-1753120709457-c04872420861",
+  "page": "https://unsplash.com/photos/prayer-flags-flutter-above-a-snowy-mountain-yI-2Dv7MwDA",
+  "photographer": "jewad alnabi",
+  "handle": "@jewadalnabi",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "himachal-road",
-    "photoPath": "photo-1784240256561-96f3264d221a",
-    "page": "https://unsplash.com/photos/empty-road-winding-through-a-vast-mountain-landscape-RhcTvlIzIrI",
-    "photographer": "Zoshua Colah",
-    "handle": "@zoshuacolah",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "mountain",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "An empty tarmac road curves toward sunlit Himalayan peaks in the Bhaga valley near Jispa."
+  "alt": "Blurred colourful prayer flags in the foreground with a snow-streaked Ladakh peak against deep blue sky."
+ },
+ {
+  "id": "himachal-road",
+  "photoPath": "photo-1784240256561-96f3264d221a",
+  "page": "https://unsplash.com/photos/empty-road-winding-through-a-vast-mountain-landscape-RhcTvlIzIrI",
+  "photographer": "Zoshua Colah",
+  "handle": "@zoshuacolah",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "sand-feet",
-    "photoPath": "photo-1753295804502-8b10188db589",
-    "page": "https://unsplash.com/photos/bare-feet-wading-in-shallow-water-at-the-beach-ton0hv7hTlY",
-    "photographer": "maks_d",
-    "handle": "@maks_d",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "beach",
-    "focus": {
-      "x": 0.5,
-      "y": 0.45
-    },
-    "alt": "Bare legs and feet of a woman in a blue floral skirt wading at the edge of a sandy beach at dusk."
+  "alt": "An empty tarmac road curves toward sunlit Himalayan peaks in the Bhaga valley near Jispa."
+ },
+ {
+  "id": "sand-feet",
+  "photoPath": "photo-1753295804502-8b10188db589",
+  "page": "https://unsplash.com/photos/bare-feet-wading-in-shallow-water-at-the-beach-ton0hv7hTlY",
+  "photographer": "maks_d",
+  "handle": "@maks_d",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
   },
-  {
-    "id": "palm-sky",
-    "photoPath": "photo-1644679931377-d899c7ba1cdb",
-    "page": "https://unsplash.com/photos/a-palm-tree-with-a-blue-sky-in-the-background-KErH_O931K8",
-    "photographer": "Bithinraj Mb",
-    "handle": "@bithinrajxlr8",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "beach",
-    "focus": {
-      "x": 0.5,
-      "y": 0.45
-    },
-    "alt": "A lone coconut palm leans up against a clear gradient blue sky with soft sun flare."
+  "alt": "Bare legs and feet of a woman in a blue floral skirt wading at the edge of a sandy beach at dusk."
+ },
+ {
+  "id": "palm-sky",
+  "photoPath": "photo-1644679931377-d899c7ba1cdb",
+  "page": "https://unsplash.com/photos/a-palm-tree-with-a-blue-sky-in-the-background-KErH_O931K8",
+  "photographer": "Bithinraj Mb",
+  "handle": "@bithinrajxlr8",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
   },
-  {
-    "id": "golden-field",
-    "photoPath": "photo-1708547981384-397c8e9e55a3",
-    "page": "https://unsplash.com/photos/an-aerial-view-of-a-forest-with-mountains-in-the-background-te-2W5jDGck",
-    "photographer": "Zoshua Colah",
-    "handle": "@zoshuacolah",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "mountain",
-    "focus": {
-      "x": 0.55,
-      "y": 0.65
-    },
-    "alt": "Warm low sun lights forested Sahyadri hills and a dusty ochre track in the Western Ghats near Khandala."
+  "alt": "A lone coconut palm leans up against a clear gradient blue sky with soft sun flare."
+ },
+ {
+  "id": "golden-field",
+  "photoPath": "photo-1708547981384-397c8e9e55a3",
+  "page": "https://unsplash.com/photos/an-aerial-view-of-a-forest-with-mountains-in-the-background-te-2W5jDGck",
+  "photographer": "Zoshua Colah",
+  "handle": "@zoshuacolah",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.55,
+   "y": 0.65
   },
-  {
-    "id": "sunrise-road",
-    "photoPath": "photo-1708147643408-c9e7801607ef",
-    "page": "https://unsplash.com/photos/the-sun-is-setting-over-the-water-on-the-road-LRxVwYKA3F0",
-    "photographer": "Yash Gundaraniya",
-    "handle": "@yashgundaraniya",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "mountain",
-    "focus": {
-      "x": 0.5,
-      "y": 0.58
-    },
-    "alt": "An empty straight causeway road leads to a pale sun on the horizon between two calm lakes at dusk in Kutch."
+  "alt": "Warm low sun lights forested Sahyadri hills and a dusty ochre track in the Western Ghats near Khandala."
+ },
+ {
+  "id": "sunrise-road",
+  "photoPath": "photo-1708147643408-c9e7801607ef",
+  "page": "https://unsplash.com/photos/the-sun-is-setting-over-the-water-on-the-road-LRxVwYKA3F0",
+  "photographer": "Yash Gundaraniya",
+  "handle": "@yashgundaraniya",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "mountain",
+  "focus": {
+   "x": 0.5,
+   "y": 0.58
   },
-  {
-    "id": "cake-candles",
-    "photoPath": "photo-1701925417672-c75ae7a088c2",
-    "page": "https://unsplash.com/photos/a-birthday-cake-with-lit-candles-sitting-on-a-table-BkopNBlxkek",
-    "photographer": "Georg Krause",
-    "handle": "@georgek",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "food",
-    "focus": {
-      "x": 0.5,
-      "y": 0.68
-    },
-    "alt": "A sugar-dusted bundt cake with a dozen lit colourful candles on a dark wooden table against a blurred painterly backdrop."
+  "alt": "An empty straight causeway road leads to a pale sun on the horizon between two calm lakes at dusk in Kutch."
+ },
+ {
+  "id": "cake-candles",
+  "photoPath": "photo-1701925417672-c75ae7a088c2",
+  "page": "https://unsplash.com/photos/a-birthday-cake-with-lit-candles-sitting-on-a-table-BkopNBlxkek",
+  "photographer": "Georg Krause",
+  "handle": "@georgek",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "food",
+  "focus": {
+   "x": 0.5,
+   "y": 0.68
   },
-  {
-    "id": "party-balloons",
-    "photoPath": "photo-1530103862676-de8c9debad1d",
-    "page": "https://unsplash.com/photos/selective-focus-photography-of-assorted-color-balloons-Hli3R6LKibo",
-    "photographer": "Adi Goldstein",
-    "handle": "@adigold1",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.35
-    },
-    "alt": "Glossy multicoloured party balloons with ribbons hanging from a ceiling, shallow depth of field."
+  "alt": "A sugar-dusted bundt cake with a dozen lit colourful candles on a dark wooden table against a blurred painterly backdrop."
+ },
+ {
+  "id": "party-balloons",
+  "photoPath": "photo-1530103862676-de8c9debad1d",
+  "page": "https://unsplash.com/photos/selective-focus-photography-of-assorted-color-balloons-Hli3R6LKibo",
+  "photographer": "Adi Goldstein",
+  "handle": "@adigold1",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.35
   },
-  {
-    "id": "diya-diwali",
-    "photoPath": "photo-1757693350857-61d31a1b77bf",
-    "page": "https://unsplash.com/photos/row-of-lit-diyas-in-the-dark-xpbtYpwKaUo",
-    "photographer": "Rohit Dey",
-    "handle": "@rohit16dey",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "portrait",
-    "focus": {
-      "x": 0.78,
-      "y": 0.7
-    },
-    "alt": "A single clay diya with a bright flame in the foreground and a line of glowing diyas fading into golden bokeh behind it."
+  "alt": "Glossy multicoloured party balloons with ribbons hanging from a ceiling, shallow depth of field."
+ },
+ {
+  "id": "diya-diwali",
+  "photoPath": "photo-1757693350857-61d31a1b77bf",
+  "page": "https://unsplash.com/photos/row-of-lit-diyas-in-the-dark-xpbtYpwKaUo",
+  "photographer": "Rohit Dey",
+  "handle": "@rohit16dey",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "portrait",
+  "focus": {
+   "x": 0.78,
+   "y": 0.7
   },
-  {
-    "id": "holi-colour",
-    "photoPath": "photo-1519802772250-a52a9af0eacb",
-    "page": "https://unsplash.com/photos/closeup-photo-of-person-holding-color-soils-dyPFnxxUhYk",
-    "photographer": "Debashis RC Biswas",
-    "handle": "@rcsalbum",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.5
-    },
-    "alt": "Two cupped hands full of blue, yellow and red gulal powder, a thin bracelet on one wrist, soft dark blurred background."
+  "alt": "A single clay diya with a bright flame in the foreground and a line of glowing diyas fading into golden bokeh behind it."
+ },
+ {
+  "id": "holi-colour",
+  "photoPath": "photo-1519802772250-a52a9af0eacb",
+  "page": "https://unsplash.com/photos/closeup-photo-of-person-holding-color-soils-dyPFnxxUhYk",
+  "photographer": "Debashis RC Biswas",
+  "handle": "@rcsalbum",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.5
   },
-  {
-    "id": "friends-sunset-backs",
-    "photoPath": "photo-1511632765486-a01980e01a18",
-    "page": "https://unsplash.com/photos/four-person-hands-wrap-around-shoulders-while-looking-at-sunset-PGnqT0rXWLs",
-    "photographer": "Helena Lopes",
-    "handle": "@helenalopesph",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.52,
-      "y": 0.6
-    },
-    "alt": "Four friends with arms around each other's shoulders, seen from behind against a hazy golden sunset over hills."
+  "alt": "Two cupped hands full of blue, yellow and red gulal powder, a thin bracelet on one wrist, soft dark blurred background."
+ },
+ {
+  "id": "friends-sunset-backs",
+  "photoPath": "photo-1511632765486-a01980e01a18",
+  "page": "https://unsplash.com/photos/four-person-hands-wrap-around-shoulders-while-looking-at-sunset-PGnqT0rXWLs",
+  "photographer": "Helena Lopes",
+  "handle": "@helenalopesph",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.52,
+   "y": 0.6
   },
-  {
-    "id": "friends-dhaba",
-    "photoPath": "photo-1680413002471-965cca788f5b",
-    "page": "https://unsplash.com/photos/a-couple-of-people-that-are-holding-a-cup-2QiB2kwIIAU",
-    "photographer": "Harsh Kondekar",
-    "handle": "@harsh_jpeg",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.55,
-      "y": 0.55
-    },
-    "alt": "Two hands pass a small glass of milky chai in warm, blurry street light in Mumbai."
+  "alt": "Four friends with arms around each other's shoulders, seen from behind against a hazy golden sunset over hills."
+ },
+ {
+  "id": "friends-dhaba",
+  "photoPath": "photo-1680413002471-965cca788f5b",
+  "page": "https://unsplash.com/photos/a-couple-of-people-that-are-holding-a-cup-2QiB2kwIIAU",
+  "photographer": "Harsh Kondekar",
+  "handle": "@harsh_jpeg",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.55,
+   "y": 0.55
   },
-  {
-    "id": "hands-linked",
-    "photoPath": "photo-1649326609138-09de2b661544",
-    "page": "https://unsplash.com/photos/5uOCOURiRfk",
-    "photographer": "Lukas Kaufmann",
-    "handle": "@lukaskaufmann",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "Two adult fists meeting in a fist bump, in black and white against a soft light-grey background."
+  "alt": "Two hands pass a small glass of milky chai in warm, blurry street light in Mumbai."
+ },
+ {
+  "id": "hands-linked",
+  "photoPath": "photo-1649326609138-09de2b661544",
+  "page": "https://unsplash.com/photos/5uOCOURiRfk",
+  "photographer": "Lukas Kaufmann",
+  "handle": "@lukaskaufmann",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "bangles-hands",
-    "photoPath": "photo-1771992230867-6478af331c26",
-    "page": "https://unsplash.com/photos/couple-holding-hands-with-henna-and-marigold-flowers-N1KLW-J5IsY",
-    "photographer": "Rejaul Karim",
-    "handle": "@rejaul_creativedesign",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "Two hands clasped: one with deep red mehendi, red-and-green glass bangles and a marigold wrist garland, the other in a yellow printed kurta sleeve."
+  "alt": "Two adult fists meeting in a fist bump, in black and white against a soft light-grey background."
+ },
+ {
+  "id": "bangles-hands",
+  "photoPath": "photo-1771992230867-6478af331c26",
+  "page": "https://unsplash.com/photos/couple-holding-hands-with-henna-and-marigold-flowers-N1KLW-J5IsY",
+  "photographer": "Rejaul Karim",
+  "handle": "@rejaul_creativedesign",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "road-trip-feet",
-    "photoPath": "photo-1473969631237-f466cf342b1f",
-    "page": "https://unsplash.com/photos/persons-leg-resting-on-vehicle-window-Dt86cdOH-x4",
-    "photographer": "anja.",
-    "handle": "@anja_r",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.65,
-      "y": 0.55
-    },
-    "alt": "Two bare feet and legs crossed out of a car window, seen in the wing mirror, with a dry hillside road behind."
+  "alt": "Two hands clasped: one with deep red mehendi, red-and-green glass bangles and a marigold wrist garland, the other in a yellow printed kurta sleeve."
+ },
+ {
+  "id": "road-trip-feet",
+  "photoPath": "photo-1473969631237-f466cf342b1f",
+  "page": "https://unsplash.com/photos/persons-leg-resting-on-vehicle-window-Dt86cdOH-x4",
+  "photographer": "anja.",
+  "handle": "@anja_r",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.65,
+   "y": 0.55
   },
-  {
-    "id": "vintage-then",
-    "photoPath": "photo-1556591690-3ec6b532b996",
-    "page": "https://unsplash.com/photos/two-women-standing-on-seashore-ch5QGWmDBFA",
-    "photographer": "Caitlin Venerussi",
-    "handle": "@caity_ven",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.58,
-      "y": 0.5
-    },
-    "alt": "Two friends seen from behind, close together and wading in the sea, in a grainy, sun-faded film photograph."
+  "alt": "Two bare feet and legs crossed out of a car window, seen in the wing mirror, with a dry hillside road behind."
+ },
+ {
+  "id": "vintage-then",
+  "photoPath": "photo-1556591690-3ec6b532b996",
+  "page": "https://unsplash.com/photos/two-women-standing-on-seashore-ch5QGWmDBFA",
+  "photographer": "Caitlin Venerussi",
+  "handle": "@caity_ven",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.58,
+   "y": 0.5
   },
-  {
-    "id": "concert-crowd",
-    "photoPath": "photo-1755152825416-a7b660d3bf1c",
-    "page": "https://unsplash.com/photos/concert-crowd-with-hands-raised-under-stage-lights-oqT3wEEu3ds",
-    "photographer": "Joshua Hoehne",
-    "handle": "@joshua_hoehne",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.45
-    },
-    "alt": "Silhouetted crowd heads and one raised hand in front of five golden stage spotlight beams, a performer in silhouette on stage."
+  "alt": "Two friends seen from behind, close together and wading in the sea, in a grainy, sun-faded film photograph."
+ },
+ {
+  "id": "concert-crowd",
+  "photoPath": "photo-1755152825416-a7b660d3bf1c",
+  "page": "https://unsplash.com/photos/concert-crowd-with-hands-raised-under-stage-lights-oqT3wEEu3ds",
+  "photographer": "Joshua Hoehne",
+  "handle": "@joshua_hoehne",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.45
   },
-  {
-    "id": "bottle-steel",
-    "photoPath": "photo-1613645540553-d98859ffeec5",
-    "page": "https://unsplash.com/photos/silver-vacuum-flask-on-brown-dried-grass-l4VPAybei94",
-    "photographer": "Jeffrey Brandjes",
-    "handle": "@jeffreyfotografie",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "product",
-    "focus": {
-      "x": 0.52,
-      "y": 0.5
-    },
-    "alt": "A plain stainless-steel vacuum flask with a black cap standing on dry grass with a steel cup beside it, snowy blue mountains blurred behind."
+  "alt": "Silhouetted crowd heads and one raised hand in front of five golden stage spotlight beams, a performer in silhouette on stage."
+ },
+ {
+  "id": "bottle-steel",
+  "photoPath": "photo-1613645540553-d98859ffeec5",
+  "page": "https://unsplash.com/photos/silver-vacuum-flask-on-brown-dried-grass-l4VPAybei94",
+  "photographer": "Jeffrey Brandjes",
+  "handle": "@jeffreyfotografie",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "product",
+  "focus": {
+   "x": 0.52,
+   "y": 0.5
   },
-  {
-    "id": "bottle-outdoor",
-    "photoPath": "photo-1598410924570-6e37b6c54fe6",
-    "page": "https://unsplash.com/photos/0b_x7ptjrq8",
-    "photographer": "Brooks Rice",
-    "handle": "@brooksrice",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "product",
-    "focus": {
-      "x": 0.4,
-      "y": 0.55
-    },
-    "alt": "A plain black insulated bottle with a loop cap stands on a sunlit rock beside a calm blue lake, forest blurred behind."
+  "alt": "A plain stainless-steel vacuum flask with a black cap standing on dry grass with a steel cup beside it, snowy blue mountains blurred behind."
+ },
+ {
+  "id": "bottle-outdoor",
+  "photoPath": "photo-1598410924570-6e37b6c54fe6",
+  "page": "https://unsplash.com/photos/0b_x7ptjrq8",
+  "photographer": "Brooks Rice",
+  "handle": "@brooksrice",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "product",
+  "focus": {
+   "x": 0.4,
+   "y": 0.55
   },
-  {
-    "id": "friends-beach-backs",
-    "photoPath": "photo-1746481594811-3bafdf269a22",
-    "page": "https://unsplash.com/photos/four-people-sit-on-the-beach-facing-the-sea-KkJKh8CntsQ",
-    "photographer": "Carl Tronders",
-    "handle": "@allvar",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.75
-    },
-    "alt": "Four friends sit in a row on the sand, seen from behind, looking out over wet sand flats towards the sea."
+  "alt": "A plain black insulated bottle with a loop cap stands on a sunlit rock beside a calm blue lake, forest blurred behind."
+ },
+ {
+  "id": "friends-beach-backs",
+  "photoPath": "photo-1746481594811-3bafdf269a22",
+  "page": "https://unsplash.com/photos/four-people-sit-on-the-beach-facing-the-sea-KkJKh8CntsQ",
+  "photographer": "Carl Tronders",
+  "handle": "@allvar",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.75
   },
-  {
-    "id": "friends-citylights",
-    "photoPath": "photo-1770893876204-bdf6e1f61d9d",
-    "page": "https://unsplash.com/photos/five-people-sit-on-a-hilltop-overlooking-a-distant-city-AULkWeKzjWs",
-    "photographer": "Mohammad mahdi kazemi",
-    "handle": "@shotbymmk",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.54,
-      "y": 0.55
-    },
-    "alt": "Five friends sit on a hilltop at dusk, seen from behind as dark silhouettes, looking at a distant glowing city."
+  "alt": "Four friends sit in a row on the sand, seen from behind, looking out over wet sand flats towards the sea."
+ },
+ {
+  "id": "friends-citylights",
+  "photoPath": "photo-1770893876204-bdf6e1f61d9d",
+  "page": "https://unsplash.com/photos/five-people-sit-on-a-hilltop-overlooking-a-distant-city-AULkWeKzjWs",
+  "photographer": "Mohammad mahdi kazemi",
+  "handle": "@shotbymmk",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.54,
+   "y": 0.55
   },
-  {
-    "id": "friends-roadtrip",
-    "photoPath": "photo-1720689526278-aafd1a9f28c8",
-    "page": "https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE",
-    "photographer": "Fabio Traina",
-    "handle": "@fabiotraina",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.5
-    },
-    "alt": "Four friends in silhouette on and beside a small hatchback with its boot open, above a sea of clouds at sunset in the mountains."
+  "alt": "Five friends sit on a hilltop at dusk, seen from behind as dark silhouettes, looking at a distant glowing city."
+ },
+ {
+  "id": "friends-roadtrip",
+  "photoPath": "photo-1720689526278-aafd1a9f28c8",
+  "page": "https://unsplash.com/photos/a-group-of-people-standing-on-top-of-a-car-pnYU-KbKfAE",
+  "photographer": "Fabio Traina",
+  "handle": "@fabiotraina",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.45,
+   "y": 0.5
   },
-  {
-    "id": "friends-two-now",
-    "photoPath": "photo-1505258867551-9a6e9dddb3ef",
-    "page": "https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38",
-    "photographer": "Joshua Sazon",
-    "handle": "@joshuasazon",
-    "license": "Unsplash License",
-    "fetched": "2026-12-14",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.5,
-      "y": 0.55
-    },
-    "alt": "Two women sit side by side on a rock, seen from behind, looking out at surf washing onto the shore."
+  "alt": "Four friends in silhouette on and beside a small hatchback with its boot open, above a sea of clouds at sunset in the mountains."
+ },
+ {
+  "id": "friends-two-now",
+  "photoPath": "photo-1505258867551-9a6e9dddb3ef",
+  "page": "https://unsplash.com/photos/two-women-sitting-on-cliff-looking-at-the-ocean-ysiOlHXJM38",
+  "photographer": "Joshua Sazon",
+  "handle": "@joshuasazon",
+  "license": "Unsplash License",
+  "fetched": "2026-12-14",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
   },
-  {
-    "id": "cake-before",
-    "src": "qa/fixtures/ba/pair1-before.jpg",
-    "page": "https://unsplash.com/photos/p6ds-QYulcs",
-    "photographer": "☀️Shine_ Photos",
-    "handle": "@lara_corviello",
-    "license": "Unsplash License",
-    "fetched": "2026-12-22",
-    "fallback": "food",
-    "focus": {
-      "x": 0.45,
-      "y": 0.52
-    },
-    "alt": "A plain crumb-coated cake on a glass plate, a whisk and a jar behind it"
+  "alt": "Two women sit side by side on a rock, seen from behind, looking out at surf washing onto the shore."
+ },
+ {
+  "id": "cake-before",
+  "src": "qa/fixtures/ba/pair1-before.jpg",
+  "page": "https://unsplash.com/photos/p6ds-QYulcs",
+  "photographer": "☀️Shine_ Photos",
+  "handle": "@lara_corviello",
+  "license": "Unsplash License",
+  "fetched": "2026-12-22",
+  "fallback": "food",
+  "focus": {
+   "x": 0.45,
+   "y": 0.52
   },
-  {
-    "id": "cake-after",
-    "src": "qa/fixtures/ba/pair1-after.jpg",
-    "page": "https://pixabay.com/photos/cake-food-dessert-delicious-baking-3669245/",
-    "photographer": "imazite",
-    "license": "Pixabay Content License",
-    "fetched": "2026-12-22",
-    "fallback": "food",
-    "focus": {
-      "x": 0.42,
-      "y": 0.45
-    },
-    "alt": "A pale blue drip cake topped with doughnuts, macarons and sprinkles"
+  "alt": "A plain crumb-coated cake on a glass plate, a whisk and a jar behind it"
+ },
+ {
+  "id": "cake-after",
+  "src": "qa/fixtures/ba/pair1-after.jpg",
+  "page": "https://pixabay.com/photos/cake-food-dessert-delicious-baking-3669245/",
+  "photographer": "imazite",
+  "license": "Pixabay Content License",
+  "fetched": "2026-12-22",
+  "fallback": "food",
+  "focus": {
+   "x": 0.42,
+   "y": 0.45
   },
+  "alt": "A pale blue drip cake topped with doughnuts, macarons and sprinkles"
+ },
   {
     "id": "mehndi-face",
     "page": "https://pixabay.com/photos/indian-culture-henna-wedding-5117279/",
@@ -1990,20 +1990,6 @@
       "y": 0.45
     },
     "alt": "A couple in grey and white knitwear lying on a rug, laughing"
-  },
-  {
-    "id": "rain-mum-phone",
-    "page": "https://www.pexels.com/photo/elderly-woman-holding-phone-looking-at-the-camera-8834082/",
-    "photographer": "Kampus Production",
-    "handle": "@kampus",
-    "license": "Pexels License",
-    "fetched": "2026-12-24",
-    "fallback": "friends",
-    "focus": {
-      "x": 0.61,
-      "y": 0.33
-    },
-    "alt": "An older woman with short grey hair holding a phone and smiling"
   },
   {
     "id": "rain-her-laugh",

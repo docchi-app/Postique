@@ -49,7 +49,7 @@ Pictures: `docs/team/research/proofs/proof-e.jpg`, `-plain.jpg`, `-3.jpg`, `proo
 
 ## Handoff 5: new cast only; the fog is NOT redrawn yet (judge 5/10 still stands)
 Done: 5 photos added (Pexels License, page and name in `CREDITS.md`). proof-e.json, fog.ts and the pictures are unchanged. Run: tsc only.
-**Samples for proof E:** `rain-umbrella, rain-her-window, rain-mug-hands, rain-two-rug, rain-mum-phone, rain-her-laugh`.
+**Samples for proof E:** `rain-umbrella, rain-her-window, rain-mug-hands, rain-two-rug, rain-her-laugh`.
 **Plan (untested), fog.ts:**
 - Remove the streaks (`palm()`, `palms`, `overHead`): all strokes go through `fieldOf` (round ends). `palm` then only means: a face it touches is wiped whole.
 - `wipe()`: no `line`/`heap` white. Water only where the edge faces down, 0 to 3 thick, uneven, broken; dark above, bright below. 3 to 5 wider runs with a drop at the foot.

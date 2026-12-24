@@ -152,5 +152,4 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `rain-her-window.03de81` (thumb/, full/) | https://www.pexels.com/photo/woman-looking-through-window-at-home-9870242/ | Ron Lach (@ron-lach) | Pexels License | 2026-12-24 |
 | `rain-mug-hands.d37cb5` (thumb/, full/) | https://www.pexels.com/photo/a-person-wearing-a-knitted-sweater-while-holding-a-mug-by-the-window-7993284/ | Emel karkın (@emelkrkn) | Pexels License | 2026-12-24 |
 | `rain-two-rug.cd68e0` (thumb/, full/) | https://www.pexels.com/photo/snow-man-holiday-couple-6549824/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
-| `rain-mum-phone.988ac0` (thumb/, full/) | https://www.pexels.com/photo/elderly-woman-holding-phone-looking-at-the-camera-8834082/ | Kampus Production (@kampus) | Pexels License | 2026-12-24 |
 | `rain-her-laugh.aceb07` (thumb/, full/) | https://www.pexels.com/photo/portrait-of-smiling-woman-13740384/ | Mizuno K (@mizunokozuki) | Pexels License | 2026-12-24 |

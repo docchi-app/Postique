@@ -4,13 +4,11 @@ import { seeded } from '../../templates/wave0/kit';
 import { rgb } from './ink';
 
 /** One wipe, in units from the photo's top left corner: a smooth stroke through `points`, `width` wide, a round patch, or the whole pane but its corners, where the breath reaches `corners` far. */
-export type Wipe = { /** A third number is the stroke's own width there. */ points: [x: number, y: number, wide?: number][]; width: number; /** Wiped by a palm or a sleeve: streaks of fog stay in it, both ends run dry, and a later one lies over an earlier one. */ palm?: boolean } | { circle: [x: number, y: number]; r: number } | { corners: number; /** Fog left along the cold foot of the pane, this high. */ foot?: number };
+export type Wipe = { /** A third number is the stroke's own width there. */ points: [x: number, y: number, wide?: number][]; width: number; /** Wiped by a palm or a sleeve: a face it touches is wiped whole. */ palm?: boolean } | { circle: [x: number, y: number]; r: number } | { corners: number; /** Fog left along the cold foot of the pane, this high. */ foot?: number };
 /** Water running down from a wipe: it starts at the first fogged place under (x, y) and is `long`. */
 export type Drip = [x: number, y: number, long: number];
 /** `col`: the breath's colour, `k`: how much of it (0…1), `clear`: what is wiped, `drips`: 3 to 5 a slide look right. */
 export type Fog = { col?: string; k?: number; clear?: Wipe[]; drips?: Drip[]; /** How far the fogged photo's own colours turn to the breath's, 0…1: a warm photo on a cold day. */ cool?: number; /** The stroke over the joins may stop on this pane, short of a side. Only with a window bar on the joins. */ stops?: boolean };
-type Stroke = Extract<Wipe, { width: number }>;
-const isPalm = (s: Wipe): s is Stroke => 'palm' in s && !!s.palm;
 /** A head in the box, in units: its middle and half its width and height, hair and ears too. */
 type Head = [x: number, y: number, rx: number, ry: number];
 /** Where the sharp photo lies in its box (from the box's top left corner), and the picture it was drawn from. */
@@ -19,7 +17,7 @@ export type Placed = { el: CanvasImageSource; x: number; y: number; w: number; h
 /** The wiped glass is a little darker than the photo. */
 export const WIPED = 0.26;
 /** Pixels per unit of a kept layer; fixed from the photo's own corner, so a slide drawn alone gets the same layer. */
-const S = 1.5;
+const S = 2;
 /** The layer runs past the box, so no edge of it shows. */
 const PAD = 4;
 /** The blur, in units, and the longest side of the small copy it is done on. */
@@ -28,7 +26,9 @@ const SMALL = 176;
 /** Units per pixel of the small picture the fog is made on: it holds nothing sharp. */
 const COARSE = 2;
 /** How soft a wiped edge is, in units to each side. */
-const EDGE = 2.6;
+const EDGE = 1.7;
+/** How far inside a wiped edge a thin film of breath can stay, in units. */
+const FILM = 13;
 /** The map of how far each place is from a wiped edge: units per step, and as far as it looks. */
 const STEP = 4;
 const FAR = 15;
@@ -108,7 +108,7 @@ function blurOf(el: CanvasImageSource, wide: number): HTMLCanvasElement {
 
 /** The breath itself, white on clear: uneven patches, thicker towards the cold edges and the foot. Coloured when it is laid on. */
 let breath: HTMLCanvasElement | undefined;
-/** The finest drops, too small to see one by one. */
+/** The finest drops: beads side by side over the whole pane. */
 let drops: HTMLCanvasElement | undefined;
 function textures() {
   if (!breath) {
@@ -137,17 +137,65 @@ function textures() {
   }
   if (!drops) {
     const next = seeded(11);
-    drops = canvas(256, 256);
+    const n = 512;
+    drops = canvas(n, n);
     const g = drops.getContext('2d')!;
-    const d = g.createImageData(256, 256);
-    for (let i = 0; i < d.data.length; i += 4) {
-      const v = next();
-      const c = v > 0.5 ? 255 : 30;
-      d.data.set([c, c, c, 22 * Math.abs(v - 0.5) * 2], i);
+    for (let i = 0; i < 15000; i++) {
+      const r = 0.75 + 0.6 * next() + 1.3 * next() ** 14;
+      const [x, y] = [next() * n, next() * n];
+      // Over the tile's side it goes on at the other one.
+      for (const dx of x < 4 ? [0, n] : x > n - 4 ? [0, -n] : [0]) for (const dy of y < 4 ? [0, n] : y > n - 4 ? [0, -n] : [0]) bead(g, x + dx, y + dy, r, r, 0.1 + 0.2 * next());
     }
-    g.putImageData(d, 0, 0);
   }
   return { breath, drops };
+}
+
+/** One drop on the glass, as light goes through it: upside down, so dark at the top and bright at the foot. */
+let lens: HTMLCanvasElement | undefined;
+function bead(g: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, k = 1) {
+  if (!lens) {
+    const n = 48;
+    lens = canvas(n, n);
+    const q = lens.getContext('2d')!;
+    const d = q.createImageData(n, n);
+    for (let j = 0, i = 0; j < n; j++) for (let l = 0; l < n; l++, i += 4) {
+      const [u, v] = [(l + 0.5) / (n / 2) - 1, (j + 0.5) / (n / 2) - 1];
+      const r = Math.hypot(u, v);
+      const rim = soft((1 - r) * 7);
+      // Dark under the top rim, light gathered above the foot, a glint of the window.
+      const dark = soft((-v + 0.35) / 1.1) * (0.35 + 0.65 * r * r);
+      const light = soft((v - 0.05) / 0.75) * (0.45 + 0.55 * soft((1 - r) * 3));
+      const glint = soft(1 - Math.hypot((u + 0.3) / 0.2, (v + 0.42) / 0.16));
+      const white = Math.max(light * 0.85, glint);
+      const a = Math.max(dark * 0.62, white) * rim;
+      const c = white / (white + dark * 0.62 + 1e-6);
+      d.data.set([22 + 226 * c, 32 + 219 * c, 42 + 211 * c, 255 * a], i);
+    }
+    q.putImageData(d, 0, 0);
+  }
+  g.globalAlpha = k;
+  g.drawImage(lens, x - rx, y - ry, rx * 2, ry * 2);
+  g.globalAlpha = 1;
+}
+
+/** Uneven ground, -1 to 1, that goes on past its sides: what breath and water cling to. */
+const GROUND = 256;
+let ground: Float32Array | undefined;
+function groundOf() {
+  if (ground) return ground;
+  const next = seeded(23);
+  ground = new Float32Array(GROUND * GROUND);
+  for (const [n, k] of [[8, 0.7], [22, 0.24], [60, 0.12]]) {
+    const v = Array.from({ length: n * n }, () => next() * 2 - 1);
+    for (let y = 0, i = 0; y < GROUND; y++) for (let x = 0; x < GROUND; x++, i++) {
+      const [a, b] = [(x * n) / GROUND, (y * n) / GROUND];
+      const [p, q] = [Math.floor(a), Math.floor(b)];
+      const [s, t] = [soft(a - p), soft(b - q)];
+      const one = (c: number, d: number) => v[((q + d) % n) * n + ((p + c) % n)];
+      ground[i] += k * ((one(0, 0) * (1 - s) + one(1, 0) * s) * (1 - t) + (one(0, 1) * (1 - s) + one(1, 1) * s) * t);
+    }
+  }
+  return ground;
 }
 
 type Dab = [x: number, y: number, r: number];
@@ -222,7 +270,7 @@ function round(m: Field, n: number) {
   }
 }
 
-function fieldOf(clear: Wipe[], heads: Head[], w: number, h: number): Field {
+function fieldOf(clear: Exclude<Wipe, { corners: number }>[], heads: Head[], w: number, h: number): Field {
   const cols = Math.ceil((w + PAD * 2) / STEP) + 2;
   const rows = Math.ceil((h + PAD * 2) / STEP) + 2;
   const all: Field = { v: new Float32Array(cols * rows).fill(FAR), cols, rows };
@@ -236,38 +284,26 @@ function fieldOf(clear: Wipe[], heads: Head[], w: number, h: number): Field {
   };
   for (const s of clear) {
     const m: Field = { v: new Float32Array(cols * rows).fill(FAR), cols, rows };
-    if ('corners' in s) {
-      // Straight sides, and a wide curve that leaves the corners.
-      const c = s.corners * 1.7;
-      for (let j = 0, i = 0; j < rows; j++) for (let k = 0; k < cols; k++, i++) {
-        const [x, y] = [k * STEP - PAD, j * STEP - PAD];
-        const [u, v] = [Math.max(0, c - Math.min(x, w - x)), Math.max(0, c - Math.min(y, h - (s.foot ?? 0) - y))];
-        m.v[i] = Math.min(FAR, v > c - 20 || (u && v) ? Math.hypot(u, v) - c + wave(x - y, w) * 4 + wave((x + y) * 2.3, 5) * 2 : -FAR);
+    let big = 0;
+    const dabs = dabsOf(s, w);
+    for (const [x, y, r] of dabs) {
+      big = Math.max(big, r);
+      const far = r + FAR;
+      const [i0, i1] = [Math.max(0, Math.floor((x - far + PAD) / STEP)), Math.min(cols - 1, Math.ceil((x + far + PAD) / STEP))];
+      const [j0, j1] = [Math.max(0, Math.floor((y - far + PAD) / STEP)), Math.min(rows - 1, Math.ceil((y + far + PAD) / STEP))];
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const [dx, dy] = [i * STEP - PAD - x, j * STEP - PAD - y];
+        const d = Math.sqrt(dx * dx + dy * dy) - r;
+        if (d < m.v[j * cols + i]) m.v[j * cols + i] = d;
       }
-    } else {
-      let big = 0;
-      const dabs = dabsOf(s, w);
-      const [first, end] = [dabs[0], dabs[dabs.length - 1]];
-      for (const [x, y, r] of dabs) {
-        // A palm's pass runs dry before its last point, and has no round end past it.
-        if (isPalm(s) && Math.min(Math.hypot(x - first[0], y - first[1]), Math.hypot(x - end[0], y - end[1])) < r * 1.2) continue;
-        big = Math.max(big, r);
-        const far = r + FAR;
-        const [i0, i1] = [Math.max(0, Math.floor((x - far + PAD) / STEP)), Math.min(cols - 1, Math.ceil((x + far + PAD) / STEP))];
-        const [j0, j1] = [Math.max(0, Math.floor((y - far + PAD) / STEP)), Math.min(rows - 1, Math.ceil((y + far + PAD) / STEP))];
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-          const [dx, dy] = [i * STEP - PAD - x, j * STEP - PAD - y];
-          const d = Math.sqrt(dx * dx + dy * dy) - r;
-          if (d < m.v[j * cols + i]) m.v[j * cols + i] = d;
-        }
-      }
-      if (big > 26) round(m, 2);
     }
+    if (big > 26) round(m, 2);
     add(m.v);
   }
-  // A finger that wipes over a face wipes the whole head.
+  // A finger that wipes over a face wipes the whole head; a palm that touches it at all does.
+  const near = clear.some((s) => 'palm' in s && s.palm) ? Array.from({ length: 16 }, (_, i) => [Math.cos((i / 8) * Math.PI) * 0.75, Math.sin((i / 8) * Math.PI) * 0.75]) : [];
   for (const [x, y, rx, ry] of heads) {
-    if (![[0, 0], [-0.3, -0.1], [0.3, -0.1], [0, 0.4]].some(([u, v]) => at(all, x + u * rx, y + v * ry) < 0)) continue;
+    if (![[0, 0], [-0.3, -0.1], [0.3, -0.1], [0, 0.4], ...near].some(([u, v]) => at(all, x + u * rx, y + v * ry) < 0)) continue;
     const [a, b] = [rx + ROUND, ry + ROUND];
     const one = new Float32Array(cols * rows);
     for (let j = 0, i = 0; j < rows; j++) for (let k = 0; k < cols; k++, i++) {
@@ -283,8 +319,8 @@ function fieldOf(clear: Wipe[], heads: Head[], w: number, h: number): Field {
 const soft = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 /** Used again for each layer. */
 const sheets: HTMLCanvasElement[] = [];
-/** Two pictures for the layer: the wiped places, and the water a finger pushes: a thin bright line, brightest where it hangs at the foot of a wipe. */
-function wipe(g: CanvasRenderingContext2D, m: Field): HTMLCanvasElement[] {
+/** Two pictures for the layer: the wiped places, and the water left on them. The breath's edge is as uneven as the glass; a thin film of it stays just inside; water gathers here and there where an edge faces down. */
+function wipe(g: CanvasRenderingContext2D, m: Field, w: number): HTMLCanvasElement[] {
   const [W, H] = [g.canvas.width, g.canvas.height];
   const [mg, rg] = [0, 1].map((k) => {
     const c = (sheets[k] ??= canvas(1, 1));
@@ -294,8 +330,9 @@ function wipe(g: CanvasRenderingContext2D, m: Field): HTMLCanvasElement[] {
   const md = mg.createImageData(W, H);
   const rd = rg.createImageData(W, H);
   const [gone, wet] = [new Uint32Array(md.data.buffer), new Uint32Array(rd.data.buffer)];
+  const rough = groundOf();
   const n = STEP * S;
-  const [lo, hi] = [-6, 6];
+  const [lo, hi] = [-FILM - 2, 4];
   for (let j = 0; j + 1 < m.rows; j++) for (let i = 0; i + 1 < m.cols; i++) {
     const k = j * m.cols + i;
     const [a, b, c, d] = [m.v[k], m.v[k + 1], m.v[k + m.cols], m.v[k + m.cols + 1]];
@@ -305,18 +342,32 @@ function wipe(g: CanvasRenderingContext2D, m: Field): HTMLCanvasElement[] {
       for (let y = j * n; y < y1; y++) gone.fill(0xff000000, y * W + i * n, y * W + Math.max(i * n, x1));
       continue;
     }
-    // Which way is out of the wipe: 1 is straight down.
-    const [sx, sy] = [b + d - a - c, c + d - a - b];
-    const down = Math.max(0, sy / (Math.hypot(sx, sy) || 1));
+    // True near the sides, where it meets the next slide's.
+    const mid = i * STEP - PAD;
+    const even = soft((Math.min(mid, w - mid) - 6) / 24);
     for (let y = j * n; y < y1; y++) for (let x = i * n; x < x1; x++) {
       const [u, v] = [(x - i * n + 0.5) / n, (y - j * n + 0.5) / n];
-      const e = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
-      gone[y * W + x] = ((255 * soft((EDGE - e) / (EDGE * 2))) << 24) >>> 0;
-      // The line of water just inside, and a breath of fog pushed up just outside.
-      const line = Math.max(0, 1 - Math.abs(e + 1.1) / 1.25);
-      const heap = e > 0 ? soft((6 - e) / 6) * soft(e / 2) : 0;
-      const al = Math.min(1, line * (0.03 + 0.85 * down * down * down) + heap * 0.12);
-      if (al > 0.01) wet[y * W + x] = ((255 * al) << 24 | 0xfffdfb) >>> 0;
+      const e0 = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+      const e = e0 + 1.6 * even * rough[(y & 255) * GROUND + (x & 255)];
+      const film = e0 > -FILM ? 0.62 * soft((e0 + FILM) / FILM) * soft(0.3 + rough[((y >> 1) & 255) * GROUND + (((x >> 1) + 90) & 255)] * 1.5) : 0;
+      // Crisp where the hand pressed, hazy where it hardly touched.
+      const wide = EDGE + 3 * even * soft(0.2 - rough[((y >> 1) & 255) * GROUND + (((x >> 1) + 170) & 255)] * 1.6);
+      let out = soft((EDGE - e) / (wide + EDGE)) * (1 - film);
+      // Which way is out of the wipe: 1 is straight down.
+      const [sx, sy] = [(b - a) * (1 - v) + (d - c) * v, (c - a) * (1 - u) + (d - b) * u];
+      if (sy > 0 && e0 > -4 && e0 < 2) {
+        const down = sy / (Math.hypot(sx, sy) || 1);
+        const deep = 3.2 * soft((down - 0.5) / 0.45) * soft((wave(x / S * 1.4 + y * 0.2, m.rows + i * 0.02) - 0.05) / 0.6);
+        const p = (e0 + deep) / (deep * 1.25);
+        if (deep > 0.5 && p > 0 && p < 1) {
+          const light = soft((p - 0.42) / 0.3) * soft((1 - p) / 0.22);
+          const dark = soft(p / 0.2) * soft((0.62 - p) / 0.35);
+          const al = Math.max(0.6 * light, 0.34 * dark) * soft((deep - 0.5) / 2);
+          out = Math.max(out, 0.9 * soft((1 - p) * 4));
+          wet[y * W + x] = ((255 * al) << 24 | (light * 0.72 > dark * 0.34 ? 0xfcf8f2 : 0x2a2018)) >>> 0;
+        }
+      }
+      gone[y * W + x] = ((255 * out) << 24) >>> 0;
     }
   }
   mg.putImageData(md, 0, 0);
@@ -324,153 +375,100 @@ function wipe(g: CanvasRenderingContext2D, m: Field): HTMLCanvasElement[] {
   return sheets;
 }
 
-/** Thin runs of water: a clear track with one bright side, narrower as it goes, and a small bead at its foot. */
-function drip(g: CanvasRenderingContext2D, [x, y0, long]: Drip, m: Field, h: number) {
+/** Drops large enough to see: along the foot and the sides of the pane, and under a wipe, where the water it pushed off hangs. A few small ones stay on the clear glass, none on a face. */
+function scatter(g: CanvasRenderingContext2D, m: Field | undefined, heads: Head[], w: number, h: number) {
+  const next = seeded(Math.round(w * 3 + h + (m ? m.v.reduce((a, b) => a + b, 0) : 0)) % 9973);
+  const list: [x: number, y: number, r: number][] = [];
+  for (let i = 0; i < 4200; i++) {
+    const [x, y, luck, size] = [next() * w, next() * h, next(), next()];
+    const e = m ? at(m, x, y) : FAR;
+    const side = Math.min(x, w - x);
+    if (e > 1.5) {
+      // Under a wipe, not over it.
+      const under = m && e < 13 && at(m, x, y - 5) < e - 2 ? 0.5 * (1 - e / 15) : m && e < 4.5 ? 0.22 : 0;
+      const many = 0.02 + 0.13 * soft(1 - side / 26) + 0.15 * soft((y - h * 0.72) / (h * 0.28)) + under;
+      if (luck < many) list.push([x, y, 0.55 + 1.7 * size ** 3 + (size > 0.985 ? 0.9 : 0)]);
+    } else if (e < -2.5 && luck < 0.035 + 0.12 * soft((e + 14) / 12) && !heads.some(([a, b, rx, ry]) => Math.hypot((x - a) / (rx * 1.1), (y - b) / (ry * 1.1)) < 1)) list.push([x, y, 0.4 + 0.75 * size ** 2]);
+  }
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = 'rgba(0,0,0,0.6)';
+  g.beginPath();
+  for (const [x, y, r] of list) {
+    g.moveTo(x + r * 0.92, y);
+    g.ellipse(x, y, r * 0.92, r, 0, 0, Math.PI * 2);
+  }
+  g.fill();
+  g.globalCompositeOperation = 'source-over';
+  for (const [x, y, r] of list) bead(g, x, y, r, r * 1.08, 0.85);
+}
+
+/** A run of water, wide where it leaves a wipe, or `loose` on the open pane, from nothing: it wanders as it goes, clears the breath behind it, leaves small drops, and ends in a heavy one. */
+function drip(g: CanvasRenderingContext2D, [x, y0, long]: Drip, m: Field, h: number, loose: boolean) {
   let y = y0;
   while (y < h && at(m, x, y) < -0.5) y += 1;
   const end = Math.min(h - 6, y + long);
   if (end - y < 8) return;
-  const wide = 0.75 + (Math.abs(Math.sin(x * 7.3)) * 0.35);
-  const side = (t: number) => x + Math.sin(t * 5 + x) * 0.7 * t;
-  const track = (grow: number, dx: number) => {
+  const next = seeded(Math.round(x * 13 + y0 * 7) + 5);
+  const wide = 1.15 + next() * 0.55;
+  const [p, q] = [next() * 6, next() * 6];
+  const n = Math.max(8, Math.round((end - y) / 2));
+  const line = Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    const s = t * (end - y);
+    // Wide where it leaves the wipe, then thin, and as wide as its drop at the foot.
+    return [x + (Math.sin(s / 9 + p) + 0.6 * Math.sin(s / 4.3 + q) - Math.sin(p) - 0.6 * Math.sin(q)) * 0.75 * soft(s / 10), y - 2 + ((end - y + 2) * i) / n, wide * (0.72 + 0.22 * Math.sin(s / 5 + q) + 0.45 * t) * (loose ? soft(s / 14) : 1) + (loose ? 0 : 2.2 * soft(1 - s / 7) ** 2)] as const;
+  });
+  const track = (grow: number, a: -1 | 1, b: -1 | 1) => {
     g.beginPath();
-    const n = 12;
-    const half = (t: number) => (wide * (1.15 - 0.45 * t) + 1.6 * Math.max(0, 1 - t * 9)) + grow;
-    for (let i = 0; i <= n; i++) g.lineTo(side(i / n) - half(i / n) + dx, y - 2 + ((end - y + 2) * i) / n);
-    for (let i = n; i >= 0; i--) g.lineTo(side(i / n) + half(i / n) + dx, y - 2 + ((end - y + 2) * i) / n);
+    for (const [u, v, r] of line) g.lineTo(u + a * (r + (a === b ? 0 : grow)), v);
+    for (const [u, v, r] of [...line].reverse()) g.lineTo(u + b * (r + (a === b ? -grow : grow)), v);
     g.fill();
   };
-  g.globalCompositeOperation = 'source-over';
-  g.fillStyle = 'rgba(251,253,255,0.4)';
-  track(0.1, 0.7);
   g.globalCompositeOperation = 'destination-out';
-  g.fillStyle = 'rgba(0,0,0,0.9)';
-  track(0, 0);
-  const bx = side(1);
+  g.fillStyle = 'rgba(0,0,0,0.42)';
+  track(0.45, -1, 1);
+  track(0, -1, 1);
+  g.fillStyle = 'rgba(0,0,0,0.5)';
+  track(-0.35, -1, 1);
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = 'rgba(20,30,40,0.22)';
+  track(0.55, -1, -1);
+  g.fillStyle = 'rgba(246,250,253,0.4)';
+  track(0.45, 1, 1);
+  for (const [u, v] of line) if (v > y + 8 && v < end - 9 && next() < 0.16) bead(g, u + (next() - 0.5) * 0.6, v, 0.8 + next() * 0.5, 0.9 + next() * 0.7, 0.8);
+  const [u, , r] = line[n];
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000';
   g.beginPath();
-  g.ellipse(bx, end, wide * 1.45, wide * 2, 0, 0, Math.PI * 2);
+  g.ellipse(u, end, r * 1.4, r * 1.85, 0, 0, Math.PI * 2);
   g.fill();
   g.globalCompositeOperation = 'source-over';
-  g.strokeStyle = 'rgba(251,253,255,0.75)';
-  g.lineWidth = 0.7;
-  g.beginPath();
-  g.ellipse(bx, end, wide * 1.45, wide * 2, 0, 0.15 * Math.PI, 0.85 * Math.PI);
-  g.stroke();
+  bead(g, u, end, r * 1.5, r * 1.95);
 }
 
-/** Lines a palm's skin leaves: how far apart, in units. */
-const HAIR = 1.7;
-/** One pass of a palm: many fine lines side by side, each starting and ending where it likes, some hardly touching the glass. It takes the fog off, and pushes a little water to its sides. */
-function palm(g: CanvasRenderingContext2D, s: Stroke, w: number) {
-  const mid = dabsOf(s, w);
-  const last = mid.length - 1;
-  const next = seeded(Math.round(s.points[0][0] * 7 + s.points[0][1] * 13 + s.width) + 3);
-  /** Out to the side at each place, one long. */
-  const out = mid.map((_, i) => {
-    const [a, b] = [mid[Math.max(0, i - 1)], mid[Math.min(last, i + 1)]];
-    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return [-(b[1] - a[1]) / d, (b[0] - a[0]) / d];
-  });
-  let long = 0;
-  const run = mid.map((p, i) => (long += i ? Math.hypot(p[0] - mid[i - 1][0], p[1] - mid[i - 1][1]) : 0));
-  /** A line at `o` (-1…1) across the stroke, from `a` to `b` units along it; `k`: how strong it is, over its first and last `dry` units less and less. */
-  const line = (o: number, a: number, b: number, col: string, k: number, wide: number, dry: [number, number], shift = 0) => {
-    if (b - a < 4) return;
-    const at = (v: number) => {
-      const i = Math.max(0, run.findIndex((q) => q >= v) - 1);
-      const t = Math.min(1, (v - run[i]) / (run[i + 1] - run[i] || 1));
-      const one = (j: number) => [mid[j][0] + out[j][0] * (mid[j][2] * o + shift), mid[j][1] + out[j][1] * (mid[j][2] * o + shift)];
-      const [p, q] = [one(i), one(Math.min(last, i + 1))];
-      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] as const;
-    };
-    const [p, q] = [at(a), at(b)];
-    const fade = g.createLinearGradient(p[0], p[1], q[0], q[1]);
-    const [u, v] = [Math.min(0.45, dry[0] / (b - a)), Math.min(0.45, dry[1] / (b - a))];
-    for (const [t, m] of [[0, 0], [u * 0.45, 0.45], [u, 1], [1 - v, 1], [1 - v * 0.5, 0.5], [1, 0]]) fade.addColorStop(t, `rgba(${col},${k * m})`);
-    g.strokeStyle = fade;
-    g.lineWidth = wide;
-    g.beginPath();
-    g.moveTo(...p);
-    for (let i = 0; i <= last; i++) if (run[i] > a && run[i] < b) g.lineTo(mid[i][0] + out[i][0] * (mid[i][2] * o + shift), mid[i][1] + out[i][1] * (mid[i][2] * o + shift));
-    g.lineTo(...q);
-    g.stroke();
-  };
-  g.lineJoin = 'round';
-  g.lineCap = 'butt';
-  const n = Math.max(6, Math.round(s.width / HAIR));
-  const r = s.width / 2;
-  const [p1, p2] = [next() * 6, next() * 6];
-  g.globalCompositeOperation = 'destination-out';
-  // The heel of the hand first, then the skin's lines: together they clear the middle, and only the lines reach the ends and the sides.
-  for (let i = 0; i <= 12; i++) line((i / 6 - 1) * 0.84, r * 0.3, long - r * 0.45, '0,0,0', 0.5, r * 0.24, [r * 0.9, r * 1.1]);
-  for (let i = 0; i < n; i++) {
-    const o = ((i + 0.5) / n) * 2 - 1;
-    const bow = 1 - Math.sqrt(1 - o * o * 0.96);
-    // Bands that press less, and hairs in them that hardly touch.
-    const band = 0.5 + 0.5 * Math.sin(i * 0.37 + p1) * Math.sin(i * 0.83 + p2);
-    // The palm presses hardest along its middle; its rim breaks up.
-    const far = Math.abs(o);
-    const firm = 1 - soft((far - 0.35) / 0.4);
-    const hair = next() < 0.18 ? 0.35 : 1;
-    const press = Math.max(firm, Math.min(1, 0.5 + 0.75 * band) * hair * (far > 0.9 ? 0.45 + next() * 0.55 : 1));
-    line(o, r * (bow * 0.75 + next() * 0.16), long - r * (bow * 0.9 + next() * 0.42), '0,0,0', press, (s.width / n) * (1.05 + next() * 0.5), [r * (0.25 + next() * 0.5), r * (0.4 + next() * 0.9)]);
+/** What is left of the breath when the pane has cleared but for its corners: wisps that thin out to nothing. As a mask, and as a field for the runs and the drops. */
+function wispsOf(s: Extract<Wipe, { corners: number }>, heads: Head[], w: number, h: number): { mask: HTMLCanvasElement; m: Field } {
+  const cols = Math.ceil((w + PAD * 2) / STEP) + 2;
+  const rows = Math.ceil((h + PAD * 2) / STEP) + 2;
+  const m: Field = { v: new Float32Array(cols * rows), cols, rows };
+  const mask = canvas(cols, rows);
+  const g = mask.getContext('2d')!;
+  const d = g.createImageData(cols, rows);
+  const rough = groundOf();
+  const c = s.corners * 2.6;
+  for (let j = 0, i = 0; j < rows; j++) for (let k = 0; k < cols; k++, i++) {
+    const [x, y] = [k * STEP - PAD, j * STEP - PAD];
+    const [u, v] = [Math.max(0, 1 - Math.max(0, Math.min(x, w - x)) / c), Math.max(0, 1 - Math.max(0, Math.min(y, h - y)) / c)];
+    const n = rough[((j * 3 + 40) & 255) * GROUND + ((k * 2) & 255)];
+    let t = Math.max(u * v, s.foot ? 0.62 * soft(1 - (h - y) / (s.foot * (1.7 + 0.8 * n))) : 0);
+    t *= 1 + 0.7 * n;
+    for (const [a, b, rx, ry] of heads) t *= soft((Math.hypot((x - a) / rx, (y - b) / ry) - 1.05) / 0.5);
+    const al = soft((t - 0.06) / 0.5);
+    d.data[i * 4 + 3] = 255 * al;
+    m.v[i] = Math.min(FAR, (al - 0.3) * 24);
   }
-  // The water and breath it pushes aside: broken lines, brightest along the side that faces down.
-  g.globalCompositeOperation = 'source-over';
-  const c = mid[last >> 1] && out[last >> 1];
-  for (const side of [-1, 1]) {
-    const down = Math.max(0, c[1] * side);
-    line(side, r * 0.5, long - r * 0.8, '250,252,254', 0.14, 4.5, [r, r], side * 2);
-    for (let a = r * 0.7; a < long - r; ) {
-      const b = Math.min(long - r * 0.7, a + 26 + next() * 60);
-      line(side, a, b, '253,254,255', (0.08 + 0.58 * down) * (0.5 + next() * 0.5), 0.7 + next() * 0.7, [12, 16], side * 0.4);
-      a = b + next() * 14;
-    }
-  }
-}
-
-/** Passes of a palm over a whole head and the glass round it. */
-function overHead([x, y, rx, ry]: Head): Stroke[] {
-  const [a, b] = [rx + ROUND, ry + ROUND];
-  const n = Math.max(2, Math.round((b * 2) / 62));
-  const width = ((b * 2) / n) * 1.45;
-  return Array.from({ length: n }, (_, i) => {
-    const v = -b + ((i + 0.5) * b * 2) / n;
-    const half = a * Math.sqrt(Math.max(0.3, 1 - (v / b) ** 2 * 0.7)) + width * 0.4;
-    const s = i % 2 ? -1 : 1;
-    return { points: [[x - half * s, y + v + 9], [x, y + v - 7], [x + half * s, y + v + 5]], width, palm: true };
-  });
-}
-
-/** Takes the palms' passes off the fog, one over the other, and gives the places they cleared. */
-function palms(g: CanvasRenderingContext2D, list: Stroke[], heads: Head[], w: number, h: number): Field {
-  let m = fieldOf(list, [], w, h);
-  // A pass that touches a head at all wipes it whole: never half a face.
-  const wiped = heads.filter(([x, y, rx, ry]) => Array.from({ length: 17 }, (_, i) => (i ? [Math.cos((i / 8) * Math.PI) * 0.75, Math.sin((i / 8) * Math.PI) * 0.75] : [0, 0])).some(([u, v]) => at(m, x + u * rx, y + v * ry) < 0));
-  const more = wiped
-    .filter(([x, y, rx, ry]) => Array.from({ length: 16 }, (_, i) => (i / 8) * Math.PI).some((t) => {
-      const [u, v] = [x + Math.cos(t) * (rx + 8), y + Math.sin(t) * (ry + 8)];
-      return u > 0 && u < w && v > 0 && v < h && at(m, u, v) > -2;
-    }))
-    .flatMap(overHead);
-  const all = [...more, ...list];
-  if (more.length) m = fieldOf(all, [], w, h);
-  for (const s of all) palm(g, s, w);
-  // No streak and no line of water over a face.
-  g.globalCompositeOperation = 'destination-out';
-  for (const [x, y, rx, ry] of wiped) {
-    g.save();
-    g.translate(x, y);
-    g.scale(rx * 1.12, ry * 1.12);
-    const c = g.createRadialGradient(0, 0, 0.72, 0, 0, 1);
-    c.addColorStop(0, 'rgba(0,0,0,1)');
-    c.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = c;
-    g.fillRect(-1, -1, 2, 2);
-    g.restore();
-  }
-  g.globalCompositeOperation = 'source-over';
-  return m;
+  g.putImageData(d, 0, 0);
+  return { mask, m };
 }
 
 const ids = new WeakMap<object, number>();
@@ -529,27 +527,32 @@ function layerOf(f: Fog, at: Placed, heads: Head[], w: number, h: number): HTMLC
   v.fillRect(0, 0, veil.width, veil.height);
   q.globalAlpha = Math.min(1, k * 0.72);
   q.drawImage(veil, ...all);
-  const palmed = (f.clear ?? []).filter(isPalm);
-  const m = f.clear?.length || f.drips?.length ? fieldOf((f.clear ?? []).filter((s) => !isPalm(s)), heads, w, h) : undefined;
   g.imageSmoothingQuality = 'high';
   g.drawImage(small, 0, 0, c.width, c.height);
-  // One drop a pixel of the layer.
   g.fillStyle = g.createPattern(tex.drops, 'repeat')!;
   g.fillRect(0, 0, c.width, c.height);
-  if (m) {
-    const [gone, wet] = wipe(g, m);
+  const clear = f.clear ?? [];
+  const strokes = clear.filter((s): s is Exclude<Wipe, { corners: number }> => !('corners' in s));
+  let m = strokes.length || f.drips?.length ? fieldOf(strokes, heads, w, h) : undefined;
+  if (strokes.length) {
+    const [gone, wet] = wipe(g, m!, w);
     g.globalCompositeOperation = 'destination-out';
     g.drawImage(gone, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.drawImage(wet, 0, 0);
   }
-  g.setTransform(S, 0, 0, S, PAD * S, PAD * S);
-  if (m && palmed.length) {
-    const p = palms(g, palmed, heads, w, h);
-    for (let i = 0; i < m.v.length; i++) m.v[i] = Math.min(m.v[i], p.v[i]);
+  for (const s of clear) if ('corners' in s) {
+    const one = wispsOf(s, heads, w, h);
+    g.globalCompositeOperation = 'destination-in';
+    // A mask's pixel lies round its place.
+    g.drawImage(one.mask, (-STEP * S) / 2, (-STEP * S) / 2, one.mask.width * STEP * S, one.mask.height * STEP * S);
+    g.globalCompositeOperation = 'source-over';
+    if (m) for (let i = 0; i < m.v.length; i++) m.v[i] = Math.min(m.v[i], one.m.v[i]);
+    else m = one.m;
   }
-  if (m) for (const d of f.drips ?? []) drip(g, d, m, h);
-  g.globalCompositeOperation = 'source-over';
+  g.setTransform(S, 0, 0, S, PAD * S, PAD * S);
+  scatter(g, m, heads, w, h);
+  if (m) for (const d of f.drips ?? []) drip(g, d, m, h, !strokes.length);
   layers.set(key, c);
   return c;
 }

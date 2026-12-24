@@ -612,11 +612,6 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "page": "https://www.pexels.com/photo/snow-man-holiday-couple-6549824/",
   "licence": "Pexels License"
  },
- "rain-mum-phone": {
-  "by": "Kampus Production",
-  "page": "https://www.pexels.com/photo/elderly-woman-holding-phone-looking-at-the-camera-8834082/",
-  "licence": "Pexels License"
- },
  "rain-her-laugh": {
   "by": "Mizuno K",
   "page": "https://www.pexels.com/photo/portrait-of-smiling-woman-13740384/",
