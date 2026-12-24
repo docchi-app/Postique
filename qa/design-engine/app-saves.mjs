@@ -66,7 +66,7 @@ async function toEditor(page) {
 }
 /** Taps the cover's photo until its tools are there: a word may lie over the first point. */
 async function pickPhoto(page, canvas, n) {
-  await page.locator(`.v2 [aria-label="Go to slide 1 of ${n}"]`).first().click();
+  if (n > 1) await page.locator(`.v2 [aria-label="Go to slide 1 of ${n}"]`).first().click();
   await page.waitForTimeout(1200);
   const b = await canvas.boundingBox();
   for (const [x, y] of [[0.5, 0.6], [0.4, 0.45], [0.6, 0.72], [0.35, 0.3], [0.65, 0.35]]) {
@@ -214,10 +214,25 @@ async function run(d) {
     page.setDefaultTimeout(30000);
     page.on('pageerror', (e) => line(false, `${d.id} page error ${e.message.slice(0, 90)}`));
     await page.goto(app);
-    await page.locator('.grid .card', { has: page.getByText(d.name, { exact: true }) }).first().click();
+    const n = d.slides.length;
+    const sent = () => photos.map((f, i) => ({ name: `${i}.webp`, mimeType: 'image/webp', buffer: readFileSync(new URL(f + '.webp', full)) }));
+    // A one-slide post has no card on Home: as a person does, begin with the photo and press "Another design" until this one is on screen.
+    if (n === 1) {
+      await page.locator('[data-start-photos]').setInputFiles(sent());
+      const on = () => page.evaluate(() => new Promise((ok) => {
+        const r = indexedDB.open('postique-drafts');
+        r.onsuccess = () => { const q = r.result.transaction('drafts').objectStore('drafts').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.at(-1)?.tplId); }; };
+      }));
+      await page.waitForSelector('.editor.v2');
+      for (let i = 0; ; i++) {
+        await page.waitForTimeout(2000);
+        if ((await on()) === d.id) break;
+        if (i === 8) throw new Error('not offered for its own example photo');
+        await page.locator('.h-panel.hz .swp-b', { hasText: 'Another design' }).first().click();
+      }
+    } else await page.locator('.grid .card', { has: page.getByText(d.name, { exact: true }) }).first().click();
     const canvas = page.locator('.v2 .preview-canvas canvas').first();
     await canvas.waitFor();
-    const n = d.slides.length;
     /** Until the finder has answered about every photo it was given and none is waiting its turn (at the latest 1.5 s, see focus.ts). */
     const found = async (least) => {
       await page.waitForFunction((k) => window.finder.got.length >= k, least, { timeout: 60000 }).catch(() => undefined);
@@ -228,7 +243,7 @@ async function run(d) {
     const look = async () => {
       const out = [];
       for (let i = 1; i <= n; i++) {
-        await page.locator(`.v2 [aria-label="Go to slide ${i} of ${n}"]`).first().click();
+        if (n > 1) await page.locator(`.v2 [aria-label="Go to slide ${i} of ${n}"]`).first().click();
         let was = '', url = '';
         for (let k = 0; k < 12; k++) {
           await page.waitForTimeout(k ? 300 : 700);
@@ -276,7 +291,7 @@ async function run(d) {
 
     // The app saves only the person's own photos, so the design's example photos go in as files, in their order.
     step = 'photos';
-    await page.locator('input[type=file][multiple]').first().setInputFiles(photos.map((f, i) => ({ name: `${i}.webp`, mimeType: 'image/webp', buffer: readFileSync(new URL(f + '.webp', full)) })));
+    if (n > 1) await page.locator('input[type=file][multiple]').first().setInputFiles(sent());
     const answers = await found(photos.length);
     line(answers.length > 0 && answers.every((a) => a.faces), `${d.id}: the face finder answered about ${answers.length} of ${photos.length} photos, ${answers.reduce((s, a) => s + (a.faces?.length ?? 0), 0)} faces`);
     step = 'first save';

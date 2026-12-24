@@ -22,7 +22,7 @@ const ph = (k, o = {}) => ({ shape: 0.75, faces: [], light: 'fine', colour: [0, 
 const soft = { sharp: 10, soft: true };
 const shot = (k, o = {}) => { const r = ph(k, o); return { r, img: { el: {}, w: 100 * r.shape, h: 100, info: { ow: 1000 * r.shape, oh: 1000, state: 'done', refine: 'done', kind: r.faces.length ? 'face' : 'none', faces: r.faces, focus: null } } }; };
 const size = (list, kinds) => list.filter((f) => kinds.includes(f.kind)).reduce((n, f) => n + f.slots.length, 0);
-const each = (go) => { assert.equal(DESIGNS.length, 19); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
+const each = (go) => { assert.equal(DESIGNS.length, 21); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
 
 /** The photos slide by slide, as a person sees them. */
 const read = (t, seq, order) => viewOf(t, seq).map((s) => order[s]);
@@ -109,7 +109,8 @@ test('rank: designs that hold the photos, fewest faults first, the same each tim
 test('rank: from photos, only designs marked for any photo', () => {
   assert.deepEqual(forAny([{ id: 'a', design: { about: 'any' } }, { id: 'b', design: { about: 'trip' } }, { id: 'c' }]).map((t) => t.id), ['a']);
   const list = forAny(DESIGNS);
-  assert.equal(list.length, 14);
+  // 9 carousels, 4 single posts for one photo, 3 for two.
+  assert.equal(list.length, 16);
   const photos = Array.from({ length: 6 }, (_, i) => shot(i));
   const got = rank(list, photos);
   assert.ok(got.length && got.every((r) => r.tpl.design.about === 'any' && r.tpl.design.isPlain));
@@ -132,7 +133,7 @@ test('single posts: offered for exactly the photos they hold; one that waits for
   assert.ok(WAITING.every((d) => !DESIGNS.some((t) => t.id === d.id)));
   const list = forAny(DESIGNS);
   const got = (m) => list.filter((t) => t.seq.max === 1 && seqFor(t, m)).map((t) => t.id);
-  assert.deepEqual([got(1), got(2)], [['d-right-here', 'd-look-again'], ['d-this-and-this', 'd-open-book', 'd-both-kept']]);
+  assert.deepEqual([got(1), got(2)], [['d-right-here', 'd-look-again', 'd-round-again', 'd-round-again-b'], ['d-this-and-this', 'd-open-book', 'd-both-kept']]);
   for (const t of list) if (t.seq.max === 1) for (const m of [0, 3, 4, 5, 8]) assert.equal(seqFor(t, m), null, `${t.id} for ${m}`);
 });
 test('a photo only ever shown as a blur still has a spot', () => {
@@ -268,7 +269,9 @@ test('T4: the live list: 1 and 2 photos open a single post first, with faces and
   for (const m of [1, 2]) for (const photos of [Array.from({ length: m }, (_, i) => shot(i, { colour: [i * 9, 40, 90] })), some(m), some(m).reverse()]) {
     const { first, all } = ranked(list, photos);
     assert.ok(isSingle(first.tpl) && first.made.order.length === m, `${m}: ${first.tpl.id}`);
-    assert.equal(all.filter((r) => isSingle(r.tpl)).length, m === 1 ? 2 : 3);
+    // Every single post with as many spots as photos (logic, step 6): 4 hold one photo, 3 hold two. One photo opens nothing else.
+    assert.equal(all.filter((r) => isSingle(r.tpl)).length, m === 1 ? 4 : 3);
+    if (m === 1) assert.equal(all.length, 4);
   }
   for (const m of [3, 4, 7, 20]) assert.ok(!ranked(list, some(m)).all.some((r) => isSingle(r.tpl)), `${m}`);
 });

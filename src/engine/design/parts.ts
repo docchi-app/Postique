@@ -4,13 +4,13 @@ import { graphemes, hprog, isDevanagari } from '../text';
 import { currentStyle } from '../typestyle';
 import type { Img, SlideArgs } from '../types';
 import { HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
-import { fitLines, paintLines, rise } from '../../templates/wave0/kit';
+import { fitLines, paintLines, rise, type Lines } from '../../templates/wave0/kit';
 import { isDark, surfaceFill, type Surface } from './surfaces';
 import { photoShape } from '../luma';
 import { outline, type PhotoShape } from '../shapes';
 import type { ShadowTrace } from '../../templates/wave0/kit';
 import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Spot, type Torn } from '../../templates/wave5/strip-b';
-import { HINDI_LIFT, areaOf } from './pull';
+import { HINDI_LIFT, areaOf, type Area } from './pull';
 import { hindiFace } from './hindi';
 import type { Near } from './place';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
@@ -88,6 +88,9 @@ function open(p: Part): FreePart[] {
   }
   return [p];
 }
+
+/** The parts as they stand for a wide photo; the same list when none has other values for it. */
+export const widened = <P extends Part>(parts: P[]): P[] => (parts.some((p) => 'wide' in p) ? parts.map((p) => ('wide' in p && p.wide ? { ...p, ...p.wide, wide: undefined } : p)) : parts);
 
 /* ── Painting ──────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -270,6 +273,65 @@ export function drawLine(a: SlideArgs, p: LinePart, look: Look) {
 const FACE = { hand: HAND, serif: SERIF, sans: SANS, mono: MONO };
 const leadOf = (w: WordPart) => w.lead ?? (w.face === 'serif' ? 0.98 : w.face === 'hand' ? 0.92 : 1.4);
 
+type Inked = { l: Lines; /** The baseline's shift. */ dy: number; /** The letters, from the word's (x, y), before any turn. */ box: Area };
+const inked = new Map<string, Inked>();
+/** A word with `ink`: the largest letters, on one line or more, whose real height and width fit its room. The baseline gives way before the size does. */
+function layInk(ctx: CanvasRenderingContext2D, w: WordPart, [up, down]: [number, number], make: (n: number) => string, s: string, cap: number, lead: number): Inked {
+  ctx.font = make(100);
+  // The width is in the key: a font that comes in later is measured again.
+  const key = [ctx.font, ctx.measureText(s).width, s, up, down, cap, lead, w.w, w.lines, w.align, w.hang].join('|');
+  const had = inked.get(key);
+  if (had) return had;
+  const lay = (n: number, rows: number) => {
+    const l = fitLines(ctx, make, s, w.w, rows, n, n, lead, 'design ' + w.key);
+    ctx.font = make(l.size);
+    const ms = l.lines.map((line) => ctx.measureText(line));
+    const top = Math.max(...ms.map((m, i) => m.actualBoundingBoxAscent - i * l.lead));
+    const foot = Math.max(...ms.map((m, i) => m.actualBoundingBoxDescent + i * l.lead));
+    const wide = Math.max(...ms.map((m) => m.width));
+    return { l, top, foot, wide, ok: top + foot <= up + down && wide <= w.w + 0.5 && l.size >= n - 0.01 && (s.includes('…') || !l.lines.some((x) => x.includes('…'))) };
+  };
+  const floor = s.includes('\n') ? 8 : MIN_WORD;
+  let best = lay(floor, 1);
+  for (let rows = 1; rows <= (w.lines ?? 1); rows++) {
+    let [lo, hi, at] = [floor, cap, lay(cap, rows)];
+    if (!at.ok) {
+      at = lay(floor, rows);
+      for (let i = 0; at.ok && i < 9; i++) {
+        const mid = (lo + hi) / 2;
+        const k = lay(mid, rows);
+        if (k.ok) [lo, at] = [mid, k];
+        else hi = mid;
+      }
+    }
+    // One more line must be worth it.
+    if (at.ok && (!best.ok || at.l.size > best.l.size * 1.15 || rows === 1)) best = at;
+    else if (!best.ok && at.top + at.foot <= up + down) best = at;
+  }
+  const { l, top, foot, wide } = best;
+  const from = w.hang ? up * (l.size / cap - 1) : 0;
+  const dy = Math.max(top - up, Math.min(down - foot, from));
+  const x0 = w.align === 'center' ? -wide / 2 : w.align === 'right' ? -wide : 0;
+  const out = { l, dy, box: { x0, x1: x0 + wide, y0: dy - top, y1: dy + foot } };
+  if (inked.size > 400) inked.clear();
+  inked.set(key, out);
+  return out;
+}
+
+/** Two words that name each other in `apart`: the part of their size that keeps their letters from meeting. On one line each when that leaves both large enough: a short word stays big beside a long one. */
+function apartBy(ctx: CanvasRenderingContext2D, w: WordPart, s: string, o: WordPart, t: string): Pick<WordPart, 'size' | 'lines'> {
+  for (const one of [true, false])
+    for (let k = 1; k > 0.3; k -= 0.04) {
+      const [a, b] = [[w, s] as const, [o, t] as const].map(([p, x]) => {
+        const { l, box: q } = layWord(ctx, { ...p, size: p.size * k, ...(one && { lines: 1 }) }, x);
+        return q && { x0: q.x0 + p.x, x1: q.x1 + p.x, y0: q.y0 + p.y, y1: q.y1 + p.y, size: l.size };
+      });
+      if (one && a && b && Math.min(a.size, b.size) < 36) break;
+      if (!a || !b || a.x0 > b.x1 + 8 || b.x0 > a.x1 + 8 || a.y0 > b.y1 + 6 || b.y0 > a.y1 + 6) return { size: w.size * k, lines: one ? 1 : w.lines };
+    }
+  return { size: w.size * 0.3, lines: w.lines };
+}
+
 /** The word as it will be painted: its font, sizes and lines. */
 export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   const weight = w.weight ?? (w.face === 'serif' || w.face === 'mono' ? 400 : 500);
@@ -288,6 +350,13 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   // fitLines steps by 2, so it can cut the words before it has tried the smallest size, and typed lines can take it under the floor.
   const cut = () => !s.includes('…') && l.lines.some((x) => x.includes('…'));
   if (l.size !== min && (cut() || l.size < MIN_WORD)) l = fit(min);
+  if (w.ink) {
+    const k = layInk(ctx, w, w.ink, make, s, Math.max(MIN_WORD, w.size * (mate?.k ?? 1) * (hindi ? (w.hindi ?? 1) : 1)), lead);
+    l = k.l;
+    // As fitLines leaves it: the painter does not set the font again.
+    ctx.font = make(l.size);
+    return { make, size, min, l, dy: k.dy, box: k.box, cut: cut() };
+  }
   return { make, size, min, l, cut: cut() };
 }
 
@@ -337,9 +406,12 @@ function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   }
 }
 
-export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number) {
+export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, parts: FreePart[] = []) {
   const s = (a.text[w.key] ?? '').trim();
   if (!s) return;
+  const other = w.apart && parts.find((p): p is WordPart => p.kind === 'word' && p.key === w.apart);
+  const said = other && (a.text[other.key] ?? '').trim();
+  if (other && said) w = { ...w, ...apartBy(a.ctx, w, s, other, said) };
   if (w.under && isDevanagari(s)) w = { ...w, y: w.y - w.size * (w.hindi ?? 1) * HINDI_LIFT };
   const { ctx, t } = a;
   const start = 0.35 + wait;
@@ -354,11 +426,11 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number) {
     const left = w.vertical ? 0 : leftOf(w, loose.wide);
     rise(ctx, hprog(prog(t, start, 0.6)), 8, () => loose.at.forEach((g) => g.c.trim() && ctx.fillText(g.c, left + g.x, g.y)));
   } else {
-    const { l } = layWord(ctx, w, s);
+    const { l, dy = 0 } = layWord(ctx, w, s);
     ctx.textAlign = w.align ?? 'left';
     ctx.translate(a.x + w.x, w.up ? w.y - (l.lines.length - 1) * l.lead : w.y);
     if (w.rot) ctx.rotate(w.rot);
-    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, 0, 0, { t, start }, w.up));
+    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, 0, dy, { t, start }, w.up));
   }
   ctx.restore();
 }

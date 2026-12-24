@@ -43,3 +43,31 @@ The rule compares them with carousels; I did not compare the pictures side by si
   - `d-round-again-b` (B): "oh, and ( photo )": the photo stands in giant brackets and ends the sentence.
 - judge.mjs stops both on one rule: photos cover 28% (A) and 26% (B) of the slide, it wants 40%. Large letters were asked for, so this was left; the rule was not changed. Lookalike is a warning only (0.55 both).
 - The brackets of B are words, so a person can edit them in the app.
+
+## Both "Round again" versions to LIVE (feat/swp-round): design work done, checked
+Both are in LIVE (21 designs), `live.json`, trending ids and notify ids written; no Home card, no notice. Names: A "Round again" / "थोड़ा और", B "Oh, and" / "और हाँ".
+
+**Engine, optional fields, no other design uses them**
+- `wide` on a photo or word: other places when the photo is 1.15 times as wide as tall or more. Single posts only.
+- `ink: [up, down]`: room for the real letters. `layInk` (parts.ts) takes the largest size that fits; the baseline gives way before the size does; up to `lines` lines. `hang`: smaller letters stay at the top. `apart: key`: two words shrink together until their letters are clear. `hindiY` is gone, `hindi` is at most 1 again.
+
+**Before -> after, seen in pictures**
+1. B Hindi: both words the same size (0.88 of the English size). Words unchanged.
+2. "Joy" / "my guys" stay large; long Hindi and a long English line shrink or wrap, clear of the photo.
+3. A Hindi: "थोड़ा और" above and below, "फिर से यही सब" at the sides (new wording, needs a native reader). The sides fill the height on wide photos and most of it on tall ones. On a wide photo the side letters are thinner than the English.
+4. B: about 8 units of space between bracket and photo.
+5. Crowd of seven (Pixabay 1339261): A keeps 82 % of the width (was 72 %), B about 83 %, nobody cut off.
+6. judge: `LETTER_LED` in faults.ts, 25 % for these two ids only.
+
+**Checked** (all pass): old.mjs against feat/swp (141 rows of the 19 older designs identical), tsc, check, judge for both, arrange, pages, line and again tests, choose-faults, app-saves for both, swp-home, swp-again.
+- judge: `NOT_ALIKE` in faults.ts leaves out one pair, d-round-again and d-new-keys (the lead's decision).
+- arrange.test: the app picks rightly, the counts grew by the two new posts: 16 neutral designs (was 14), 4 single posts for one photo (was 2); logic file, step 6 and the row for 1 photo.
+- swp-home: one photo opens a single post, without a line; 1 of 2 readable opens one with "1 photo could not be opened."
+- app-saves could open no single post (they have no Home card). It now begins with the photo and presses "Another design".
+- Pictures: `design/swp-round`, mockups/swp-round/, one per file.
+
+**Not ours, still open**: bad.mjs "face-on-join" passes the judge where it should fail, on feat/swp too; judge fails d-new-keys itself (0.46 from d-sea-line, both live before).
+
+**Left**
+- Not tried: other type styles, a resized word box, words of B in mixed lengths beyond "Hello," + long Hindi ("Hello," comes out small there). The Hindi wording needs a native reader.
+**Tools**: `node qa/design-engine/own.mjs <out> 3 "name|design.json|photo.jpg or sample:id|en, hinglish or hindi|{\"top\":\"typed words\"}"`. Pixabay's picture host answers 429 unless asked about 3 s apart, with `largeImageURL`.

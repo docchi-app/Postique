@@ -80,19 +80,32 @@ const cases = {
   },
   async '1 photo, broken photos'() {
     const t = await open();
+    const one = (d) => ['d-right-here', 'd-look-again', 'd-round-again', 'd-round-again-b'].includes(d?.tplId);
+    const line = () => t.p.evaluate(() => document.querySelector('.swp-line')?.innerText ?? '');
     await t.pick([five[0]]);
+    await t.editor();
+    await t.p.waitForTimeout(1500);
+    let d = await t.drafts();
+    check('1: a single post for one photo opens and is saved', d.length === 1 && one(d[0]), d.map((x) => x.tplId).join());
+    check('1: no line above the post', !(await line()), await line());
+    await t.leave();
+    await t.pick([broken, broken]);
     await t.homeUp();
-    check('1: Home says to pick more (no single post is live)', (await t.toastText()) === 'Pick 2 or more photos.');
+    check('all broken: Home says so', (await t.toastText()) === 'These photos could not be opened. Try others.');
+    check('nothing more was saved', (await t.drafts()).length === 1);
     await t.pick([file(five[0]), broken, file(five[1]), file(five[2])], () => t.p.locator('.undo-toast button').click());
     await t.editor();
     check('Pick in the message opens the picker; 3 of 4 open as a post', true);
     await t.p.waitForTimeout(1500);
     check('the message is gone', !(await t.p.locator('.undo-toast.show').count()));
     await t.leave();
-    await t.pick([broken, broken]);
-    await t.homeUp();
-    check('all broken: Home says so', (await t.toastText()) === 'These photos could not be opened. Try others.');
-    check('nothing more was saved', (await t.drafts()).length === 1);
+    const was = (await t.drafts()).map((x) => x.id);
+    await t.pick([broken, file(five[0])]);
+    await t.editor();
+    await t.p.waitForTimeout(1500);
+    d = (await t.drafts()).filter((x) => !was.includes(x.id));
+    check('1 of 2 opens: a single post', d.length === 1 && one(d[0]), d.map((x) => x.tplId).join());
+    check('1 of 2 opens: the line says so', (await line()).includes('1 photo could not be opened.'), await line());
     return t;
   },
   async 'Back and Stop while it works'() {
