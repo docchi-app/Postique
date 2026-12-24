@@ -12,7 +12,7 @@ import type { ShadowTrace } from '../../templates/wave0/kit';
 import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Spot, type Torn } from '../../templates/wave5/strip-b';
 import { HINDI_LIFT, areaOf, type Area } from './pull';
 import { hindiFace } from './hindi';
-import { WIPED, layFog, type Placed } from './fog';
+import { WIPED, keepPane, layFog, throughFog, type Placed } from './fog';
 import { inked as printed, isInked } from './ink';
 import { awaits, isOwn, ownFont, ownLead } from './latin';
 import type { Near } from './place';
@@ -225,7 +225,8 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
       ctx.clip();
       let at: Placed | undefined;
       fill(ctx, img, { ...spot, w: pw, h: ph, ...(p.fog && { placed: (el, x, y, pic, tall) => (at = { el, x: x + pw / 2, y: y + ph / 2, w: pic, h: tall }) }) });
-      if (p.fog && at) layFog(ctx, p.fog, at, pw, ph);
+      if (p.fog && at) keepPane(ctx, a.i, at, p);
+      if (p.fog && at) layFog(ctx, p.fog, at, pw, ph, photo?.info && photo.info.state !== 'pending' ? photo.info.faces : undefined);
       if (p.shade && !photo?.ph) {
         if (p.shade === 'top') ctx.rotate(Math.PI);
         footShade(ctx, pw, ph, Math.min(190, ph * 0.6));
@@ -456,6 +457,7 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
   const start = 0.35 + wait;
   ctx.save();
   ctx.fillStyle = colour(w.col ?? 'ink', look, a);
+  if (w.wiped) ctx.fillStyle = throughFog(ctx, a.i, w) ?? ctx.fillStyle;
   const loose = (w.vertical || w.track) && !s.includes('\n') ? layLetters(ctx, w, s) : w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;
   if (loose) {
     ctx.translate(a.x + w.x, w.y);
@@ -469,7 +471,7 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
     ctx.textAlign = w.align ?? 'left';
     ctx.translate(a.x + w.x, w.up ? w.y - (l.lines.length - 1) * l.lead : w.y);
     if (w.rot) ctx.rotate(w.rot);
-    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, dx, dy, thick ? { t, start, thick } : { t, start }, w.up));
+    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, dx, dy, thick ? { t, start, thick, wet: w.wiped } : { t, start }, w.up));
   }
   ctx.restore();
 }

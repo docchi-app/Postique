@@ -110,6 +110,8 @@ export type WordPart = {
   track?: number;
   /** Thicker letters: a round line in their own colour, 0 to 12 wide, half of it outside the letter. It is counted in `w` and `ink`, and gets thinner with smaller letters. */
   thicken?: number;
+  /** Wiped into the fog of the slide's photo by a finger: the sharp photo shows only through the letters. Needs `thicken`. */
+  wiped?: boolean;
   /** Letters stacked from top to bottom, middle on `x`, first baseline on `y`; `w` is then the height of the column. */
   vertical?: boolean;
 };
