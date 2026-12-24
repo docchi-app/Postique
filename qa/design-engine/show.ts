@@ -18,10 +18,12 @@ import { facePhotos, findAll } from './faces';
 import { judge, wouldFail } from './faults';
 
 export type Set = 'en' | 'hindi' | 'plain' | 'faces';
+/** Upright samples whose head is so near that a wide cut holds little else: their plain photo stays upright, as a phone would be held. */
+const UPRIGHT = new Set(['carver-bench']);
 /** A sample made to look like an ordinary phone photo: upright 3:4 or wide 4:3, off-centre, flat, a little yellow, noisy. No crop help comes with it (`plainFound` runs the finder). */
 function plain(id: string, i: number): Img {
   const src = sampleImg(id, 'full');
-  const [w, h] = i % 2 ? [1200, 900] : [900, 1200];
+  const [w, h] = i % 2 && !UPRIGHT.has(id) ? [1200, 900] : [900, 1200];
   const c = document.createElement('canvas');
   [c.width, c.height] = [w, h];
   const g = c.getContext('2d', { willReadFrequently: true })!;
