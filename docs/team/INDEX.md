@@ -54,4 +54,5 @@
 - features/carousels.md (D-100): many more Personal carousels, draft; see design-engine.md
 - features/basic-editing.md (D-101) plan; features/basic-editing-spec.md build spec, slices 1a to 6b
 - features/design-composer-spec.md (D-105): how the engine thinks in the studio and arranges on the phone, 7 slices
+- features/start-with-photos-logic.md (D-109): "Start with your photos" as an exact algorithm, the line on the post, slices S1-S6 (wins over the spec above)
 - owner-test-list.md (D-106): what the owner still has to try, sent when asked
