@@ -15,3 +15,6 @@
 - rim pinch + Save chips · T1 · builder $1.3
 - app start stalls · T1 · builder (Opus) $2.6 · 30 min
 - photo reader 5b, ranking · T2 · builder (Opus) $2.0, Review DA $1.2
+- photo reader 5b, review fixes and worker · T2 · builder (Opus) $2.1
+- neutral words, 9 designs · T2 · builder (Opus) $1.8
+- start-with-photos mockup · T2 · designer (Opus) $2.1
