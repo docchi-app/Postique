@@ -100,6 +100,8 @@ export async function fontsForSave(words: string, signal?: AbortSignal): Promise
   clearTimeout(timer);
   signal?.removeEventListener('abort', stop);
   saveWait = ok ? SAVE_WAIT : 1000;
+  // A stylesheet that never comes makes every canvas text slow (a save of 15 s took 35 s): it is given up. The real fonts then come with the next start.
+  if (!ok) document.querySelector('#webfonts[media="print"]')?.remove();
   // The browser's own `loadingdone` can come after the first draw: words measured with the stand-in font are measured again.
   if (asked) document.fonts.dispatchEvent(new Event('loadingdone'));
 }

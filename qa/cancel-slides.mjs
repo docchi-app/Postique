@@ -25,7 +25,7 @@ const init = () => {
   window.__c = {};
   addEventListener('click', (e) => {
     const b = e.target.closest?.('button');
-    if (b?.closest('.slow-path')) Object.assign(window.__c, { tap: e.timeStamp, handled: performance.now(), pct: document.querySelector('.making-row .num')?.textContent });
+    if (b?.closest('.slow-path')) Object.assign(window.__c, { tap: e.timeStamp, handled: performance.now(), pct: document.querySelector('.sheet .making .bl-line2')?.textContent });
     else if (b?.matches('.sheet .primary.wide')) window.__c = { start: performance.now(), long: 0 };
   }, true);
   new MutationObserver(() => {
@@ -138,7 +138,8 @@ if (!process.env.TIME_ONLY) {
   const L = await open();
   await L.page.evaluate(() => {
     const id = setInterval(() => {
-      if (parseInt(document.querySelector('.making-row .num')?.textContent ?? '0') < 99) return;
+      // The loader's second line is "Slide 2 of 5" first, then the percentage.
+      if (!(parseInt(/\d+(?=%)/.exec(document.querySelector('.sheet .making .bl-line2')?.textContent ?? '')?.[0]) >= 99)) return;
       clearInterval(id);
       document.querySelector('.slow-path .link')?.click();
     }, 5);
