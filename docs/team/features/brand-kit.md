@@ -29,7 +29,7 @@ Times: desktop Chromium, one run each. "Slow" = CPU slowed 6 times. No phone was
 | Export, 5 slides + 10 s video | 8 s; over 35 s at 4 times slower | `export`, 40x50, "Slide 3 of 7"; video shows its % |
 | Save or share a finished file (Android) | not timed | `save` for saving; "Getting your files ready…" for share, no caption |
 | Draft autosave | silent | nothing |
-| Open own draft | shown only when slow | loader + today's words, no caption (question 3) |
+| Open own draft | shown only when slow | loader + today's words, no caption (question 2) |
 | Song loading, finding the beat; type style fonts | not timed | today's words; the round font spinner becomes the 16x20 loader |
 | Face reader, first use (about 2 MB on the web) | background | nothing |
 | Background removal | not found in the code | decide when it is built |
@@ -62,6 +62,5 @@ Keep: Cancel, time-left note, Stop, plain errors.
 
 ## Questions for the owner
 1. Lime or orange? Recommended: lime, by the brief's rule.
-2. The brief stops at "Wire the Swipe loader and". What followed? Default: route bar and captions, placed as in the table.
-3. Waits with no caption set (own draft, song, share). Recommended: loader with today's plain words.
-4. Hindi. Recommended: today's Hindi words, no caption, until the owner writes Hindi captions.
+2. Waits with no caption set (own draft, song, share). Recommended: loader with today's plain words.
+3. Hindi. Recommended: today's Hindi words, no caption, until the owner writes Hindi captions.
