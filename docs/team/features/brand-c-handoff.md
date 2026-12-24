@@ -34,7 +34,9 @@ The mark paints while the host hangs. The app's module still waits, because a sc
 Better still: ship the fonts in the app build, which also fixes offline starts.
 
 ## Left
-- Final Home speed against main, the live strips at 360 and 390 and the end of `qa/back.mjs`: runs under way when this was written, no results yet.
+- Home speed, 6x slower, 5 runs in turn, median ms, main then branch: first card in the page 456 / 509, cards drawn 2919 / 3054, seen by a person 2919 / 3176 (was about 4465), blocking time 4580 / 4569, Settings answers a tap at 5404 / 5401.
+- Stepped against the mockup after the change, 390 and 360: 0 px differ up to 1060 ms, last frame 0 px off Home at rest. Live strips, normal and reduced, 390 and 360: looked at, fine.
+- `qa/back.mjs` runs to its end: 104 ok, 2 fail ("export is running", "web back during an export does nothing"). Not known if main fails them too: run the fixed script against a main build.
 - With drafts on a 6x slower phone the opening still waits for the list: Home is seen about 1 s later than on main.
 - Passed this round: `opening-start` 11 of 11, `opening-ends`, `home-tabs` 94 of 94 (that one includes the app build).
-- Not tested: a real phone or emulator, a shared-in photo, a tapped reminder during the opening, slow network, an old WebView, the stepped comparison with the mockup after this round's change.
+- Not tested: a real phone or emulator, a shared-in photo, a tapped reminder during the opening, slow network, an old WebView.
