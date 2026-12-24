@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Shows a design: node qa/design-engine/show.mjs my-design.json [out folder] [--big]
- * Also:  --bodies 8 (that many middle slides)   --one (the same photo in every spot)   --alone (each slide drawn alone = the strip?)
+ * Also:  --bodies 8 (that many middle slides)   --keep 2,3 (only these middle slides; with --plain-set: plain photos)   --one (the same photo in every spot)   --alone (each slide drawn alone = the strip?)
  *        --no-finder (plain photos as before the face finder answers, or where it cannot run: only <name>-plain-nofinder.jpg)   --found (what the finder sees in the plain photos)
  *        --faces (only the faces set)   --find (runs the app's face finder on the faces photos again and saves its boxes)
  *        --words (the words for a post started from photos, `plain` in the file)
@@ -19,6 +19,7 @@ const args = process.argv.slice(2);
 const flag = (n) => args.includes('--' + n);
 const val = (n) => (flag(n) ? args.splice(args.indexOf('--' + n) + 1, 1)[0] : undefined);
 const bodies = Number(val('bodies')) || undefined;
+const keep = val('keep')?.split(',').map(Number);
 const old = val('old');
 const files = args.filter((a) => !a.startsWith('--'));
 const find = flag('find');
@@ -61,7 +62,8 @@ try {
     }
   } else {
     const name = basename(files[0], '.json');
-    if (bodies || flag('one')) save(`${name}-${bodies ?? 'one'}.jpg`, await page.evaluate(([d, o, z]) => window.api.other(d, o, z), [design, { bodies, one: flag('one') }, k]));
+    if (keep) save(`${name}-keep${keep.join('')}${flag('plain-set') ? '-plain' : ''}.jpg`, await page.evaluate(([d, o, z]) => window.api.other(d, o, z), [design, { keep, set: flag('plain-set') ? 'plain' : 'en' }, k]));
+    else if (bodies || flag('one')) save(`${name}-${bodies ?? 'one'}.jpg`, await page.evaluate(([d, o, z]) => window.api.other(d, o, z), [design, { bodies, one: flag('one') }, k]));
     else if (flag('found')) for (const l of await page.evaluate((d) => window.api.plainFaces(d), design)) console.log(l);
     else if (flag('no-finder')) {
       await page.evaluate(() => void (window.facesMode = 'off'));

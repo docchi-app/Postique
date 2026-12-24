@@ -84,8 +84,30 @@ export function worn(ctx: CanvasRenderingContext2D, x: number, side: -1 | 1, lig
   }
 }
 
-/** Slide `i`, its left edge at `x`. `k`: how handled, 0…1. */
-export function drawCreases(ctx: CanvasRenderingContext2D, x: number, i: number, k: number, dark: readonly number[], light: readonly number[]) {
+/** A face to leave smooth: its middle on the slide, and half its size. */
+export type Smooth = { x: number; y: number; r: number };
+let spare: HTMLCanvasElement | undefined;
+/** The sheet without its creases round `faces`: clear past the hair, then coming back softly. */
+function smoothed(from: HTMLCanvasElement, faces: Smooth[]) {
+  spare ??= document.createElement('canvas');
+  [spare.width, spare.height] = [from.width, from.height];
+  const g = spare.getContext('2d')!;
+  g.drawImage(from, 0, 0);
+  g.globalCompositeOperation = 'destination-out';
+  g.scale(S, S);
+  for (const { x, y, r } of faces) {
+    const far = r * 2.4 + 10;
+    const f = g.createRadialGradient(x, y, r * 1.5, x, y, far);
+    f.addColorStop(0, 'rgba(0,0,0,1)');
+    f.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = f;
+    g.fillRect(x - far, y - far, far * 2, far * 2);
+  }
+  return spare;
+}
+
+/** Slide `i`, its left edge at `x`. `k`: how handled, 0…1. No crease runs over `faces`. */
+export function drawCreases(ctx: CanvasRenderingContext2D, x: number, i: number, k: number, dark: readonly number[], light: readonly number[], faces: Smooth[] = []) {
   ctx.save();
   // Each panel between two folds stands at its own angle to the light.
   const away = i % 2 === 1;
@@ -95,7 +117,8 @@ export function drawCreases(ctx: CanvasRenderingContext2D, x: number, i: number,
   ctx.fillStyle = g;
   ctx.fillRect(x, 0, W, H);
   ctx.globalAlpha = k;
-  ctx.drawImage(sheet(i % KINDS, dark, light), x, 0, W, H);
+  const paper = sheet(i % KINDS, dark, light);
+  ctx.drawImage(faces.length ? smoothed(paper, faces) : paper, x, 0, W, H);
   ctx.globalAlpha = 1;
   ctx.restore();
 }

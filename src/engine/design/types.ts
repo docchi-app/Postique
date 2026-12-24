@@ -49,6 +49,8 @@ export type PhotoPart = Box & Rip & {
   top0?: number;
   /** Set by `expand`: the frame lies on a strip's white paper, or on a card. */
   onPaper?: boolean;
+  /** Its place when the slide it runs onto was taken out, or another came between: [x, y, w, h], inside this slide. Without it the engine finds one (pull.ts). */
+  pulled?: [x: number, y: number, w: number, h: number];
   /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
   set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */

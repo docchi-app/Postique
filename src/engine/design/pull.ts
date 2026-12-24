@@ -129,6 +129,17 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
         farKeep.some((k) => meet(a, k) > (designed ? meet(areas[j], k) + 0.01 : 0)) || (solid[j] && farPrints.some((k) => lap(a, k) > (designed ? lap(areas[j], k) + 0.01 : LAP)));
       const hitsNear = (j: number, a: Area) => keep.some((k) => meet(a, k) > 0) || (solid[j] && prints.some((k) => lap(a, k) > LAP));
       const to = (j: number, dx: number) => ({ ...areas[j], x0: areas[j].x0 + dx, x1: areas[j].x1 + dx });
+      // A photo with a place of its own for this, if nothing is in the way there.
+      const own = out[i];
+      if (own.kind === 'photo' && own.pulled) {
+        const [x, y, w, h] = own.pulled;
+        const there: FreePart = { ...own, x, y, w, h };
+        const a = areaOf(there);
+        if (![...keep, ...farKeep].some((k) => meet(a, k) > 0) && ![...prints, ...farPrints].some((k) => lap(a, k) > LAP) && !still.some((k) => meet(a, k) > meet(areas[i], k) + 0.01)) {
+          out = out.map((o, j) => (j === i ? there : o));
+          return;
+        }
+      }
       let by = over;
       while (by > 0 && all.some((j) => hitsFar(j, to(j, -side * by)))) by = by > 1 ? by - 1 : 0;
       if (by > 0 && by < over && !all.some((j) => hitsNear(j, to(j, -side * by)))) all.forEach((j) => moved.set(j, shift(out[j], -side * by)));

@@ -9,6 +9,7 @@ import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
 import { ownReady } from './latin';
 import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
+import { facesHere } from './handled';
 import { drawHandled, drawJoins } from './join';
 import { clearJoins, nearOf } from './clear';
 import { areaOf, pullBack, type Neighbour } from './pull';
@@ -81,10 +82,15 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
       const { parts: moved, moves } = settle(a);
       const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves, self);
       const jobs = byPass[a.pass ?? 0];
+      const side = (s: Slide | undefined, photos: Img[] | undefined) => {
+        const at = s && placed.get(s);
+        return at && photos ? { at, photos: (s.spots ?? []).map((q) => photos[q.photo]) } : undefined;
+      };
+      const smooth = () => facesHere(a, moved, slot.map((s) => a.photos[s]), near, self, side(a.prev, a.prevPhotos), side(a.next, a.nextPhotos));
       if (d.join && a.pass === PASSES - 1) drawJoins(a, d.join);
       const lies = a.pass === 1 && d.join ? jobs.findIndex(({ i }) => !(moved[i].kind === 'photo' && (moved[i] as PhotoPart).onto)) : -2;
       jobs.forEach(({ i, shot }, order) => {
-        if (order === lies) drawHandled(a, d.join);
+        if (order === lies) drawHandled(a, d.join, smooth);
         const p = moved[i];
         const wait = waitOf(p, order, jobs.length);
         if (p.kind === 'photo') drawPhoto(a, p, a.photos[slot[shot]], !!a.blur?.[shot], wait, near(i));
@@ -93,7 +99,7 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
         else if (p.kind === 'line') drawLine(a, p, d);
         else drawWord(a, p, d, wait, moved);
       });
-      if (lies === -1) drawHandled(a, d.join);
+      if (lies === -1) drawHandled(a, d.join, smooth);
     },
   };
   return { slide, settle, photos, words, reach };

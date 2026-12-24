@@ -411,7 +411,7 @@ export function defineSeq(base: SeqTemplate): Template {
             for (const f of p.slide.fields) local[f.key] = text[`${p.id}.${f.key}`] ?? '';
           }
           ctx.save();
-          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide, next: list[i + 1]?.slide, pass: Math.floor(q / n), blur: blur[i] };
+          const a: SlideArgs = { ctx, t, accent, grid, photos: p.slots.map((s) => photos[s]), text: local, all: text, x: i * SLIDE_W, i, n, k: p.k, bodies, photoTotal: total, num0: before, prev: list[i - 1]?.slide, next: list[i + 1]?.slide, prevPhotos: list[i - 1]?.slots.map((s) => photos[s]), nextPhotos: list[i + 1]?.slots.map((s) => photos[s]), pass: Math.floor(q / n), blur: blur[i] };
           drawing.slide = i;
           p.slide.draw(a);
           ctx.restore();

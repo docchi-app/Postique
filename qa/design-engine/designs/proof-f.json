@@ -12,7 +12,7 @@
   "pulledClear": true,
   "slides": [
     { "parts": [
-      {"kind": "photo", "frame": "thin", "x": 160, "y": 0, "w": 560, "h": 350, "ink": ["#132B57", "#FFFFFF"], "onto": true, "fy": 0},
+      {"kind": "photo", "frame": "thin", "x": 160, "y": 0, "w": 500, "h": 350, "ink": ["#132B57", "#FFFFFF"], "onto": true, "fy": 0.2, "pulled": [120, 0, 240, 338]},
       {"kind": "photo", "frame": "stamp", "x": 24, "y": 28, "w": 74, "h": 92},
       {"kind": "sheet", "x": 0, "y": 0, "w": 15, "h": 450, "col": "#C6D8E6", "paper": true, "over": true, "shadow": true, "cut": [[0, 0], [0.45, 0.02], [1, 0.1], [1, 0.9], [0.45, 0.98], [0, 1]]},
       {"kind": "word", "key": "name", "label": ["Name", "नाम"], "text": {"en": "Papa,", "hinglish": "Papa,", "hindi": "पापा,"}, "x": 24, "y": 413, "w": 316, "size": 122, "face": "poster", "min": 72}
@@ -29,14 +29,14 @@
     ] },
     { "parts": [
       {"kind": "word", "key": "note", "label": ["Letter", "चिट्ठी"], "text": {"en": "come see it", "hinglish": "aake dekh lo", "hindi": "आके देख लो"}, "x": 32, "y": 82, "w": 300, "size": 42, "face": "serif", "italic": true, "lead": 1.05},
-      {"kind": "photo", "frame": "thin", "x": 32, "y": 118, "w": 470, "h": 332, "ink": ["#132B57", "#FFFFFF"], "onto": true}
+      {"kind": "photo", "frame": "thin", "x": 32, "y": 118, "w": 470, "h": 332, "ink": ["#132B57", "#FFFFFF"], "onto": true, "pulled": [32, 118, 328, 332]}
     ] },
     { "parts": [
       {"kind": "photo", "frame": "thin", "x": 0, "y": 0, "w": 360, "h": 352, "z": 1},
       {"kind": "sheet", "x": 0, "y": 322, "w": 360, "h": 128, "col": "#C6D8E6", "paper": true, "over": true, "shadow": true, "z": 2, "cut": [[0, 0.3], [0.045, 0.05], [0.06, 0], [0.94, 0], [0.955, 0.05], [1, 0.3], [1, 1], [0, 1]]},
       {"kind": "sheet", "x": 20, "y": 327, "w": 320, "h": 9, "col": "#B4CADB", "paper": true, "over": true, "z": 3},
-      {"kind": "word", "key": "close", "label": ["Letter", "चिट्ठी"], "text": {"en": "yours,\nthe loud one", "hinglish": "aapka\nshor", "hindi": "आपका\nशोर"}, "x": 32, "y": 380, "w": 300, "size": 42, "face": "serif", "italic": true, "lead": 1.05, "lines": 2}
+      {"kind": "word", "key": "close", "label": ["Letter", "चिट्ठी"], "text": {"en": "yours,\nnearly unpacked", "hinglish": "aapke hum,\nsaamaan baaki", "hindi": "आपके हम,\nसामान बाकी"}, "x": 32, "y": 380, "w": 300, "size": 42, "face": "serif", "italic": true, "lead": 1.05, "lines": 2}
     ] }
   ],
-  "samples": ["walk-rocks", "selfie-best", "carver-bench", "call-her-look", "friends-two-now", "selfie-best"]
+  "samples": ["walk-rocks", "move-in-floor", "carver-bench", "call-her-look", "friends-two-now", "move-in-floor", "walk-sea", "vintage-then"]
 }

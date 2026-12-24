@@ -1,7 +1,7 @@
 /* One part at every join: a fold in the paper or a window bar. Each slide draws its own half inside its own edges, so slides added or taken out always meet. */
 import type { SlideArgs } from '../types';
 import { rgb } from './ink';
-import { drawCreases, worn } from './crease';
+import { drawCreases, worn, type Smooth } from './crease';
 
 /** fold: `dark` before the crease, `light` after it, every second fold the other way. bar: `width` wide, its middle on the join, a soft shade on its right. */
 export type Join = { kind: 'fold'; dark?: string; light?: string; /** How strong, 0…1 (default 1). */ k?: number; /** Handled paper: soft creases and a worn fold line over the whole sheet, 0…1 (crease.ts). */ creased?: number } | { kind: 'bar'; width: number; col: string };
@@ -60,8 +60,8 @@ export function drawJoins(a: Pick<SlideArgs, 'ctx' | 'x' | 'i' | 'n'>, j: Join) 
 }
 
 /** The creases of a handled sheet: over what is printed into it, under what lies on it. */
-export function drawHandled(a: Pick<SlideArgs, 'ctx' | 'x' | 'i'>, j: Join | undefined) {
-  if (j?.kind === 'fold' && j.creased) drawCreases(a.ctx, a.x, a.i, j.creased, rgb(j.dark ?? '#12305A'), rgb(j.light ?? '#FFFFFF'));
+export function drawHandled(a: Pick<SlideArgs, 'ctx' | 'x' | 'i'>, j: Join | undefined, faces: () => Smooth[]) {
+  if (j?.kind === 'fold' && j.creased) drawCreases(a.ctx, a.x, a.i, j.creased, rgb(j.dark ?? '#12305A'), rgb(j.light ?? '#FFFFFF'), faces());
 }
 
 const isHex = (v: unknown) => typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v);

@@ -154,6 +154,9 @@ export type SlideArgs = Omit<DrawArgs, 'photos' | 'text' | 'seq'> & {
   prev?: Slide;
   /** The slide after this one. */
   next?: Slide;
+  /** The photos of those two, in the order each declares them: only for keeping marks off the faces of a photo that runs across a join. */
+  prevPhotos?: Img[];
+  nextPhotos?: Img[];
   /** Photos shown on the slides before this one (for numbered prints). */
   num0: number;
   /** Which paint pass this is, 0-based (see `SeqSpec.passes`). */

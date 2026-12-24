@@ -9,13 +9,13 @@ import { edgeFaults, stampRim } from './edge';
 import { joinFaults } from './join';
 import { ABOUT, MIN_WORD, type FreePart, type Part, type WordPart } from './types';
 
-type Kind = 'sides' | 'outline' | 'num' | 'str' | 'bool' | 'list' | { of: string[] } | { min: number; max: number; int?: boolean };
+type Kind = 'sides' | 'outline' | 'num' | 'str' | 'bool' | 'list' | 'place' | { of: string[] } | { min: number; max: number; int?: boolean };
 const range = (min: number, max: number, int = false): Kind => ({ min, max, int });
 const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w: range(1, 720), h: range(1, 900) };
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), pulled: 'place', shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', cut: 'outline', surface: { of: ['linen', 'stone'] }, z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
@@ -34,6 +34,7 @@ function wrong(v: unknown, k: Kind): string | undefined {
   if (k === 'outline') return Array.isArray(v) && v.length >= 3 && v.length <= 12 && v.every((c) => Array.isArray(c) && c.length === 2 && c.every((q) => typeof q === 'number' && q >= 0 && q <= 1)) ? undefined : 'must be 3 to 12 corners like [0, 0.2], each number from 0 to 1';
   if (k === 'str') return typeof v === 'string' && v ? undefined : 'must be words in quotes';
   if (k === 'bool') return typeof v === 'boolean' ? undefined : 'must be true or false';
+  if (k === 'place') return Array.isArray(v) && v.length === 4 && v.every((n) => typeof n === 'number') && v[0] >= 0 && v[1] >= 0 && v[2] > 0 && v[3] > 0 && v[0] + v[2] <= 360 && v[1] + v[3] <= 450 ? undefined : 'must be [x, y, w, h] inside the slide';
   if (k === 'list') return v && typeof v === 'object' ? undefined : 'must be a list';
   if ('of' in k) return k.of.includes(v as string) ? undefined : `must be one of ${k.of.join(', ')}`;
   return typeof v === 'number' && v >= k.min && v <= k.max && (!k.int || Number.isInteger(v)) ? undefined : `must be a ${k.int ? 'whole ' : ''}number from ${k.min} to ${k.max}`;
