@@ -5,6 +5,7 @@
  * The Latin families the Creator templates use (Instrument Serif, Inter Tight, Caveat) are already in the app.
  */
 import { loadFace, type Shipped } from '../engine/faces';
+import { fontCss } from '../engine/fonts';
 
 type Face = [family: Shipped, weight: number];
 const FACES: Face[] = [['Tiro Devanagari Hindi', 400], ['Mukta', 400], ['Mukta', 500], ['Mukta', 600], ['Mukta', 700], ['Kalam', 400], ['Kalam', 700]];
@@ -19,7 +20,7 @@ export function loadCreatorFonts(): Promise<boolean> {
   if (typeof FontFace === 'undefined' || !document.fonts) return (ready = Promise.resolve(false));
   let timer = 0;
   // The Latin families the templates use are the app's own (Google CSS in index.html): ask for them too, so "ready" means every face of a Creator post is in.
-  const own = LATIN_OWN.map((f) => document.fonts.load(f).catch(() => []));
+  const own = LATIN_OWN.map((f) => fontCss().then(() => document.fonts.load(f)).catch(() => []));
   const all = Promise.all([
     ...own,
     ...FACES.flatMap(([family, weight]) => [loadFace(family, weight, 'deva'), loadFace(family, weight, 'latin')]),

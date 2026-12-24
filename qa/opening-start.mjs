@@ -26,7 +26,7 @@ const CASES = {
   'no mode, reload': [{ L: {}, reload: true }, (r) => !r.opened && r.log.join() === 'painted no mark'],
   'launch frame never says gone, dy -12': [{ L: { mode: 'play', dy: -12, silent: true } }, (r) => plays(r) && r.markY === 844 / 2 - 12],
   'update waiting: play, then the page reloads': [{ L: { mode: 'play' }, reload: true, second: 'skip' }, (r) => !r.opened && r.log.join() === 'painted no mark'],
-  'font host hangs': [{ hang: true }, (r) => r.fcp > 0 && r.fcp < 1500 && r.markY === 422],
+  'font host hangs': [{ hang: true }, (r) => r.fcp > 0 && r.fcp < 1500 && r.markY === 422 && r.ended < 5000],
 };
 let bad = 0;
 await Promise.all(Object.entries(CASES).filter(([k]) => k.includes(only)).map(async ([name, [o, ok]]) => {
@@ -51,9 +51,9 @@ await Promise.all(Object.entries(CASES).filter(([k]) => k.includes(only)).map(as
     if (o.second) await p.addInitScript(launchFrame, { ...o.L, mode: o.second });
     await p.reload({ waitUntil: 'commit' });
   }
-  await p.waitForTimeout(o.hang ? 2500 : 5000);
+  await p.waitForTimeout(5000);
   const r = await p.evaluate(() => ({ opened: !!window.__opened, ended: window.__ended, log: window.__log ?? [], home: window.__home, markY: window.__markY, root: document.querySelectorAll('.home .card').length, fcp: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0) }));
-  const pass = ok(r) && !errors.length && (o.hang || r.root > 0);
+  const pass = ok(r) && !errors.length && r.root > 0;
   if (!pass) bad++;
   console.log(pass ? 'PASS' : 'FAIL', name, JSON.stringify(r), errors.join(' | '));
   await c.close();

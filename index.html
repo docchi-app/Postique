@@ -66,8 +66,14 @@
         });
       })();
     </script>
-    <!-- The web fonts come after the first frame: a stylesheet up in the head would hold it back for as long as the font host takes. -->
+    <!-- The web fonts come after the first frame: a stylesheet up in the head would hold it back for as long as the font host takes.
+         media="print" until it is in: a stylesheet that is still loading keeps the app's code from running, for ever when the host hangs. src/engine/fonts.ts waits for it. -->
     <link
+      id="webfonts"
+      media="print"
+      fetchpriority="high"
+      onload="this.onload=null;this.media='all'"
+      onerror="this.media='all'"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Anton&family=Instrument+Serif:ital@0;1&family=Caveat:wght@500;700&family=Space+Mono:wght@400;700&family=Inter+Tight:wght@400;500;600;700;800;900&family=Anek+Devanagari:wght@400;500;600;700&family=Unbounded:wght@700;900&display=swap"
       rel="stylesheet"
     />
