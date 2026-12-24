@@ -35,10 +35,10 @@ function standOut(paper: string, shots: Shot[], order: number[]) {
 }
 
 /** One design with the photos in it; null when it cannot hold them. Nearly all the time goes here, so a caller can stop or pause between two. */
-export function rankOne(tpl: Template, shots: Shot[]): Ranked | null {
+export function rankOne(tpl: Template, shots: Shot[], stay = false): Ranked | null {
   const seq = seqFor(tpl, shots.length);
   if (!seq) return null;
-  const made = arrange(tpl, seq, shots);
+  const made = arrange(tpl, seq, shots, stay);
   const faults = ROWS.map((kinds) => made.left.reduce((n, f) => n + (kinds.includes(f.kind) ? f.slots.length : 0), 0));
   const used = new Set(made.order).size / shots.length;
   return { tpl, seq, made, score: [...faults, 1 - used, 1 - standOut(tpl.design?.paper ?? '', shots, made.order)] };
@@ -49,3 +49,25 @@ export const inOrder = (all: (Ranked | null)[]): Ranked[] =>
   all.filter((r) => r !== null).sort((a, b) => a.score.map((v, i) => v - b.score[i]).find((v) => Math.abs(v) > 1e-9) ?? 0);
 
 export const rank = (list: Template[], shots: Shot[]): Ranked[] => inOrder(list.map((t) => rankOne(t, shots)));
+
+/** How many designs get their photos arranged when a person waits for the answer. */
+export const BEST = 4;
+/**
+ * The quick way: every design is judged in the person's own order, then only the best `few` are arranged. The rest keep the own order.
+ * One design a step, so the caller can stop or pause between two.
+ */
+export function* rankSteps(list: Template[], shots: Shot[], few = BEST): Generator<void, Ranked[]> {
+  const all: Ranked[] = [];
+  for (const t of list) {
+    const r = rankOne(t, shots, few < list.length);
+    if (r) all.push(r);
+    yield;
+  }
+  const first = inOrder(all);
+  if (few >= list.length) return first;
+  for (let i = 0; i < Math.min(few, first.length); i++) {
+    if (first[i].made.was.length) first[i] = rankOne(first[i].tpl, shots)!;
+    yield;
+  }
+  return inOrder(first);
+}

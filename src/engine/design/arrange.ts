@@ -58,7 +58,8 @@ const LOOK = 6;
 /** How many slides may be worked out in full after the first look: nearly all the time goes there. A number, not a clock, so the answer is the same on every phone. */
 const MOST = 30;
 
-export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged {
+/** `stay`: only judge the person's own order, many times faster. */
+export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], stay = false): Arranged {
   if (!shots.length) return { order: [], unused: [], imgs: [], was: [], left: [] };
   const spots = spotsOf(tpl, seq);
   const list = slideList(tpl, seq);
@@ -114,7 +115,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
   const may = (i: number, p: number) => shots[p].img.pan ? false : i >= n ? homes[p].has(undefined) : homes[p].has(spots[i].group);
   const used = (all: number[]) => all.slice(0, n);
   const start = count(used(own));
-  const most = full + MOST;
+  const most = stay ? 0 : full + MOST;
   const moved = (all: number[]) => all.reduce((s, p, i) => s + (i < n && p !== own[i] ? 1 : 0), 0);
   /** How far photos have come from their own places: between equals, near is better. */
   const far = (all: number[]) => all.reduce((s, p, i) => s + (i < n && m >= n ? Math.abs(p - i) : 0), 0);

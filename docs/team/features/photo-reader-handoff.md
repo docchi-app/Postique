@@ -1,4 +1,4 @@
-# Photo reader (5a) and choosing a design (5b): handoff. 5b steps 1 to 3 done, worker and timing not started
+# Photo reader (5a) and choosing a design (5b): handoff. fixes and worker done, timing with faces NOT done
 Branch `feat/photo-reader`. Nothing in the live app calls `arrange` or `read.ts`. But `place.ts` and `clear.ts`, which the live app uses, are faster now, so a merge does ship that change.
 - `price.ts`: the faces of one slide, cropped by the app's own code. `arrange.ts`: `arrange(tpl, seq, shots)` starts from the person's own order; a move must take away a real fault and add none of any kind. `was`/`left` list the faults for 5b.
 - Lead's decisions: only a person's own photos are arranged, never a design's samples; `group` is marked only in two-cities (her, them). The other design files are identical to main.
@@ -39,8 +39,16 @@ Better: wide, upright, mixed. Mixed result: group photos (still many cut faces, 
 - `about` in the JSON files. **None is `any`**: all 14 name a person, place, trade or day. December (not marked) is nearest, but says "Goa finally" and "Papa turned 60". `forAny` gives an empty list until there are such designs.
 - Order: face faults, then repeats and poor photos in big spots, then look-alikes, photos used, colour against the paper. Fewer slides mean fewer chances of a fault, so with few photos short designs win.
 
+## Review fixes and worker, done
+- Review findings a to e fixed, 4 new tests. A dragged photo is judged at its own place and never moves. Old `findPlace` against new and `placeOnce`: 3,600 random cases, 0 differences.
+- `choose.ts`: `chooseDesigns(photos, designs?, few?)` gives `list`, `next()`, `cancel()`. Ranking runs in `choose.worker.ts`; the page does it when the worker cannot start (one design at a time, so it can stutter). Two tiny canvases a photo stay on the page.
+- `rankSteps`: all designs judged in the own order, then the best 4 arranged. The rest keep the own order, also when `next()` reaches them.
+
+## Timing (`node qa/design-engine/choose.mjs`): NOT a verdict on the targets
+The 6x slowdown reaches the page but not workers (1.1x). The face finder found 0 of 10 faces in this page, cause unknown, so ranking had no faces to judge and its times are too low.
+Page 6x, worker full speed: opening 1.2 s, reading and faces 2.9 s (mostly waiting for the finder, limit 3 s), ranking 14: best 4 0.7 s, all 0.8 s. 60 (the 14 repeated, so remembered answers help): 0.6 s. Longest the page stood still 165 ms.
+Best 4 and all arranged gave a different first design.
+
 ## Left
-1. Worker. Ranking needs no page: it runs in Node in the tests, `el` is only used to tell photos apart. `read.ts` makes a canvas with `document`, so reading stays on the page or moves to OffscreenCanvas. `rankOne` for one design at a time is the place to stop or pause.
-2. Timing at 6x. Expect ranking to miss 1 s for 60 designs: the slowest single design took 0.35 s here at full speed, before 5b.
-3. Code review of 5a and 5b. Date, light and look-alike limits on real files. Nobody has looked at pictures of the 5b changes; judge.mjs not run.
-Run: `node qa/design-engine/arrange-sets.mjs`, about 30 s; `node --test qa/design-engine/arrange.test.mjs`, 11 tests.
+1. Make the finder answer in choose.mjs (arrange-sets.mjs, same page, does get faces), then time again; slow the worker too, or multiply by 6.
+2. Strips or judge.mjs against main after these fixes: not run. Code review of this part. Date, light and look-alike limits on real files.

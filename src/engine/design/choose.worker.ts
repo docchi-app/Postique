@@ -1,0 +1,30 @@
+/* Ranks designs off the page (choose.ts). It has the same designs as the page and gets the photos' readings, never a picture. */
+import { DESIGNS } from '../../templates/designs';
+import type { Shot } from './arrange';
+import type { Ask, Told } from './choose';
+import { rankSteps } from './rank';
+
+const post = (m: Told) => (self as unknown as { postMessage(m: Told): void }).postMessage(m);
+const live = new Set<number>();
+async function run({ job, ids, shots, few }: Extract<Ask, { ids: string[] }>) {
+  live.add(job);
+  try {
+    const steps = rankSteps(ids.flatMap((id) => DESIGNS.filter((t) => t.id === id).slice(0, 1)), shots as Shot[], few);
+    for (;;) {
+      const s = steps.next();
+      if (s.done) return post({ job, list: s.value.map(({ tpl, seq, made }) => ({ id: tpl.id, seq, order: made.order, unused: made.unused })) });
+      // Lets a stop come in.
+      await new Promise((r) => setTimeout(r));
+      if (!live.has(job)) return;
+    }
+  } catch (e) {
+    post({ job, error: String(e) });
+  } finally {
+    live.delete(job);
+  }
+}
+self.onmessage = (e: MessageEvent<Ask>) => {
+  if ('stop' in e.data) live.delete(e.data.stop);
+  else void run(e.data);
+};
+post({ ready: true });
