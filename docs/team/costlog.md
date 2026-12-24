@@ -39,3 +39,5 @@
 - swap guard: late photos after leaving a post · T2 · builder $2.6
 - brand kit round 3, line and dot openings · T2 · designer $2.3
 - brand kit round 3b, loader · T2 · designer $2.3
+- Start with your photos merged and live · lead
+- first-time user check A and B · T1 · testers about $1.4 each
