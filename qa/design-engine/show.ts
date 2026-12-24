@@ -116,6 +116,9 @@ const api = {
     for (let i = 0; photos?.some((p) => p.info!.state === 'pending') && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
     photos?.forEach((p) => refineFaces(p.info!, p));
     for (let i = 0; photos?.some((p) => p.info!.refine !== 'done') && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
+    // A letter from another font file (₹) is asked for by the first drawing, and is there for the second: the app draws again too.
+    await draw(t, 'en', 1, undefined, photos);
+    await document.fonts.ready;
     return (await draw(t, 'en', k, undefined, photos)).c;
   },
   notes: async (d: Design) => (await compileDesign(d).ready?.({ a: 'आ' }), wordNotes(d)),

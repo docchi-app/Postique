@@ -1,7 +1,8 @@
 /* The page behind drag.mjs: every photo of a design is dragged, one at a time; its print and its place in it must then stay, whatever comes later. */
 import { readPan, withCrop } from '../../src/engine/crop';
 import { compileDesign, partsNow } from '../../src/engine/design/compile';
-import { lap, printsOf } from '../../src/engine/design/pull';
+import { areaOf, lap } from '../../src/engine/design/pull';
+import type { FreePart } from '../../src/engine/design/types';
 import type { Design } from '../../src/engine/design/types';
 import { studyRecs } from '../../src/engine/luma';
 import { defaultSeq, slideList, slotMap } from '../../src/engine/seq';
@@ -57,6 +58,21 @@ const inOrder = (z: Draft, first: SeqSlide[]): Draft => {
   return { ...z, seq: to, raw: move(z.raw), crop: move(z.crop) };
 };
 
+type Print = { a: ReturnType<typeof areaOf>; round: boolean };
+/** As `printsOf` in pull.ts, and which are circles: the corners of a circle's box hide nothing. */
+const printsOf = (parts: FreePart[]): Print[] => parts.flatMap((p) => (p.kind === 'photo' && p.frame !== 'full' && !p.blur ? [{ a: areaOf(p), round: p.frame === 'circle' && Math.abs(p.w - p.h) < 0.1 }] : []));
+/** The share of the smaller print that is covered, the right one `dx` further right. Two circles: their real overlap. */
+const lost = (l: Print, r: Print, dx: number) => {
+  const b = { ...r.a, x0: r.a.x0 + dx, x1: r.a.x1 + dx };
+  if (!l.round || !r.round) return lap(l.a, b);
+  const [p, q] = [(l.a.x1 - l.a.x0) / 2, (b.x1 - b.x0) / 2];
+  const d = Math.hypot((l.a.x0 + l.a.x1 - b.x0 - b.x1) / 2, (l.a.y0 + l.a.y1 - b.y0 - b.y1) / 2);
+  if (d >= p + q) return 0;
+  if (d <= Math.abs(p - q)) return 1;
+  const part = (m: number, n: number) => m * m * Math.acos((d * d + m * m - n * n) / (2 * d * m));
+  return (part(p, q) + part(q, p) - Math.sqrt((p + q - d) * (d + p - q) * (d - p + q) * (d + p + q)) / 2) / (Math.PI * Math.min(p, q) ** 2);
+};
+
 export async function drags(d: Design) {
   const t = compileDesign(d);
   const seq = defaultSeq(t.seq!);
@@ -83,7 +99,7 @@ export async function drags(d: Design) {
     const photos = y.raw.map((im, i) => withCrop(im ?? raw[i % raw.length], y.crop[i]));
     const list = slideList(t, s);
     const parts = list.map((_, i) => partsNow(t, s, photos, i));
-    const most = (l: typeof parts[0], r: typeof parts[0]) => Math.max(0, ...printsOf(l).flatMap((a) => printsOf(r).map((b) => lap({ ...a, x0: a.x0 - 360, x1: a.x1 - 360 }, b))));
+    const most = (l: typeof parts[0], r: typeof parts[0]) => Math.max(0, ...printsOf(l).flatMap((a) => printsOf(r).map((b) => lost(a, b, 360))));
     list.slice(1).forEach((q, i) => {
       const [a, b] = [drawn.indexOf(list[i].slide), drawn.indexOf(q.slide)];
       const was = a + 1 === b ? most(partsNow(t, seq, raw, a), partsNow(t, seq, raw, b)) : 0.1;
