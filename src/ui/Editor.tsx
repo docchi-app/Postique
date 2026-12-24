@@ -1,4 +1,5 @@
 import { withCrop } from '../engine/crop';
+import { GOTO, type Goto } from '../creator/missing';
 import { slotFixed } from '../engine/luma';
 import { Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
@@ -1582,6 +1583,23 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     }
     return !!f && typeIn(f.key);
   };
+  // Share's "not finished" button (creator/missing.ts): open that box, or that word's field.
+  const goRef = useRef<(to: Goto) => void>(() => {});
+  goRef.current = (to) => {
+    if ('key' in to) {
+      pickTool('words', false);
+      focusAfter.current = to.key;
+      return focusWord(to.key);
+    }
+    setCrItem(to.item);
+    pickTool('photos', false);
+    openSlot(to.slot);
+  };
+  useEffect(() => {
+    const on = (e: Event) => goRef.current((e as CustomEvent<Goto>).detail);
+    window.addEventListener(GOTO, on);
+    return () => window.removeEventListener(GOTO, on);
+  }, []);
   const tapSlot = (slot: number, empty: boolean) => {
     if (slot < 0 || slot >= shown) return;
     setCoach(false);
