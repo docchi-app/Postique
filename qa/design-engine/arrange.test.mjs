@@ -157,3 +157,18 @@ test('arches of two kinds in the same place do not share an answer', () => {
   }
   assert.ok(differ > 5, `${differ}`);
 });
+test('a photo shown again is judged only where it is sharp, as it is drawn', () => {
+  let blurred = 0;
+  each((t, seq, spots) => {
+    const photos = some(3);
+    const imgs = spots.map((_, i) => photos[i % 3].img);
+    slideList(t, seq).forEach((_, i) => {
+      const now = slideNow(t, seq, imgs, i);
+      const shown = now.parts.filter((p) => p.kind === 'photo');
+      const sharp = shown.filter((p, k) => !p.blur && !(now.blur?.[k] && !isWhite(p)));
+      blurred += shown.filter((p, k) => now.blur?.[k] && !isWhite(p)).length;
+      assert.equal(priceSlide(t, seq, imgs, i).faces.length, sharp.length, `${t.id} ${i}`);
+    });
+  });
+  assert.ok(blurred > 14, `${blurred}`);
+});

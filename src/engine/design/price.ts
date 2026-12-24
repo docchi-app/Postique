@@ -23,7 +23,9 @@ export const facesOf = (img?: Img): Face[] => [...(img?.info?.faces ?? []), ...(
 export function priceSlide(tpl: Template, seq: SeqSlide[], photos: Img[], i: number, quick = false): Priced {
   const out: Priced = { faces: [], words: [] };
   // No ease, for the crop or for a print that moves off a join: this asks where things end up, whatever a live preview is doing, and must not disturb it.
-  photos = photos.map((p) => (p?.info ? { ...p, info: { ...p.info, ease: undefined } } : p));
+  // One copy for each photo, not each spot: a photo shown again is known by its `info` (repeats, seq.ts).
+  const still = new Map(photos.flatMap((p) => (p?.info ? [[p.info, { ...p.info, ease: undefined }] as const] : [])));
+  photos = photos.map((p) => (p?.info ? { ...p, info: still.get(p.info) } : p));
   const now = slideNow(tpl, seq, quick ? [] : photos, i);
   if (!now) return out;
   const { slide, slots } = slideList(tpl, seq)[i];
