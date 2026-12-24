@@ -214,15 +214,15 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "thin",
-     "x": 20,
-     "y": 54,
-     "w": 410,
-     "h": 376,
-     "lit": 310,
-     "below": true,
-     "zoom": 1.35,
-     "shade": "foot"
+     "frame": "full",
+     "x": 0,
+     "y": 50,
+     "w": 360,
+     "h": 400,
+     "lit": 205,
+     "night": true,
+     "shade": "foot",
+     "zoom": 1.35
     },
     {
      "kind": "word",
@@ -250,14 +250,15 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "thin",
-     "x": 66,
-     "y": 44,
-     "w": 300,
-     "h": 352,
-     "lit": 400,
-     "below": true,
-     "shade": "foot"
+     "frame": "full",
+     "x": 0,
+     "y": 30,
+     "w": 360,
+     "h": 420,
+     "lit": 220,
+     "night": true,
+     "shade": "foot",
+     "zoom": 1.05
     },
     {
      "kind": "word",
@@ -289,13 +290,13 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "thin",
+     "frame": "full",
      "x": 0,
-     "y": 30,
+     "y": 40,
      "w": 360,
-     "h": 472,
-     "lit": 480,
-     "below": true
+     "h": 410,
+     "lit": 200,
+     "night": true
     }
    ]
   },
@@ -305,21 +306,23 @@
      "kind": "photo",
      "frame": "thin",
      "x": 0,
-     "y": 40,
-     "w": 190,
-     "h": 350,
-     "lit": 400,
-     "below": true
+     "y": 64,
+     "w": 130,
+     "h": 386,
+     "lit": 190,
+     "night": true,
+     "shade": "foot"
     },
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 170,
-     "y": 46,
-     "w": 330,
-     "h": 352,
-     "lit": 400,
-     "below": true
+     "x": 122,
+     "y": 64,
+     "w": 434,
+     "h": 386,
+     "lit": 190,
+     "night": true,
+     "shade": "foot"
     },
     {
      "kind": "word",
@@ -351,13 +354,14 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "thin",
-     "x": 112,
-     "y": 40,
-     "w": 232,
-     "h": 350,
-     "lit": 400,
-     "below": true
+     "frame": "full",
+     "x": 0,
+     "y": 64,
+     "w": 360,
+     "h": 386,
+     "lit": 210,
+     "night": true,
+     "shade": "foot"
     },
     {
      "kind": "word",
@@ -389,13 +393,13 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "thin",
-     "x": -52,
-     "y": 38,
-     "w": 464,
-     "h": 480,
-     "lit": 600,
-     "below": true,
+     "frame": "full",
+     "x": 0,
+     "y": 40,
+     "w": 360,
+     "h": 410,
+     "lit": 420,
+     "night": true,
      "shade": "foot"
     },
     {
@@ -427,9 +431,9 @@
   "call-them-wave",
   "call-her-look",
   "call-them-dance",
-  "call-her-phone",
+  "call-her-sofa",
   "call-them-table",
   "call-them-laptop",
-  "call-her-sofa"
+  "sparkler"
  ]
 }

@@ -5,7 +5,7 @@
  * stops where it covers neither, or, where there is no such place, it is made smaller to fit. Where no size fits either, it is cut
  * at the edge of its slide.
  */
-import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
+import { MIN_WORD, isSmall, type FreePart, type PhotoPart, type WordPart } from './types';
 
 export type Area = { x0: number; y0: number; x1: number; y1: number };
 export const meet = (a: Area, b: Area) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
@@ -117,6 +117,14 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
         });
       group.forEach((j) => done.add(j));
       if (!group.some((j) => keep.some((k) => meet(areas[j], k) > 0) || (solid[j] && prints.some((k) => lap(areas[j], k) > LAP)))) return;
+      // Stills from one evening butt together: one ends at the join, it never gets smaller.
+      if (group.every((j) => (out[j] as PhotoPart).night)) {
+        const cut = group.map((j) => trim(out[j]));
+        if (cut.every((t) => t)) {
+          out = out.map((o, j) => cut[group.indexOf(j)] ?? o);
+          return;
+        }
+      }
       const over = Math.max(...group.map((j) => past(areas[j])));
       // Its captions move too: words mostly on it.
       const words = out.flatMap((w, j) => (w.kind === 'word' && group.some((g) => meet(areas[g], areas[j]) > ((areas[j].x1 - areas[j].x0) * (areas[j].y1 - areas[j].y0)) / 2) ? [j] : []));

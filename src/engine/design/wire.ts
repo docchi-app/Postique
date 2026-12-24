@@ -432,6 +432,7 @@ function mapsOf(p: PhotoPart, bulbs: Bulb[], /** `below`: the wire's height over
  * then the light is laid on it, and the wall as it was before comes back over its edge and its dark parts. `k`: how far the light has come up.
  */
 export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, i: number, n: number, k: number, photo: () => void) {
+  if (p.night) return drawNight(ctx, t, p, i, n, k, photo);
   const m = ctx.getTransform();
   const r = Math.abs(Math.sin(p.rot ?? 0)) + Math.abs(Math.cos(p.rot ?? 0));
   const half = (Math.max(p.w, p.h) * (r > 1.001 ? r : 1)) / 2 + 2;
@@ -477,4 +478,120 @@ export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, 
   ctx.drawImage(wall, x0, y0);
   ctx.restore();
   wall.width = wall.height = 0;
+}
+
+/* ── A still from the evening (`night`) ────────────────────────────────────────────────────────────────── */
+
+/** The dark of the room, and what its light and dark do to a photo: red, green, blue. */
+const DARK = [24, 18, 46];
+const SHADE = [0.1, 0.09, 0.2];
+const WARM = [1, 0.83, 0.63];
+type Night = { light: HTMLCanvasElement; more: HTMLCanvasElement; tall: number; veil: HTMLCanvasElement };
+const nights = new Map<string, Night>();
+/** Small maps of a still, from the top of the slide to the foot of its box: the light, what is brighter than the photo itself, and the dark that lies over it. */
+function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number): Night {
+  const r = p.lit!;
+  const h = p.y + p.h;
+  const lamps = bulbs.filter((b) => b.on && b.x > x0 - r && b.x < x0 + p.w + r);
+  const key = JSON.stringify([x0, p.y, p.w, p.h, r, p.shade, lamps]);
+  const had = nights.get(key);
+  if (had) return had;
+  const [nx, ny] = [Math.ceil(p.w / CELL), Math.ceil(h / CELL)];
+  const [light, more, veil] = [0, 1, 2].map(() => new ImageData(nx, ny));
+  let over = 0;
+  for (let j = 0, q = 0; j < ny; j++)
+    for (let c = 0; c < nx; c++, q += 4) {
+      const [x, y] = [x0 + ((c + 0.5) / nx) * p.w, ((j + 0.5) / ny) * h];
+      let dark = 1;
+      let hot = 0;
+      for (const b of lamps) {
+        // A bulb throws its light down: the pool lies under it, longer than wide.
+        dark *= 1 - 0.95 * Math.max(0, 1 - (Math.hypot(b.x - x, (y - b.y - 0.36 * r) * 0.8) / r) ** 2) ** 2;
+        hot += pool(Math.hypot(b.x - x, b.y - y));
+      }
+      const f = 1 - dark;
+      SHADE.forEach((s, o) => {
+        const v = s + (WARM[o] - s) * f + [0.34, 0.2, 0.06][o] * Math.min(1.4, hot);
+        light.data[q + o] = 255 * Math.min(1, v);
+        more.data[q + o] = 255 * (1 - 1 / Math.min(1.5, Math.max(1, v)));
+        if (v > 1.03) over = j + 2;
+        veil.data[q + o] = DARK[o];
+      });
+      light.data[q + 3] = more.data[q + 3] = 255;
+      const foot = p.shade === 'foot' ? 0.95 * ease((y - 262) / 118) : 0.62 * ease((y - 330) / 110);
+      // The room above the wire is dark too, and black in a photo is not black at night.
+      const up = 0.72 * ease((p.y + 6 - y) / (p.y * 0.8 + 1)) * (1 - 0.6 * Math.min(1, hot));
+      veil.data[q + 3] = 255 * (1 - (1 - foot) * (1 - up) * (1 - 0.3 * (1 - f)));
+    }
+  const small = (d: ImageData) => {
+    const cv = Object.assign(document.createElement('canvas'), { width: nx, height: ny });
+    cv.getContext('2d')!.putImageData(d, 0, 0);
+    return cv;
+  };
+  const out = { light: small(light), more: small(more), tall: Math.min(1, over / ny) * h, veil: small(veil) };
+  if (nights.size > 40) nights.clear();
+  nights.set(key, out);
+  return out;
+}
+
+function drawNight(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, i: number, n: number, k: number, photo: () => void) {
+  const m = ctx.getTransform();
+  const [left, h] = [i * W + p.x, p.y + p.h];
+  const px = (x: number) => Math.round(tidy(m.e + x * m.a));
+  const py = (y: number) => Math.round(tidy(m.f + y * m.d));
+  const [x0, x1, y0, y1, seam] = [px(left), px(left + p.w), py(0), py(h), py(p.y)];
+  const [w, tall] = [x1 - x0, y1 - y0];
+  if (k <= 0 || x1 <= 0 || x0 >= ctx.canvas.width) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.rect(x0, y0, w, tall);
+  ctx.clip();
+  ctx.setTransform(m);
+  // While the light comes up, the wall shows through.
+  ctx.globalAlpha = k;
+  photo();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (seam > y0) roomAbove(ctx, x0, y0, w, seam);
+  const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left);
+  const lay = (map: HTMLCanvasElement, mode: GlobalCompositeOperation, down = tall) => {
+    ctx.globalCompositeOperation = mode;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(...grown(map, [0, 0, map.width, (map.height * down) / tall], w, down, m.a), x0, y0, w, down);
+  };
+  lay(light, 'multiply');
+  if (hot > 0) lay(more, 'color-dodge', Math.min(tall, Math.ceil(hot * m.d)));
+  lay(veil, 'source-over');
+  ctx.restore();
+}
+
+const rooms: HTMLCanvasElement[] = [];
+/** The room over a photo: its own top turned over, so nothing breaks where they meet, and very soft from a little above that, so nothing can be recognised. */
+function roomAbove(ctx: CanvasRenderingContext2D, x0: number, y0: number, w: number, seam: number) {
+  const h = seam - y0;
+  // The whole width also where it runs off the page, or a slide drawn alone would get other colours.
+  const [soft, tiny] = [0, 1].map((k) => (rooms[k] ??= document.createElement('canvas')));
+  const flip = (cv: HTMLCanvasElement, cw: number, ch: number) => {
+    [cv.width, cv.height] = [cw, ch];
+    const g = cv.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.setTransform(1, 0, 0, -1, 0, ch);
+    return g;
+  };
+  flip(soft, w, h).drawImage(ctx.canvas, x0, seam, w, h, 0, 0, w, h);
+  ctx.drawImage(soft, x0, y0);
+  const small = flip(tiny, 20, 4);
+  small.setTransform(1, 0, 0, 1, 0, 0);
+  small.drawImage(soft, 0, 0, w, h, 0, 0, 20, 4);
+  const g = soft.getContext('2d')!;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'copy';
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(tiny, 0.5, 0.5, 19, 3, 0, 0, w, h);
+  g.globalCompositeOperation = 'destination-in';
+  const fade = g.createLinearGradient(0, h, 0, h * 0.72);
+  for (let i = 0; i <= 6; i++) fade.addColorStop(i / 6, `rgba(0,0,0,${ease(i / 6).toFixed(3)})`);
+  g.fillStyle = fade;
+  g.fillRect(0, 0, w, h);
+  ctx.drawImage(soft, x0, y0);
 }

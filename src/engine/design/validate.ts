@@ -17,7 +17,7 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), hang: 'bool', over: 'bool', lit: range(40, 600), below: 'bool', fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), hang: 'bool', over: 'bool', lit: range(40, 600), below: 'bool', night: 'bool', fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
@@ -151,6 +151,7 @@ export function validateDesign(input: unknown): string[] {
         else if ((p.hang || p.over) && frame === 'full') out.push(`${who}: "${p.hang ? 'hang' : 'over'}" is not for a full photo, use another frame.`);
         if (p.over && thread?.kind === 'wire') out.push(`${who}: a wire hangs in front of every photo, remove "over".`);
         if (p.lit !== undefined && (thread?.kind !== 'wire' || !['thin', 'full'].includes(frame as string))) out.push(`${who}: "lit" needs a thread of kind wire, and the frame thin or full.`);
+        if (p.night && (p.lit === undefined || p.below || p.rot)) out.push(`${who}: "night" needs "lit", and goes with no "below" and no "rot".`);
         if (p.hang && thread && thread.kind !== 'cord' && thread.kind !== 'ribbon') out.push(`${who}: a photo hangs on a cord or a ribbon, not on a ${thread.kind}.`);
       }
       if (p.kind !== 'word') return;
