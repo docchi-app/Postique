@@ -1,3 +1,24 @@
+# Proof A "Out all day": handoff 3 (crop started, stopped at the context limit)
+**Nothing drawn has changed.** Pictures, design and score are those of handoff 2. New file `src/engine/design/whole.ts` is NOT used anywhere yet; only `tsc -b` ran on it.
+
+**1. Why the narrow slices cut people (measured)**
+- The hand-set version uses the sample's `focus`; a person's photo has only the face finder. In `shore-hands` it finds no face at all in the whole photo, and one unsure box (the man) in the plain one. So the slice falls back to the middle.
+- The plain photo of `shore-hands` is itself at fault: `plain()` in `show.ts` cuts 35% to 83% of the sample's width, the couple stands at 46% to 87.5%. The woman is cut before any slice sees it; no crop can show both. Shift that window (centre 0.665) as `plain()` already does for heads of tall samples, say so to the lead, and also draw a set from the whole sample files (`strip(d, k, true)` in `show.ts` does that).
+- `shore-blanket`: three faces known; losing the woman or the standing one costs the same (`harmOf`: 0.7 x 0.6 each), so the smaller move wins.
+
+**`whole.ts`:** `figureOf` (columns where something stands apart from the photo's edges) and `wholeAt` (start of the slice from faces, unsure boxes and figures). Tried on 24 samples, looked at small, once:
+- Good: `shore-hands` at w 300 holds both, `shore-blanket` at w 248 holds the seated couple whole, `shore-hug`, `friends-sunset-backs`, `vintage-then`, `friends-three`.
+- Bad: `rain-umbrella` and `saree-walk` miss the people (busy scene, no face), `move-in-floor` at 248 and `selfie-best` cut someone. Idea: with no face, trust figures only when they fill few columns, else keep today's crop.
+
+**To hook it in:** `Near` (place.ts) gets `whole?: true`, set in `nearOf` (clear.ts) for `slice` photos; `joinCrop` (crop.ts) must not return null for it when there are no faces; `solveNear` then takes `wholeAt` for the sideways place, zoom 1, height as today. Joins in shares of the slice. Samples have no `info`, so the hand-set picture keeps its pixels. `slice` is used by this design only.
+
+**2. Added slides, not started.** The words come from `bank` in `compile.ts` (an added slide repeats its layout's words) and the photos from `samplePool` (spare samples, then `MORE`, which ends in the chai photo). Needs an opt-in list of words for added slides, or none, and more spare samples of the same day.
+
+**3. Closing words at 3 slides, not started.** `inkOn` (ground.ts) picks one ink for the whole word from its hardest tenth; at 3 slides the strip is 2.4:1, so horizon and sea lie elsewhere. Measure it first. `proof-a-3.jpg` in the repo shows 5 slides, not 3.
+
+**Not run in this session:** build, check, joins, old.mjs, any redraw.
+
+---
 # Proof A "Out all day": handoff 2 (drawn)
 Design `qa/design-engine/proofs/proof-a.json`, pictures `docs/team/research/proofs/proof-a*.jpg`. Not registered as live. Handoff 1 below has the photo search.
 
