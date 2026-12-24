@@ -33,4 +33,4 @@ The rule compares them with carousels; I did not compare the pictures side by si
 - A wide group in an upright spot (round-again, first spot of this-and-this, small spot of open-book) loses the people at its ends. look-again and both-kept keep most of a wide photo.
 - An upright photo of people from behind, in a wide spot, can lose the lower person: no face is found, so the top is kept.
 - right-here in Hindi: the word stands above the photo, not behind it.
-- The DA's logic document (da/photo-logic) did not exist on origin when this was built: check the "exactly as many" rule against it.
+- The DA's logic document (da/photo-logic) has the same rule (spots = photos). Its M5 asks for a mark on single posts: `tpl.seq.max === 1` already tells them apart and `spotsOf` works for them. Singles before carousels (M5) is not built here.
