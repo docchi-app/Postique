@@ -7,6 +7,7 @@
  * --batch a.json    another design of the same proof set: compared too, and counted for "white edges in at most 2". Repeatable.
  * --old-rules       the studio rules (new designs) are listed, not counted, as for a live design.
  * --live            no file: a table of what each live design would fail of the studio rules. Exit 0.
+ * --only a,b        with --live: these ids, with every finding. Older carousels too (w5-torn): Caption, Margins, Pace and Slide alone only.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,6 +25,7 @@ const every = (flag) => {
   return out;
 };
 const [against, batchFiles] = [every('--against'), every('--batch')];
+const only = every('--only')[0]?.split(',');
 const table = args.includes('--live');
 const file = args.find((a) => !a.startsWith('--'));
 if (!file && !table) throw new Error('Give a design file: node qa/design-engine/judge.mjs my-design.json');
@@ -59,10 +61,11 @@ async function liveTable(page) {
   const dir = join(root, 'src/templates/designs/');
   const live = Object.keys(read(new URL('./live.json', import.meta.url))).map((id) => FILES.filter((f) => f.startsWith(dir)).map(read).find((d) => d.id === id)).filter(Boolean);
   const rows = [];
-  for (const d of live) rows.push([d.id, await page.evaluate(([x, o]) => window.api.wouldFail(x, o), [d, live])]);
+  for (const d of only?.map((id) => live.find((x) => x.id === id) ?? id) ?? live) rows.push([d.id ?? d, await page.evaluate(([x, o]) => window.api.wouldFail(x, o), [d, live])]);
   const rules = [...new Set(rows.flatMap(([, f]) => f.map((l) => l.split(':')[0])))];
   console.log(`| Design | ${rules.join(' | ')} |\n|---|${rules.map(() => '---').join('|')}|`);
   for (const [id, f] of rows) console.log(`| ${id} | ${rules.map((r) => f.filter((l) => l.startsWith(r + ':')).length || '').join(' | ')} |`);
+  if (only) for (const [id, f] of rows) for (const l of f) console.log(`${id} | ${l}`);
   console.log(`${rows.length} live designs, ${((Date.now() - started) / 1000).toFixed(0)} s. Numbers are findings per rule.`);
   failed = false;
 }

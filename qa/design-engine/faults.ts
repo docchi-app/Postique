@@ -87,6 +87,10 @@ function templateMasks(t: Template): Mask[] {
   return drawn.get(t.id)!;
 }
 function drawMasks(t: Template): Mask[] {
+  const { n, slideH } = drawThumbs(t);
+  return masks(photoRecs(), n, slideH);
+}
+function drawThumbs(t: Template) {
   const seq = t.seq && defaultSeq(t.seq);
   const ids = seq ? samplesOf(t, seq) : t.samples;
   const n = seq ? seqPages(t.seq!, seq) : (t.pages ?? 3);
@@ -95,7 +99,7 @@ function drawMasks(t: Template): Mask[] {
   [c.width, c.height] = [360 * n, slideH];
   const text = seq ? seqText(t, seq, 'en') : Object.fromEntries(t.fields.map((f) => [f.key, f.value]));
   renderFrame(c, { template: t, photos: ids.map((s) => sampleImg(s, 'thumb')), text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq } as never, 9);
-  return masks(photoRecs(), n, slideH);
+  return { c, n, slideH };
 }
 
 /** `others`: designs outside the app to compare with as well (kept, this batch, dropped). */
@@ -359,6 +363,38 @@ const gapOf = (a: Ink, b: Ink) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x
 const deg = (r?: number) => ((r ?? 0) * 180) / Math.PI;
 const straight = (p: FreePart) => 'w' in p && Math.abs(deg((p as PhotoPart).rot)) < 0.05;
 
+/** The largest photo of each slide, as a share of it. */
+const shareOf = (ms: Mask[]) => ms.map((m) => {
+  const count = new Map<number, number>();
+  m.forEach((k) => k >= 0 && count.set(k, (count.get(k) ?? 0) + 1));
+  return Math.max(0, ...count.values()) / (W * H);
+});
+function paceFaults(share: number[]) {
+  return share.slice(1).flatMap((b, i) => {
+    const a = share[i];
+    return a && b && Math.max(a, b) / Math.min(a, b) < 1.5 ? [`Pace: the largest photo of slides ${i + 1} and ${i + 2} is ${pc(a)} and ${pc(b)} (changes 1.5 times).`] : [];
+  });
+}
+function captionFault(name: string, size: number, b: Ink, photos: Ink[]) {
+  const gaps = photos.map((e) => gapOf(b, e)).sort((x, y) => x - y);
+  if (size > 20 || !(gaps[0] > 0 && gaps[0] <= 40)) return [];
+  if (gaps[0] < 7 || gaps[0] > 15) return [`Caption: ${name} is ${Math.round(gaps[0])} px from its photo (8 to 14).`];
+  return gaps[1] !== undefined && gaps[1] < gaps[0] * 2 ? [`Caption: ${name} is ${Math.round(gaps[1])} px from the next photo (at least twice its ${Math.round(gaps[0])}).`] : [];
+}
+/** `end`: the width the joins repeat over. */
+function edgeFault(name: string, e: Ink, end: number, h = 450) {
+  const dx = [e.x0, e.x1].map((v) => Math.abs(v - Math.round(v / 360) * 360));
+  const close = [...dx, e.y0, h - e.y1].find((v) => v > 1 && v < 11.5);
+  return close === undefined ? [] : [`Margins: ${name} stops ${Math.round(close)} px from an edge or join (cross it, or stay 12 clear).`];
+}
+
+/** A line that ends at the right edge and goes on at the same height on the next slide (a horizon, a border). */
+const runsOn = (a: FreePart[], b: FreePart[]) => a.some((p) => p.kind === 'line' && b.some((q) => {
+  if (q.kind !== 'line') return false;
+  const [end, start] = [p.x1 > p.x2 ? [p.x1, p.y1] : [p.x2, p.y2], q.x1 < q.x2 ? [q.x1, q.y1] : [q.x2, q.y2]];
+  return end[0] >= 359.5 && start[0] <= 0.5 && Math.abs(end[1] - start[1]) < 1;
+}));
+
 /** The box round each word's drawn letters, in its slide's units. */
 async function inkOf(d: Design) {
   const mask = await letters(d, 'en', 1);
@@ -408,11 +444,7 @@ async function studio(d: New, batch: Design[] = []) {
   const big = (p: FreePart): p is PhotoPart => p.kind === 'photo' && !p.blur && p.same === undefined;
 
   // Scale (L4).
-  const share = ms.map((m) => {
-    const count = new Map<number, number>();
-    m.forEach((k) => k >= 0 && count.set(k, (count.get(k) ?? 0) + 1));
-    return Math.max(0, ...count.values()) / (W * H);
-  });
+  const share = shareOf(ms);
   if (Math.max(...share) < 0.6) fail.push(`Small photos: the biggest photo fills ${pc(Math.max(...share))} of a slide (at least 60% somewhere).`);
   const areas = parts.flat().filter(big).map((p) => p.w * Math.max(0, Math.min(450, p.y + p.h) - Math.max(0, p.y)));
   const ratio = Math.max(...areas) / Math.min(...areas);
@@ -474,11 +506,7 @@ async function studio(d: New, batch: Design[] = []) {
       ...own.filter((p) => big(p) || p.kind === 'tape' || (p.kind === 'sheet' && (p.w < 360 || p.h < 450))).map((p) => ({ ...areaOf(p), name: p.kind })),
       ...words.map((e) => ({ ...e.b, name: `"${e.w.key}"` })),
     ];
-    for (const e of edges) {
-      const dx = [e.x0, e.x1].map((v) => Math.abs(v - Math.round(v / 360) * 360));
-      const close = [...dx, e.y0, 450 - e.y1].find((v) => v > 1 && v < 11.5);
-      if (close !== undefined) fail.push(`Margins: ${at}, ${e.name} stops ${Math.round(close)} px from an edge or join (cross it, or stay 12 clear).`);
-    }
+    for (const e of edges) fail.push(...edgeFault(`${at}, ${e.name}`, e, 360));
 
     // B6 8: turns.
     const turned = own.filter((p): p is PhotoPart => (p.kind === 'photo' && !p.blur) || (p.kind === 'sheet' && !!p.over)).filter((p) => !straight(p)).sort((a, b) => a.x - b.x);
@@ -500,11 +528,7 @@ async function studio(d: New, batch: Design[] = []) {
     // B6 11 and 12: captions, and words on one ground.
     const cards = own.filter((p) => p.kind === 'sheet' && (p.w < 360 || p.h < 450)).map((p) => areaOf(p));
     for (const { w, b } of words) {
-      const gaps = near.map((e) => gapOf(b, e)).sort((x, y) => x - y);
-      if (w.size <= 20 && gaps[0] > 0 && gaps[0] <= 40) {
-        if (gaps[0] < 7 || gaps[0] > 15) fail.push(`Caption: ${at} "${w.key}" is ${Math.round(gaps[0])} px from its photo (8 to 14).`);
-        else if (gaps[1] !== undefined && gaps[1] < gaps[0] * 2) fail.push(`Caption: ${at} "${w.key}" is ${Math.round(gaps[1])} px from the next photo (at least twice its ${Math.round(gaps[0])}).`);
-      }
+      fail.push(...captionFault(`${at} "${w.key}"`, w.size, b, near));
       const size = (b.x1 - b.x0) * (b.y1 - b.y0);
       const half = cards.some((c) => { const on = meet(b, c) / size; return on > 0.03 && on < 0.97; })
         || (d.ground?.bands ?? []).some((q) => [q.y, q.y + q.h].some((v) => v > b.y0 + 2 && v < b.y1 - 2));
@@ -540,25 +564,64 @@ async function studio(d: New, batch: Design[] = []) {
           if (p.kind === 'word' || ((p.kind === 'photo' && p.blur) || (p.kind === 'sheet' && p.w >= 360 && p.h >= 450))) return false;
           const a = areaOf(p);
           return a.x0 + o * 360 < 348 && a.x1 + o * 360 > 372;
-        }));
+        })) || runsOn(own, parts[i + 1]);
       if (!leaves) fail.push(`Slide alone: nothing leaves ${at} by its right edge.`);
     }
   });
 
   // Pace: the largest photo changes from each slide to the next.
-  for (let i = 1; i < n; i++) {
-    const [a, b] = [share[i - 1], share[i]];
-    const by = Math.max(a, b) / Math.min(a, b);
-    if (a && b && by < 1.5) fail.push(`Pace: the largest photo of slides ${i} and ${i + 1} is ${pc(a)} and ${pc(b)} (changes 1.5 times).`);
-  }
+  fail.push(...paceFaults(share));
   await drift(d, fail);
   return [...new Set(fail)];
 }
 
 const isLive = (d: Design) => d.id in LIVE;
 
-/** What a live design would fail of the studio rules, for the table. */
-export async function wouldFail(d: Design, others: Design[]) {
+/** Caption, Margins, Pace and Slide alone on an older carousel written in code: its photos and words as they were drawn. */
+async function codeRules(id: string) {
+  const t = TEMPLATES.find((x) => x.id === id);
+  if (!t) throw new Error(`No carousel "${id}".`);
+  const slideH = t.seq?.slideH ?? 450;
+  const proto = CanvasRenderingContext2D.prototype;
+  const plain = proto.fillText;
+  let lines: (Ink & { text: string; size: number; canvas: HTMLCanvasElement })[] = [];
+  proto.fillText = function (this: CanvasRenderingContext2D, text: string, x: number, y: number, ...rest: number[]) {
+    const [m, q] = [this.measureText(text), this.getTransform()];
+    const at = [-m.actualBoundingBoxLeft, m.actualBoundingBoxRight].flatMap((a) => [-m.actualBoundingBoxAscent, m.actualBoundingBoxDescent].map((b) => [q.a * (x + a) + q.c * (y + b) + q.e, q.b * (x + a) + q.d * (y + b) + q.f]));
+    const [xs, ys] = [at.map((v) => v[0]), at.map((v) => v[1])];
+    if (text.trim() && this.globalAlpha > 0.05) lines.push({ text, size: parseFloat(/([\d.]+)px/.exec(this.font)?.[1] ?? '0') * Math.hypot(q.a, q.b), canvas: this.canvas, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+    return plain.call(this, text, x, y, ...rest);
+  } as typeof plain;
+  let drawn;
+  // Some older ones have fixed pages and cannot go through `draw`.
+  if (!t.seq) await Promise.all(t.samples.map((x) => loadSample(x, 'full', true)));
+  try { drawn = t.seq ? await draw(t, 'en', 1) : drawThumbs(t); } finally { proto.fillText = plain; }
+  const { c, n } = drawn;
+  const recs = photoRecs();
+  lines = lines.filter((l) => l.canvas === c);
+  // Letters and lines of one word field belong together.
+  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+    const [a, b] = [lines[i], lines[j]];
+    if (Math.abs(a.size - b.size) > 0.5 || Math.floor(a.x0 / 360) !== Math.floor(b.x0 / 360) || gapOf(a, b) > a.size * 0.6) continue;
+    lines[i] = { ...a, text: a.text + ' ' + b.text, x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+    lines.splice(j, 1);
+    j = i;
+  }
+  const spots = recs.map((r) => onStrip(r, r.bx, r.by, r.bw, r.bh));
+  const fail: string[] = [];
+  for (const l of lines) {
+    const name = `slide ${Math.floor(l.x0 / 360) + 1} "${l.text.slice(0, 24)}"`;
+    fail.push(...captionFault(name, l.size, l, spots), ...edgeFault(name, l, n * 360, slideH));
+  }
+  spots.forEach((b) => fail.push(...edgeFault(`slide ${Math.floor((b.x0 + b.x1) / 720) + 1}, photo`, b, n * 360, slideH)));
+  fail.push(...paceFaults(shareOf(masks(recs, n, slideH))));
+  for (let j = 1; j < n; j++) if (!spots.some((b) => b.x0 < j * 360 - 12 && b.x1 > j * 360 + 12)) fail.push(`Slide alone: no photo leaves slide ${j} by its right edge (ribbons and lines of a code carousel are not seen: look).`);
+  return [...new Set(fail)];
+}
+
+/** What a live design (or an older carousel, by its id) would fail of the studio rules, for the table. */
+export async function wouldFail(d: Design | string, others: Design[]) {
+  if (typeof d === 'string') return codeRules(d);
   const { n } = await draw(compileDesign(d), 'en', 1);
   const five = await fiveThings(d, masks(photoRecs(), n), others);
   return [...(await studio(d)), ...five.fail];
