@@ -47,7 +47,7 @@ const same = (n: number) => Array.from({ length: n }, () => 1);
 /** Shortcuts become the free parts they stand for. */
 export function expand(parts: Part[]): FreePart[] {
   return parts.flatMap((p, set): FreePart[] => {
-    const made = open(p);
+    const made = 'group' in p && p.group ? open(p).map((q) => (q.kind === 'photo' ? { ...q, group: p.group } : q)) : open(p);
     return made.length > 1 ? made.map((q) => (q.kind === 'photo' || q.kind === 'sheet' ? { ...q, set } : q)) : made;
   });
 }

@@ -11,7 +11,7 @@ import { alike, type Reading } from './read';
 import type { PhotoPart } from './types';
 
 /** A photo spot: its slide, its share of the slide, the shape of its picture, and whether it shows its photo large. */
-export type Spot = { slide: number; share: number; shape: number; large: boolean };
+export type Spot = { slide: number; share: number; shape: number; large: boolean; /** See PhotoPart. */ group?: string };
 export type Shot = { img: Img; r: Reading };
 
 /** One per photo slot, by slot number. A photo shown twice counts by its biggest sharp print. */
@@ -24,7 +24,7 @@ export function spotsOf(tpl: Template, seq: SeqSlide[]): Spot[] {
       if (!p || p.blur) return;
       const q = pictureOf(p);
       const share = Math.min(1, (p.w * p.h) / (360 * 450));
-      if (!out[at] || share > out[at].share) out[at] = { slide: i, share, shape: q.w / q.h, large: !s.small };
+      if (!out[at] || share > out[at].share) out[at] = { slide: i, share, shape: q.w / q.h, large: !s.small, group: p.group };
     });
   });
   return out;
@@ -55,6 +55,8 @@ export type Arranged = { order: number[]; unused: number[]; imgs: Img[]; was: Fa
 
 /** How many of the likeliest moves are worked out in full each time. */
 const LOOK = 6;
+/** How many slides may be worked out in full after the first look: nearly all the time goes there. A number, not a clock, so the answer is the same on every phone. */
+const MOST = 30;
 
 export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged {
   if (!shots.length) return { order: [], unused: [], imgs: [], was: [], left: [] };
@@ -66,6 +68,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
   const top = Math.max(...spots.map((s) => s.share));
   /** Each slide with the photos it holds is worked out once; `quick` once for each photo in each spot. */
   const known = new Map<string, Priced>();
+  let full = 0;
   const keep = (key: string, make: () => Priced) => {
     let hit = known.get(key);
     if (!hit) known.set(key, (hit = make()));
@@ -76,7 +79,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
     const blur = repeats(list, imgs);
     const slides = list.flatMap(({ slots }, i) => quick
       ? [...new Set(slots)].map((s) => keep(`${i}/${s}/${order[s]}`, () => { const one: Img[] = []; one[s] = imgs[s]; return priceSlide(tpl, seq, one, i, true); }))
-      : [keep([i, ...slots.map((s) => order[s]), blur[i]?.map(Number).join('')].join(), () => priceSlide(tpl, seq, imgs, i))]);
+      : [keep([i, ...slots.map((s) => order[s]), blur[i]?.map(Number).join('')].join(), () => { full++; return priceSlide(tpl, seq, imgs, i); })]);
     const out = { ...Object.fromEntries(KINDS.map((k) => [k, []])), doubt: [0, 0, 0], away: 0 } as unknown as Count;
     const words = slides.flatMap((s) => s.words);
     for (const f of slides.flatMap((s) => s.faces)) {
@@ -99,13 +102,17 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
 
   // Photos past the last spot wait in the tray, at the end of `own`. With fewer photos than spots they go round again.
   const own = Array.from({ length: Math.max(n, m) }, (_, i) => i % m);
+  /** Photos keep to their group. The tray belongs to the unmarked spots. */
+  const homes = shots.map((_, p) => new Set(own.flatMap((q, i) => (q === p ? [spots[i]?.group] : []))));
+  const may = (i: number, p: number) => i >= n ? homes[p].has(undefined) : homes[p].has(spots[i].group);
   const used = (all: number[]) => all.slice(0, n);
   const start = count(used(own));
+  const most = full + MOST;
   const moved = (all: number[]) => all.reduce((s, p, i) => s + (i < n && p !== own[i] ? 1 : 0), 0);
   /** How far photos have come from their own places: between equals, near is better. */
   const far = (all: number[]) => all.reduce((s, p, i) => s + (i < n && m >= n ? Math.abs(p - i) : 0), 0);
   let [best, now] = [own, start];
-  for (let round = 0; round < 2 * n && total(now); round++) {
+  for (let round = 0; round < 2 * n && total(now) && full < most; round++) {
     const bad = new Set(KINDS.flatMap((k) => now[k]));
     // A look-alike or a repeat can be put right from either end.
     for (const i of [...now.twins, ...now.twice]) spots.forEach((_, j) => j < i && same[best[i]][best[j]] && bad.add(j));
@@ -121,23 +128,27 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
     };
     for (const i of [...bad].sort((a, b) => a - b)) {
       for (let j = 0; j < best.length; j++) {
-        if (best[i] === best[j] || (bad.has(j) && j < i)) continue;
+        if (best[i] === best[j] || (bad.has(j) && j < i) || !may(i, best[j]) || !may(j, best[i])) continue;
         const all = [...best];
         [all[i], all[j]] = [all[j], all[i]];
         look(all);
       }
       // Too few photos: any may show again, as long as each still shows once.
-      if (m < n && best.filter((p) => p === best[i]).length > 1) for (let p = 0; p < m; p++) if (p !== best[i]) look(best.map((q, j) => (j === i ? p : q)));
+      if (m < n && best.filter((p) => p === best[i]).length > 1) for (let p = 0; p < m; p++) if (p !== best[i] && may(i, p)) look(best.map((q, j) => (j === i ? p : q)));
     }
     tries.sort((a, b) => a.rank.map((v, k) => v - b.rank[k]).find((v) => v) ?? 0);
-    for (let i = 0; i < tries.length && (i < LOOK || (!pick && i < LOOK * 3)); i++) check(tries[i].all);
+    for (let i = 0; i < tries.length && full < most && (i < LOOK || (!pick && i < LOOK * 3)); i++) {
+      // The quick look is nearly right: when it says the rest are no better, they are left.
+      if (pick && tries[i].rank[0] >= (pick as { rank: number[] }).rank[0]) break;
+      check(tries[i].all);
+    }
     if (!pick) break;
     ({ all: best, c: now } = pick as { all: number[]; c: Count });
   }
   // A later move can make an earlier one needless: whatever can go home for nothing goes home.
   for (let i = 0; i < n; i++) {
     if (best[i] === own[i]) continue;
-    const j = best.findIndex((p, k) => p === own[i] && p !== own[k]);
+    const j = best.findIndex((p, k) => p === own[i] && p !== own[k] && may(k, best[i]));
     if (j < 0) continue;
     const all = [...best];
     [all[i], all[j]] = [all[j], all[i]];

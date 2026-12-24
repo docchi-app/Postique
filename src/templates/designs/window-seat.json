@@ -5,7 +5,7 @@
       {"kind": "word", "key": "title", "text": {"en": "WINDOW SEAT", "hinglish": "KHIDKI WALI SEAT", "hindi": "खिड़की वाली सीट"}, "x": 180, "y": 398, "w": 330, "size": 29, "face": "sans", "weight": 600, "track": 0.24, "align": "center"}, 
       {"kind": "word", "key": "sub", "text": {"en": "the slow train home", "hinglish": "slow train se ghar", "hindi": "धीमी ट्रेन से घर"}, "x": 180, "y": 421, "w": 320, "size": 12, "face": "sans", "align": "center", "track": 0.04}]}, 
     {"parts": [
-      {"kind": "photo", "frame": "thin", "x": 26, "y": 126, "w": 238, "h": 214}, 
+      {"kind": "photo", "group": "early", "frame": "thin", "x": 26, "y": 126, "w": 238, "h": 214}, 
       {"kind": "sheet", "x": 261.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
       {"kind": "sheet", "x": 255.51, "y": 323.51, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.7854, "over": true}, 
       {"kind": "sheet", "x": 246.1, "y": 329.79, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 1.1781, "over": true}, 
@@ -18,7 +18,7 @@
       {"kind": "sheet", "x": 246.1, "y": 110.21, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -1.1781, "over": true}, 
       {"kind": "sheet", "x": 255.51, "y": 116.49, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.7854, "over": true}, 
       {"kind": "sheet", "x": 261.79, "y": 125.9, "w": 10, "h": 26, "col": "#0D0B0B", "rot": -0.3927, "over": true}, 
-      {"kind": "photo", "frame": "thin", "x": 282, "y": 126, "w": 236, "h": 214}, 
+      {"kind": "photo", "group": "early", "frame": "thin", "x": 282, "y": 126, "w": 236, "h": 214}, 
       {"kind": "sheet", "x": 515.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
       {"kind": "sheet", "x": 509.51, "y": 323.51, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.7854, "over": true}, 
       {"kind": "sheet", "x": 500.1, "y": 329.79, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 1.1781, "over": true}, 
@@ -34,7 +34,7 @@
       {"kind": "word", "key": "stop", "text": {"en": "EARLY", "hinglish": "SUBAH SUBAH", "hindi": "सुबह-सुबह"}, "x": 26, "y": 376, "w": 300, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
       {"kind": "word", "key": "stopt", "text": {"en": "6:40 am, nobody talking yet", "hinglish": "6:40, sab chup the", "hindi": "6:40, सब चुप थे"}, "x": 26, "y": 396, "w": 300, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
     {"parts": [
-      {"kind": "photo", "frame": "thin", "x": 176, "y": 126, "w": 158, "h": 214}, 
+      {"kind": "photo", "group": "lunch", "frame": "thin", "x": 176, "y": 126, "w": 158, "h": 214}, 
       {"kind": "sheet", "x": 331.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
       {"kind": "sheet", "x": 325.51, "y": 323.51, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.7854, "over": true}, 
       {"kind": "sheet", "x": 316.1, "y": 329.79, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 1.1781, "over": true}, 
@@ -68,7 +68,7 @@
       {"kind": "word", "key": "stop", "text": {"en": "NO IDEA WHERE", "hinglish": "PATA NAHI KAHAN", "hindi": "पता नहीं कहाँ"}, "x": 26, "y": 376, "w": 300, "size": 14, "face": "sans", "weight": 600, "track": 0.32}, 
       {"kind": "word", "key": "stopt", "text": {"en": "4:20 pm, no network either", "hinglish": "4:20, network bhi nahi", "hindi": "4:20, नेटवर्क भी नहीं"}, "x": 26, "y": 396, "w": 300, "size": 11, "face": "sans", "col": "#E0A458", "weight": 500, "track": 0.08}]}, 
     {"parts": [
-      {"kind": "photo", "frame": "thin", "x": 140, "y": 126, "w": 194, "h": 214}, 
+      {"kind": "photo", "group": "sunset", "frame": "thin", "x": 140, "y": 126, "w": 194, "h": 214}, 
       {"kind": "sheet", "x": 331.79, "y": 314.1, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.3927, "over": true}, 
       {"kind": "sheet", "x": 325.51, "y": 323.51, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 0.7854, "over": true}, 
       {"kind": "sheet", "x": 316.1, "y": 329.79, "w": 10, "h": 26, "col": "#0D0B0B", "rot": 1.1781, "over": true}, 

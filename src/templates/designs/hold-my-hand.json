@@ -106,7 +106,7 @@
   {
    "parts": [
     {
-     "kind": "photo",
+     "kind": "photo", "group": "school",
      "frame": "thin",
      "x": -42,
      "y": 0,
@@ -169,7 +169,7 @@
   {
    "parts": [
     {
-     "kind": "photo",
+     "kind": "photo", "group": "rock",
      "frame": "thin",
      "x": 0,
      "y": 0,
@@ -214,7 +214,7 @@
   {
    "parts": [
     {
-     "kind": "photo",
+     "kind": "photo", "group": "water",
      "frame": "thin",
      "x": -50,
      "y": 0,

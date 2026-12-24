@@ -38,6 +38,8 @@ export type PhotoPart = Box & {
   set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
   torn?: string;
+  /** Photos tied to their place by words or a row: a person's photo may only change places with another of the same group (arrange.ts). Unmarked spots are one group. Draws nothing. */
+  group?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
   z?: number;
 };
@@ -81,10 +83,10 @@ export type WordPart = {
   vertical?: boolean;
 };
 /** Shortcuts: each expands to the free parts above before anything is drawn or checked. */
-export type PatternPart =
+export type PatternPart = { /** As for a photo, for every photo in it. */ group?: string } & (
   | (Box & { kind: 'contact'; cols: number; rows: number; gap: number; bw?: boolean; /** Cells that stay in colour. */ colour?: number[]; /** Lies on its own white paper, with a margin. */ sheet?: boolean })
   | (Box & { kind: 'strip'; n: number; dir: 'down' | 'across'; bw?: boolean })
-  | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number });
+  | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number }));
 
 export type FreePart = PhotoPart | SheetPart | TapePart | LinePart | WordPart;
 export type Part = FreePart | PatternPart;

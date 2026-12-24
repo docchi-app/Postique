@@ -15,27 +15,27 @@
       {"kind": "word", "key": "week", "label": ["Small line", "छोटी लाइन"], "text": {"en": "this week, Monday to Friday", "hinglish": "is hafte, Monday se Friday", "hindi": "इस हफ़्ते, सोमवार से शुक्रवार"}, "x": 24, "y": 418, "w": 310, "size": 15, "face": "sans", "weight": 600, "col": "accent"}
     ] },
     { "parts": [
-      {"kind": "photo", "x": 214, "y": 176, "w": 262, "h": 262, "frame": "circle", "edge": true},
+      {"kind": "photo", "group": "mon", "x": 214, "y": 176, "w": 262, "h": 262, "frame": "circle", "edge": true},
       {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Mon", "hinglish": "Mon", "hindi": "सोम"}, "x": 134, "y": 74, "w": 210, "size": 58, "face": "sans", "weight": 800},
       {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "aloo gobi, rice", "hinglish": "aloo gobi, chawal", "hindi": "आलू गोभी, चावल"}, "x": 136, "y": 118, "w": 208, "size": 18, "face": "sans", "weight": 600, "lines": 1, "lead": 1.2}
     ] },
     { "parts": [
-      {"kind": "photo", "x": 226, "y": 22, "w": 240, "h": 240, "frame": "circle", "edge": true},
+      {"kind": "photo", "group": "tue", "x": 226, "y": 22, "w": 240, "h": 240, "frame": "circle", "edge": true},
       {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Tue", "hinglish": "Tue", "hindi": "मंगल"}, "x": 146, "y": 348, "w": 200, "size": 58, "face": "sans", "weight": 800},
       {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "kaju curry,\n4 rotis", "hinglish": "kaju curry,\n4 roti", "hindi": "काजू करी,\n4 रोटी"}, "x": 148, "y": 392, "w": 198, "size": 18, "face": "sans", "weight": 600, "lines": 2, "lead": 1.2}
     ] },
     { "parts": [
-      {"kind": "photo", "x": 236, "y": 196, "w": 226, "h": 226, "frame": "circle", "edge": true},
+      {"kind": "photo", "group": "wed", "x": 236, "y": 196, "w": 226, "h": 226, "frame": "circle", "edge": true},
       {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Wed", "hinglish": "Wed", "hindi": "बुध"}, "x": 134, "y": 74, "w": 210, "size": 58, "face": "sans", "weight": 800},
       {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "masala curry.\nIt goes first.", "hinglish": "masala curry,\nsabse pehle khatam", "hindi": "मसाला करी,\nसबसे पहले ख़त्म"}, "x": 136, "y": 118, "w": 208, "size": 18, "face": "sans", "weight": 600, "lines": 2, "lead": 1.2}
     ] },
     { "parts": [
-      {"kind": "photo", "x": 30, "y": -84, "w": 430, "h": 430, "frame": "circle", "edge": true},
+      {"kind": "photo", "group": "thu", "x": 30, "y": -84, "w": 430, "h": 430, "frame": "circle", "edge": true},
       {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Thu", "hinglish": "Thu", "hindi": "गुरु"}, "x": 120, "y": 386, "w": 220, "size": 58, "face": "sans", "weight": 800},
       {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "chicken, Mummy's way", "hinglish": "chicken, Mummy wala", "hindi": "चिकन, मम्मी वाला"}, "x": 122, "y": 430, "w": 218, "size": 18, "face": "sans", "weight": 600, "lines": 1, "lead": 1.2}
     ] },
     { "parts": [
-      {"kind": "photo", "x": 222, "y": 196, "w": 250, "h": 250, "frame": "circle", "edge": true},
+      {"kind": "photo", "group": "fri", "x": 222, "y": 196, "w": 250, "h": 250, "frame": "circle", "edge": true},
       {"kind": "word", "key": "day", "label": ["Day", "दिन"], "text": {"en": "Fri", "hinglish": "Fri", "hindi": "शुक्र"}, "x": 130, "y": 74, "w": 214, "size": 58, "face": "sans", "weight": 800},
       {"kind": "word", "key": "menu", "label": ["Menu", "मेन्यू"], "text": {"en": "chicken fry, lemon rice", "hinglish": "chicken fry, lemon rice", "hindi": "चिकन फ्राई, लेमन राइस"}, "x": 132, "y": 118, "w": 212, "size": 18, "face": "sans", "weight": 600, "lines": 1, "lead": 1.2}
     ] },

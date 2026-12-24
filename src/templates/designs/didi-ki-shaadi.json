@@ -16,23 +16,23 @@
     ] },
     { "parts": [
       {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "haldi", "hinglish": "haldi", "hindi": "हल्दी"}, "x": 24, "y": 76, "w": 200, "size": 72, "face": "serif", "min": 34},
-      {"kind": "photo", "frame": "print", "x": 66, "y": 98, "w": 274, "h": 192, "rot": 0.025},
-      {"kind": "photo", "frame": "print", "x": 178, "y": 238, "w": 156, "h": 186, "rot": -0.05},
+      {"kind": "photo", "group": "haldi", "frame": "print", "x": 66, "y": 98, "w": 274, "h": 192, "rot": 0.025},
+      {"kind": "photo", "group": "haldi", "frame": "print", "x": 178, "y": 238, "w": 156, "h": 186, "rot": -0.05},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "nobody stayed clean", "hinglish": "koi saaf nahi bacha", "hindi": "कोई साफ़ नहीं बचा"}, "x": 84, "y": 342, "w": 88, "size": 16, "face": "sans", "lines": 3, "weight": 600, "min": 11}
     ] },
     { "parts": [
       {"kind": "sheet", "x": -16, "y": -30, "w": 398, "h": 520, "col": "#D81E5B", "rot": 0.018, "paper": true, "shadow": true},
-      {"kind": "photo", "frame": "print", "x": 58, "y": -30, "w": 256, "h": 376, "rot": 0.02},
+      {"kind": "photo", "group": "mehndi", "frame": "print", "x": 58, "y": -30, "w": 256, "h": 376, "rot": 0.02},
       {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "mehndi", "hinglish": "mehndi", "hindi": "मेहंदी"}, "x": 26, "y": 420, "w": 300, "size": 84, "face": "serif", "col": "#FFF6E2", "min": 40}
     ] },
     { "parts": [
-      {"kind": "photo", "frame": "instant", "x": 112, "y": 84, "w": 150, "h": 186, "rot": -0.04},
+      {"kind": "photo", "group": "mummy", "frame": "instant", "x": 112, "y": 84, "w": 150, "h": 186, "rot": -0.04},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Mummy said she would not cry", "hinglish": "Mummy ne kaha tha, main nahi roungi", "hindi": "मम्मी ने कहा था, मैं नहीं रोऊँगी"}, "x": 180, "y": 326, "w": 250, "size": 24, "face": "serif", "lines": 2, "align": "center", "lead": 1.1}
     ] },
     { "parts": [
       {"kind": "sheet", "x": -22, "y": -30, "w": 400, "h": 520, "col": "#5E0F1F", "rot": -0.02, "paper": true, "shadow": true},
-      {"kind": "photo", "frame": "print", "x": -70, "y": 40, "w": 196, "h": 138, "rot": -0.06},
-      {"kind": "photo", "frame": "print", "x": 62, "y": 124, "w": 262, "h": 350, "rot": 0.025},
+      {"kind": "photo", "group": "phere", "frame": "print", "x": -70, "y": 40, "w": 196, "h": 138, "rot": -0.06},
+      {"kind": "photo", "group": "phere", "frame": "print", "x": 62, "y": 124, "w": 262, "h": 350, "rot": 0.025},
       {"kind": "word", "key": "big", "label": ["Big word", "बड़ा शब्द"], "text": {"en": "phere", "hinglish": "phere", "hindi": "फेरे"}, "x": 334, "y": 92, "w": 190, "size": 72, "face": "serif", "col": "#F2B01E", "align": "right", "min": 34}
     ] },
     { "parts": [
