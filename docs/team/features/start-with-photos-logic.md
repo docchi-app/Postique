@@ -109,7 +109,7 @@ One line under the strip. `moved` and the rest come from `Choice` (section 7, M3
 - **"No face is cut" is never said.** The finder misses faces: in the group test set it sees 0 cut faces after arranging, by eye there are 51 (all 14 designs added up). Rows 4 to 6 say what the move was for, not that all is well.
 - **Two reasons at once are common** (2 to 7 of 10 draws from 5 photos on). Then row 9, because "4 moved for faces" would be untrue for some of them.
 - "Used more than once", not "twice": just-one-photo can show one three times.
-- After "Arrange again": rows 1 to 3 stay if still true, then 10 and 11; rows 4 to 9 and 12 never, as the order is no longer the person's. If none is true: no line. The toast says what happened.
+- After "Arrange again": rows 1 to 3 stay if still true, then 10 and 11; rows 4 to 9 and 12 never, as the order is no longer the person's. If none is true: no line. The toast says what happened. "Back to the first" shows that arrangement's own line again, row 12 included: it is true again (lead, 24 Dec).
 - After "Another design": worked out afresh for that design.
 - "You placed them all" is the text on the grey button, never this line.
 - **It goes away** when a photo is dragged, zoomed, swapped, added, removed or replaced, when a slide is added or removed, or on leaving the editor. It has no timer and is not saved. Typing words or changing the look leaves it. Undo brings back the line that belonged to that step.
@@ -183,3 +183,14 @@ Change on purpose: "rule 1" in `arrange.test.mjs` expects slot order today; it b
 5. **"It takes long on my phone, I think it hangs."** 2.6 to 7.5 s are estimates; no phone was timed. The screen shows the photos at once and has Stop. Check on a real low-price phone before S6 is called done; above 8 s, lower the 3 s wait for faces and let row 3 say so.
 
 **For the owner:** nothing. All open points are decided above.
+
+## 11. Pages chosen to suit the photos (D-110, slice S1b; replaces "the last first" in section 1 step 6)
+Owner: a template made for many photos is still a match for 3 or 4; its pages are taken out to fit. Dynamic, not static.
+1. **Which sets of pages.** A design has at most 6 middle slides, so at most 64 sets, order of the design kept. A set is allowed when large spots ≤ m, slots ≤ 2m, slots × 2 ≥ m, the cover and the end stay, and rule 3 holds. One new pure function in a new file `pages.ts`: `pageSets(tpl, m): SeqSlide[][]`.
+2. **Which set wins.** Each allowed set is judged with the photos in picking order (`stay`), then in this order: face faults; other faults; photos left out; repeats; more pages; the set today's rule gives. The best few are arranged in full only if the winner still has a fault. Same photos, same order, same answer. The limits decide what is allowed, the photos decide among those.
+3. **Meaning.** Pages that belong together go together or stay together: a sentence over several pages, letters of one word, a pair that answers each other, a print or word lying over a join. The remaining words must still read right in the neutral words, in English and Hindi. Where the design does not say so today, mark it in the design (a small field, not a list of ids in code). The default look of live designs may not change by a pixel (`check.mjs`, `old.mjs`).
+4. **More designs for 3 and 4 photos.** First measure, for each neutral design, what keeps it out at 3, 4 and 5 (cover and end alone hold too much, the keep-together rule, the 2m limit). Then the smallest change that lets it in without spoiling it. A design that would look bare or broken stays out: a bad match is worse than none. List those with the reason.
+5. **Time.** The first design may take at most 20 % longer than before in `best.mjs`; prune before judging.
+6. **Later steps.** The chosen pages are fixed once the post is open: "Arrange again" moves photos, never pages. "Another design" chooses pages afresh for its design. The person can still add and remove pages.
+7. **Tests.** P1: every set given meets the limits, m = 3 to 20. P2: a photo whose face is cut on one page only: that page goes, not the last. P3: kept-together pages are never split. P4: same input three times and through the worker, same pages. P5: for each m at least as many designs as in section 2, more at 3 and 4. P6: enough photos for the whole design: no page goes.
+8. **Pictures** for the lead, on a design/* branch only: each design that fits 3 and 4 photos, old choice beside new.

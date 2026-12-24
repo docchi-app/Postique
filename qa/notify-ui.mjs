@@ -123,6 +123,16 @@ async function makeDraft(page, { tpl = 'Trip', photos = 0, word = 'Notify QA' } 
   return { toast, homeAt: Date.now() };
 }
 const draftCount = async (page) => (await readDb(page)).drafts.length;
+/**
+ * A further draft that must really be a new one, checked: without this, "no sheet" after it proves nothing. Use a template that has no draft yet,
+ * because opening one that has continues that draft (tools closed, as it was left).
+ */
+const anotherDraft = async (page, label, tpl) => {
+  const before = await draftCount(page);
+  const { toast } = await makeDraft(page, { tpl });
+  const after = await draftCount(page);
+  check(`${label}: a new draft was saved`, toast && after === before + 1, `toast=${!!toast} drafts ${before} -> ${after}`);
+};
 
 /* ═════════════════════════════════════════════════════════════════ WEB: the website build has nothing */
 await section('WEB', async () => {
@@ -205,7 +215,7 @@ await section('ASK', async () => {
   await page.goto(app.url);
   await page.waitForSelector('.grid .card');
   check('ASK the sheet does not come back after a reload', await noSheetFor(page, 5200));
-  await makeDraft(page, { tpl: 'Birthday' });
+  await anotherDraft(page, 'ASK draft 2', 'Birthday');
   check('ASK ... nor after the 2nd saved draft', await noSheetFor(page, 5200));
   noErr(L, 'ASK');
   await L.close();
@@ -231,15 +241,15 @@ await section('ASK', async () => {
   check('NOTNOW "Not now" closes the sheet and asks Android nothing', !(await sheetUp(np)) && (await calls(np, 'requestPermission')).length === 0);
   const pf = await prefsOf(np);
   check('NOTNOW ... both switches stay off', !pf?.draft && !pf?.newDesigns, JSON.stringify(pf));
-  await makeDraft(np, { tpl: 'Birthday' });
+  await anotherDraft(np, 'NOTNOW draft 2', 'Birthday');
   check('NOTNOW draft 2: no sheet', await noSheetFor(np, 5200));
   await makeDraft(np, { tpl: 'Scrapbook page' });
   check('NOTNOW draft 3: the sheet shows again', await waitFor(() => sheetUp(np), 8000, 50));
   await np.locator('.ns-sheet button', { hasText: 'Not now' }).click();
   await np.waitForTimeout(500);
-  await makeDraft(np, { tpl: 'Trip' });
+  await anotherDraft(np, 'NOTNOW draft 4', 'Photo dump');
   check('NOTNOW draft 4: never again', await noSheetFor(np, 5200));
-  await makeDraft(np, { tpl: 'Birthday' });
+  await anotherDraft(np, 'NOTNOW draft 5', 'Besties');
   check('NOTNOW draft 5: never again', await noSheetFor(np, 5200));
   await np.goto(app.url);
   await np.waitForSelector('.grid .card');
@@ -260,7 +270,7 @@ await section('ASKB', async () => {
   let rq = await calls(page, 'requestPermission');
   check('ASKB Android\'s prompt was shown and refused once', rq.length === 1 && (await phone(page)).os.denied === 1);
   check('ASKB ... the switches stay off and the sheet closes', !(await sheetUp(page)) && !(await prefsOf(page))?.draft);
-  await makeDraft(page, { tpl: 'Birthday' });
+  await anotherDraft(page, 'ASKB draft 2', 'Birthday');
   check('ASKB draft 2: no sheet', await noSheetFor(page, 5200));
   await makeDraft(page, { tpl: 'Scrapbook page' });
   check('ASKB draft 3: the sheet shows once more', await waitFor(() => sheetUp(page), 8000, 50));
@@ -268,9 +278,9 @@ await section('ASKB', async () => {
   await page.waitForTimeout(700);
   rq = await calls(page, 'requestPermission');
   check('ASKB Android refused a second time (2 prompts in all, none after)', rq.length === 2 && (await phone(page)).os.canPrompt === false, `prompts=${rq.length}`);
-  await makeDraft(page, { tpl: 'Trip' });
+  await anotherDraft(page, 'ASKB draft 4', 'Photo dump');
   check('ASKB draft 4: never asked again', await noSheetFor(page, 5200));
-  await makeDraft(page, { tpl: 'Birthday' });
+  await anotherDraft(page, 'ASKB draft 5', 'Besties');
   check('ASKB draft 5: never asked again', await noSheetFor(page, 5200));
   check('ASKB ... Android was not asked a third time', (await calls(page, 'requestPermission')).length === 2);
 
