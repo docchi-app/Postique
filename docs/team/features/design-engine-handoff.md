@@ -155,3 +155,12 @@ Then done: the review page (`qa/design-engine/review-page.mjs` + `.html`, idea l
 the two frames in `design-engine-tool.md`, and circle/arch taps, drag, pinch, blur/dim/shade/bw and Save against screen in the running app (all fine).
 Open: in Hindi, the two big titles of `d-her-hands` (slides 1 and 7) run into the photo below (approved design, not changed).
 Not checked: the review page on a real phone or an iPhone; the six against the tree from before the circle/arch change (`old.mjs` against main has no rows for them).
+
+## Batch 1 onto main (feat/batch1-live)
+- The eight of D-108 are merged and registered (`src/templates/designs/`, Home, notification names, `live.json`, ids). Open today and Jharokha are out: design files, idea lines, photos `nani-flowers` and `shop-greengrocer`. No `hindi` size factor added: Hindi strips show no line running into a photo.
+- Pass: tsc, build, `check.mjs`, trending ids `--check`, `notify-ids`, `notify-copy`, `late-faces` (default case), `old.mjs` against main (the only rows that differ are the 24 of the eight new designs).
+- OPEN 1, Two cities, `joins.mjs` (26 problems): after removing or adding middle slides, a print pulled back to x 0 lies over the whole caption `they` of slide 2 or 4 (words are still drawn on top of it). Needs a design or `pull.ts` decision.
+- OPEN 2, Dabba: `drag.mjs` 1 fault (slide b4 removed, one added: 28 % of a print lost where slide 4 meets slide 6). `app-saves.mjs`: slide 7 differs from the strip (mean 3.97 of 255, 2 % far off), and "drag: the photo did not move". Cause not looked into.
+- OPEN 3, Since 1987, `word-carousels.mjs` at 360, 412 and 412 Hindi (269 of 271 each): slide 5, a swipe after moving words, and the words' place after reopening. Cause not looked into (may be where the script's swipe starts).
+- `app-saves.mjs`: Just one photo and Hold my hand timed out on open with other browser scripts running, and passed when run again.
+- Not checked: a real phone, saved files by eye, `joins.mjs` on the designs after any fix.
