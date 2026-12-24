@@ -153,3 +153,5 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `night-girl-gran.52b0bd` (thumb/, full/) | https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-toast.484104` (thumb/, full/) | https://www.pexels.com/photo/cheerful-family-toasting-during-evening-dinner-5638749/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-pour.56642d` (thumb/, full/) | https://www.pexels.com/photo/cheerful-family-having-party-in-backyard-5638676/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+
+Edited by us, background only: `night-she-stands` (the photo's own bulbs and cord painted out) and `night-toast` (dark garden added above, its top darkened). Nothing is painted on the people.

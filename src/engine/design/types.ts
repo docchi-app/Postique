@@ -64,6 +64,8 @@ export type PhotoPart = Box & Rip & {
   below?: boolean;
   /** `lit` only: a still from the evening. Straight clean edges, deep blue-violet where no bulb reaches, a dark foot for words (`shade` foot: darker and higher). Above its box the room goes on softly to the top of the slide, so the wire need not cross a head. Beside a slide it was not drawn for it ends at the join. */
   night?: boolean;
+  /** Set by `aside` (night.ts): the wide box an upright photo stands in, at its right side. Its left edge melts into the dark of that box. */
+  in?: { x: number; w: number };
   /** Photos tied to their place by words or a row: a person's photo may only change places with another of the same group (arrange.ts). Unmarked spots are one group. Draws nothing. */
   group?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */

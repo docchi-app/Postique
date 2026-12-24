@@ -5,6 +5,8 @@
  * Slide 1 has one bulb lit, slide 2 two, by the slide's number in the post as it is now; on the last slide all are lit.
  */
 import type { PhotoPart, Thread, WireEnd } from './types';
+import type { Img } from '../types';
+import { melted } from './night';
 
 const W = 360;
 /** A middle slide with a way of hanging of its own (`mids`) goes by its number, 0 the first. */
@@ -431,8 +433,8 @@ function mapsOf(p: PhotoPart, bulbs: Bulb[], /** `below`: the wire's height over
  * A photo seen by the light of the bulbs. `photo` draws it on the page as usual, so its crop, its place and touches on it work as for any photo;
  * then the light is laid on it, and the wall as it was before comes back over its edge and its dark parts. `k`: how far the light has come up.
  */
-export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, i: number, n: number, k: number, photo: () => void) {
-  if (p.night) return drawNight(ctx, t, p, i, n, k, photo);
+export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, i: number, n: number, k: number, photo: () => void, img?: Img) {
+  if (p.night) return drawNight(ctx, t, p, i, n, k, photo, img);
   const m = ctx.getTransform();
   const r = Math.abs(Math.sin(p.rot ?? 0)) + Math.abs(Math.cos(p.rot ?? 0));
   const half = (Math.max(p.w, p.h) * (r > 1.001 ? r : 1)) / 2 + 2;
@@ -534,7 +536,9 @@ function nightOf(p: PhotoPart, bulbs: Bulb[], x0: number): Night {
   return out;
 }
 
-function drawNight(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, i: number, n: number, k: number, photo: () => void) {
+function drawNight(ctx: CanvasRenderingContext2D, t: Thread, still: PhotoPart, i: number, n: number, k: number, photo: () => void, img?: Img) {
+  // The light and the dark are those of the whole box, also where the photo does not reach.
+  const p = still.in ? { ...still, ...still.in, in: undefined } : still;
   const m = ctx.getTransform();
   const [left, h] = [i * W + p.x, p.y + p.h];
   const px = (x: number) => Math.round(tidy(m.e + x * m.a));
@@ -550,7 +554,8 @@ function drawNight(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, i: nu
   ctx.setTransform(m);
   // While the light comes up, the wall shows through.
   ctx.globalAlpha = k;
-  photo();
+  if (still.in && img) melted(ctx, img, p, still.x - p.x, left, photo);
+  else photo();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (seam > y0) roomAbove(ctx, x0, y0, w, seam);
   const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left);

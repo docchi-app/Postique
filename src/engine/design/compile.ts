@@ -13,6 +13,7 @@ import { drawJoins } from './join';
 import { clearJoins, nearOf } from './clear';
 import { drawOver, drawPegs, drawThread, hang } from './thread';
 import { drawLit, lightWall } from './wire';
+import { aside } from './night';
 import { areaOf, pullBack, type Neighbour } from './pull';
 import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
@@ -73,7 +74,7 @@ function makeSlide(d: Design, at: number, first: (what: 'thread' | 'wall') => bo
     const first = a.photos[0];
     const now = first && first.w >= first.h * WIDE ? wide : parts;
     // A print moved sideways, for a new neighbour or a face, hangs at another height of the thread.
-    const { parts: moved, moves } = clearJoins(a, hang(pullBack(at, now, prev, next), d.thread), shown, prev, next, { id: `${d.id}/${at}`, drawn: now, self });
+    const { parts: moved, moves } = clearJoins(a, aside(hang(pullBack(at, now, prev, next), d.thread), shots.map((_, i) => a.photos[slot[i]])), shown, prev, next, { id: `${d.id}/${at}`, drawn: now, self });
     return { parts: hang(moved, d.thread), moves };
   };
   const slide: Made['slide'] = {
@@ -96,7 +97,7 @@ function makeSlide(d: Design, at: number, first: (what: 'thread' | 'wall') => bo
         const wait = waitOf(p, order, jobs.length);
         if (p.kind === 'photo') {
           const photo = (b: SlideArgs) => drawPhoto(b, p, a.photos[slot[shot]], !!a.blur?.[shot], wait, near(i));
-          if (d.thread?.kind === 'wire' && p.lit) drawLit(a.ctx, d.thread, p, a.i, a.n, Math.max(0, Math.min(1, (a.t - wait) / 0.9)), () => photo({ ...a, t: 99 }));
+          if (d.thread?.kind === 'wire' && p.lit) drawLit(a.ctx, d.thread, p, a.i, a.n, Math.max(0, Math.min(1, (a.t - wait) / 0.9)), () => photo({ ...a, t: 99 }), a.photos[slot[shot]]);
           else photo(a);
           if (d.thread && p.over) drawOver(a.ctx, d.thread, a.n, p, a.x, ink!, (g, grow) => photoEdge(g, p, grow));
           if (d.thread && p.hang) drawPegs(a.ctx, d.thread, p, a.x, d.light);
