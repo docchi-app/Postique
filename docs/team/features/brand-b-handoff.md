@@ -1,28 +1,20 @@
-# Brand B hand-off (builder at its context limit)
-Branch `feat/brand-b`, code at 3aa1c941 (contains C's e2f3ed3, mark.ts). `tsc` and `npm run build` clean.
+# Brand B / B2 hand-off (B2 stopped at its token limit)
+Branch `feat/brand-b2`. `npm run build` and `build:native` clean. Read this, not the older hand-off.
 
-## Done (code only)
-- `src/brand/`: captions.ts, loaders.tsx/.css (BrandLoader, BrandMini, useWait 400/300 ms), turn.ts (4:5 steps equal the mockup's, checked: 0 difference; other shapes worked out the same way), routeBar.ts/.css, stills.tsx.
-- ExportSheet: export loader with real slides, "Slide n of N" / video %, save and share loader with sleeve 0.43 s. Home: list loader; card shimmer is a plain ink-2 tile. i18n: slideNo, loadingTemplates (en, hi).
+## Done in B2
+- `brand/preview.html` (B9; dev server: `/brand/preview.html`). `window.__show(props)` renders one loader still.
+- Frames against the mockup (pause CSS animations, set the same currentTime, same box, same font): list, open (0/450/900/1800/2700 ms), export (slide 3 of 7; 0/850/1700/2550), save (0..2600), sleeve shut (0..410). Element boxes identical; left-over pixels are caption fade phase and the slide number in the harness. Save at 0 ms is 0 px (a first capture can be stale: take two).
+- Fixed: save/share buttons stayed up for the first 0.4 s (mockup removes them at once); `Still` threw when the sheet closed before its draw timer; export/save wrapper keeps class `making` (qa hooks).
+- `qa/back.mjs` against the built preview: 106 ok, but only with `.first()` on its file input (two inputs; main fails the same way).
+- `qa/nativesave.mjs` (same `.first()`): 26 ok, 5 FAIL. Four discard-prompt checks fail on main too. The fifth wants a % while saving: the approved save loader has none, so that check needs changing (qa owner).
+
+## B3 (stopped at its token limit)
+- nativesave: save check now wants the save loader moving, then gone: 3/3 runs. 4 discard-prompt checks fail on main too: the test is out of date (leaving saves a draft, "Saved as draft"; checked in IndexedDB). No work lost.
+- `qa/olddraft.mjs <main checkout>` (both built): old draft with a song opens and saves, 7/7.
+- `qa/exporttime.mjs <main checkout> [runs]`: 5 slides -6.8 % (3 runs). 10 s video +6.3 % (8 runs, over the 5 % limit), a second 8 runs +10.7 % (with a will-change trial, reverted). Loader animations off: -5 %; only the slide tilt off: +1 % (5 runs). Headless, software rendering; no phone.
+- `qa/loadersheet.mjs OUT` (preview on 4173): captions one line at 320/390/412, reduced motion, 2 s block: ok. Cancel during slides is flaky: sometimes not back within 18 s ("Slide 2 of 5", Cancel disabled). A rough probe also saw it on main; cause not found.
+- Picture: `qa/b2/export-loader.jpg`.
 
 ## Not done
-1. `brand/preview.html` (B9).
-2. No visual comparison with the mockup: no loader frame has been looked at. Only run: page loads with no console errors and `.bl-list` appears when fonts are slow (the shot was taken after it had gone).
-3. Export and save never run in a browser. B4 timing not measured (5 slides, 10 s video). Save loader only shows in the app (`isNative`).
-4. B7 blocked-page capture, B8 reduced motion, 320/390/412 and Hindi shots, qa scripts, `npm run build:native`, simplify and code-review.
-
-## Check first
-- The export loader draws stills on the main thread while the file is made: measure it.
-- `useWait` with a failed or cancelled export: loader must go at once. A share that is cancelled counts as a failure (no sleeve).
-- List wait: only the Personal/Creator template grid waits; the "Reels with music" row and CreatorFeed do not.
-- "Also save a silent copy" keeps its old progress bar (not one of the four waits).
-- Old WebView: conic-gradient has a linear fallback, unchecked.
-
-## Verify
-`npm run build && npx vite preview`; mockup: `git show origin/design/brand-kit:mockups/brand-kit/index.html`.
-
-## Arrived after I stopped
-- Lead: Reels and music are to be hidden soon after the brand kit (not this job). Carousel, story and swipe-video saves matter most for the loaders; saving old drafts that have a song must still work.
-- Plan DA (session_01DKV8ri9s3pLrARBVP4KiEJ) sends findings straight to the B builder. None had reached me; give it the new builder's id.
-- Lead said it could not read messages for a while (context limit). C (session_01DKV8rgwqy3camyNbrtdqgS) also stopped at its limit; its successor reads brand-c-handoff.md.
-- Loader and route bar API: in cedca53e, unchanged since.
+Story export; `qa/slowcancel.mjs` (also its `.mu-tile` step now needs the song sheet's "Use", see olddraft.mjs); save loader at 320-412; small sizes 16/24/40; route bar; preview.html look; simplify and code-review skills; Hindi (D-124: none).
+- Lead 17, arrived after B3 stopped (not done): `qa/back.mjs` lines 257/259 accept `.making, .bl-mk`; file input selector exactly `.editor input[type=file][multiple]` (as in feat/brand-c2 0be79e7); `qa/slowcancel.mjs` reads the new percentage line, checks as strict as before.

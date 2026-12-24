@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- Brand pieces on one page. Dev server only (npm run dev, then /brand/preview.html): the build takes index.html alone. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Postique brand preview</title>
+    <style>
+      body{margin:0;padding:16px;background:#050505;color:#F2EFE8;font:14px/1.4 system-ui,sans-serif}
+      h2{margin:28px 0 12px;font-size:16px}
+      button{min-height:36px;margin:0 6px 6px 0;padding:0 12px;border:0;border-radius:18px;background:#1c1c1c;color:inherit;font:inherit}
+      .row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+      .wall{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;padding:16px;overflow:auto}
+      .wall img{display:block}
+      .circle{border-radius:50%}.squircle{border-radius:30%}.rounded{border-radius:18%}
+      iframe{width:360px;max-width:100%;height:720px;border:1px solid #1c1c1c;border-radius:20px}
+      #stage{min-height:330px;padding:20px 0}
+      #err{text-align:center}
+    </style>
+  </head>
+  <body>
+    <h2>Icon: 1024, 180, 48 and 24 px; circle, squircle, rounded square; light and dark wallpaper</h2>
+    <div id="icons"></div>
+    <h2>Opening</h2>
+    <p><button id="replay">Replay</button></p>
+    <iframe id="splash" src="/" title="The app, from a cold start"></iframe>
+    <h2>Line at the top</h2>
+    <p><button data-line="100">Next screen in 0.1 s</button><button data-line="1000">in 1 s</button><button data-line="3000">in 3 s</button></p>
+    <h2>Small loader</h2>
+    <div class="row" id="minis"></div>
+    <h2>Loaders</h2>
+    <p><label><input type="checkbox" id="rm" /> Reduced motion</label></p>
+    <p>
+      <button data-state="gallery">List</button><button data-state="open">Open</button><button data-state="export">Export</button><button data-state="save">Save</button>
+      <button id="fail">Make it fail</button><button id="finish">Finish</button>
+    </p>
+    <p>Captions change at 3 s; the long-wait set starts at 6 s.</p>
+    <div id="stage"></div>
+    <h2>All captions</h2>
+    <div id="caps"></div>
+
+    <script type="module">
+      import { createElement as h, useState, useEffect } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { BrandLoader, BrandMini, SHUT_MS, useWait } from '../src/brand/loaders';
+      import { CAPTIONS } from '../src/brand/captions';
+      import { routeBar } from '../src/brand/routeBar';
+      import '../src/styles.css';
+
+      const $ = (q) => document.querySelector(q);
+
+      const icons = [[1024, 'icon-512'], [180, 'apple-touch-icon'], [48, 'icon-192'], [24, 'icon-32']];
+      $('#icons').innerHTML = ['#eae6dc', '#14161c']
+        .map((wall) => ['circle', 'squircle', 'rounded']
+          .map((m) => `<div class="wall" style="background:${wall}">${icons.map(([px, f]) => `<img class="${m}" width="${px}" height="${px}" src="/icons/${f}.png" alt="${px}px ${m}">`).join('')}</div>`)
+          .join(''))
+        .join('');
+
+      $('#replay').onclick = () => ($('#splash').src = '/?' + Date.now());
+      document.querySelectorAll('[data-line]').forEach((b) => (b.onclick = () => {
+        const end = routeBar();
+        setTimeout(() => end(true), Number(b.dataset.line));
+      }));
+
+      createRoot($('#minis')).render([16, 24, 40].map((size) => h(BrandMini, { key: size, size })));
+      $('#caps').innerHTML = Object.entries(CAPTIONS).map(([k, l]) => `<h3>${k}</h3><ul>${l.map((c) => `<li>${c}</li>`).join('')}</ul>`).join('');
+
+      /* The toggle switches the app's own reduced-motion rules on, in CSS and for the code that asks matchMedia. */
+      const realMatch = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (q.includes('reduced-motion') && $('#rm').checked ? { matches: true } : realMatch(q));
+      let rmRules;
+      $('#rm').onchange = (e) => {
+        rmRules ??= [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r.media?.mediaText.includes('reduced-motion'));
+        rmRules.forEach((r) => (r.media.mediaText = e.target.checked ? 'all' : '(prefers-reduced-motion: reduce)'));
+      };
+
+      const colours = ['#a35b43', '#5f7d8c', '#c9a24e', '#6d8563', '#8d5a77', '#4f618f', '#b98067'];
+      const slide = (c, i) => h('span', { key: i, style: { display: 'block', width: '100%', aspectRatio: '4 / 5', background: c } });
+      const slides = colours.map(slide);
+      window.__slides = slides;
+
+      /* The real timing rule (useWait), with a wait that lasts until Finish or Make it fail. */
+      function Demo({ state, run }) {
+        const [wait, setWait] = useState({ busy: false, failed: false });
+        const [current, setCurrent] = useState(0);
+        useEffect(() => {
+          setWait({ busy: true, failed: false });
+          setCurrent(0);
+          const t = setInterval(() => setCurrent((n) => (n + 1) % slides.length), 1300);
+          return () => clearInterval(t);
+        }, [run]);
+        useEffect(() => {
+          $('#fail').onclick = () => setWait({ busy: false, failed: true });
+          $('#finish').onclick = () => setWait({ busy: false, failed: false });
+        }, []);
+        const w = useWait(wait.busy, wait.failed, state === 'save' ? SHUT_MS : 0);
+        if (wait.failed) return h('p', { id: 'err', role: 'alert' }, 'Something went wrong. Try again.');
+        if (!w.shown) return null;
+        return h(BrandLoader, {
+          state, since: w.since, shut: w.closing, current, slides,
+          cover: state === 'open' ? slides[0] : undefined,
+          line2: state === 'export' ? `Slide ${current + 1} of ${slides.length}` : '',
+        });
+      }
+
+      const stage = createRoot($('#stage'));
+      /* For checking one still state from the console. */
+      window.__show = (props) => stage.render(h(BrandLoader, { key: run++, ...props }));
+      let run = 0;
+      document.querySelectorAll('[data-state]').forEach((b) => (b.onclick = () => {
+        run++;
+        stage.render(h(Demo, { key: run, state: b.dataset.state, run }));
+      }));
+    </script>
+  </body>
+</html>

@@ -563,7 +563,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
             </>
           ) : state === 'making' || held ? (
             <>
-              <div className="bl-mk">
+              <div className="bl-mk making">
                 {making.shown && (
                   <BrandLoader state="export" label={label} since={making.since} slides={makingSlidesList} current={slideAt} line2={!onSlides ? `${Math.round(shown * 100)}%` : makingSlidesList.length > 1 ? s.slideNo(slideAt + 1, makingSlidesList.length) : ''} />
                 )}
@@ -602,9 +602,10 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                   ),
                 )}
               </div>
-              {saving.shown ? (
-                <div className="bl-mk">
-                  <BrandLoader state="save" label={busyKind.current === 'save' ? s.saving : s.preparing} since={saving.since} slides={finished()} shut={saving.closing} />
+              {busy || saving.shown ? (
+                /* The buttons go at once, as in the mockup; the loader itself comes 0.4 s later. */
+                <div className="bl-mk making">
+                  {saving.shown && <BrandLoader state="save" label={busyKind.current === 'save' ? s.saving : s.preparing} since={saving.since} slides={finished()} shut={saving.closing} />}
                 </div>
               ) : (
                 <>

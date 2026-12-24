@@ -7,7 +7,9 @@ export function Still({ input, t, view, ratio, delay }: { input: () => RenderInp
   useEffect(() => {
     // One per turn of the event loop, so the file being made is not held up by all of them at once.
     const id = window.setTimeout(() => {
-      const c = ref.current!;
+      // The sheet can drop the canvas just before this timer is cleared.
+      const c = ref.current;
+      if (!c) return;
       c.width = 192;
       c.height = Math.round(192 * ratio);
       try {
