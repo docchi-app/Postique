@@ -20,7 +20,7 @@ const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', bill: 'bool', rule: range(0, 360), code: 'list', surface: { of: ['linen', 'stone'] }, holes: 'list', z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
-  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', plain: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), hindi: range(0.5, 1), ink: 'list', hang: 'bool', apart: 'str', wide: 'list', min: range(1, 240), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono', 'display', 'poster', 'narrow', 'finger'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, worn: 'bool', col: 'str', loose: 'list', under: 'bool', z: 'num', track: range(0, 2), vertical: 'bool' } },
+  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', plain: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), hindi: range(0.5, 1), ink: 'list', hang: 'bool', apart: 'str', wide: 'list', min: range(1, 240), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono', 'display', 'poster', 'narrow', 'finger'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, worn: 'bool', col: 'str', loose: 'list', under: 'bool', z: 'num', track: range(0, 2), sign: range(0, 0.5), vertical: 'bool' } },
   contact: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: range(1, 8, true), rows: range(1, 8, true), gap: range(0, 60), bw: 'bool', colour: 'list', sheet: 'bool' } },
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, group: 'str', n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: 'list', rows: 'list', gap: range(0, 60) } },
@@ -194,6 +194,11 @@ export function validateDesign(input: unknown): string[] {
       const ok = (k: unknown) => Number.isInteger(k) && k !== at && (k as number) > 0 && (k as number) < slides.length - 1;
       if (at === 0 || at === slides.length - 1) out.push(`${where}: "needs" is only for the slides between the cover and the end, remove it.`);
       else if (!Array.isArray(slide.needs) || !slide.needs.length || !slide.needs.every(ok)) out.push(`${where}: "needs" must list other middle slides, 1 for the first after the cover.`);
+    }
+    if (slide.once !== undefined) {
+      if (slide.once !== true) out.push(`${where}: "once" must be true, or left out.`);
+      else if (at === 0 || at === slides.length - 1) out.push(`${where}: "once" is only for the slides between the cover and the end, remove it.`);
+      else if (!slides.slice(1, -1).some((s) => isObject(s) && !s.once && Array.isArray(s.parts) && s.parts.some((p) => isObject(p) && p.kind !== 'word' && 'frame' in p))) out.push(`${where}: "once" needs another middle slide with a photo, for "+" to repeat.`);
     }
     const before = out.length;
     slide.parts.forEach((p: unknown, i: number) => {

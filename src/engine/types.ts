@@ -169,6 +169,8 @@ export type Slide = {
   fixed?: number[];
   /** Body slides: how many photo slots of their own. */
   slots?: number;
+  /** Drawn once in the post: a slide the person adds never takes this layout (while there is another with a photo). */
+  once?: boolean;
   /** Words. A body slide's keys are local; the editor namespaces them per instance. */
   fields: Field[];
   /** Sample photos for a body slide's own slots (until the person adds a photo). Taken from the template's pool when missing. */

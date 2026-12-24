@@ -173,7 +173,7 @@ export function compileDesign(d: Design): Template {
 
   const spec = {
     head: head.map((m) => ({ ...m.slide, fixed: Array.from({ length: m.photos }, (_, i) => i) })),
-    body: body.map((m) => ({ ...m.slide, slots: m.photos })),
+    body: body.map((m, k) => ({ ...m.slide, slots: m.photos, ...(d.slides[k + 1]?.once ? { once: true } : {}) })),
     tail: tail.map((m) => ({ ...m.slide, fixed: Array.from({ length: m.photos }, (_, i) => headN + i) })),
   };
   const settles = [...head, ...body, ...tail].map((m) => m.settle);

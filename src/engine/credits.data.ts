@@ -620,5 +620,9 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "shore-picnic": {
   "by": "Roberto Nickson",
   "page": "https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis"
+ },
+ "friends-mural": {
+  "by": "Christian Agbede",
+  "page": "https://unsplash.com/photos/four-friends-laughing-together-in-front-of-mural-Oohrji8xGKI"
  }
 };

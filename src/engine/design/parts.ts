@@ -478,15 +478,19 @@ export function layLoose(ctx: CanvasRenderingContext2D, w: WordPart, s: string) 
   }
 }
 
-/** Spaced or stacked letters, shrunk until they fit in `w`. */
+/** A price whose sign stands off its number (`sign`). */
+const PRICE = /^₹(?=\d)/;
+
+/** Spaced or stacked letters, or a price's sign and number, shrunk until they fit in `w`. */
 function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   const { make, size, min } = layWord(ctx, { ...w, lines: 1 }, s);
   const hindi = isDevanagari(s);
-  const bits = w.vertical ? graphemes(s) : hindi ? s.split(/\s+/) : graphemes(s);
+  const price = !w.vertical && !w.track && w.sign;
+  const bits = price ? ['₹', s.slice(1)] : w.vertical ? graphemes(s) : hindi ? s.split(/\s+/) : graphemes(s);
   const step = hindi ? 1.3 : 1;
   for (let n = size; ; n = Math.max(MIN_WORD, n - 0.5)) {
     ctx.font = make(n);
-    const gap = (w.track ?? 0) * n;
+    const gap = (price || (w.track ?? 0)) * n;
     let at = 0;
     const put = bits.map((c) => {
       const here = { c, x: w.vertical ? -ctx.measureText(c).width / 2 : at, y: w.vertical ? at : 0 };
@@ -516,7 +520,7 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
     ctx.shadowColor = on.glow;
     ctx.shadowBlur = Math.min(w.size * 0.5, 18) * Math.hypot(m.a, m.b);
   }
-  const loose = (w.vertical || w.track) && !s.includes('\n') ? layLetters(ctx, w, s) : w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;
+  const loose = (w.vertical || w.track || (w.sign && PRICE.test(s))) && !s.includes('\n') ? layLetters(ctx, w, s) : w.loose?.length && !s.includes('\n') ? layLoose(ctx, w, s) : undefined;
   if (loose) {
     ctx.translate(a.x + w.x, w.y);
     if (w.rot) ctx.rotate(w.rot);

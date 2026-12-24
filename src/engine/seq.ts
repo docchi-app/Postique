@@ -43,7 +43,7 @@ const slotsOfBody = (spec: SeqSpec, v: number) => bodyOf(spec, v).slots ?? 0;
 export function variantOf(spec: Pick<SeqSpec, 'body' | 'photosFirst'>, num: number) {
   const at = Math.max(0, num - 1);
   const n = spec.body.length;
-  const shots = at >= n && spec.photosFirst ? spec.body.flatMap((b, v) => (b.slots ? [v] : [])) : [];
+  const shots = at >= n && spec.photosFirst ? spec.body.flatMap((b, v) => (b.slots && !b.once ? [v] : [])) : [];
   return shots.length ? shots[(at - n) % shots.length] : at % n;
 }
 

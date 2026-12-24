@@ -20,7 +20,7 @@
      "x": 0,
      "y": 0,
      "w": 360,
-     "h": 340
+     "h": 450
     },
     {
      "kind": "sheet",
@@ -108,9 +108,11 @@
      "lines": 1,
      "face": "mono",
      "worn": true,
-     "weight": 700
+     "weight": 700,
+     "sign": 0.06
     }
-   ]
+   ],
+   "once": true
   },
   {
    "needs": [
@@ -130,9 +132,9 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 168,
+     "x": 170,
      "y": 0,
-     "w": 192,
+     "w": 190,
      "h": 450
     },
     {
@@ -167,7 +169,8 @@
      "lines": 1,
      "face": "mono",
      "worn": true,
-     "weight": 700
+     "weight": 700,
+     "sign": 0.06
     }
    ]
   },
@@ -177,6 +180,15 @@
    ],
    "parts": [
     {
+     "kind": "photo",
+     "frame": "print",
+     "x": 96,
+     "y": 56,
+     "w": 242,
+     "h": 254,
+     "rot": 0.052
+    },
+    {
      "kind": "sheet",
      "x": 0,
      "y": 300,
@@ -185,15 +197,6 @@
      "col": "#F4F5F2",
      "bill": true,
      "over": true
-    },
-    {
-     "kind": "photo",
-     "frame": "print",
-     "x": 164,
-     "y": 166,
-     "w": 182,
-     "h": 178,
-     "rot": 0.052
     },
     {
      "kind": "word",
@@ -227,7 +230,8 @@
      "lines": 1,
      "face": "mono",
      "worn": true,
-     "weight": 700
+     "weight": 700,
+     "sign": 0.06
     }
    ]
   },
@@ -285,9 +289,11 @@
      "face": "mono",
      "worn": true,
      "weight": 700,
-     "col": "accent"
+     "col": "accent",
+     "sign": 0.03
     }
-   ]
+   ],
+   "once": true
   },
   {
    "parts": [
@@ -441,9 +447,9 @@
  "added": [
   {
    "text": {
-    "en": "sparklers, 1 box",
-    "hinglish": "phuljhadi, 1 dabba",
-    "hindi": "phuljhadi, 1 dabba"
+    "en": "sparklers,\n1 box",
+    "hinglish": "phuljhadi,\n1 dabba",
+    "hindi": "phuljhadi,\n1 dabba"
    },
    "also": [
     {
@@ -451,22 +457,6 @@
       "en": "₹80",
       "hinglish": "₹80",
       "hindi": "₹80"
-     }
-    }
-   ]
-  },
-  {
-   "text": {
-    "en": "chaat,\nnot shared",
-    "hinglish": "chaat,\nakele khayi",
-    "hindi": "chaat,\nakele khayi"
-   },
-   "also": [
-    {
-     "text": {
-      "en": "₹60",
-      "hinglish": "₹60",
-      "hindi": "₹60"
      }
     }
    ]
@@ -489,30 +479,46 @@
   },
   {
    "text": {
-    "en": "the sea, back row seats",
-    "hinglish": "samundar, last row seats",
-    "hindi": "samundar, last row seats"
+    "en": "chaat,\nnot shared",
+    "hinglish": "chaat,\nakele khayi",
+    "hindi": "chaat,\nakele khayi"
    },
    "also": [
     {
      "text": {
-      "en": "₹0",
-      "hinglish": "₹0",
-      "hindi": "₹0"
+      "en": "₹60",
+      "hinglish": "₹60",
+      "hindi": "₹60"
+     }
+    }
+   ]
+  },
+  {
+   "text": {
+    "en": "beach mat,\nleft in car",
+    "hinglish": "beach mat,\ncar mein",
+    "hindi": "beach mat,\ncar mein"
+   },
+   "also": [
+    {
+     "text": {
+      "en": "₹90",
+      "hinglish": "₹90",
+      "hindi": "₹90"
      }
     }
    ]
   }
  ],
  "samples": [
-  "selfie-best",
+  "friends-mural",
   "road-trip-feet",
   "friends-dhaba",
   "rain-umbrella",
   "friends-roadtrip",
   "sparkler",
-  "chaat",
   "friends-sunset-backs",
+  "chaat",
   "friends-two-now"
  ]
 }

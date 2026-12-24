@@ -117,6 +117,8 @@ export type WordPart = {
   z?: number;
   /** Widely spaced: the gap between letters, times the size. Hindi is spaced between words, so its top line stays whole. */
   track?: number;
+  /** A ₹ before a number stands off it by this times the size: in some faces the two touch. One line only. */
+  sign?: number;
   /** Letters stacked from top to bottom, middle on `x`, first baseline on `y`; `w` is then the height of the column. */
   vertical?: boolean;
 };
@@ -134,6 +136,8 @@ export type DesignSlide = {
   parts: Part[];
   /** Middle slides this one makes no sense without (1 the first after the cover), when pages are taken out for few photos: the start of its sentence, the question it answers. A pair names each other. Draws nothing. */
   needs?: number[];
+  /** A middle slide with the joke that works once: slides the person adds repeat the other layouts. A live design never gains or loses this. */
+  once?: boolean;
 };
 /** A strip of colour along the whole post (wall, floor, shelf). */
 export type Band = { y: number; h: number; col: string; paper?: boolean; surface?: Surface };

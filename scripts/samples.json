@@ -2039,5 +2039,19 @@
    "y": 0.7
   },
   "alt": "Two people's legs on a picnic blanket on a cliff above the sea at sunset"
+ },
+ {
+  "id": "friends-mural",
+  "page": "https://unsplash.com/photos/four-friends-laughing-together-in-front-of-mural-Oohrji8xGKI",
+  "photographer": "Christian Agbede",
+  "handle": "@chriscreations__",
+  "license": "Unsplash License",
+  "fetched": "2026-12-24",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.4
+  },
+  "alt": "Four friends laughing and hugging in front of a painted wall"
  }
 ]
