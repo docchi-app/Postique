@@ -3,6 +3,7 @@
  * Reads and writes the drafts database directly (IndexedDB "postique-drafts": stores `drafts` and `photos`) so states such as
  * "10 drafts", "Saved ✓" or "a draft from a newer app" can be seeded without driving the whole UI.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';

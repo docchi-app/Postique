@@ -5,6 +5,7 @@
  *   node qa/music-half.mjs [OUT]        (env URL, default http://localhost:5199; OUT keeps the shots, name them before-/after-)
  * Exit 1 when the waveform is cut at half (CREATOR=1); a Personal Reel keeps its old layout, so without CREATOR it only reports.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

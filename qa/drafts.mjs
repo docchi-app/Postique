@@ -14,6 +14,7 @@
  * Why Math.random is seeded in AC1: film grain is drawn from it once per page load, so two page loads never match byte for byte even
  * with no drafts involved (a baseline of "open the template, reload, open it again" differs by up to 5/255 in 68k pixels).
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';

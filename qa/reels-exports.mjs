@@ -6,6 +6,7 @@
  *   node qa/reels-exports.mjs OUT      (env URL, default http://localhost:5173; CHROME_CHANNEL=chrome; ONLY=regex on the case file names)
  * Writes OUT/*.mp4 and OUT/exports.json (frames, seconds, bytes, export time, encoder).
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

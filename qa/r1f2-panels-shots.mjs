@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* R1 fix-2 S3.1-3.3 shots: Items / Words / Look at half + full, both sizes, EN + HI. node qa/r1f2-panels-shots.mjs OUT */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { launch, openCreator } from './b1/open.mjs';
 const OUT = process.argv[2] || 'qa-shots/r1f2-panels';

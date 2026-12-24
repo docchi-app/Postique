@@ -5,6 +5,7 @@
  *   PQ_COMMIT_TIME=1 npm run build:native && node qa/audit-ui.mjs qa-shots/audit     (CFG=a,b,c,d to pick viewports)
  *   MUSIC=1 node qa/audit-ui.mjs qa-shots/audit-on    the Music tab flag on (localStorage postique.dev.music): hero, tab bar over the cards, Music placeholder; toasts and sheets over the bar
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { seed } from './drafts-lib.mjs';

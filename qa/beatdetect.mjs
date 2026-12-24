@@ -12,6 +12,7 @@
  *   S3 tracks: BPM within 1.5 % of the map, or an exact octave error on at most 1 of 8; median beat-time error <= 25 ms on the others;
  *     downbeat right on >= 6 of 8.  Click tracks: BPM within 0.5 %, beat error <= 10 ms.  Drift: median error <= 30 ms.
  */
+import './shell-on.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

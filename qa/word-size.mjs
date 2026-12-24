@@ -3,6 +3,7 @@
  * Size, side wrap, line up, remove and put back with a finger (basic-editing spec, slice 3b). Against the dev server:
  *   npx vite --port 5199 ; node qa/word-size.mjs 360|412 hands|sheet|mixed|live   (env URL, SHOTS=<dir outside the repo>)
  */
+import './shell-on.mjs';
 import { createHash } from 'node:crypto';
 import { chromium, makeChecker, photos } from './drafts-lib.mjs';
 

@@ -3,6 +3,7 @@
  * A draft begun with photos (T10 without the buttons): held slots and picking order, Undo and Redo across designs, saving and reopening.
  * About half a minute, starts its own server:  node qa/design-engine/swp-draft.mjs
  */
+import '../shell-on.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { chromium, makeChecker, photos } from '../drafts-lib.mjs';

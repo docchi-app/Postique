@@ -3,6 +3,7 @@
  * The lead folds this into i18n.ts after W3a and W3b have merged. Code outside React reads the language with `ms()`.
  */
 import type { Lang } from '../i18n';
+import { appLang } from '../ui/shellFlags';
 
 const mmss = (s: number) => {
   const t = Math.max(0, Math.round(s));
@@ -213,9 +214,5 @@ export type MusicStrings = Dict;
 
 /** The words for the language the app is in now (for code that is not a component). */
 export const ms = (): MusicStrings => {
-  try {
-    return localStorage.getItem('postique.lang') === 'hi' ? hi : en;
-  } catch {
-    return en;
-  }
+  return appLang() === 'hi' ? hi : en;
 };

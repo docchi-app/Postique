@@ -11,6 +11,7 @@
  *
  *   node qa/wave0-editor.mjs      (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

@@ -5,6 +5,7 @@
  *   PQ_LOG=1 PQ_COMMIT_TIME=1 npm run build:native && node qa/swp-late.mjs [url] [name,name]      (no url: serves dist-native/ itself)
  * Photos named late* wait at a gate in the page until the script opens it, so "still opening" is certain and not a matter of timing.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { makeChecker, photos, readDb, seed } from './drafts-lib.mjs';

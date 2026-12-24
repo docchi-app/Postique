@@ -14,7 +14,7 @@ import { PRIVACY_URL } from '../usage/config';
 import { useNotifySettings } from '../notify/api';
 import { NotifyPage, notifySub } from './SettingsNotify';
 import { MUSIC_REEL_STRINGS } from '../music/strings-reel';
-import { creatorR1, musicTab } from './shellFlags';
+import { creatorR1, hindi, musicTab } from './shellFlags';
 import { SC } from '../creator/strings-c';
 import { KitPage, KitRow } from '../creator/KitPage';
 import { STRINGS_A } from '../creator/strings-a';
@@ -124,15 +124,17 @@ export function Settings({ s, lang, setLang, view, free, currentId, onNav, onClo
                 </span>
               </button>
             )}
-            <div className="setrow">
-              <span className="si">
-                <IcoLang />
-              </span>
-              <span className="tx">
-                <b>{s.rowLang}</b>
-              </span>
-              <LangSwitch lang={lang} setLang={setLang} />
-            </div>
+            {hindi() && (
+              <div className="setrow">
+                <span className="si">
+                  <IcoLang />
+                </span>
+                <span className="tx">
+                  <b>{s.rowLang}</b>
+                </span>
+                <LangSwitch lang={lang} setLang={setLang} />
+              </div>
+            )}
           </div>
           <div className="about">
             <span className="si">

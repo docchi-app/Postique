@@ -2,6 +2,7 @@
  * Shared by the W3a music QA scripts (qa/music-*.mjs): a phone-sized browser whose /music/v1/ is served from the committed folder (counted, can be
  * cut or changed), the dev hooks on, and the helpers the Music tab checks use. Against a built site: npm run build && npx vite preview --port 4173.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, makeChecker, URL_, tmpProfile, photos } from './drafts-lib.mjs';

@@ -9,6 +9,7 @@
  *
  *   node qa/licence.mjs      (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 process.env.URL ||= 'http://localhost:5173';

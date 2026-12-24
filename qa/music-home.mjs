@@ -4,6 +4,7 @@
  * Flag default on (nothing in localStorage): bar, song card beside the photo button, "Reels with music" = the beat templates.
  * localStorage['postique.dev.music'] = '0': W1's flag-off Home. (qa/feed.mjs p95 and qa/same.mjs are run separately, see the report.)
  */
+import './shell-on.mjs';
 import { boot, makeChecker, URL_ } from './music-common.mjs';
 import { launch } from './drafts-lib.mjs';
 

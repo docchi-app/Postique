@@ -14,6 +14,7 @@
  *   swipe-<template>.webm   the live preview swiped through the slides of a carousel
  *   post-<template>.jpg   each wave-1 hero slide as a feed post (generic feed UI, no app logos) in the same phone frame
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
 const require = createRequire(import.meta.url);

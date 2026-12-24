@@ -17,6 +17,7 @@
  *      after the hold is released (the next open).
  * Also: 0 network requests while all of this runs; the Worker's drop time is within 20 ms of the Node run (same code, other decoder).
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync } from 'node:fs';

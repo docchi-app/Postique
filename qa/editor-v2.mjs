@@ -3,6 +3,7 @@
  * Editor v2 (direction A) geometry: AC1 (preview floor, never covered), AC2 (detents, drag, flick, close threshold, back), AC4 (keyboard at 360x640).
  * Run against a built site: npm run build && npm run preview -- --port 4173, then  node qa/editor-v2.mjs   (env URL, default http://localhost:4173)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

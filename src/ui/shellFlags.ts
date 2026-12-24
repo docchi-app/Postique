@@ -44,6 +44,37 @@ const reelsOn = readReels();
 export const reelTemplates = (): boolean => reelsOn;
 
 /*
+ * Hindi (D-124, paused): off hides the language switch and shows the app in English. The saved `postique.lang` is never changed, so people get
+ * Hindi back when this is on. Words typed in posts are untouched. QA / dev override: localStorage['postique.dev.hindi'] = '1' on, '0' off; read once at start.
+ */
+const HINDI_DEFAULT = false;
+
+function readHindi(): boolean {
+  try {
+    const v = localStorage.getItem('postique.dev.hindi');
+    if (v === '1') return true;
+    if (v === '0') return false;
+  } catch {
+    // Storage blocked (or no storage, in the node QA scripts): the compiled-in default.
+  }
+  return HINDI_DEFAULT;
+}
+
+const hindiOn = readHindi();
+
+/** Is Hindi offered? */
+export const hindi = (): boolean => hindiOn;
+
+/** The language the app's own words are in: the one place that reads the saved `postique.lang`. */
+export function appLang(): 'en' | 'hi' {
+  try {
+    return hindiOn && localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+/*
  * Creator R1 (docs/team/features/creator-r1.md, B0 seam 7). One flag gates everything of the Creator build: the kit and Home's Creator branch,
  * the shop templates in Home's lists, the Look / Words / Share tools, Share → Postique (and the Android activity-alias that receives it).
  * Off (the default until the owner says go) the app is pixel-identical to today (X5): the 4 shop templates are registered but listed nowhere,

@@ -10,6 +10,7 @@
  * panorama crop keeps the face or focus >= 15% of the window from the seam, every photo slot answers a tap, a rerun gives the
  * same bytes. Exits 1 on any failure.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);

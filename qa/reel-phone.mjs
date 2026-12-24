@@ -3,6 +3,7 @@
 //   node qa/reel-phone.mjs                one pass (360x740 en), about 1 minute; needs a vite dev server (URL, default :5199)
 //   ALL=1 node qa/reel-phone.mjs          360x740 and 412x915, English and Hindi
 //   JOBS=1 ...                            the chip/button check on Photo dump and the other song reels
+import './shell-on.mjs';
 import { chromium, open, wait, openProductReel, tool, look, addSong, SCRATCH } from './reel-phone-lib.mjs';
 
 let n = 0, fails = 0;

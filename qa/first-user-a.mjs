@@ -3,6 +3,7 @@
  * The first-time user findings, one section per fix (docs/team/features/first-user-a.md).
  *   URL=http://localhost:5173 node qa/first-user-a.mjs [1 2 …]      (dev server or a built site)
  */
+import './shell-on.mjs';
 import { addPhotos, home, launch, makeChecker, openCard, photos, readDb, seed } from './drafts-lib.mjs';
 
 const { st, check } = makeChecker();

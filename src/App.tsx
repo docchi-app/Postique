@@ -15,7 +15,7 @@ import { MusicTab } from './ui/MusicTab';
 import { SongTemplates } from './music/ui/SongTemplates';
 import { closeMusicOverlay } from './music/overlays';
 import type { Song, SongSrc } from './music/types';
-import { musicTab } from './ui/shellFlags';
+import { appLang, musicTab } from './ui/shellFlags';
 import './ui/drafts.css';
 import { Settings, type SettingsView } from './ui/Settings';
 import { CapHost, RestoreOverlay } from './ui/CapPicker';
@@ -82,7 +82,7 @@ const popSettled = () =>
   });
 
 export function App() {
-  const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en'));
+  const [lang, setLangState] = useState<Lang>(appLang);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [exporting, setExporting] = useState(false);
   // Bumped when the Save sheet sends the person back to the Photos tab.

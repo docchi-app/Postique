@@ -3,6 +3,7 @@
  * Teach review fixes A-F (price off, example-word chips, preview place, "+", words order, Reel photo count), by real taps at 390x844.
  * Needs a vite dev server (URL=...).
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);

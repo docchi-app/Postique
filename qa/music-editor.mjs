@@ -16,6 +16,7 @@
  *
  *   node qa/music-editor.mjs [OUT]     (env URL, default http://localhost:5173; OUT keeps the screenshots)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

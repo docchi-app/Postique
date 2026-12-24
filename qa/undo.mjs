@@ -4,6 +4,7 @@
  *   npx vite build && npx vite preview --port 4173 ; npx vite --port 5199
  *   node qa/undo.mjs        (env URL, DEV)
  */
+import './shell-on.mjs';
 import { chromium, URL_, photos } from './drafts-lib.mjs';
 
 const DEV = process.env.DEV || 'http://localhost:5199/';

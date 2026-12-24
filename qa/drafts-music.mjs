@@ -10,6 +10,7 @@
  *
  *   node qa/drafts-music.mjs        (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

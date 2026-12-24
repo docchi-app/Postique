@@ -13,6 +13,7 @@
  *   APP  the app build: a "new designs" notification tap while on Music goes to Templates and the card is in view (AC3 g); NotifySheet covers the bar (AC4)
  * (AC3 a-f and h are in qa/back.mjs; AC5 scroll p95 is qa/feed.mjs with DEV_MUSIC=1; AC7 is qa/same.mjs.)
  */
+import './shell-on.mjs';
 import path from 'node:path';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -7,6 +7,7 @@
  *        --words (the words for a post started from photos, `plain` in the file)
  *        --old w5-album,w5-torn (old carousels, with a pixel hash)
  */
+import '../shell-on.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';

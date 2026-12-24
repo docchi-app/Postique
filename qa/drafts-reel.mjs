@@ -17,6 +17,7 @@
  *   build wrote is opened by the build that is live today:  URL_A=http://localhost:5198 node qa/drafts-reel.mjs
  *   URL=http://localhost:5173 URL_A=http://localhost:5198 PRE_REEL=1 node qa/drafts-reel.mjs      (URL_A = a pre-reel commit served by `vite --port 5198`)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

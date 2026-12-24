@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* The app's designs from Home, English and Hindi, 360 px: open, photos in, add and remove a slide, type, leave and continue the draft. URL=… node qa/design-engine/six.mjs */
+import '../shell-on.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { FILES } from './files.mjs';
