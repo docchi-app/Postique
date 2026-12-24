@@ -44,7 +44,7 @@ const choice = (id: string, m: number, k = 0) => {
 const name = (f?: File | null) => f?.name ?? '-';
 const stateOf = (x: Draft) => ({
   tpl: x.tpl.id, seq: x.seq?.map((s) => s.id).join(), raw: x.raw.map((i) => name(i?.src)), crop: x.crop, spare: (x.spare ?? []).map((s) => name(s.img.src)),
-  pick: x.pick?.map(name), held: x.held ?? [], line: x.line ?? null, again: x.again ?? null, text: x.text, filter: x.filter,
+  pick: x.pick?.map(name), held: x.held ?? [], line: x.line ?? null, again: x.again ?? null, text: x.text, filter: x.filter, strength: x.strength, watermark: x.watermark, reel: x.reel ?? null,
 });
 Object.assign(window, {
   t: {

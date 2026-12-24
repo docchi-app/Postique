@@ -39,15 +39,18 @@ export function openChoice(photos: (Img | null)[], c: Chosen, memory: Memory = {
   };
 }
 
+/** What of a post goes along to another design, in the same draft or in a new one. */
+export const goesAlong = (d: Draft): Partial<Draft> => ({ filter: d.filter, strength: d.strength, watermark: d.watermark, ...(d.reel ? { reel: d.reel } : {}) });
+
 /**
  * The open draft with this choice in it, for one `set(() => ...)`: that is one Undo step, also when the design changes.
- * Another design: its own words, colour and type style, no holds; the filter, its strength and the watermark stay.
+ * Another design: its own words, colour and type style, no holds; the filter, its strength, the watermark and the song stay.
  * The design already on screen ("Arrange again", "Check again"): only photos move, and held slots keep theirs, whatever `order` says there.
  */
 export function replaceChoice(d: Draft, photos: (Img | null)[], c: Chosen, memory: Memory = {}): Draft {
   const pick = d.pick;
   if (c.design.id !== d.tpl.id || c.order.length !== d.raw.length)
-    return { ...openChoice(photos, c, memory), filter: d.filter, strength: d.strength, watermark: d.watermark, ...(pick ? { pick } : {}) };
+    return { ...openChoice(photos, c, memory), ...goesAlong(d), ...(pick ? { pick } : {}) };
   const stays = (s: number) => !!d.held?.includes(s) || (!!d.raw[s]?.src && d.raw[s]!.src === photos[c.order[s]]?.src);
   return {
     ...d,

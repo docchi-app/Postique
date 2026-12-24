@@ -168,6 +168,32 @@ const parts = {
     check('b: no page errors', !p.errors.length, p.errors.join(' | '));
     await p.ctx.close();
   },
+  /** The song, filter and watermark of the post go along to another design, on both ways, and Undo gives the post back exactly. */
+  async d() {
+    const p = await open(); await p.start();
+    const mine = { filter: 'mono', strength: 40, watermark: false, reel: { len: 'short', tr: 'flash', music: { src: 'own', id: 'song', start: 3, sync: true, vol: 0.5 } } };
+    const kept = (x) => ({ filter: x.filter, strength: x.strength, watermark: x.watermark, reel: x.reel });
+    const s = await p.begin(5);
+    await p.set(mine);
+    const before = await p.state();
+    await p.press(1);
+    const other = await p.state();
+    check('d: another design opened', other.tpl !== before.tpl, other.tpl);
+    same('d: same draft: song, filter and watermark stay', kept(other), mine);
+    same('d: undo of it', await p.top('Undo'), before);
+    same('d: redo of it', await p.top('Redo'), other);
+    const key = Object.keys(s.text)[0];
+    for (const [name, x] of [['held', { held: [0] }], ['words', { text: { ...s.text, [key]: 'My own words' } }]]) {
+      await p.begin(5);
+      await p.set({ ...mine, ...x });
+      const said = await p.press(1);
+      const now = await p.state();
+      check(`d: ${name}: opened as a new draft`, now.tpl !== s.tpl && /as a new draft/.test(said), said);
+      same(`d: ${name}: song, filter and watermark go along`, kept(now), mine);
+    }
+    check('d: no page errors', !p.errors.length, p.errors.join(' | '));
+    await p.ctx.close();
+  },
   /** In the app itself: the new draft. */
   async c() {
     const p = await open(); await p.start();
