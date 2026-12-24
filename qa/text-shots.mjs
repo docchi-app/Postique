@@ -5,6 +5,7 @@
  *   URL_BEFORE=http://localhost:4174 URL_AFTER=http://localhost:4173 node qa/text-shots.mjs [OUT]   (both need a built site)
  * The soft keyboard is simulated the way Chrome does it: the viewport shrinks to 844 - 344 and a keyboard-grey band is added under the shot.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';

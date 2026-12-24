@@ -4,6 +4,7 @@
  * --notes lists the fields to look at by eye (a line on a shape). --all also tries the fields still listed in ENTER_LATER; --long-all types the long and Hindi lines into every template,
  * not only the w5 carousels. Exits 1 when a field fails.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { chromium } from './drafts-lib.mjs';
 

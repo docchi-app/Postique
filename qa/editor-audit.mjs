@@ -6,6 +6,7 @@
  *   - horizontal page scroll
  *   node qa/editor-audit.mjs      (env URL, default http://localhost:4173; needs a built site)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

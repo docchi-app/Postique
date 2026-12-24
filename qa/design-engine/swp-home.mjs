@@ -4,6 +4,7 @@
  *   node qa/design-engine/swp-home.mjs [folder for pictures]
  * With a folder: the button, the arranging screen, the failure and the post, English and Hindi (photos without people).
  */
+import '../shell-on.mjs';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { createServer } from 'vite';

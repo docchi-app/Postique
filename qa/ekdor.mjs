@@ -9,6 +9,7 @@
  *  5. perf (PERF=1): p50 / p95 / max ms of every frame of the video at 540 px wide, w3-ekdor against w2-beatdump on the same page.
  *   node qa/ekdor.mjs      (env URL; PERF=1 for the perf table; OUT=dir keeps rest-frame PNGs)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

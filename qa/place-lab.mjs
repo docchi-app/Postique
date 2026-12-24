@@ -4,6 +4,7 @@
  * `same` needs OLD=<url> too: the dev server of the build to compare with, with this build's qa/place-hash.ts copied into its qa folder.
  * `sheet` writes pictures to look at into OUT (a folder outside the repo).
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { chromium } from './drafts-lib.mjs';
 

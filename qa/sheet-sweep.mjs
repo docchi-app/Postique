@@ -5,6 +5,7 @@
  * the sheet never under the tool bar, the picture/slide and the Sample photos chip not under the header, clipped text, taps < 44.
  *   PQ_COMMIT_TIME=1 npm run build:native && node qa/sheet-sweep.mjs qa-shots/b041/sweep
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './drafts-lib.mjs';

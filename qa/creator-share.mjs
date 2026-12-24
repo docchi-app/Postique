@@ -4,6 +4,7 @@
  * Drives the real app with the Creator flag on. The ShareKit stand-in records what it was asked to share (window-side `calls`), so the
  * test checks WHICH app and WHICH file set each target sends, without a phone. OUT=dir writes phone-real shots (390x844 / 360x640, EN + HI).
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

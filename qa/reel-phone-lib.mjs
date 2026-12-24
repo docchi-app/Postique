@@ -1,4 +1,5 @@
 // Shared by qa/reel-phone*.mjs: the real app on a phone screen, a Creator kit, and Product reel opened from Home with photos.
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

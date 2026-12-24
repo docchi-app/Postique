@@ -8,6 +8,7 @@
  *   - volume 0: the sheet says "without music", no audio track, the result says "Saved without music" and no reason line;
  *   Hindi too.   node qa/music-save.mjs [OUT]    (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

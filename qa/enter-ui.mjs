@@ -6,6 +6,7 @@
  * Export compare: the saved file is scaled to the preview canvas's size; "same" = mean channel difference <= MEAN
  * and share of pixels off by more than 48 <= BIG. A one-line control must score clearly worse.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { addPhotos, launch, makeChecker, seed } from './drafts-lib.mjs';
 

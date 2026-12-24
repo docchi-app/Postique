@@ -3,6 +3,7 @@
  * Creator Home, by real taps at 390x844: a card with a started post asks Continue / Start new (Back closes only the sheet; both posts survive);
  * Skip on Today loops and never leaves a card without the person's photo. Needs a vite dev server (URL=..., default 5199). OUT=dir writes shots.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

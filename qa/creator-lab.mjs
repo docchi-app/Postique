@@ -1,4 +1,5 @@
 /* Moved words in Creator posts: URL=<dev server> node qa/creator-lab.mjs [template id …]. OUT=<file.jpg> also writes the contact sheet (outside the repo). */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { chromium } from './drafts-lib.mjs';
 const url = process.env.URL || 'http://127.0.0.1:4471';

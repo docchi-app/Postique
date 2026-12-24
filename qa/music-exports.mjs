@@ -4,6 +4,7 @@
  * "my song" (a file added through My songs). Each MP4 is checked with ffprobe: an AAC track, a video track, <= 3 MB (re-encoded smaller with ffmpeg when the
  * app's own file is bigger, the audio is copied).      node qa/music-exports.mjs OUT      (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

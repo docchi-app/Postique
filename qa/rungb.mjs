@@ -8,6 +8,7 @@
  *
  *   node qa/rungb.mjs      (env URL, default http://localhost:5173; OUT keeps the files; CHROME_CHANNEL=chrome; ONLY=regex on case labels)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';

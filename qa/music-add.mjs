@@ -4,6 +4,7 @@
  * "Finding the beat" -> ready -> Use -> the song is set in the editor -> Back closes the sheet and not the editor -> the row's menu -> Remove (the confirm
  * names the draft that uses it) -> the draft opens with the banner. English, 390 x 844.   node qa/music-add.mjs [OUT]   (fresh dev server; env URL)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { fixtures } from './fixtures/audio/make.mjs';
 process.env.URL ||= 'http://localhost:5173';

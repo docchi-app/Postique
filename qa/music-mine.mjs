@@ -9,6 +9,7 @@
  *
  *   node qa/music-mine.mjs     (env URL, default http://localhost:5173; CHROME_CHANNEL=chrome)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fixtures } from './fixtures/audio/make.mjs';

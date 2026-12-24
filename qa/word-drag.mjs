@@ -3,6 +3,7 @@
  * Drag the words with a finger (basic-editing spec, Accept 3a: 4 (reopen and save), 6, 7, 9 to 12, and undo). Against the dev server:
  *   npx vite --port 5199 ; node qa/word-drag.mjs [360] [412]        (env URL, SHOTS=<dir outside the repo>, MAIN=<URL of a main build's dev server> to run compare and swipe there too)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { chromium, makeChecker, openOld, photos } from './drafts-lib.mjs';
 import { diffPng, openDraftCard, seedRandom, settle } from './drafts-ui.mjs';

@@ -4,6 +4,7 @@
  * a carousel with spare photos and the Undo offer, the full-screen Preview (Plain / Story / Status / Reels) and the 1280 desktop.
  *   node qa/editor-shots.mjs [OUT]      (env URL, default http://localhost:4173; needs a built site; OUT default qa-shots/editor-v2)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

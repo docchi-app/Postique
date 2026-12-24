@@ -1,5 +1,6 @@
 // X1 sweep (owner D-070): every Creator editor sheet control sits properly at 360x640 + 390x844, keyboard up/down, every detent, EN + HI.
 //   node qa/b1/x1.mjs [OUT]   (vite dev server on :5173, one QA suite at a time)
+import '../shell-on.mjs';
 import fs from 'node:fs';
 import { launch, openCreator } from './open.mjs';
 const OUT = process.argv[2] || 'qa-shots/b1';

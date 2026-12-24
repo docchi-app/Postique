@@ -8,6 +8,7 @@
  *
  *   node qa/editor-taps.mjs      (env URL, default http://localhost:4173; TPL="Photo dump,Trip" card names; PHOTOS=n to pick n photos; JOBS=n)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

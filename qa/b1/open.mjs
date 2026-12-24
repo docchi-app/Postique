@@ -1,4 +1,5 @@
 // B1 helper: open a Creator draft (job, fmt) in the editor on a phone viewport. Needs a vite dev server (env URL, default http://127.0.0.1:5173).
+import '../shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

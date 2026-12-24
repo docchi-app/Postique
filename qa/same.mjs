@@ -7,6 +7,7 @@
  *
  * Random grain is seeded, so equal drawings give equal bytes. Exit code 1 if a carousel or puzzle differs.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
 const require = createRequire(import.meta.url);

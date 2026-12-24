@@ -1,4 +1,5 @@
 /* Shared by the editor parts of qa/photo-pan.mjs: a phone page on the built app, real CDP touches, and what the editor holds. */
+import '../shell-on.mjs';
 import fs from 'node:fs';
 import { launch, photos, readDb } from '../drafts-lib.mjs';
 import * as U from '../drafts-ui.mjs';

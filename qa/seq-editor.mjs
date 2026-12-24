@@ -18,6 +18,7 @@
  *
  *   node qa/seq-editor.mjs [OUT_DIR]      (env URL, default http://localhost:4173; OUT_DIR gets phone-size screenshots)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
