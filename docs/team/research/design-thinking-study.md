@@ -1,5 +1,5 @@
 # Design thinking: study for the carousel engine (Part B of features/design-thinking.md, 2026-12-24)
-Spec: `../features/design-thinking-spec.md`. Pictures: `design-thinking/` (each: English, Hindi, plain phone photos).
+Spec: `../features/design-thinking-spec.md`. Pictures: `design-thinking/` (each: English, then plain phone photos). Hindi is paused (D-124): English and Hinglish only.
 
 ## In short
 1. One background to the last slide is the biggest gain, and it works. But only a scenery photo can do it; people photos cannot (test below).
@@ -13,8 +13,8 @@ Drawn with `show.mjs`. 1 and 2 used a throwaway copy of the engine with a rough 
 | Proof | Works | Weak |
 |---|---|---|
 | **running-shore**: one sunset behind 5 slides, prints on it | The strongest of the three. Slides feel like one place; trunks and hills cross every join; the end slide can stay nearly empty | Title is too pale on the bright sky; the small caption cannot be read; a blue and a black-and-white print fight the orange. In the plain set the **ground was not dulled**, so that row is kinder than real life |
-| **washing-line**: photos pegged on one cord | The cord explains the swipe. Plain photos and Hindi both hold. Pegs and prints were placed from the curve by formula, by hand it looks wrong | The cord makes sharp points where nothing holds it: it needs poles or smooth joins. All photos hang at one height, so the middle is flat. The Hindi title and one English caption touch the floor band; the end words lie on it. Print turn should follow the cord |
-| **long-bill**: one torn paper bill, prices, total | Clear story and a real end ("Forgot the onions."). Torn ends only at the first and last slide. Hindi fits | Stiffest: photos in a row at one height, close to the "boxed photo" the owner rejected. The orange ground is a loud solid colour band, also rejected. Bottom third of the end slide is empty. Mono Hindi looks thin beside the bold English |
+| **washing-line**: photos pegged on one cord | The cord explains the swipe. Plain photos hold. Pegs and prints were placed from the curve by formula, by hand it looks wrong | The cord makes sharp points where nothing holds it: it needs poles or smooth joins. All photos hang at one height, so the middle is flat. One caption touches the floor band; the end words lie on it. Print turn should follow the cord |
+| **long-bill**: one torn paper bill, prices, total | Clear story and a real end ("Forgot the onions."). Torn ends only at the first and last slide. | Stiffest: photos in a row at one height, close to the "boxed photo" the owner rejected. The orange ground is a loud solid colour band, also rejected. Bottom third of the end slide is empty. |
 
 **Ground test** (`ground-from-phone-photos.jpg`): 5 slides are 4 times as wide as tall. An upright 3:4 phone photo keeps only 19% of its height, a 4:3 photo 33%, a 16:9 photo 44%.
 Saved at 5 × 1080 px, a photo 3000 to 4000 px wide is stretched 1.4 to 1.8 times. The people photo became a pair of jeans across two slides. Blurred, it turns into dark blobs.
@@ -28,7 +28,7 @@ Looked up: matchbox labels ([V&A record](https://api.vam.ac.uk/v2/object/O125955
 | Photo books | One full page slows, a page of many speeds up | The eye needs a change of tempo | Never two slides of equal weight in a row |
 | Photo books | Do not spend the best pictures first | A post that peaks early is left early | Second-best photo on the cover, best on slide 4 or 5 |
 | Seamless carousels | Place everything on the wide canvas first, cut later | Joins become part of the picture | Design in strip coordinates; each slide must still read alone |
-| Matchbox labels | One small rectangle, one picture, words in more than one script | Read at arm's length in a second | Cover with one object; Hindi and English as equals |
+| Matchbox labels | One small rectangle, one picture, few words | Read at arm's length in a second | Cover with one object and one short name |
 | Magazines* | One strict column, then one break from it | The break is seen only because of the rule | Same left edge everywhere, one photo breaks it |
 | Film titles* | Few words, much time, one place | Quiet reads as confidence | A sentence split over slides at one height |
 | Posters* | One thing far bigger than the rest | A clear first look | Biggest letter at least 5 times the smallest |
@@ -107,21 +107,21 @@ Paper, ink, accent (contrast against paper; words need 4.5, big titles 3):
 - **Never**: accent words on a photo; red on green or blue at like brightness; two bright papers in one post; pure white prints on pure white paper; cream, terracotta and serif as the default; saffron, white and green together outside a national day; a solid loud ground over 25% of a slide with no photo on it.
 
 ## B5 Type
-The app has: Geist, Inter Tight (sans), Anton, Unbounded, Instrument Serif, Caveat, Space Mono; Hindi: Anek Devanagari, Tiro Devanagari Hindi (99 KB), Kalam (109 KB), Mukta. A design can use four faces only: sans, serif, hand, mono.
+The app has: Geist, Inter Tight (sans), Anton, Unbounded, Instrument Serif, Caveat, Space Mono. A design can use four faces only: sans, serif, hand, mono.
 
-| Job | Face | Size (of 360) | Hindi partner |
-|---|---|---|---|
-| Cover, calm | serif 400 | 44 to 72, line 0.98 | Tiro |
-| Cover, strong | sans 800 | 40 to 64, track −0.02 | Anek 700 |
-| Small label | sans 600 | 11 to 13 | Anek 600, +1 size |
-| Long line | sans 500 | 15 to 18, line 1.35, at most 32 letters | Anek 500, line 1.5 |
-| Number, price | mono 700 or sans 800 | 24 to 96 | same digits in both |
-| Quote | serif italic | 20 to 28 | Tiro upright, never slanted |
-| One personal word | hand | 20 to 30, once a slide | Kalam |
+| Job | Face | Size (of 360) |
+|---|---|---|
+| Cover, calm | serif 400 | 44 to 72, line 0.98 |
+| Cover, strong | sans 800 | 40 to 64, track −0.02 |
+| Small label | sans 600 | 11 to 13 |
+| Long line | sans 500 | 15 to 18, line 1.35, at most 32 letters |
+| Number, price | mono 700 or sans 800 | 24 to 96 |
+| Quote | serif italic | 20 to 28 |
+| One personal word | hand | 20 to 30, once a slide |
 
 - Steps: 11, 15, 20, 28, 40, 56, 80. At most 3 sizes and 2 faces in a post. Neighbouring steps never for two different jobs.
-- Mono for real data only (price, time, place number). Mono Hindi has no true partner: draw it in Anek 600.
-- **Worth adding** (OFL, Google Fonts; measured woff2, Hindi + Latin): **Rozha One** 73 + 18 KB, fat poster title with real Hindi, the only missing voice; **Yatra One** 72 + 16 KB, hand-painted sign, for market and festival; **Khand 600** 90 + 15 KB, narrow, for long Hindi titles. Martel 700 (46 + 19 KB) is too close to Tiro. Add Rozha One first; load only when a design uses it.
+- Mono for real data only (price, time, place number).
+- **Worth adding** (OFL, Google Fonts; measured woff2, Latin): **Rozha One** 18 KB, fat poster title, the missing voice; **Yatra One** 16 KB, hand-painted sign, for market and festival; **Khand 600** 15 KB, narrow, for long titles. Add Rozha One first; load only when a design uses it.
 
 ## B6 Minute details (yes or no)
 1. Left edges of words and photos on a slide: 0 px apart, or at least 12 px.
@@ -137,5 +137,5 @@ The app has: Geist, Inter Tight (sans), Anton, Unbounded, Instrument Serif, Cave
 11. Caption 8 to 14 px from its photo and at least twice as far from the next.
 12. A word lies wholly on one ground: never half on a band or fold.
 13. Anything hung touches its line (0 to 2 px); anything standing touches its shelf (0 px).
-14. Smallest letter 26 px saved; Hindi marks clear of all edges.
+14. Smallest letter 26 px saved.
 15. Every slide alone shows a photo or a word, and something that leaves by its right edge (not the end).

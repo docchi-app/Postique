@@ -1,5 +1,5 @@
 # Design thinking: spec (B7, B8)
-Status: proposal, 2026-12-24. Needs Design DA, then the lead. Reasons and pictures: `../research/design-thinking-study.md`.
+Status: proposal, 2026-12-24. English and Hinglish only, Hindi is paused (D-124). Needs Design DA, then the lead. Reasons and pictures: `../research/design-thinking-study.md`.
 
 ## What must be gained (B7)
 | # | Gain | Files | Risk to frozen designs | Cost |
@@ -9,7 +9,7 @@ Status: proposal, 2026-12-24. Needs Design DA, then the lead. Reasons and pictur
 | G3 | **Add and remove slides**: ground and thread are laid out again for the slide count. The photo crop keeps its middle; the thread repeats per slide so it meets itself | compile, pull, pages, slide (`overhang`) | Low | M, the hard part |
 | G4 | **Ground photo choice** on the phone: no people, wider than tall, at least 2700 px wide; else the design's own drawn ground | read, arrange, choose, photos | None | S |
 | G5 | **Light**: one top-level `light` (direction, softness) for all shadows | parts | Must default to today's shadow | S |
-| G6 | **Faces**: `poster` (Rozha One, 91 KB, loaded on use); mono Hindi in Anek 600 for new designs only | hindi, parts, fonts, faces, `public/fonts` | Mono Hindi would change live designs: switch by a top-level field | S |
+| G6 | **Words**: face `poster` (Rozha One, 18 KB, loaded on use). The `hindi` word field becomes optional for new designs (D-124); old designs unchanged | types, validate, compile, parts, fonts, `public/fonts` | Low: live designs keep their `hindi` text and faces | S |
 | G7 | **Judge, lookalike**: compare five things: photo boxes, ground kind, thread kind, type set (faces and size steps), word places. Same boxes with another ground = warning; 4 of 5 alike = fail | `qa/design-engine/faults.ts`, judge | None (studio only) | M |
 | G8 | **Judge, details**: rules 1, 2, 3, 8, 9, 11, 12, 13 of B6; pace (largest photo changes 1.5 times); each slide alone; contrast against the **real ground**, in the dulled plain set too | faults, show (dull the ground photo also) | None | M |
 
@@ -35,7 +35,7 @@ Field names, fixed now so C can start:
 "thread": { "kind": "cord", "points": [[0, 62], [180, 78], [360, 62]], "width": 2, "col": "#…" }     // one slide's worth, repeated; first y = last y
 photo: "hang": true        top level: "light": { "dx": 1, "dy": 3, "soft": 1 }
 ```
-Done when: `old.mjs` equal for all live designs; join drift 0 px at 3, 5, 8 and 10 slides; one bad design per new judge rule is rejected for that rule only (`bad.mjs`); en, Hindi and plain sheets looked at.
+Done when: `old.mjs` equal for all live designs; join drift 0 px at 3, 5, 8 and 10 slides; one bad design per new judge rule is rejected for that rule only (`bad.mjs`); English, Hinglish and plain sheets looked at.
 
 ## Proof set: 6 new designs
 Shown to the owner before anything goes in the app. Each has its own B2 idea, category, colours and type.
@@ -54,7 +54,7 @@ If 1 or 4 fails with plain photos, fix the ground before drawing more.
 
 ## Questions for the owner
 1. May the running background be the person's own scenery photo when they have a good one, and a drawn ground when not? *Recommended: yes.* People photos as background came out badly.
-2. Add the font Rozha One (91 KB, loaded only when used)? *Recommended: yes.*
+2. Add the font Rozha One (18 KB, loaded only when used)? *Recommended: yes.*
 
 ## Not checked
-Judge and `check.mjs` not run on the rough proofs; no phone, no saving time, no added or removed slides with a ground; Hindi not read by a native reader; web sources read as search summaries; "not used today" comes from the files of live designs, not from the 12 `w5-*`.
+Judge and `check.mjs` not run on the rough proofs; no phone, no saving time, no added or removed slides with a ground; Hinglish not drawn; web sources read as search summaries; "not used today" comes from the files of live designs, not from the 12 `w5-*`.
