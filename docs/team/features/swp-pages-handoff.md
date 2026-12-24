@@ -28,3 +28,9 @@ Not the 30-slide limit. Whole designs, by the finder, with a limit of 30, 60 and
 - Weak: sea-line 3 (a tiny print on a near-empty slide), window-seat 3 (a dark strip beside the photo, one face fault left), two-days-udaipur 4 and just-one-photo 4 (as before, faults left), one-long-sentence 3 (one slide of words only).
 - English only, one set of photos for each number. Not looked at: Hindi pictures, a real phone.
 - `old.mjs` needs the other tree as an argument; without it, it compares nothing and still says 0 differ.
+
+## feat/swp-fit: needs marks for few photos
+- sea-line pages 1 and 2 need each other; window-seat 3 needs 4, and 5 needs 4 (so 3 photos get "no idea why"; drop that second mark to let the engine use "almost" when a face would be cut); one-long-sentence 2 needs 1 and 3 (3 photos: a photo on every slide).
+- Full designs unchanged (old.mjs against feat/swp: 126 rows, 0 differ). Tests, tsc, build, check.mjs, choose-faults pass (choose-faults was run before the last window-seat mark).
+- Pictures: branch design/swp-fit, `qa/shots/swp-fit/{3,4}-photos.jpg` (`fit-shots.mjs`); no Indian faces.
+- Still weak: window-seat 3 (chin cut in the wide strip, much black), hold-my-hand (tiny prints), just-one-photo 4 and two-days-udaipur 4 (repeats).
