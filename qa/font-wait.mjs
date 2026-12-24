@@ -14,7 +14,8 @@ const init = () => {
   window.__words = null;
   CanvasRenderingContext2D.prototype.fillText = function (s, ...a) {
     const w = window.__words;
-    if (w && String(s).trim() && !this.canvas.isConnected) {
+    // Files only (1080 px and up): the strip's and the draft's small pictures may be drawn before the wait, they are made again once fonts are in.
+    if (w && String(s).trim() && !this.canvas.isConnected && this.canvas.width >= 1000) {
       // Only the first family: the ones after it are its stand-ins. Not in the page's list at all = the stylesheet is not in.
       const first = /px\s+("[^"]+"|[^,]+)/.exec(this.font)?.[1].replace(/"/g, '');
       const known = [...document.fonts].some((f) => f.family.replace(/"/g, '') === first);
