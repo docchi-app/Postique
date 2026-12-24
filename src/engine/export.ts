@@ -73,9 +73,9 @@ export const TILE_OUT_H = 1440 * IMG_SCALE;
 /**
  * A story becomes one 4K image. A carousel becomes one 2160×2700 image per slide. A puzzle becomes
  * one 2160×2880 image per tile, listed in posting order: post 1 is the bottom-right tile, because
- * the last post lands top-left on a profile.
+ * the last post lands top-left on a profile. `signal`: Cancel stops a carousel after the slide being made (CancelledError).
  */
-export async function exportImages(input: RenderInput, onProgress: (p: number) => void = () => {}): Promise<Exported[]> {
+export async function exportImages(input: RenderInput, onProgress: (p: number) => void = () => {}, signal?: AbortSignal): Promise<Exported[]> {
   const base = `postique-${slug(input.template.name)}`;
   if (isPuzzle(input.template)) {
     const cols = input.template.puzzle?.cols ?? 3;
@@ -115,6 +115,7 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
   const pad = input.template.seq ? 2 : 1;
   try {
     for (let i = 0; i < pages; i++) {
+      if (signal?.aborted) throw new CancelledError();
       renderSlide(c, input, i);
       out.push({ blob: await toJpeg(c), name: `${base}-${String(i + 1).padStart(pad, '0')}.jpg`, type: 'image/jpeg' });
       onProgress((i + 1) / pages);
