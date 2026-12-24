@@ -105,7 +105,7 @@ const KINDS = ['cord', 'road', 'ribbon', 'stitch', 'wire'];
 /** What is wrong with the thread; nothing: it can be drawn. */
 function threadFaults(t: unknown): string[] {
   if (!isObject(t)) return ['"thread" must be one { … } object.'];
-  const out = Object.keys(t).filter((k) => !['kind', 'points', 'width', 'col', ...(t.kind === 'wire' ? ['bulbs', 'cover', 'end', 'mids'] : [])].includes(k)).map((k) => `thread: "${k}" is not a field of it, remove it or fix its spelling.`);
+  const out = Object.keys(t).filter((k) => !['kind', 'points', 'width', 'col', ...(t.kind === 'wire' ? ['bulbs', 'cover', 'end', 'mids', 'size', 'each', 'lead'] : [])].includes(k)).map((k) => `thread: "${k}" is not a field of it, remove it or fix its spelling.`);
   const say = (k: string, kind: Kind) => {
     const bad = wrong(t[k], kind);
     if (bad) out.push(`thread: "${k}" ${bad}.`);

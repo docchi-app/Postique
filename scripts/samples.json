@@ -1957,10 +1957,7 @@
     "license": "Pexels License",
     "fetched": "2026-12-24",
     "fallback": "friends",
-    "focus": {
-      "x": 0.42,
-      "y": 0.27
-    },
+    "focus": {"x": 0.57, "y": 0.27},
     "alt": "A woman stands at a dinner table at night under a string of bulbs, a glass in her hand, laughing"
   },
   {
@@ -1985,10 +1982,7 @@
     "license": "Pexels License",
     "fetched": "2026-12-24",
     "fallback": "friends",
-    "focus": {
-      "x": 0.45,
-      "y": 0.28
-    },
+    "focus": {"x": 0.5, "y": 0.25},
     "alt": "A girl laughs with an older woman at a dinner table at night"
   },
   {

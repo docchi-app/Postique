@@ -12,7 +12,8 @@ const W = 360;
 /** A middle slide with a way of hanging of its own (`mids`) goes by its number, 0 the first. */
 type Place = 'cover' | 'mid' | 'end' | number;
 type Nail = [x: number, y: number, sag?: number];
-type Bulb = { x: number; y: number; on: boolean };
+/** `s`: how large, 1 as drawn. `from`: a bulb on a flex of its own starts at this height on the wire. */
+type Bulb = { x: number; y: number; on: boolean; s: number; from?: number };
 
 const placeOf = (i: number, n: number, t?: Thread): Place => (n === 1 ? 'mid' : i <= 0 ? 'cover' : i >= n - 1 ? 'end' : t?.mids ? (i - 1) % t.mids.length : 'mid');
 const own = (t: Thread, p: Place): WireEnd => (typeof p === 'number' && t.mids?.[p]) || (p === 'cover' && t.cover) || (p === 'end' && t.end) || t;
@@ -53,9 +54,22 @@ export const wirePlace = placeOf;
 const DROP = 8.6;
 function bulbsOf(t: Thread, i: number, n: number): Bulb[] {
   const place = placeOf(i, n, t);
-  const at = own(t, place).bulbs ?? t.bulbs ?? [];
+  const e = own(t, place);
+  const at = e.bulbs ?? t.bulbs ?? [];
   const { y } = wireAt(t, place);
-  return at.map((x, k) => ({ x: i * W + x, y: y(x) + DROP, on: i === n - 1 || k <= i }));
+  const s = e.size ?? t.size ?? 1;
+  const hung = (x: number, on: boolean): Bulb => ({ x: i * W + x, y: y(x) + DROP * s, on, s });
+  if (!t.each) return at.map((x, k) => hung(x, i === n - 1 || k <= i));
+  // As many bulbs on every slide as the post has slides, the same way apart over the whole strip: one more is lit each time, and on the last slide all are.
+  const free = Array.from({ length: n }, (_, k) => ((k + 0.5) * W) / n);
+  const take = (x: number) => free.splice(free.reduce((b, v, k) => (Math.abs(v - x) < Math.abs(free[b] - x) ? k : b), 0), 1)[0];
+  // The newest light may hang down on a flex of its own; the string has a gap there.
+  const own1 = e.lead && i < n - 1 ? e.lead : undefined;
+  if (own1) take(own1[0]);
+  const order = [...at.slice(0, free.length).map(take), ...free];
+  const out = order.map((x, k) => hung(x, k < i + (own1 ? 0 : 1)));
+  if (own1) out.push({ x: i * W + own1[0], y: own1[1], on: true, s: own1[2], from: y(own1[0]) });
+  return out;
 }
 const allBulbs = (t: Thread, n: number, from = 0, to = n - 1) => {
   const out: Bulb[] = [];
@@ -63,6 +77,7 @@ const allBulbs = (t: Thread, n: number, from = 0, to = n - 1) => {
   return out;
 };
 
+const ENDS = ['points', 'bulbs', 'size', 'lead'];
 /** What is wrong with a wire; the plain fields are checked already. */
 export function wireFaults(t: Thread): string[] {
   const out: string[] = [];
@@ -75,17 +90,28 @@ export function wireFaults(t: Thread): string[] {
   const bulbs = (v: unknown, who: string) => {
     if (v !== undefined && (!Array.isArray(v) || !v.every((x) => Number.isFinite(x) && x >= 4 && x <= 356))) out.push(`${who}: "bulbs" must be a list of x places from 4 to 356, in the order they are lit.`);
   };
+  const sizes = (e: WireEnd, who: string) => {
+    if (e.size !== undefined && !(e.size >= 1 && e.size <= 3)) out.push(`${who}: "size" must be from 1 to 3.`);
+    const l = e.lead as unknown;
+    if (l === undefined) return;
+    if (!t.each) out.push(`${who}: "lead" needs "each": true on the thread.`);
+    if (!Array.isArray(l) || l.length !== 3 || !l.every(Number.isFinite) || l[0] < 30 || l[0] > 330 || l[1] < 40 || l[1] > 320 || l[2] < 1 || l[2] > 5) out.push(`${who}: "lead" must be [x 30 to 330, y 40 to 320, size 1 to 5].`);
+  };
+  if (t.each !== undefined && typeof t.each !== 'boolean') out.push('thread: "each" must be true or false.');
+  if (t.lead !== undefined) out.push('thread: "lead" goes on the cover or on a middle slide.');
   nails(t.points, 'thread');
   bulbs(t.bulbs, 'thread');
+  sizes({ ...t, lead: undefined }, 'thread');
   if (out.length) return out;
   const same = (a: Nail, b: Nail) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
   for (const k of ['cover', 'end'] as const) {
     const e = t[k] as unknown;
     if (e === undefined) continue;
     const who = `thread, ${k}`;
-    if (!e || typeof e !== 'object' || Object.keys(e).some((f) => f !== 'points' && f !== 'bulbs')) return [...out, `${who}: must be { "points": nails, "bulbs": places }.`];
+    if (!e || typeof e !== 'object' || Object.keys(e).some((f) => !ENDS.includes(f))) return [...out, `${who}: must be { "points": nails, "bulbs": places, "size": number, "lead": [x, y, size] }.`];
     nails((e as WireEnd).points, who);
     bulbs((e as WireEnd).bulbs, who);
+    sizes(e as WireEnd, who);
     if (out.length) return out;
     const [a, b] = [(e as WireEnd).points, t.points].map((p) => (k === 'cover' ? p[p.length - 1] : p[0]));
     // How far the end hangs after its first nail is its own matter: that curve does not cross the join.
@@ -95,10 +121,11 @@ export function wireFaults(t: Thread): string[] {
     if (!Array.isArray(t.mids) || !t.mids.length) return [...out, 'thread: "mids" must be a list of { "points": nails, "bulbs": places }.'];
     t.mids.forEach((e, i) => {
       const who = `thread, middle ${i + 1}`;
-      if (!e || typeof e !== 'object' || Object.keys(e).some((f) => f !== 'points' && f !== 'bulbs')) return out.push(`${who}: must be { "points": nails, "bulbs": places }.`);
+      if (!e || typeof e !== 'object' || Object.keys(e).some((f) => !ENDS.includes(f))) return out.push(`${who}: must be { "points": nails, "bulbs": places, "size": number, "lead": [x, y, size] }.`);
       const before = out.length;
       nails(e.points, who);
       bulbs(e.bulbs, who);
+      sizes(e, who);
       if (out.length > before) return;
       const [a, b] = [e.points[0], t.points[0]];
       if (a[0] !== b[0] || a[1] !== b[1] || !same(e.points[e.points.length - 1], t.points[t.points.length - 1])) out.push(`${who}: its first and last nail must be the thread's own, so the wire meets itself at the join.`);
@@ -198,6 +225,23 @@ function paintBulb(g: CanvasRenderingContext2D, col: string, on: boolean) {
   g.fillRect(-1.9, -5, 3.8, 0.5);
 }
 
+/** The flex a single bulb hangs on, from the wire down to its socket, warm where it nears the light. */
+function paintFlex(g: CanvasRenderingContext2D, width: number, col: string, from: number, to: number) {
+  const line = (w: number, style: string | CanvasGradient, dx = 0) => {
+    g.beginPath();
+    g.moveTo(dx, from);
+    g.lineTo(dx, to);
+    g.lineWidth = w;
+    g.strokeStyle = style;
+    g.stroke();
+  };
+  line(width * 1.3, col);
+  const f = g.createLinearGradient(0, from, 0, to);
+  f.addColorStop(0, 'rgba(190,176,214,0.3)');
+  f.addColorStop(1, 'rgba(255,190,112,0.9)');
+  line(width * 0.5, f, -width * 0.3);
+}
+
 function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: number, n: number, lamps: Bulb[]) {
   // The slide with the one before and after it, so nothing ends at a join.
   const path = (dy: number) => {
@@ -228,7 +272,7 @@ function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: numbe
   path(t.width * 0.1);
   g.lineWidth = t.width * 0.6;
   for (const b of lamps) {
-    const f = g.createRadialGradient(b.x, b.y, 4, b.x, b.y, 42);
+    const f = g.createRadialGradient(b.x, b.y, 4 * b.s, b.x, b.y, 42 * b.s);
     f.addColorStop(0, 'rgba(255,190,112,0.85)');
     f.addColorStop(0.35, 'rgba(240,162,75,0.34)');
     f.addColorStop(1, 'rgba(240,162,75,0)');
@@ -240,6 +284,8 @@ function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: numbe
       if (i + d < 0 || i + d >= n) continue;
       g.save();
       g.translate(b.x - i * W, b.y);
+      if (b.from !== undefined) paintFlex(g, t.width, col, b.from - b.y, -7.4 * b.s);
+      g.scale(b.s, b.s);
       if (!b.on) for (const r of [2.6, 3.6, 4.8]) dot(g, 1, 3, r, 'rgba(8,5,14,0.09)');
       paintBulb(g, col, b.on);
       g.restore();
@@ -276,18 +322,21 @@ export function drawWire(ctx: CanvasRenderingContext2D, t: Thread, n: number, co
   onCanvas(ctx, m, n, (i, x, w, e) => {
     const near = [-1, 0, 1].map((d) => placeOf(i + d, n, t)).join();
     const lamps = allBulbs(t, n, i - 1, i + 1).filter((b) => b.on).map((b) => ({ ...b, x: b.x - i * W }));
-    const s = sprite(id + JSON.stringify([t, near, lamps, e - x, f - y]), k, [-6, 0, W + 6, Math.min(450, Math.max(...ys) + 40)], e - x, f - y, (g) => paintWire(g, t, col, i, n, lamps));
+    const s = sprite(id + JSON.stringify([t, near, lamps, e - x, f - y]), k, [-6, 0, W + 6, Math.min(450, Math.max(Math.max(...ys) + 40, ...allBulbs(t, n, i - 1, i + 1).map((b) => b.y + 12 * b.s)))], e - x, f - y, (g) => paintWire(g, t, col, i, n, lamps));
     ctx.drawImage(s.cv, s.x, 0, w, s.cv.height, x, y - s.y, w, s.cv.height);
   });
   // The glare round a lit bulb is in the eye, not on the wall: it lies over whatever is behind.
-  const glare = sprite(id + 'glare', k, [-46, -46, 46, 46], 0, 0, (g) => {
-    glow(g, 46, '240,150,62', 0.42);
-    glow(g, 17, '255,190,104', 0.8);
-  });
   ctx.globalCompositeOperation = 'screen';
   for (const b of allBulbs(t, n)) {
+    if (!b.on) continue;
+    // A larger bulb glares more, but not as much more as it is larger, or the page would drown in it.
+    const z = b.s ** 0.72;
+    const glare = sprite(`${id}glare${b.s}`, k, [-46 * z, -46 * z, 46 * z, 46 * z], 0, 0, (g) => {
+      glow(g, 46 * z, '240,150,62', 0.42);
+      glow(g, 17 * z, '255,190,104', 0.8);
+    });
     const [gx, gy] = [Math.round(tidy(m.e + b.x * k)) - glare.x, Math.round(tidy(m.f + b.y * k)) - glare.y];
-    if (b.on && gx < wide && gx + glare.cv.width > 0) ctx.drawImage(glare.cv, gx, gy);
+    if (gx < wide && gx + glare.cv.width > 0) ctx.drawImage(glare.cv, gx, gy);
   }
   ctx.restore();
 }
@@ -557,7 +606,7 @@ function drawNight(ctx: CanvasRenderingContext2D, t: Thread, still: PhotoPart, i
   if (still.in && img) melted(ctx, img, p, still.x - p.x, left, photo);
   else photo();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (seam > y0) roomAbove(ctx, x0, y0, w, seam);
+  if (seam > y0) (t.each && img && !img.ph ? skyAbove(ctx, img, x0, y0, w, seam, m.a) : roomAbove(ctx, x0, y0, w, seam));
   const { light, more, tall: hot, veil } = nightOf(p, allBulbs(t, n, i - 2, i + 2), left);
   const lay = (map: HTMLCanvasElement, mode: GlobalCompositeOperation, down = tall) => {
     ctx.globalCompositeOperation = mode;
@@ -599,4 +648,61 @@ function roomAbove(ctx: CanvasRenderingContext2D, x0: number, y0: number, w: num
   g.fillStyle = fade;
   g.fillRect(0, 0, w, h);
   ctx.drawImage(soft, x0, y0);
+}
+
+const skies = new WeakMap<object, HTMLCanvasElement>();
+/** The colours along the top of a photo without whatever stands up into it (a hat, hair, a lamp): 24 across, each odd one out filled from its neighbours. */
+function skyOf(img: Img): HTMLCanvasElement {
+  const had = skies.get(img.el);
+  if (had) return had;
+  const N = 24;
+  const cv = canvasOf(N, 1);
+  const g = cv.getContext('2d', { willReadFrequently: true })!;
+  // Down in steps, so every pixel of the strip counts.
+  const mid = canvasOf(N * 8, 8);
+  const mg = mid.getContext('2d')!;
+  mg.imageSmoothingQuality = 'high';
+  mg.drawImage(img.el, 0, 0, img.w, Math.max(1, img.h * 0.05), 0, 0, mid.width, 8);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(mid, 0, 0, N, 1);
+  const d = g.getImageData(0, 0, N, 1);
+  const col = Array.from({ length: N }, (_, i) => [d.data[i * 4], d.data[i * 4 + 1], d.data[i * 4 + 2]]);
+  const middle = [0, 1, 2].map((o) => col.map((c) => c[o]).sort((a, b) => a - b)[N >> 1]);
+  const off = col.map((c) => Math.hypot(...c.map((v, o) => v - middle[o])));
+  const usual = [...off].sort((a, b) => a - b)[N >> 1];
+  const bad = off.map((v) => v > Math.max(14, usual * 2));
+  // What stands next to a head is still half head.
+  const sky = bad.map((b, i) => !b && !bad[i - 1] && !bad[i + 1]);
+  col.forEach((_, i) => {
+    let [a, b] = [i, i];
+    while (a >= 0 && !sky[a]) a--;
+    while (b < N && !sky[b]) b++;
+    const [l, r] = [col[a] ?? col[b] ?? middle, col[b] ?? col[a] ?? middle];
+    const u = b > a ? (i - a) / (b - a) : 0;
+    [0, 1, 2].forEach((o) => (d.data[i * 4 + o] = a < 0 || b >= N ? l[o] : l[o] + (r[o] - l[o]) * u));
+  });
+  g.putImageData(d, 0, 0);
+  skies.set(img.el, cv);
+  return cv;
+}
+const canvasOf = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+/** How far down into the photo the room over it still shows, fading, so there is no line where they meet. */
+const MEET = 16;
+/** The room over a photo in the colours of its sky only: nothing of a head may show twice. */
+function skyAbove(ctx: CanvasRenderingContext2D, img: Img, x0: number, y0: number, w: number, seam: number, k: number) {
+  const [sky, down] = [skyOf(img), Math.round(MEET * k)];
+  const cv = (rooms[0] ??= document.createElement('canvas'));
+  [cv.width, cv.height] = [w, down];
+  const g = cv.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(sky, 0.5, 0, sky.width - 1, 1, 0, 0, w, down);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(cv, 0, 0, w, 1, x0, y0, w, seam - y0);
+  g.globalCompositeOperation = 'destination-in';
+  const fade = g.createLinearGradient(0, 0, 0, down);
+  for (let i = 0; i <= 6; i++) fade.addColorStop(i / 6, `rgba(0,0,0,${ease(1 - i / 6).toFixed(3)})`);
+  g.fillStyle = fade;
+  g.fillRect(0, 0, w, down);
+  ctx.drawImage(cv, x0, seam);
 }

@@ -1,26 +1,24 @@
-# Proof B "One more light": handoff 3
-Branch `feat/proof-b`, design `qa/design-engine/proofs/proof-b.json`, pictures `docs/team/research/proofs/proof-b*.jpg`.
+# Proof B "One more light": handoff 4 (half done, NOT ready to show)
+Branch `feat/proof-b`, design `qa/design-engine/proofs/proof-b.json`. New look, main set only: `docs/team/research/proofs/proof-b-draft.jpg`.
+All other `proof-b*.jpg` are still the OLD drawing. Redraw them, then delete the draft.
 
-## Done
-- No shared wide photo. Slide 4 (mother, boy) and 5 (father) have a photo spot each; `night-toast` is gone. The "take two out together" plan is dropped.
-- Slide 2: photo lower, nail higher, clear gap in both sets. Cover: photo lower, wire hangs less. Added slides: three lines of their own (`added`) and four spare photos.
-- `validate.ts`: `added` lines may leave Hindi out, as other words may (D-124).
+## Done, seen in the draft (looked at only at 1400 wide)
+- Lights: 1, 2, 3, 4, 5, 6 lit, counted. `thread.each` = as many bulbs a slide as the post has slides; `size` = larger bulbs; `lead` = [x, y, size], the newest light on a flex of its own (cover, slide 5). All in `wire.ts`, `types.ts`, `validate.ts`; without `each` a wire should draw as before (not proven).
+- 3|4: one photo, 512 wide, 152 of it on slide 4. The join falls between girl and gran. The father has the other 208.
+- Cover: person larger, title 50, own flare painted out of `night-she-stands` (background only). `night-girl-gran` is now the wide original.
+- Slide 2: `skyAbove` in `wire.ts` uses only the photo's sky colours. No red smear in the main set. The plain sets were NOT drawn.
 
-## Open, do first
-1. `old.mjs` against origin/main is NOT proven: my run ended with a Node error (exit 1), cause not looked at (maybe only the way I called it). `validate.ts` was changed, so 0 differ must be shown before any merge.
-2. `CREDITS.md`: the "Edited by us, background only" note is missing, `scripts/samples.py` writes the file anew without it. Put it back by hand, after the script: `night-she-stands` (own bulbs and cord painted out), `night-dad-stands` (the same, sky darkened), `night-mum-boy` and `night-sparks` (a bulb painted out); dark garden added above `night-dad-stands`, `night-mum-boy`, `night-pasta`, `night-hug`, `night-sparks`, `night-fire`. Nothing is painted on the people.
+## To do, in this order
+1. Slide 5: the bare wall is far too light a blue-violet (`paper` lit by the bulbs) and the photo looks like a dark box. It needs the dark of the other slides and a soft round pool of light: try `night` on a small box, or a dark ground, or `below`.
+2. Cover: her face is too dark. The large bulb must light her (`lit` up, or a stronger light from a `lead`; `nightOf` ignores bulb size). Then judge at 110 px.
+3. Slide 4: the "4" and "Mummy said" lie over gran and the photo edge. Move them to x 176 or more, or darken the foot.
+4. Slide 3: a thin red line at the left edge (the wine bottle): move the crop. The judge also wants a "3" there (nice to have).
+5. Plain end: the wire touches the hair; not looked at. Plain slides 2, 3, 4, 5 also.
+6. Redraw all: main, 3, 5, 5-plain, 8, plain, cover-110. Look at each at full size.
 
-## Weak
-- Plain end: wire and glow still touch the hair. A lower box (y 74) shows ghost crowns over the heads: not used.
-- Faint red glow over the hat on slide 2. Plain slide 3 cuts the back of the hair of gran. Plain slide 5: father low, dark above him.
-- 3, 5 and 5-plain pictures were drawn but not looked at. The final 8 was only looked at in part, 10 not in its final form.
-- The credits link photos by number; Pexels pages answer 403 here, so licences were not read on the page.
-
-## Checks (exit code, script, last line)
-- 0 tsc -b 
-- 0 qa/design-engine/check.mjs qa/design-engine/proofs/proof-b.json ok   qa/design-engine/proofs/proof-b.json
-- 0 qa/design-engine/joins.mjs qa/design-engine/proofs/proof-b.json no problems
-- 0 node qa/design-engine/thread.mjs ok   wire 5 slides: alone 0, bend 0.0e+0, step at a join 0.005, beside it 0.022
-- 0 node qa/design-engine/shape.test.mjs ok   drawn added
-- 1 qa/design-engine/old.mjs origin/main Node.js v22.24.0
-Not run: `editor`, `ground-editor`, `saved`, phone.
+## Checks
+- Run: `tsc --noEmit` clean, `check.mjs` ok.
+- NOT run: joins, shape.test, thread, `old.mjs` against a worktree of origin/main (0 may differ; must be shown, the engine changed).
+- `show.mjs --alone` not run: a photo over a join plus the `lead` bulb must give the same pixels alone.
+- `origin/main/qa/...` (2 files) is a real folder committed by mistake in fd54e5ab. Look, then remove.
+- `scripts/samples.py` drops the "Edited by us" line of CREDITS.md. It is back, with the flare added. Pexels pages answer 403, so the licence was not read on the page.

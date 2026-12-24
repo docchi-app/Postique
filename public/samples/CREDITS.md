@@ -148,9 +148,9 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `home-bedroom.e2046e` (thumb/, full/) | https://unsplash.com/photos/50Zg6CXXlTg | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-porch.4de247` (thumb/, full/) | https://unsplash.com/photos/4YFgX1I4zGo | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-arrive.4cc3b8` (thumb/, full/) | https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
-| `night-she-stands.b0812b` (thumb/, full/) | https://www.pexels.com/photo/a-woman-in-gray-zip-up-jacket-standing-in-front-of-people-sitting-at-table-holding-glass-of-wine-5638817/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-she-stands.1d2676` (thumb/, full/) | https://www.pexels.com/photo/a-woman-in-gray-zip-up-jacket-standing-in-front-of-people-sitting-at-table-holding-glass-of-wine-5638817/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-pasta.fcc842` (thumb/, full/) | https://www.pexels.com/photo/boy-having-pasta-during-family-dinner-5638838/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
-| `night-girl-gran.52b0bd` (thumb/, full/) | https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
+| `night-girl-gran.db3601` (thumb/, full/) | https://www.pexels.com/photo/loving-family-chatting-during-dinner-in-garden-5638828/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-pour.56642d` (thumb/, full/) | https://www.pexels.com/photo/cheerful-family-having-party-in-backyard-5638676/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-mum-boy.0545a3` (thumb/, full/) | https://www.pexels.com/photo/5638812/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
 | `night-dad-stands.cbb6bd` (thumb/, full/) | https://www.pexels.com/photo/5638818/ | Askar Abayev (@askar-abayev) | Pexels License | 2026-12-24 |
@@ -165,4 +165,4 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `shore-walk.258424` (thumb/, full/) | https://unsplash.com/photos/two-people-walking-on-a-beach-next-to-the-ocean-FUgXzcrdFCY | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
 | `shore-picnic.2f45a0` (thumb/, full/) | https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis | Roberto Nickson (@rpnickson) | Unsplash License | 2026-12-24 |
 
-Edited by us, background only: `night-she-stands` (the photo's own bulbs and cord painted out), `night-dad-stands` (the same, sky darkened), `night-mum-boy` and `night-sparks` (a bulb painted out). Dark garden added above `night-dad-stands`, `night-mum-boy`, `night-pasta`, `night-hug`, `night-sparks` and `night-fire`. Nothing is painted on the people.
+Edited by us, background only: `night-she-stands` (the photo's own bulbs and cord painted out, and the large flare beside her), `night-dad-stands` (the same, sky darkened), `night-mum-boy` and `night-sparks` (a bulb painted out). Dark garden added above `night-dad-stands`, `night-mum-boy`, `night-pasta`, `night-hug`, `night-sparks` and `night-fire`. Nothing is painted on the people.

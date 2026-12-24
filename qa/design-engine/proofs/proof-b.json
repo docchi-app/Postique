@@ -61,6 +61,11 @@
     60,
     252,
     290
+   ],
+   "lead": [
+    84,
+    150,
+    4
    ]
   },
   "mids": [
@@ -173,6 +178,11 @@
      92,
      240,
      14
+    ],
+    "lead": [
+     180,
+     96,
+     3
     ]
    }
   ],
@@ -207,7 +217,9 @@
     345,
     12
    ]
-  }
+  },
+  "each": true,
+  "size": 1.8
  },
  "slides": [
   {
@@ -236,9 +248,9 @@
       "hinglish": "Ek aur\nlight"
      },
      "x": 24,
-     "y": 370,
+     "y": 362,
      "w": 312,
-     "size": 42,
+     "size": 50,
      "face": "display",
      "weight": 700,
      "lines": 2,
@@ -293,7 +305,7 @@
      "frame": "full",
      "x": 0,
      "y": 60,
-     "w": 360,
+     "w": 512,
      "h": 390,
      "lit": 330,
      "night": true
@@ -305,9 +317,9 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 0,
+     "x": 152,
      "y": 60,
-     "w": 360,
+     "w": 208,
      "h": 390,
      "lit": 330,
      "night": true,
@@ -343,14 +355,12 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 0,
-     "y": 60,
-     "w": 360,
-     "h": 390,
-     "lit": 330,
-     "night": true,
-     "shade": "foot"
+     "frame": "thin",
+     "x": 80,
+     "y": 116,
+     "w": 200,
+     "h": 262,
+     "lit": 300
     },
     {
      "kind": "word",
@@ -450,10 +460,10 @@
   "night-she-stands",
   "night-pasta",
   "night-girl-gran",
-  "night-mum-boy",
   "night-dad-stands",
-  "night-pour",
   "night-hug",
+  "night-pour",
+  "night-mum-boy",
   "night-sparks",
   "night-fire",
   "night-clink"
