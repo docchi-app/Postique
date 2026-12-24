@@ -51,3 +51,4 @@ Under load (several suites at once) drafts-last had timeouts and drafts-back sin
 - Pictures looked at: the message 360x640 and 390x844, English and Hindi; the chevron-up state once at 360x640.
 - **`qa/drafts-perf.mjs` as committed fails**: it waits for `input[data-key]`, which is not found (all 16 runs error). Not fixed here (outside the brief).
 - Not checked: desktop message by a run; the two failure messages on screen; a real phone; Safari.
+- Temporary copy of `drafts-perf.mjs` with `[data-key]` as the selector, `RUNS=1`, branch then main: both fail the same four p95 <= 50 ms checks. Branch / main, ms: light frame 140/120, event 168/144 (autosave-off baseline 168/160); heavy frame 171/149, event 224/176 (baseline 232/168). One run each: the branch numbers are higher, the autosave-off baseline too; a real slowdown is neither shown nor ruled out. The separate typing check above shows none.
