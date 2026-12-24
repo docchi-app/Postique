@@ -3,12 +3,13 @@
  * anything lying on top. `joinCrop()` (crop.ts) asks here for designs only. It looks both ways and at a few zooms, and answers
  * with the least harm. Everything is in strip units from the photo's own proportions, so preview and saved file agree.
  */
+import { inShape, type PhotoShape } from '../shapes';
 import { SLIDE_W, type Face, type Pan } from '../types';
 
 /** A turned box on the strip: its middle, half sizes, and turn. */
 export type Slab = { x: number; y: number; hw: number; hh: number; cos: number; sin: number };
 /** What a photo has round it. `over`: prints and cards painted later. `words`: the room of words (a face under one is no cut, but second best). `lift`: how far the print still has to settle. */
-export type Near = { over: Slab[]; words: Slab[]; wide: number; tall: number; lift: number; /** The part's own zoom: the photo may go back out by this much. */ zoom: number; /** The moves its print has made (clear.ts), kept with the photo when the person drags it. */ at?: Pan['at'] };
+export type Near = { /** What the picture is cut to: a face outside it is cut. */ cut: PhotoShape; over: Slab[]; words: Slab[]; wide: number; tall: number; lift: number; /** See PhotoPart.top0. */ top?: number; /** The part's own zoom: the photo may go back out by this much. */ zoom: number; /** The moves its print has made (clear.ts), kept with the photo when the person drags it. */ at?: Pan['at'] };
 /** The photo's box on the strip (a…f as in DOMMatrix, from 0,0), its size, and the photo's size in it at zoom 1. */
 export type Frame = { a: number; b: number; c: number; d: number; e: number; f: number; w: number; h: number; dw: number; dh: number };
 export type Place = { dx: number; dy: number; z: number };
@@ -59,8 +60,10 @@ export function harmOf(faces: Face[], g: Frame, near: Near, p: Place, unsure = f
     const [top, bottom] = [Math.min(by, dd) + Math.min(ey, fy) + g.f, Math.max(by, dd) + Math.max(ey, fy) + g.f];
     const over = reaching(near.over, left, top, right, bottom);
     const words = reaching(near.words, left, top, right, bottom);
+    /** Inside what the picture is cut to. The shapes bulge outwards, so a box is inside when its corners are. */
+    const shown = (X: number, Y: number) => near.cut === 'rect' || inShape(near.cut, X / g.w, Y / g.h);
     // All of it in sight, on one slide, clear of the joins, under nothing: no harm to add up.
-    if (!over.length && !words.length && X0 >= 0 && Y0 >= 0 && X1 <= g.w && Y1 <= g.h && left >= 0 && top >= 0 && right <= near.wide && bottom <= near.tall) {
+    if (shown(X0, Y0) && shown(X1, Y0) && shown(X0, Y1) && shown(X1, Y1) && !over.length && !words.length && X0 >= 0 && Y0 >= 0 && X1 <= g.w && Y1 <= g.h && left >= 0 && top >= 0 && right <= near.wide && bottom <= near.tall) {
       const slide = Math.max(0, Math.min(last, Math.floor(left / SLIDE_W)));
       const j = Math.round(((left + right) / 2 / SLIDE_W - 0.5)) * SLIDE_W;
       if (slide === Math.max(0, Math.min(last, Math.floor(right / SLIDE_W))) && Math.min(j > 0 ? left - j : 1e9, j + SLIDE_W < near.wide ? j + SLIDE_W - right : 1e9) >= CLEAR) return;
@@ -75,7 +78,7 @@ export function harmOf(faces: Face[], g: Frame, near: Near, p: Place, unsure = f
     for (const { u, v, kind } of DOTS) {
       const [X, Y] = [(f.x + f.w * u) * dw + p.dx, (f.y + f.h * v) * dh + p.dy];
       const [x, y] = [g.a * X + g.c * Y + g.e, g.b * X + g.d * Y + g.f];
-      const gone = X < -0.05 || Y < -0.05 || X > g.w + 0.05 || Y > g.h + 0.05 || x < -0.05 || y < -0.05 || x > near.wide + 0.05 || y > near.tall + 0.05 || over.some((s) => within(s, x, y));
+      const gone = !shown(X, Y) || X < -0.05 || Y < -0.05 || X > g.w + 0.05 || Y > g.h + 0.05 || x < -0.05 || y < -0.05 || x > near.wide + 0.05 || y > near.tall + 0.05 || over.some((s) => within(s, x, y));
       if (gone) {
         if (kind) lost++;
         else hair++;

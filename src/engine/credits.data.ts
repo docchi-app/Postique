@@ -396,5 +396,211 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
   "by": "Pulivinod",
   "page": "https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/",
   "licence": "Pixabay Content License"
+ },
+ "bowl-two-curries": {
+  "by": "Kouji Tsuru",
+  "page": "https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804"
+ },
+ "bowl-aloo-gobi": {
+  "by": "Markus Winkler",
+  "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I"
+ },
+ "bowl-kaju": {
+  "by": "Julietta Watson",
+  "page": "https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ"
+ },
+ "bowl-masala": {
+  "by": "Ananthan Chithiraikani",
+  "page": "https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE"
+ },
+ "bowl-red-curry": {
+  "by": "shibani Mishra",
+  "page": "https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ"
+ },
+ "bowl-fry-rice": {
+  "by": "Syed Hussaini",
+  "page": "https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I"
+ },
+ "move-in-door": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE"
+ },
+ "move-in-keys": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0"
+ },
+ "move-in-box": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0"
+ },
+ "move-in-kiss": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs"
+ },
+ "move-in-floor": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU"
+ },
+ "call-her-phone": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU"
+ },
+ "call-them-laptop": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0"
+ },
+ "call-her-sofa": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4"
+ },
+ "call-them-table": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI"
+ },
+ "call-her-laugh": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0"
+ },
+ "call-them-dance": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo"
+ },
+ "call-them-wave": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY"
+ },
+ "call-her-look": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY"
+ },
+ "train-red-seats": {
+  "by": "Abby Rurenko",
+  "page": "https://unsplash.com/photos/waterfall-on-mountain-through-train-window-QoBilxz1dNc"
+ },
+ "train-mist": {
+  "by": "Stijn te Strake",
+  "page": "https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro"
+ },
+ "train-rails": {
+  "by": "SIMON LEE",
+  "page": "https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo"
+ },
+ "train-red-shoes": {
+  "by": "Alexander Bagno",
+  "page": "https://unsplash.com/photos/person-in-red-and-white-sneakers-sitting-on-blue-and-white-chair-wVfoqadZDRo"
+ },
+ "train-rushing": {
+  "by": "Winston Tjia",
+  "page": "https://unsplash.com/photos/a-blurry-photo-of-a-train-going-by-4RBArKODA2s"
+ },
+ "train-dusk": {
+  "by": "Ephraim Mayrena",
+  "page": "https://unsplash.com/photos/a-view-of-a-field-through-a-window-3hl2IdWECMI"
+ },
+ "train-rain-table": {
+  "by": "Kate Bezzubets",
+  "page": "https://unsplash.com/photos/white-printer-paper-on-window-S2_JKhaUtQA"
+ },
+ "carver-bench": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-man-working-on-a-piece-of-wood-tkAk2Fr5Idk"
+ },
+ "carver-hands": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-close-up-of-a-person-working-with-wood-RM4q334nvK4"
+ },
+ "carver-grinder": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-man-working-with-a-grinder-on-a-table-gvEP6lZYIcU"
+ },
+ "tool-wall": {
+  "by": "Minh Đức",
+  "page": "https://unsplash.com/photos/various-woodworking-tools-neatly-arranged-on-a-dark-wall-WWLuyDP3t1U"
+ },
+ "carver-brush": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-close-up-of-a-person-cutting-something-with-a-knife-g5b46tySoVI"
+ },
+ "old-bench": {
+  "by": "HENG YIN",
+  "page": "https://unsplash.com/photos/woodworking-tools-on-workshop-workbench-KKY0GrQPqVo"
+ },
+ "carver-paints": {
+  "by": "Andrew Heald",
+  "page": "https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc"
+ },
+  "by": "Eduardo Barrios",
+  "page": "https://unsplash.com/photos/man-in-white-red-and-blue-floral-button-up-shirt-XMCLLGGMMYU"
+ },
+  "by": "Alice Qu",
+  "page": "https://unsplash.com/photos/man-in-grocery-store-produce-aisle-YppjesMjsWU"
+ },
+ "selfie-shout": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc"
+ },
+ "selfie-notready": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c"
+ },
+ "selfie-blink": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM"
+ },
+ "selfie-thumb": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI"
+ },
+ "selfie-wave": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ"
+ },
+ "selfie-best": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0"
+ },
+ "selfie-table": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g"
+ },
+ "selfie-pout": {
+  "by": "Vitaly Gariev",
+  "page": "https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY"
+ },
+ "walk-park": {
+  "by": "Evan Wise",
+  "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-a-sidewalk-2oAIXKjBleQ"
+ },
+ "walk-school": {
+  "by": "Parsa",
+  "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-an-alley-way-d1HaLj5qfas"
+ },
+ "walk-rocks": {
+  "by": "Nathan Dumlao",
+  "page": "https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI"
+ },
+ "walk-sea": {
+  "by": "Barnaby",
+  "page": "https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc"
+ },
+ "walk-go": {
+  "by": "Yi Wei",
+  "page": "https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M"
+ },
+ "home-dining": {
+  "by": "Fotografías inmobiliarias",
+  "page": "https://unsplash.com/photos/9Yi7PAhKUCA"
+ },
+ "home-bedroom": {
+  "by": "Fotografías inmobiliarias",
+  "page": "https://unsplash.com/photos/50Zg6CXXlTg"
+ },
+ "home-porch": {
+  "by": "Fotografías inmobiliarias",
+  "page": "https://unsplash.com/photos/4YFgX1I4zGo"
+ },
+ "home-arrive": {
+  "by": "Fotografías inmobiliarias",
+  "page": "https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA"
  }
 };

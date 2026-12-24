@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Design review</title>
+<style>
+  :root { --bg:#f2f1ee; --card:#fff; --ink:#18181a; --soft:#616166; --line:#dddcd7; --on:#18181a; --on-ink:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#101012; --card:#1b1b1e; --ink:#f1f0ee; --soft:#a5a4aa; --line:#333338; --on:#f1f0ee; --on-ink:#141416; } }
+  * { box-sizing:border-box; }
+  html { color-scheme:light dark; -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:430px; margin:0 auto; padding:0 0 calc(32px + env(safe-area-inset-bottom)); }
+  header, footer { padding:20px 16px 8px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  h2 { font-size:18px; margin:0; }
+  p { margin:6px 0 0; }
+  .soft { color:var(--soft); font-size:14px; }
+  article { background:var(--card); margin:16px 0; border-block:1px solid var(--line); padding-bottom:16px; }
+  @media (min-width:480px) { article { border:1px solid var(--line); border-radius:14px; overflow:hidden; } }
+  .top { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:14px 16px 10px; }
+  .count { color:var(--soft); font-size:14px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .post { position:relative; }
+  .track { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none; background:var(--line); }
+  .track::-webkit-scrollbar { display:none; }
+  .slide { flex:0 0 100%; aspect-ratio:4/5; overflow:hidden; scroll-snap-align:start; scroll-snap-stop:always; }
+  .slide img { display:block; height:100%; max-width:none; }
+  .arrow { position:absolute; top:50%; translate:0 -50%; width:40px; height:40px; border:0; border-radius:50%; background:rgb(20 20 22/.62); color:#fff; font-size:22px; line-height:1; cursor:pointer; display:none; }
+  .arrow.prev { left:8px; } .arrow.next { right:8px; }
+  .arrow:disabled { visibility:hidden; }
+  @media (hover:hover) and (pointer:fine) { .arrow { display:block; } }
+  .dots { display:flex; justify-content:center; gap:5px; padding:10px 0 0; }
+  .dots i { width:6px; height:6px; border-radius:50%; background:var(--line); }
+  .dots i.here { background:var(--ink); }
+  button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  button:focus-visible, textarea:focus-visible, .track:focus-visible { outline:3px solid #3b72ff; outline-offset:-3px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; padding:12px 16px 0; }
+  .views { flex-wrap:nowrap; gap:6px; padding-inline:12px; }
+  .chip { flex:1 0 auto; border:1px solid var(--line); background:none; border-radius:999px; min-height:40px; padding:6px 8px; font-size:13.5px; }
+  .mark { flex:1; border:1px solid var(--line); background:none; border-radius:10px; min-height:48px; font-weight:600; }
+  [aria-pressed="true"] { background:var(--on); border-color:var(--on); color:var(--on-ink); }
+  .idea { padding:14px 16px 0; margin:0; }
+  .closest { display:flex; align-items:center; gap:12px; padding:12px 16px 0; color:var(--soft); font-size:14px; }
+  .closest img { width:56px; height:70px; object-fit:cover; border-radius:6px; border:1px solid var(--line); flex:none; }
+  textarea { display:block; width:100%; min-height:72px; resize:vertical; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .why { padding:10px 16px 0; }
+  footer button.copy { width:100%; min-height:52px; border:0; border-radius:12px; background:var(--on); color:var(--on-ink); font-weight:700; margin-top:10px; }
+  #message { margin-top:12px; min-height:180px; background:var(--card); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <p>Swipe each post as you would on Instagram. Then tap Keep, Change or Drop. When you are done, copy your answers at the bottom.</p>
+    <p class="soft">Each post can be seen four ways: with English words, with Hindi words, with everyday phone photos, and with people's faces.</p>
+  </header>
+  <div id="cards"></div>
+  <footer>
+    <h2>Send your answers</h2>
+    <p class="soft" id="done" role="status"></p>
+    <button type="button" class="copy" id="copy">Copy my answers</button>
+    <p class="soft" id="said" role="status"></p>
+    <textarea id="message" readonly hidden aria-label="Your answers"></textarea>
+  </footer>
+</main>
+<script>
+const CARDS = /*data*/[];
+const SETS = [['en', 'English'], ['hindi', 'Hindi'], ['plain', 'Everyday photos'], ['faces', 'Faces']];
+const KEY = 'design-review:' + CARDS.map((c) => c.id).join(',');
+// Answers survive a refresh where the browser allows it; the page works without.
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
+
+function el(tag, attrs = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...kids);
+  return node;
+}
+const count = () => {
+  const n = CARDS.filter((c) => saved[c.id]?.mark).length;
+  document.getElementById('done').textContent = `${n} of ${CARDS.length} marked.`;
+  document.getElementById('message').hidden = true;
+  document.getElementById('said').textContent = '';
+};
+
+document.getElementById('title').textContent = CARDS.length === 1 ? '1 design to review' : `${CARDS.length} designs to review`;
+for (const c of CARDS) {
+  const mine = () => (saved[c.id] ||= { mark: '', why: '' });
+  const imgs = [];
+  const track = el('div', { class: 'track', tabindex: '0', 'aria-label': `${c.name}, swipe to see each slide` });
+  for (let i = 0; i < c.slides; i++) {
+    const img = el('img', { src: c.pictures.en, alt: `${c.name}, slide ${i + 1}`, loading: 'lazy', draggable: 'false' });
+    img.style.width = `${c.slides * 100}%`;
+    img.style.marginLeft = `${-i * 100}%`;
+    imgs.push(img);
+    track.append(el('div', { class: 'slide' }, img));
+  }
+  const counter = el('span', { class: 'count' });
+  const dots = el('div', { class: 'dots', 'aria-hidden': 'true' }, ...Array.from({ length: c.slides }, () => el('i')));
+  const prev = el('button', { type: 'button', class: 'arrow prev', 'aria-label': 'Previous slide' }, '‹');
+  const next = el('button', { type: 'button', class: 'arrow next', 'aria-label': 'Next slide' }, '›');
+  const here = () => Math.round(track.scrollLeft / (track.clientWidth || 1));
+  const show = () => {
+    const i = here();
+    counter.textContent = `${i + 1} of ${c.slides}`;
+    [...dots.children].forEach((d, k) => d.classList.toggle('here', k === i));
+    prev.disabled = i <= 0;
+    next.disabled = i >= c.slides - 1;
+  };
+  track.addEventListener('scroll', show, { passive: true });
+  const go = (step) => track.scrollTo({ left: (here() + step) * track.clientWidth, behavior: 'smooth' });
+  prev.onclick = () => go(-1);
+  next.onclick = () => go(1);
+  show();
+
+  const views = el('div', { class: 'row views', role: 'group', 'aria-label': 'How to see it' });
+  for (const [set, label] of SETS) {
+    const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(set === 'en') }, label);
+    b.onclick = () => {
+      for (const img of imgs) img.src = c.pictures[set];
+      for (const o of views.children) o.setAttribute('aria-pressed', String(o === b));
+    };
+    views.append(b);
+  }
+  const marks = el('div', { class: 'row', role: 'group', 'aria-label': 'Your answer' });
+  const paint = () => { for (const b of marks.children) b.setAttribute('aria-pressed', String(saved[c.id]?.mark === b.textContent)); };
+  for (const label of ['Keep', 'Change', 'Drop']) {
+    const b = el('button', { type: 'button', class: 'mark' }, label);
+    // A second tap takes the answer back.
+    b.onclick = () => { mine().mark = mine().mark === label ? '' : label; keep(); paint(); count(); };
+    marks.append(b);
+  }
+  paint();
+  const why = el('textarea', { placeholder: 'Why? (you can leave this empty)', 'aria-label': `Why, for ${c.name}` });
+  why.value = saved[c.id]?.why ?? '';
+  why.oninput = () => { mine().why = why.value; keep(); count(); };
+
+  const card = el('article', { 'data-id': c.id },
+    el('div', { class: 'top' }, el('h2', {}, c.name), counter),
+    el('div', { class: 'post' }, track, prev, next), dots, views);
+  if (c.idea) card.append(el('p', { class: 'idea' }, c.idea));
+  if (c.closest) card.append(el('div', { class: 'closest' }, el('img', { src: c.closest.img, alt: '', loading: 'lazy' }), el('span', {}, `Closest to: ${c.closest.name}`)));
+  card.append(marks, el('div', { class: 'why' }, why));
+  document.getElementById('cards').append(card);
+}
+// A turned phone or a resized window keeps the same slide in view.
+let width = innerWidth;
+addEventListener('resize', () => {
+  if (innerWidth === width) return;
+  width = innerWidth;
+  for (const t of document.querySelectorAll('.track')) {
+    const n = Number(t.closest('article').querySelector('.count').textContent.split(' ')[0]) - 1;
+    t.scrollLeft = n * t.clientWidth;
+  }
+});
+count();
+
+const message = () => ['My design answers', ...CARDS.map((c, i) => {
+  const s = saved[c.id] || {};
+  const why = (s.why || '').trim().replace(/\s+/g, ' ');
+  return `${i + 1}. ${c.name} [${c.id}]: ${s.mark || 'not marked'}${why ? ' - ' + why : ''}`;
+})].join('\n');
+document.getElementById('copy').onclick = async () => {
+  const box = document.getElementById('message');
+  const said = document.getElementById('said');
+  box.value = message();
+  box.hidden = false;
+  let ok = false;
+  try { await navigator.clipboard.writeText(box.value); ok = true; } catch {
+    box.focus();
+    box.select();
+    try { ok = document.execCommand('copy'); } catch {}
+  }
+  said.textContent = ok ? 'Copied. Paste it into your chat.' : 'Could not copy by itself. Press and hold the words below, choose Select all, then Copy.';
+};
+</script>
+</body>
+</html>

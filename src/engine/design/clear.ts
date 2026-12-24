@@ -4,7 +4,7 @@
  */
 import { arrived } from '../crop';
 import { SLIDE_H, SLIDE_W, type Img, type Pan, type SlideArgs } from '../types';
-import { passOf, pictureOf } from './parts';
+import { cutOf, passOf, pictureOf } from './parts';
 import { findPlace, type Frame, type Near, type Slab } from './place';
 import { areaOf, meet, onTop, oneSet, roomOf, shift, type Area, type Neighbour } from './pull';
 import type { FreePart, PhotoPart } from './types';
@@ -36,7 +36,7 @@ export function nearOf(a: Pick<SlideArgs, 'i' | 'n'>, parts: FreePart[], prev?: 
     const mine = parts.flatMap((p, j) => (hides(p) && after(p, j, me, i) > 0 ? [slabOf(p, x)] : []));
     // Slides are painted from left to right, layer by layer.
     const theirs = beside.flatMap((o) => o.parts.flatMap((p) => (hides(p) && (passOf(p) - passOf(me) || o.side) > 0 ? [slabOf(p, x + o.side * SLIDE_W)] : [])));
-    return { over: [...mine, ...theirs], words, wide: a.n * SLIDE_W, tall: SLIDE_H, lift: 0, zoom: (me.kind === 'photo' && me.zoom) || 1, at: atOf(moves, i) };
+    return { cut: me.kind === 'photo' ? cutOf(me) : 'rect', over: [...mine, ...theirs], words, wide: a.n * SLIDE_W, tall: SLIDE_H, lift: 0, zoom: (me.kind === 'photo' && me.zoom) || 1, at: atOf(moves, i) };
   };
 }
 
@@ -144,7 +144,7 @@ function look(a: Pick<SlideArgs, 'i' | 'n'>, hit: Answer, parts: FreePart[], pho
         if (!hit.faces[shot] && !hit.maybe[shot]) continue;
         const { info } = photos[shot]!;
         const g = frameOf(shift(p, by) as PhotoPart, photos[shot]!, x);
-        const at = findPlace(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (p.fy ?? 0.4) }, true, info!.maybe);
+        const at = findPlace(info!.faces, g, near(j), { dx: (g.w - g.dw) / 2, dy: (g.h - g.dh) * (info!.faces.length ? (p.fy ?? 0.4) : (p.top0 ?? p.fy ?? 0.4)) }, true, info!.maybe);
         all.harm.head += at.harm.head;
         all.sure.head += at.sure.head;
       }

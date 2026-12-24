@@ -147,3 +147,11 @@
 - 3 (Editor.tsx, "!" on a draft reopened on Words): seen fixed in the browser (December, soft photos); with the line taken out the marks are back.
 - 4, by eye: Six yards `b5.title2`, `b5.small` stand on a half-slide colour panel that also reads as a swatch without them: not locked. Udaipur `b4.note` leaves the wide lower margin of the photo's mount blank; it still looks like a mounted photo. Left movable.
 - Passed: tsc, build, `word-drag.mjs` 360 and 412. NOT run: old.mjs, late-faces, app-saves, undo, other carousels with the new swipe start, a real phone.
+
+## Studio kit (slice 3, branch `feat/studio-kit`): what is left
+Done: circle and arch frames (`src/engine/shapes.ts`; photo fields `frame: circle|arch`, `edge`, `top: round|point`; test design `qa/design-engine/frames-test.json`),
+`research/taste.md`, the three files in `templates/`. Pictures: branch `design/studio-kit`, `shots/`.
+Then done: the review page (`qa/design-engine/review-page.mjs` + `.html`, idea lines in `ideas.json` beside the designs; the six built on `design/studio-kit`, `review/`),
+the two frames in `design-engine-tool.md`, and circle/arch taps, drag, pinch, blur/dim/shade/bw and Save against screen in the running app (all fine).
+Open: in Hindi, the two big titles of `d-her-hands` (slides 1 and 7) run into the photo below (approved design, not changed).
+Not checked: the review page on a real phone or an iPhone; the six against the tree from before the circle/arch change (`old.mjs` against main has no rows for them).
