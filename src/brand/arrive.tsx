@@ -174,7 +174,8 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
     const delay = Math.max(30, still ? 0 : t0 + GLIDE - performance.now(), lit ? SHOW_AFTER + MIN_SHOWN - t : 0, ...(box.getAnimations?.().map((x) => x.effect!.getComputedTiming().endTime as number - ((x.currentTime as number) ?? 0)) ?? []));
     // The caption is gone when the page starts to go: the editor's own words (slide numbers) come through at the same place.
     const gone = Math.min(120, delay);
-    for (const x of box.querySelectorAll('.bl-under')) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: gone, delay: delay - gone, easing: 'ease-out', fill: 'forwards' });
+    // From what it shows now, held until then: one that has not come up yet stays away, it would only flash.
+    for (const x of box.querySelectorAll('.bl-under')) x.animate([{ opacity: getComputedStyle(x).opacity }, { opacity: 0 }], { duration: gone, delay: delay - gone, easing: 'ease-out', fill: 'both' });
     for (const x of [veil, page, ...box.querySelectorAll('.bl-edge')]) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, easing: 'ease-out', fill: 'forwards' });
     // The light goes with the page; the cover stays whole over the editor's own picture until the page is there, then it is taken away.
     const out = box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: OUT, delay, fill: 'forwards' });
