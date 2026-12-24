@@ -13,7 +13,7 @@ Branch `feat/design-thread`, from ee5b892 (main + ground's handoff note). Built:
 - 18 bad designs for the thread, hang, over and light messages, all rejected for their own fault. `bad.mjs` runs three at a time.
 
 ## Red
-- `judge.mjs` fails all four examples: cord and others have no photo over a join, a face on a join, road and stitch look too alike. Faults of the examples, not of the thread.
+- `judge.mjs` fails all four examples: cord has a face on a join, road and ribbon have no photo over a join, stitch looks too like road (0.40, at least 0.50). Faults of the examples, not of the thread.
 - `bad.mjs`: `face-on-join` is rejected as a lookalike of `thread-stitch` (0.48, at least 0.50), because the examples are compared with. 30 of 31 right.
 
 ## Design B's wire
