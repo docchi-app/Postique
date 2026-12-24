@@ -62,6 +62,20 @@ export function figureOf(img: Img): Float32Array | null {
   kept.set(key, out);
   return out;
 }
+/** The share of the columns that hold four fifths of the figures. */
+export function spread(cols: Float32Array): number {
+  const all = cols.reduce((n, v) => n + v, 0);
+  let [got, n] = [0, 0];
+  for (const v of Float32Array.from(cols).sort().reverse()) if (got < all * 0.8) [got, n] = [got + v, n + 1];
+  return n / cols.length;
+}
+/** Figures over more of the photo than this are the scene itself (a street, a cliff), not people: photos of people have 0.13 to 0.33, scenes 0.51 and up. */
+const FEW = 0.42;
+/** The figures a slice may go by. `alone`: no face was found, so they are trusted only when they fill few columns. */
+export function figuresIn(img: Img, alone: boolean): Float32Array | null {
+  const cols = figureOf(img);
+  return cols && alone && spread(cols) > FEW ? null : cols;
+}
 /** Three channels added up: a jump this small is a shadow or a wave. */
 const LEAST = 70;
 function split(d: Float32Array): number {
@@ -92,7 +106,7 @@ export function wholeAt(faces: readonly Face[], maybe: readonly Face[], cols: Fl
   const room = 1 - win;
   if (room < 0.005) return null;
   const big = Math.max(0, ...[...faces, ...(faces.length ? [] : maybe)].map((f) => f.w * f.h));
-  const heads = [...faces.map((f) => ({ f, w: 1 })), ...maybe.map((f) => ({ f, w: 0.3 }))].map(({ f, w }) => ({ a: f.x, b: f.x + f.w, by: f.w, w: w * Math.min(1, (f.w * f.h) / big) }));
+  const heads = [...faces.map((f) => ({ f, w: 1 })), ...maybe.map((f) => ({ f, w: 0.3 }))].map(({ f, w }) => ({ sure: w, a: f.x, b: f.x + f.w, by: f.w, w: w * Math.min(1, (f.w * f.h) / big) }));
   const total = heads.reduce((s, q) => s + q.w, 0);
   if (!total && !cols) return null;
   const n = cols?.length ?? 1;
@@ -107,9 +121,14 @@ export function wholeAt(faces: readonly Face[], maybe: readonly Face[], cols: Fl
   /** How much of a figure stands at one place; at the photo's own edge the slice cuts nothing more. */
   const stands = (x: number) => (!cols || x < 0.004 || x > 0.996 ? 0 : cols[Math.min(n - 1, Math.floor(x * n))]);
   const trust = !cols ? 0 : heads.length && total >= 1 ? 0.4 : 1;
+  /** The most of the figures one slice can hold. */
+  let full = 0;
+  if (trust) for (let i = 0; i <= 100; i++) full = Math.max(full, mass((room * i) / 100, (room * i) / 100 + win));
   const score = (a: number) => {
     const b = a + win;
     let s = 0;
+    // The most of one face in sight: a slice with nobody whole in it still shows somebody, never the empty place beside them.
+    let one = 0;
     for (const q of heads) {
       const cut = (pad: number) => {
         const [x0, x1] = [Math.max(0, q.a - pad * q.by), Math.min(1, q.b + pad * q.by)];
@@ -117,12 +136,15 @@ export function wholeAt(faces: readonly Face[], maybe: readonly Face[], cols: Fl
       };
       const [head, body] = [cut(HAIR), cut(BODY)];
       const k = q.w / total;
+      one = Math.max(one, head * q.sure);
       if (head >= 0.999) s += k * (1 - 0.8 * (1 - body));
       else if (head > 0) s -= k * 0.8;
       else if (body > 0) s -= k * 0.8 * body;
       if (joins.some((j) => a + j * win > q.a - HAIR * q.by && a + j * win < q.b + HAIR * q.by)) s -= k * 0.35;
     }
+    if (heads.length) s += 1.5 * one;
     if (trust) {
+      if (!heads.length && full) s -= 0.8 * (1 - mass(a, b) / full);
       s += trust * (mass(a, b) - 0.5 * (stands(a) + stands(b)) - 0.2 * Math.max(0, ...joins.map((j) => stands(a + j * win))));
       // In the middle of the slice when there is room to spare.
       s -= trust * 0.2 * Math.abs(mass(a, a + win / 2) - mass(a + win / 2, b));
