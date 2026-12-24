@@ -6,6 +6,7 @@
  * 3. While a photo comes in, the middle of its crop stays put.
  * 4. A Top / Bottom pick keeps its up-and-down place.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.URL || 'http://localhost:5173';

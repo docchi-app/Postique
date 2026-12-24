@@ -14,6 +14,7 @@
  *     24-unit side margins (clear of the seams and the 3:4 profile crop) and 16 units from the top and bottom.
  * --quick: singles at 1× and the checks only (for iterating). Needs the dev server (URL=http://localhost:5173).
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);

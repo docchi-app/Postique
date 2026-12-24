@@ -5,6 +5,7 @@
  *
  *   node qa/seq-saved.mjs [SHEET_DIR]     (needs `npm run dev` on :5173, or URL=...; SHEET_DIR: one JPEG per template with 5 photos)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

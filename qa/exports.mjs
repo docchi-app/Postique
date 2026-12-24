@@ -7,6 +7,7 @@
  *   VIDEO_DIR=some/dir keeps the MP4 files and, where ffprobe exists, checks their size and length;
  * NO_WEBCODECS=1 forces the real-time MediaRecorder path; the frame-by-frame path is checked by qa/video.mjs)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
