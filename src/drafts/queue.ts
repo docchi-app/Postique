@@ -4,6 +4,7 @@ import * as db from './db';
 import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
 import { draftsChanged } from './bus';
+import { dropLast, putLast } from './last';
 
 /**
  * The save queue: the only thing that writes drafts.
@@ -13,12 +14,27 @@ import { draftsChanged } from './bus';
  * - Debounce 800 ms after the last change, and chunked: a step waits for an idle moment between photos and the record.
  * - Photos are copied into the database once, as soon as they show up in a draft (before the debounce), then only referenced.
  * - Never blocks input: `save()` only stores a reference and arms a timer; all work is async and off the typing path.
+ * - Before the page may go away, what is not written yet is also left in localStorage at once (last.ts): the database is too slow for that moment.
  * - Flush now (`flush()`) on leaving, on the app going to the background and before the photo picker opens.
  */
 
 export type SaveState = { status: 'idle' | 'saving' | 'saved' | 'error'; error?: 'quota' | 'unavailable' };
 
-type Job = { id: string; draft: Draft; ui?: unknown; status: db.DraftStatus; dirty: boolean; snapDue: boolean; files?: File[]; scanned?: File[]; since: number; onlyIfThere?: boolean };
+type Job = {
+  id: string;
+  draft: Draft;
+  ui?: unknown;
+  status: db.DraftStatus;
+  dirty: boolean;
+  snapDue: boolean;
+  files?: File[];
+  scanned?: File[];
+  since: number;
+  onlyIfThere?: boolean;
+  /** When the newest state was made, and when the one in the database was. */
+  at: number;
+  wrote?: number;
+};
 
 const DEBOUNCE = 800;
 const SNAP_AFTER = 3000;
@@ -41,6 +57,9 @@ class Saver {
   private drainP: Promise<void> | null = null;
   private copies = new WeakMap<File, Promise<void>>();
   private queued = new WeakSet<File>();
+  private clock = 0;
+  /** What this page left in localStorage: draft id → its time. */
+  private left = new Map<string, number>();
   private listeners = new Set<(s: SaveState) => void>();
   state: SaveState = { status: 'idle' };
   /** Told when the oldest "Saved ✓" draft was removed to make room (App shows the toast). */
@@ -58,11 +77,12 @@ class Saver {
   /** The newest state of a draft to keep. Cheap: nothing is written here. `onlyIfThere`: a draft deleted before the write is not made again. */
   save(id: string, draft: Draft, ui: unknown, status: db.DraftStatus, onlyIfThere = false) {
     const files = filesOf(draft);
+    const at = this.now();
     let j = this.jobs.get(id);
     // `files` starts as the photos the draft has now: a restored draft's photos are already on the device, so one removed later is noticed.
-    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now(), onlyIfThere }));
+    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now(), onlyIfThere, at }));
     else {
-      Object.assign(j, { draft, ui, status, snapDue: false });
+      Object.assign(j, { draft, ui, status, snapDue: false, at });
       if (!j.dirty) [j.dirty, j.since] = [true, Date.now()];
     }
     // Photos are copied now, not at the debounce, so a draft whose photos are on the device is never far behind. Typing changes no photo: skip the scan.
@@ -89,6 +109,7 @@ class Saver {
   /** Stops saving a draft (it was deleted). */
   forget(id: string) {
     this.jobs.delete(id);
+    this.unleave(id);
   }
   /** Is anything waiting to be written? */
   get pending() {
@@ -115,7 +136,52 @@ class Saver {
   }
   /** Fire and forget: the page may be about to go away (hidden, paused, picker opening). */
   flushSoon() {
+    for (const j of this.jobs.values()) if (j.at !== j.wrote) this.leave(j);
     if (this.jobs.size) void this.flush();
+  }
+  /** Leaves a post that is only just becoming a draft (it has an id, but room for it is still being looked for). */
+  leaveNew(id: string, draft: Draft, ui: unknown) {
+    this.leave({ id, draft, ui, status: 'draft', at: this.now() });
+  }
+  /** What `leaveNew` left is not wanted, or everything up to `at` is in the database. */
+  unleave(id: string, at = Infinity) {
+    const mine = this.left.get(id);
+    if (mine === undefined || mine > at) return;
+    this.left.delete(id);
+    dropLast(id, mine);
+  }
+  /** One draft into localStorage, in this very tick. Not while a photo of it is still being copied: it would come back without it. */
+  private leave(j: Pick<Job, 'id' | 'draft' | 'ui' | 'status' | 'at' | 'onlyIfThere'>) {
+    if (!db.isOpen() || this.left.get(j.id) === j.at) return;
+    try {
+      const files = filesOf(j.draft);
+      if (!files.every((f) => photoIdOf(f) && isStored(f))) return;
+      if (putLast({ rec: this.record(j, files), need: files.map((f) => photoIdOf(f)!), fresh: !j.onlyIfThere && !db.wasStored(j.id) })) this.left.set(j.id, j.at);
+    } catch {
+      // The usual save is still under way.
+    }
+  }
+  /** The time of a change; two changes never share one, so the newer state always wins. */
+  private now() {
+    return (this.clock = Math.max(Date.now(), this.clock + 1));
+  }
+  /** The draft as it is stored. Every photo of it has its id by now. */
+  private record({ id, draft, ui, status, at }: Pick<Job, 'id' | 'draft' | 'ui' | 'status' | 'at'>, files: File[]): db.DraftRecord {
+    const json = encode(draft, (f) => photoIdOf(f)!);
+    return {
+      id,
+      v: versionOf(draft),
+      tplId: draft.tpl.id,
+      ...(draft.tpl.design?.isPlain ? { plain: true as const } : {}),
+      json,
+      ui,
+      updated: at,
+      status,
+      bytes: files.reduce((n, f) => n + f.size, 0) + json.length * 2,
+      photoIds: [...files.map((f) => photoIdOf(f)!), ...keptPhotoIds(id)],
+      have: draft.raw.filter((r) => r?.src).length,
+      total: visibleSlots(draft),
+    };
   }
 
   /** Tries again after the person freed space. */
@@ -177,7 +243,7 @@ class Saver {
 
   /** One draft: its photos (already there, or copied now), then the record. */
   private async write(j: Job): Promise<boolean> {
-    const { draft, ui, status } = j;
+    const { draft, ui, status, at } = j;
     j.dirty = false;
     this.emit({ status: 'saving' });
     try {
@@ -188,24 +254,12 @@ class Saver {
         await this.copy(f, j.id);
         if (real) await idle();
       }
-      const json = encode(draft, (f) => photoIdOf(f)!);
-      const bytes = files.reduce((n, f) => n + f.size, 0) + json.length * 2;
-      await this.makeRoom(j.id, bytes);
+      const rec = this.record({ id: j.id, draft, ui, status, at }, files);
+      await this.makeRoom(j.id, rec.bytes);
       if (!this.jobs.has(j.id)) return true; // deleted while it waited
-      const there = await db.putDraft({
-        id: j.id,
-        v: versionOf(draft),
-        tplId: draft.tpl.id,
-        ...(draft.tpl.design?.isPlain ? { plain: true as const } : {}),
-        json,
-        ui,
-        updated: Date.now(),
-        status,
-        bytes,
-        photoIds: [...files.map((f) => photoIdOf(f)!), ...keptPhotoIds(j.id)],
-        have: draft.raw.filter((r) => r?.src).length,
-        total: visibleSlots(draft),
-      }, j.onlyIfThere);
+      const there = await db.putDraft(rec, j.onlyIfThere);
+      if (there) j.wrote = at;
+      this.unleave(j.id, there ? at : Infinity);
       if (!there) return this.jobs.delete(j.id), true;
       // The write dropped the copies of photos this draft no longer shows; if one comes back (Undo), it is copied again.
       // Photos the write dropped from the database are no longer "stored": if one comes back (Undo), it is copied again.
