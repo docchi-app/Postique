@@ -1,3 +1,5 @@
+import type { LineRow } from './engine/design/line';
+
 export type Lang = 'en' | 'hi';
 
 /** "3", "1 or 3", "3, 6 or 9": a short list of counts for a card's subline. */
@@ -308,6 +310,47 @@ const en = {
   // Trending (automatic, from saves)
   trendChip: 'Trending',
   privacyLink: 'Privacy page',
+  /** "Start with your photos": the arranging screen, the two buttons, the line on the post and what is said when something fails. */
+  swp: {
+    arranging: 'Arranging your photos',
+    stop: 'Stop',
+    arrangeAgain: 'Arrange again',
+    anotherDesign: 'Another design',
+    /** Grey button. */
+    placedAll: 'You placed them all',
+    movedAround: 'Photos moved around',
+    backFirst: 'Back to the first',
+    /** Grey button. */
+    noOtherOrder: 'No other order fits as well',
+    backFirstNamed: (name: string) => `Back to the first: ${name}`,
+    /** Grey button. */
+    noOtherDesign: 'No other design fits',
+    asNewDraft: (name: string) => `${name}, as a new draft. Your first one is saved.`,
+    checkAgain: 'Check again',
+    photosCount: (used: number, unused: number) => `${used} in, ${unused} not used`,
+    unreadable: 'These photos could not be opened. Try others.',
+    pick: 'Pick',
+    pickMore: 'Pick 2 or more photos.',
+    failed: 'That did not work. Your photos are fine.',
+    tryAgain: 'Try again',
+    failedToast: 'That did not work. Try again.',
+    stopped: 'Stopped. Your photos are not changed.',
+    /** The row comes from engine/design/line.ts. */
+    line: {
+      1: (n) => (n === 1 ? '1 photo could not be opened.' : `${n} photos could not be opened.`),
+      2: () => 'Only the first 20 photos are used.',
+      3: (n) => (n === 1 ? 'Faces in 1 photo were not checked.' : `Faces in ${n} photos were not checked.`),
+      4: (n) => (n === 1 ? '1 photo moved to keep faces in the picture.' : `${n} photos moved to keep faces in the picture.`),
+      5: (n) => (n === 1 ? '1 photo moved to keep faces off the edge between slides.' : `${n} photos moved to keep faces off the edge between slides.`),
+      6: (n) => (n === 1 ? '1 photo moved to keep words off faces.' : `${n} photos moved to keep words off faces.`),
+      7: (n) => (n === 1 ? '1 photo moved so a clearer one is shown big.' : `${n} photos moved so a clearer one is shown big.`),
+      8: (n) => (n === 1 ? '1 photo moved to keep similar photos apart.' : `${n} photos moved to keep similar photos apart.`),
+      9: (n) => (n === 1 ? '1 photo moved for a better fit. The rest are in your order.' : `${n} photos moved for a better fit. The rest are in your order.`),
+      10: (n) => (n === 1 ? '1 photo did not fit. It is under Photos.' : `${n} photos did not fit. They are under Photos.`),
+      11: (n) => (n === 1 ? '1 photo is used more than once.' : `${n} photos are used more than once.`),
+      12: () => 'Your photos are in the order you picked.',
+    } as Record<LineRow, (n: number) => string>,
+  },
 };
 
 type Dict = typeof en;
@@ -617,6 +660,42 @@ const hi: Dict = {
   // Trending (automatic, from saves)
   trendChip: 'ट्रेंडिंग',
   privacyLink: 'प्राइवेसी पेज',
+  swp: {
+    arranging: 'आपकी फ़ोटो सजाई जा रही हैं',
+    stop: 'रोकें',
+    arrangeAgain: 'फिर से सजाएँ',
+    anotherDesign: 'दूसरा डिज़ाइन',
+    placedAll: 'सब फ़ोटो आपने रखी हैं',
+    movedAround: 'फ़ोटो की जगह बदली',
+    backFirst: 'पहले वाले पर वापस',
+    noOtherOrder: 'कोई और क्रम इतना अच्छा नहीं',
+    backFirstNamed: (name) => `पहले वाले पर वापस: ${name}`,
+    noOtherDesign: 'कोई और डिज़ाइन फ़िट नहीं होता',
+    asNewDraft: (name) => `${name} नए ड्राफ़्ट में है। आपका पहला ड्राफ़्ट सेव है।`,
+    checkAgain: 'फिर देखें',
+    photosCount: (used, unused) => `${used} लगीं, ${unused} बाकी`,
+    unreadable: 'ये फ़ोटो नहीं खुलीं। दूसरी फ़ोटो चुनें।',
+    pick: 'चुनें',
+    pickMore: '2 या ज़्यादा फ़ोटो चुनें।',
+    failed: 'यह नहीं हो पाया। आपकी फ़ोटो ठीक हैं।',
+    tryAgain: 'फिर कोशिश करें',
+    failedToast: 'यह नहीं हो पाया। फिर कोशिश करें।',
+    stopped: 'रोक दिया। आपकी फ़ोटो में कोई बदलाव नहीं हुआ।',
+    line: {
+      1: (n) => (n === 1 ? '1 फ़ोटो नहीं खुली।' : `${n} फ़ोटो नहीं खुलीं।`),
+      2: () => 'सिर्फ़ पहली 20 फ़ोटो ली गई हैं।',
+      3: (n) => `${n} फ़ोटो में चेहरे नहीं देखे गए।`,
+      4: (n) => `चेहरे न कटें, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      5: (n) => `चेहरा दो स्लाइड में न बँटे, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      6: (n) => `शब्द चेहरे पर न आएँ, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      7: (n) => `साफ़ फ़ोटो बड़ी दिखे, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      8: (n) => `एक जैसी फ़ोटो पास न आएँ, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      9: (n) => `${n} फ़ोटो की जगह बदली, बाकी आपके क्रम में हैं।`,
+      10: (n) => `${n} फ़ोटो नहीं आईं। वे Photos में हैं।`,
+      11: (n) => `${n} फ़ोटो एक से ज़्यादा बार हैं।`,
+      12: () => 'फ़ोटो आपके चुने क्रम में हैं।',
+    },
+  },
 };
 
 export const STRINGS: Record<Lang, Dict> = { en, hi };
