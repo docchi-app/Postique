@@ -26,7 +26,7 @@ import { beatCards } from '../music/ui/beatCards';
 import '../music/music.css';
 import './start-photos.css';
 import { creatorR1 } from './shellFlags';
-import { afterOpening, openingOn } from '../brand/opening';
+import { afterOpening, openingAimed, openingOn } from '../brand/opening';
 import { WM_DOT, WM_PATH, WM_VIEWBOX } from '../brand/mark';
 import { SetupCard } from '../creator/SetupCard';
 import { CreatorFeed, creatorCount } from '../creator/CreatorFeed';
@@ -87,7 +87,7 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
   const [drawn, setDrawn] = useState(fontsLoaded);
   useEffect(() => {
     // At once: on a slow phone the loader's timer is overdue by now and would put the loader over cards that have just been drawn.
-    if (!drawn) void fontsReady().then(() => flushSync(() => setDrawn(true)));
+    if (!drawn) void Promise.all([fontsReady(), openingAimed()]).then(() => flushSync(() => setDrawn(true)));
   }, [drawn]);
   // Counted from when the list can be seen: under the opening the loader would come up as Home rises, over the tabs, on a slow phone.
   const [covered, setCovered] = useState(openingOn);

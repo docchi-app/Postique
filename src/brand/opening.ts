@@ -12,7 +12,7 @@
  */
 import { BURSTS, FIT, LETTERS, MID, P_PATH, WM, WM_DOT, WM_VIEWBOX, type Letter } from './mark';
 import { bus } from '../drafts/bus';
-import { draftsLoaded } from '../drafts/store';
+import { readDraftsEarly } from '../drafts/store';
 
 type Boot = { dy: number; go: boolean; onGo?: () => void; taken?: boolean };
 declare global {
@@ -28,6 +28,8 @@ type Geo = ReturnType<typeof measure>;
 const TM = { dot: [80, 420], name: [100, 400], out: [152, 350], fold: [800, 240], dip: [1090, 110], up: [1200, 350], words: [1550, 100], end: 1660 } as const;
 /** Home has this long to appear before the opening gives up and shows whatever is there. */
 const GIVE_UP = 8000;
+/** The drafts list and its row may take this long, not counting time in which the page was blocked. */
+const LIST_WAIT = 1000;
 
 const bez = (x1: number, y1: number, x2: number, y2: number) => (x: number) => {
   if (x <= 0) return 0;
@@ -241,9 +243,33 @@ const noDrafts = (v?: boolean) => {
 };
 bus.addEventListener('change', () => noDrafts(false));
 
+/**
+ * Resolves when `ok()`, or after `ms` of time in which the page could work. Home's first draw can block it for over a second; a plain timer is then
+ * overdue the moment the page is free and beats the answer that came in meanwhile. Here a blocked stretch counts for 50 ms at most.
+ */
+const until = (ok: () => boolean, ms: number) =>
+  new Promise<void>((done) => {
+    let last = performance.now(), left = ms;
+    const step = () => {
+      const now = performance.now();
+      left -= Math.min(50, now - last);
+      last = now;
+      if (ok() || left <= 0) done();
+      else setTimeout(step, 16);
+    };
+    step();
+  });
+
 let waiting: (() => void)[] = [];
 /** Runs `f` once the opening is gone (at once when there is none). Until then nobody has seen what is under it. */
 export const afterOpening = (f: () => void) => void (document.getElementById('opening') ? waiting.push(f) : f());
+
+let aimed: Promise<unknown> = Promise.resolve();
+/**
+ * Home's cards wait for this: drawing them is one long task, and a drafts list that is answered while it runs is only heard after it. The slide would then
+ * set off that much later. At once when there are no drafts, no opening, or it was skipped.
+ */
+export const openingAimed = () => aimed;
 
 /** Starts the opening on the first frame index.html has drawn. Returns at once. */
 export function startOpening() {
@@ -280,9 +306,12 @@ export function startOpening() {
   // The phone was turned: every place worked out is wrong now.
   const onResize = () => innerWidth !== width && skip();
   let undoTwo = () => {};
+  let letCards = () => {};
+  aimed = new Promise<void>((r) => (letCards = r));
   const skip = () => {
     if (skipped) return false;
     skipped = true;
+    letCards();
     // Home is late: remembered, and done when it is there.
     if (home) {
       undoTwo();
@@ -296,20 +325,24 @@ export function startOpening() {
   addEventListener('resize', onResize);
   setTimeout(end, GIVE_UP);
 
-  // Home is there when it is mounted and its drafts row has settled (the row sits above the button and moves it).
+  // Read now, before React and the drawing of the cards: the row is then in Home's first picture, and the button is where it stays.
+  let drafts = -1;
+  readDraftsEarly().then((n) => noDrafts(!(drafts = n)), () => (drafts = 0));
+  // The row sits above the button and moves it: settled when there are no drafts, or when it is on the page.
+  const settled = () => (drafts < 0 ? noDrafts() && !!button() : !drafts || !!document.querySelector('.home [data-draft]'));
+
+  // Home is there when it is mounted and its drafts row has settled.
   const homeUp = new Promise<void>((r) => {
     const there = () => !!document.querySelector('.home') && (r(), true);
     if (there()) return;
     const mo = new MutationObserver(() => there() && mo.disconnect());
     mo.observe(document.getElementById('root')!, { childList: true });
   })
-    .then(() => {
-      const read = draftsLoaded().then((n) => noDrafts(!n));
-      return noDrafts() && button() ? undefined : Promise.race([read, new Promise((r) => setTimeout(r, 1000))]);
-    })
+    .then(() => until(settled, LIST_WAIT))
     .catch(() => undefined)
     .then(() => {
       home = true;
+      letCards();
       if (skipped) fade(120);
     });
 
@@ -349,8 +382,12 @@ export function startOpening() {
       setTimeout(() => !skipped && fade(150), Math.max(0, t0 + TM.fold[0] - now()));
       return;
     }
-    undoTwo = () => two.forEach((a) => a.cancel());
     const from = Math.max(t0, now() - TM.fold[0]);
+    // Home goes to its place at once. What the opening itself shows stays as it is and fades: put back to the start, the name would come up again.
+    undoTwo = () => {
+      const folded = now() - from >= TM.fold[0];
+      two.forEach((a) => (folded && s.contains((a.effect as KeyframeEffect).target) ? a.pause() : a.cancel()));
+    };
     partTwo(s, g, spot, adder(two, from));
     two.reduce((a, b) => (Number(b.effect!.getComputedTiming().endTime) > Number(a.effect!.getComputedTiming().endTime) ? b : a)).onfinish = end;
     // Something above the button came or went before the slide set off for it: hold on and let Home fade in as it is now.

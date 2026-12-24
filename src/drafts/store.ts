@@ -122,16 +122,27 @@ async function load(): Promise<void> {
   return loading;
 }
 // While no list is on screen (editing) a save does not reload the drafts; the next screen that shows them does.
-bus.addEventListener('change', (e) => (subs.size || (e as CustomEvent<boolean>).detail) && void load());
+bus.addEventListener('change', (e) => {
+  early = false;
+  if (subs.size || (e as CustomEvent<boolean>).detail) void load();
+});
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 const snapshot = () => listing;
 
-/** Resolves with the number of drafts once the list has been read (Home's row is in place). */
-export const draftsLoaded = () => load().then(() => listing.items.length);
+/** The list is read, or being read, for the first screen that shows it: that screen does not read it again. */
+let early = false;
+/** Reads the list before any screen asks for it (the opening, at a cold start). Resolves with the number of drafts. */
+export function readDraftsEarly(): Promise<number> {
+  early = true;
+  return load().then(() => listing.items.length);
+}
 
 export function useDrafts() {
   const l = useSyncExternalStore(subscribe, snapshot);
-  useEffect(() => void load(), []);
+  useEffect(() => {
+    if (early) early = false;
+    else void load();
+  }, []);
   const usage = useMemo(() => ({ count: l.items.length, bytes: l.items.reduce((n, i) => n + i.bytes, 0) }), [l.items]);
   return { items: l.items, usage };
 }
