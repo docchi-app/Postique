@@ -19,6 +19,8 @@ import { musicTab } from './ui/shellFlags';
 import './ui/drafts.css';
 import { Settings, type SettingsView } from './ui/Settings';
 import { CapHost, RestoreOverlay } from './ui/CapPicker';
+import { StartPhotos, startWith, usePhotoPicker, type Arranging, type StartJob } from './ui/StartPhotos';
+import { hideUndoToast, undoToast } from './ui/undoToast';
 import { haptic, reducedMotion, transition } from './ui/motion';
 import { setScreen } from './platform/measure';
 import { closeTopOverlay, listenNativeBack } from './platform/back';
@@ -366,6 +368,7 @@ export function App() {
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
     if (opening.current) {
+      stopStart();
       opening.current = null;
       history.back();
       return true;
@@ -393,6 +396,7 @@ export function App() {
       const d = draftRef.current;
       if (opening.current) {
         // The browser already stepped back off the entry the open pushed: just drop the open.
+        stopStart();
         opening.current = null;
         return;
       }
@@ -501,6 +505,62 @@ export function App() {
     });
   };
 
+  /* ------------------------------------------------- start with your photos */
+  // While the photos are arranged this job is what `opening` holds: Back, Stop and every other way to open something then treat it as an open.
+  const startJob = useRef<StartJob | null>(null);
+  const [arranging, setArranging] = useState<Arranging | null>(null);
+  /** The history step of a start that ended: the next one waits for it. */
+  const startGone = useRef<Promise<void>>(Promise.resolve());
+  /** Ends the job, if one runs. Its history entry is the caller's to step off. */
+  const endStart = () => {
+    const job = startJob.current;
+    if (!job) return null;
+    startJob.current = null;
+    job.stop();
+    setArranging(null);
+    return job;
+  };
+  /** Back or Stop. */
+  const stopStart = () => {
+    const job = endStart();
+    if (!job) return;
+    startGone.current = popSettled();
+    undoToast(sRef.current.swp.stopped, sRef.current.swp.tryAgain, () => void startPhotos(job.files), 8000);
+  };
+  const startPhotos = async (files: File[]) => {
+    await startGone.current;
+    if (opening.current || draftRef.current) return;
+    hideUndoToast();
+    keepSamples();
+    keepScroll();
+    history.pushState(stateOf({ editor: 'photos' }), '');
+    const job = startWith(files, {
+      show: setArranging,
+      none: (why) => {
+        endStart();
+        opening.current = null;
+        startGone.current = popSettled();
+        history.back();
+        undoToast(why === 'few' ? sRef.current.swp.pickMore : sRef.current.swp.unreadable, sRef.current.swp.pick, picker.pick, 8000);
+      },
+      done: (d) => {
+        history.replaceState(stateOf({ editor: d.tpl.id }), '');
+        transition(() => {
+          if (startJob.current !== job) return;
+          startJob.current = null;
+          opening.current = null;
+          setArranging(null);
+          show(d, null, null);
+          // The post as it would be without photos: it differs from that, so it is saved at once and kept on leaving.
+          savedDraft.current = { ...d, raw: d.raw.map(() => null), spare: undefined, pick: undefined };
+        });
+      },
+    });
+    startJob.current = job;
+    opening.current = job;
+  };
+  const picker = usePhotoPicker((files) => void startPhotos(files));
+
   /** Opens a draft from the phone: its photos are read back (with progress), then the editor shows exactly where the person left. */
   const openDraft = async (id: string) => {
     if (opening.current || draftRef.current) return;
@@ -572,9 +632,15 @@ export function App() {
   // A tap on a notification (app-only; the website build has no notifications). Draft: that draft opens, even from inside another draft (it is saved
   // first). Missing or already finished draft: Home and a short note. New designs: Home, on the side holding the first new card (Home scrolls to it).
   const [reveal, setReveal] = useState<{ ids: string[]; key: number } | null>(null);
-  const soft = useSoftAsk(!draft && !sview && !restoring && !cap);
+  const soft = useSoftAsk(!draft && !arranging && !sview && !restoring && !cap);
   const leaveForTap = async (): Promise<boolean> => {
-    // A draft that is still opening finishes first.
+    // Photos being arranged give way; a draft that is still opening finishes first.
+    if (endStart()) {
+      opening.current = null;
+      const back = popSettled();
+      history.back();
+      await back;
+    }
     for (let i = 0; i < 40 && opening.current; i++) await new Promise((r) => setTimeout(r, 100));
     setSview(null);
     if (!draftRef.current) return true;
@@ -690,18 +756,25 @@ export function App() {
         reveal={reveal}
         onRevealed={() => setReveal(null)}
         music={tabs}
-        hidden={tab === 'music'}
+        hidden={tab === 'music' || !!arranging}
+        onPhotos={() => {
+          if (opening.current || draftRef.current) return;
+          haptic();
+          picker.pick();
+        }}
         onMusic={() => onTab('music')}
       />
       {tab === 'music' && <MusicTab s={s} lang={lang} onSettings={() => openSettings('main')} onUse={onUseSong} hidden={!!songRoute} />}
       {tab === 'music' && songRoute && <SongTemplates lang={lang} route={songRoute} onBack={() => void requestLeave()} onOpen={(t) => void openNew(newDraft(t))} onGone={() => history.back()} />}
-      {tabs && !songRoute && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview} />}
+      {tabs && !songRoute && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview || !!arranging} />}
+      {arranging && <StartPhotos s={s} a={arranging} onStop={requestLeave} onRetry={() => startJob.current?.retry()} />}
     </>
   );
 
   return (
     <>
       {view}
+      {picker.input}
       {sview && (
         <Settings
           s={s}
@@ -720,7 +793,7 @@ export function App() {
       {restoring && <RestoreOverlay s={s} name={templateName(restoring.tplId, lang === 'hi', restoring.plain)} done={restoring.done} total={restoring.total} slow={restoring.slow} />}
       {/* Creator R1 mount points (owner A: first run + setup; owner D: Share → Postique intake). Both render nothing while the flag is off. */}
       {creatorR1() && <CreatorFirstRun lang={lang} onOpenDraft={openDraft} />}
-      {creatorR1() && <ShareIntake lang={lang} onOpenDraft={openDraft} idle={!draft && !sview && !restoring} />}
+      {creatorR1() && <ShareIntake lang={lang} onOpenDraft={openDraft} idle={!draft && !arranging && !sview && !restoring} />}
     </>
   );
 }

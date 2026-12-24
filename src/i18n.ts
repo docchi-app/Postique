@@ -15,7 +15,6 @@ const en = {
   tabTemplates: 'Templates',
   tabMusic: 'Music',
   heroTitle: 'Start with a song',
-  heroSub: 'Pick a song, then a template. Your photos cut on its beat.',
   musicTitle: 'Music',
   musicSoon: 'Music is on its way',
   newChip: 'New',
@@ -312,7 +311,11 @@ const en = {
   privacyLink: 'Privacy page',
   /** "Start with your photos": the arranging screen, the two buttons, the line on the post and what is said when something fails. */
   swp: {
+    /** The Home button and the small line in it. */
+    home: 'Start with your photos',
+    homeSub: 'We make the post',
     arranging: 'Arranging your photos',
+    stay: 'They stay on this phone.',
     stop: 'Stop',
     arrangeAgain: 'Arrange again',
     anotherDesign: 'Another design',
@@ -365,7 +368,6 @@ const hi: Dict = {
   tabTemplates: 'टेम्पलेट',
   tabMusic: 'म्यूज़िक',
   heroTitle: 'गाने से शुरू करें',
-  heroSub: 'गाना चुनें, फिर टेम्पलेट। फ़ोटो उसकी बीट पर कटती हैं।',
   musicTitle: 'म्यूज़िक',
   musicSoon: 'म्यूज़िक जल्द आ रहा है',
   newChip: 'नया',
@@ -661,7 +663,10 @@ const hi: Dict = {
   trendChip: 'ट्रेंडिंग',
   privacyLink: 'प्राइवेसी पेज',
   swp: {
+    home: 'अपनी फ़ोटो से शुरू करें',
+    homeSub: 'पोस्ट हम बनाते हैं',
     arranging: 'आपकी फ़ोटो सजाई जा रही हैं',
+    stay: 'ये इसी फ़ोन पर रहती हैं।',
     stop: 'रोकें',
     arrangeAgain: 'फिर से सजाएँ',
     anotherDesign: 'दूसरा डिज़ाइन',

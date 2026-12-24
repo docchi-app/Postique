@@ -1,7 +1,7 @@
 /*
  * Music W3a, Home + the flag (AC-A7). Against a built site (npm run build && npx vite preview --port 4173).
  *   node qa/music-home.mjs
- * Flag default on (nothing in localStorage): bar, hero with the library's first 3 covers (neutral tiles with no index), "Reels with music" = the beat templates.
+ * Flag default on (nothing in localStorage): bar, song card beside the photo button, "Reels with music" = the beat templates.
  * localStorage['postique.dev.music'] = '0': W1's flag-off Home. (qa/feed.mjs p95 and qa/same.mjs are run separately, see the report.)
  */
 import { boot, makeChecker, URL_ } from './music-common.mjs';
@@ -29,8 +29,7 @@ for (const cfg of CFGS) {
   await page.waitForSelector('.grid .card');
   await page.waitForTimeout(900);
   check(`[${tag}] flag default on: the tab bar shows`, (await page.locator('.tabs button').count()) === 2);
-  const covers = await page.locator('.hero-stack i.real').count();
-  check(`[${tag}] the hero shows 3 real covers`, covers === 3, covers);
+  check(`[${tag}] the song card is beside the photo button`, (await page.locator('.starts .hero').count()) === 1);
   const reels = await page.locator('.ms-reels > .card').evaluateAll((els) => els.map((e) => e.getAttribute('data-rid')).sort());
   // the beat templates are the Reel-badged cards of both sides
   const ids = new Set();
@@ -62,7 +61,7 @@ for (const cfg of CFGS) {
   await c2.page.goto(URL_);
   await c2.page.waitForSelector('.grid .card');
   await c2.page.waitForTimeout(1200);
-  check(`[${tag}] no index: neutral tiles, no real covers`, (await c2.page.locator('.hero-stack i').count()) === 3 && (await c2.page.locator('.hero-stack i.real').count()) === 0);
+  check(`[${tag}] no index: the song card is there`, (await c2.page.locator('.starts .hero').count()) === 1);
   await c2.close();
   await b.close();
   // override '0': W1's flag-off Home
