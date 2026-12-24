@@ -23,3 +23,5 @@
 - photo reader 5b, warm start and first post early · T2 · builder (Opus) $2.0, Review DA $1.7, fixes $1.7
 - start with your photos S2-S4, S6 · T2 · builders S2 $1.1, S1b $1.8, S1c $2.4, S3 $2.7, S4 $1.5, S6 $1.9
 - singles switched on, Round again redone · T2 · designer (Opus) $2.3
+- start with your photos S6b, S1d · T2 · builders (Opus) $2.3, (Sonnet) $1.3
+- reminder tap inside a draft · T1 · builder $0.7
