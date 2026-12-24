@@ -46,8 +46,8 @@ export function wireAt(t: Thread, place: Place = 'mid') {
 }
 export const wirePlace = placeOf;
 
-/** The bulbs of slide `i`, in strip units. A bulb hangs a little under the wire. */
-const DROP = 4.6;
+/** The bulbs of slide `i`, in strip units: the middle of the glass, which hangs from a socket under the wire. */
+const DROP = 8.6;
 function bulbsOf(t: Thread, i: number, n: number): Bulb[] {
   const place = placeOf(i, n);
   const at = own(t, place).bulbs ?? t.bulbs ?? [];
@@ -132,7 +132,56 @@ function glow(g: CanvasRenderingContext2D, r: number, col: string, a: number) {
   dot(g, 0, 0, r, f);
 }
 
-function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: number, n: number) {
+/** Socket and glass of one bulb; 0,0 is the middle of the glass. */
+function paintBulb(g: CanvasRenderingContext2D, col: string, on: boolean) {
+  const glass = () => {
+    g.beginPath();
+    g.moveTo(-1.5, -4.2);
+    g.bezierCurveTo(-1.7, -2.6, -3.3, -1.7, -3.3, 0.6);
+    g.bezierCurveTo(-3.3, 2.7, -1.8, 4, 0, 4);
+    g.bezierCurveTo(1.8, 4, 3.3, 2.7, 3.3, 0.6);
+    g.bezierCurveTo(3.3, -1.7, 1.7, -2.6, 1.5, -4.2);
+    g.closePath();
+  };
+  glass();
+  if (on) {
+    const f = g.createRadialGradient(0, 0.4, 0, 0, 0.2, 4.6);
+    [[0, '#FFFDF4'], [0.42, '#FFF3D6'], [0.72, '#FFD489'], [1, '#F0A24B']].forEach(([at, c]) => f.addColorStop(at as number, c as string));
+    g.fillStyle = f;
+    g.fill();
+  } else {
+    const f = g.createLinearGradient(-3.3, 0, 3.3, 0);
+    [[0, 'rgba(176,164,186,0.5)'], [0.3, 'rgba(110,100,122,0.34)'], [0.75, 'rgba(78,70,90,0.4)'], [1, 'rgba(150,138,160,0.5)']].forEach(([at, c]) => f.addColorStop(at as number, c as string));
+    g.fillStyle = f;
+    g.fill();
+    g.lineWidth = 0.35;
+    g.strokeStyle = 'rgba(214,204,222,0.4)';
+    g.stroke();
+    // The cold filament and the shine on the glass.
+    g.beginPath();
+    g.moveTo(-0.9, -3.6);
+    g.lineTo(-1, 0.2);
+    g.lineTo(0, -0.9);
+    g.lineTo(1, 0.2);
+    g.lineTo(0.9, -3.6);
+    g.strokeStyle = 'rgba(24,18,30,0.6)';
+    g.stroke();
+    g.beginPath();
+    g.ellipse(-1.7, 0, 0.45, 1.3, 0.2, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(255,250,255,0.5)';
+    g.fill();
+  }
+  const f = g.createLinearGradient(-1.9, 0, 1.9, 0);
+  f.addColorStop(0, col);
+  f.addColorStop(0.35, on ? '#6B4630' : '#4A4454');
+  f.addColorStop(1, col);
+  g.fillStyle = f;
+  g.fillRect(-1.9, -8, 3.8, 4.1);
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.fillRect(-1.9, -5, 3.8, 0.5);
+}
+
+function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: number, n: number, lamps: Bulb[]) {
   // The slide with the one before and after it, so nothing ends at a join.
   const path = (dy: number) => {
     g.beginPath();
@@ -144,33 +193,55 @@ function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: numbe
     }
   };
   g.lineJoin = 'round';
-  path(2.6);
-  for (const s of [1, 2.4, 4, 5.8]) {
+  path(3);
+  for (const s of [0.6, 1.8, 3.2, 5]) {
     g.lineWidth = t.width * 0.6 + s;
-    g.strokeStyle = 'rgba(8,5,14,0.09)';
+    g.strokeStyle = 'rgba(8,5,14,0.1)';
     g.stroke();
   }
   path(0);
   g.lineWidth = t.width;
   g.strokeStyle = col;
   g.stroke();
+  // What little light the room has runs along the top of the wire, and each lit bulb shines on the wire beside it.
+  path(-t.width * 0.28);
+  g.lineWidth = t.width * 0.34;
+  g.strokeStyle = 'rgba(190,176,214,0.34)';
+  g.stroke();
+  path(t.width * 0.1);
+  g.lineWidth = t.width * 0.6;
+  for (const b of lamps) {
+    const f = g.createRadialGradient(b.x, b.y, 4, b.x, b.y, 42);
+    f.addColorStop(0, 'rgba(255,190,112,0.85)');
+    f.addColorStop(0.35, 'rgba(240,162,75,0.34)');
+    f.addColorStop(1, 'rgba(240,162,75,0)');
+    g.strokeStyle = f;
+    g.stroke();
+  }
   for (const d of [-1, 0, 1]) {
-    const place = placeOf(i + d, n);
-    const w = wireAt(t, place);
-    for (const x of own(t, place).bulbs ?? t.bulbs ?? []) {
-      // A short tail and a socket, then the glass.
-      const [bx, by] = [d * W + x, w.y(x)];
-      dot(g, bx + 0.6, by + DROP + 2.4, 3.4, 'rgba(8,5,14,0.16)');
-      g.fillStyle = col;
-      g.fillRect(bx - 1.3, by - 0.4, 2.6, 3.1);
-      dot(g, bx, by + DROP, 2.5, '#5A5060');
-      dot(g, bx - 0.8, by + DROP - 0.8, 0.6, 'rgba(255,255,255,0.28)');
+    for (const b of bulbsOf(t, i + d, n)) {
+      if (i + d < 0 || i + d >= n) continue;
+      g.save();
+      g.translate(b.x - i * W, b.y);
+      if (!b.on) for (const r of [2.6, 3.6, 4.8]) dot(g, 1, 3, r, 'rgba(8,5,14,0.09)');
+      paintBulb(g, col, b.on);
+      g.restore();
     }
-    for (const [x, y] of w.nails) {
+    for (const [x, y] of wireAt(t, placeOf(i + d, n)).nails) {
       dot(g, d * W + x + 0.4, y + 1.4, 2.3, 'rgba(8,5,14,0.3)');
-      dot(g, d * W + x, y - 0.3, 1.7, '#8A8290');
-      dot(g, d * W + x - 0.4, y - 0.8, 0.7, '#D9D2DC');
+      dot(g, d * W + x, y - 0.3, 1.6, '#6F6876');
+      dot(g, d * W + x - 0.4, y - 0.8, 0.6, '#C9C1CE');
     }
+  }
+}
+
+/** Finer than a thousandth of a pixel is only rounding. */
+const tidy = (v: number) => Math.round(v * 1024) / 1024;
+/** Each slide that shows on the canvas: its first pixel, how many it has, where it starts exactly. */
+function onCanvas(ctx: CanvasRenderingContext2D, m: DOMMatrix, n: number, draw: (i: number, x: number, w: number, e: number) => void) {
+  for (let i = 0; i < n; i++) {
+    const [e, x, to] = [tidy(m.e + i * W * m.a), Math.floor(tidy(m.e + i * W * m.a)), Math.floor(tidy(m.e + (i + 1) * W * m.a))];
+    if (x < ctx.canvas.width && to > 0) draw(i, x, to - x, e);
   }
 }
 
@@ -178,34 +249,82 @@ function paintWire(g: CanvasRenderingContext2D, t: Thread, col: string, i: numbe
 export function drawWire(ctx: CanvasRenderingContext2D, t: Thread, n: number, col: string) {
   const m = ctx.getTransform();
   const k = m.a;
-  const tidy = (v: number) => Math.round(v * 1024) / 1024;
   const id = `${k}|${col}|`;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const wide = ctx.canvas.width;
-  for (let i = 0; i < n; i++) {
-    const [e0, e1, f] = [tidy(m.e + i * W * k), tidy(m.e + (i + 1) * W * k), tidy(m.f)];
-    const [x, w, y] = [Math.floor(e0), Math.floor(e1) - Math.floor(e0), Math.floor(f)];
-    if (x >= wide || x + w <= 0) continue;
+  const f = tidy(m.f);
+  const y = Math.floor(f);
+  const ys = [t, t.cover, t.end].flatMap((e) => e?.points.flatMap((p) => [p[1], p[1] + (p[2] ?? 60)]) ?? []);
+  onCanvas(ctx, m, n, (i, x, w, e) => {
     const near = [-1, 0, 1].map((d) => placeOf(i + d, n)).join();
-    const ys = [t, t.cover, t.end].flatMap((e) => e?.points.flatMap((p) => [p[1], p[1] + (p[2] ?? 60)]) ?? []);
-    const s = sprite(id + JSON.stringify([t, near, e0 - x, f - y]), k, [-6, 0, W + 6, Math.min(450, Math.max(...ys) + 40)], e0 - x, f - y, (g) => paintWire(g, t, col, i, n));
+    const lamps = allBulbs(t, n, i - 1, i + 1).filter((b) => b.on).map((b) => ({ ...b, x: b.x - i * W }));
+    const s = sprite(id + JSON.stringify([t, near, lamps, e - x, f - y]), k, [-6, 0, W + 6, Math.min(450, Math.max(...ys) + 40)], e - x, f - y, (g) => paintWire(g, t, col, i, n, lamps));
     ctx.drawImage(s.cv, s.x, 0, w, s.cv.height, x, y - s.y, w, s.cv.height);
-  }
-  const put = (s: Sprite, b: Bulb) => {
-    const [x, y] = [Math.round(tidy(m.e + b.x * k)) - s.x, Math.round(tidy(m.f + b.y * k)) - s.y];
-    if (x < wide && x + s.cv.width > 0) ctx.drawImage(s.cv, x, y);
-  };
-  const lit = allBulbs(t, n).filter((b) => b.on);
-  ctx.globalCompositeOperation = 'screen';
-  const halo = sprite(id + 'halo', k, [-75, -75, 75, 75], 0, 0, (g) => glow(g, 75, '240,162,75', 0.22));
-  for (const b of lit) put(halo, b);
-  ctx.globalCompositeOperation = 'source-over';
-  const bulb = sprite(id + 'bulb', k, [-9, -9, 9, 9], 0, 0, (g) => {
-    glow(g, 9, '255,196,107', 0.7);
-    dot(g, 0, 0, 2.5, '#FFF3D6');
   });
-  for (const b of lit) put(bulb, b);
+  // The glare round a lit bulb is in the eye, not on the wall: it lies over whatever is behind.
+  const glare = sprite(id + 'glare', k, [-46, -46, 46, 46], 0, 0, (g) => {
+    glow(g, 46, '240,150,62', 0.42);
+    glow(g, 17, '255,190,104', 0.8);
+  });
+  ctx.globalCompositeOperation = 'screen';
+  for (const b of allBulbs(t, n)) {
+    const [gx, gy] = [Math.round(tidy(m.e + b.x * k)) - glare.x, Math.round(tidy(m.f + b.y * k)) - glare.y];
+    if (b.on && gx < wide && gx + glare.cv.width > 0) ctx.drawImage(glare.cv, gx, gy);
+  }
+  ctx.restore();
+}
+
+/* ── Light on the wall ─────────────────────────────────────────────────────────────────────────────────── */
+
+/** How far a bulb's light gets on the wall, and how far the bulb hangs off it: near by a bright pool, then a long soft tail. */
+const FAR = 190;
+const OFF = 36;
+const pool = (d: number) => (d >= FAR ? 0 : (1 - (d / FAR) ** 2) ** 2 / (1 + (d / OFF) ** 2));
+/** How many times brighter the wall gets right under a bulb, in red, green and blue. */
+const GAIN = [2.5, 1.85, 0.42];
+const PAD = 3;
+const walls = new Map<string, HTMLCanvasElement>();
+/** The light on slide `i`'s wall and a little past it, small. */
+function wallOf(t: Thread, i: number, n: number) {
+  const lamps = allBulbs(t, n, i - 1, i + 1).filter((b) => b.on).map((b) => [b.x - i * W, b.y]);
+  const key = JSON.stringify(lamps);
+  const had = walls.get(key);
+  if (had) return had;
+  const [nx, ny] = [W / CELL + 2 * PAD, Math.ceil(450 / CELL) + 2 * PAD];
+  const cv = Object.assign(document.createElement('canvas'), { width: nx, height: ny });
+  const g = cv.getContext('2d')!;
+  const img = g.createImageData(nx, ny);
+  for (let j = 0, q = 0; j < ny; j++)
+    for (let c = 0; c < nx; c++, q += 4) {
+      const [x, y] = [(c - PAD + 0.5) * CELL, (j - PAD + 0.5) * CELL];
+      let sum = 0;
+      for (const [bx, by] of lamps) sum += pool(Math.hypot(bx - x, by - y));
+      // `color-dodge` divides by 1 minus this, so the wall is multiplied and keeps its grain.
+      GAIN.forEach((v, o) => (img.data[q + o] = 255 * (1 - 1 / (1 + v * sum))));
+      img.data[q + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+  if (walls.size > 30) walls.clear();
+  walls.set(key, cv);
+  return cv;
+}
+/** The wall lit by the bulbs, before any photo is on it. */
+export function lightWall(ctx: CanvasRenderingContext2D, t: Thread, n: number) {
+  const m = ctx.getTransform();
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  onCanvas(ctx, m, n, (i, x, w, e) => {
+    const cv = wallOf(t, i, n);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, 0, w, ctx.canvas.height);
+    ctx.clip();
+    ctx.globalCompositeOperation = 'color-dodge';
+    ctx.drawImage(cv, e - PAD * CELL * m.a, tidy(m.f) - PAD * CELL * m.d, cv.width * CELL * m.a, cv.height * CELL * m.d);
+    ctx.restore();
+  });
   ctx.restore();
 }
 
@@ -219,39 +338,54 @@ const ease = (v: number) => {
   const u = Math.max(0, Math.min(1, v));
   return u * u * (3 - 2 * u);
 };
-const maps = new Map<string, [HTMLCanvasElement, HTMLCanvasElement]>();
-/** Two small pictures of a photo's box: the colour of the light on it, and how much of the photo is there at all (nothing at its edge, little in the dark). */
+type Maps = { light: HTMLCanvasElement; there: HTMLCanvasElement; more?: HTMLCanvasElement };
+const maps = new Map<string, Maps>();
+/** Small pictures of a photo's box: the colour of the light on it, what it gets on top of its own brightness (`more`), and how much of the photo is there at all (nothing at its edge, little in the dark). */
 function mapsOf(p: PhotoPart, bulbs: Bulb[]) {
   const r = p.lit!;
   const [cx, cy, cos, sin] = [p.x + p.w / 2, p.y + p.h / 2, Math.cos(p.rot ?? 0), Math.sin(p.rot ?? 0)];
   const lamps = bulbs.filter((b) => b.on && Math.hypot(b.x - cx, b.y - cy) < r + Math.hypot(p.w, p.h) / 2);
-  const key = JSON.stringify([p.x, p.y, p.w, p.h, p.rot, r, lamps]);
+  const key = JSON.stringify([p.x, p.y, p.w, p.h, p.rot, p.frame, r, lamps]);
   const had = maps.get(key);
   if (had) return had;
   const [nx, ny] = [Math.ceil(p.w / CELL), Math.ceil(p.h / CELL)];
-  const pair = [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: nx, height: ny })) as [HTMLCanvasElement, HTMLCanvasElement];
-  const [g, h] = pair.map((c) => c.getContext('2d')!);
-  const [light, there] = [g.createImageData(nx, ny), h.createImageData(nx, ny)];
+  const [light, there, more] = [0, 1, 2].map(() => new ImageData(nx, ny));
+  let over = false;
   for (let j = 0, q = 0; j < ny; j++)
     for (let i = 0; i < nx; i++, q += 4) {
       const [u, v] = [((i + 0.5) / nx) * p.w, ((j + 0.5) / ny) * p.h];
       const [dx, dy] = [u - p.w / 2, v - p.h / 2];
       const [x, y] = [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
       let dark = 1;
-      for (const b of lamps) dark *= 1 - 0.96 * ease(1.12 * (1 - Math.hypot(b.x - x, b.y - y) / r));
+      let hot = 0;
+      for (const b of lamps) {
+        const d = Math.hypot(b.x - x, b.y - y);
+        dark *= 1 - 0.86 * Math.max(0, 1 - (d / r) ** 2) ** 2;
+        hot += pool(d);
+      }
+      // From the wall's own evening blue to warm light, and past the photo's own brightness right under a bulb.
       const f = 1 - dark;
-      // From the wall's own evening blue to warm light.
-      light.data[q] = 62 + 193 * f;
-      light.data[q + 1] = 54 + 186 * f;
-      light.data[q + 2] = 84 + 126 * f;
+      // A photo that fills the slide lies behind the bulbs themselves: a little under full, or they would not shine on it.
+      const lamp = p.frame === 'full' ? Math.min(0.64, 0.7 * f) : 0.8 * f + 1.05 * hot;
+      [0.22 + 1.05 * lamp, 0.2 + 0.86 * lamp, 0.32 + 0.46 * lamp].forEach((v, o) => {
+        light.data[q + o] = 255 * Math.min(1, v);
+        more.data[q + o] = 255 * (1 - 1 / Math.min(1.5, Math.max(1, v)));
+        if (v > 1.01) over = true;
+      });
+      more.data[q + 3] = 255;
       light.data[q + 3] = 255;
-      there.data[q + 3] = 255 * ease(Math.min(u, p.w - u) / EDGE) * ease(Math.min(v, p.h - v) / EDGE) * (0.3 + 0.7 * ease(f * 1.5));
+      // A photo that fills the slide has no edge to fall off, and no wall to sink into.
+      there.data[q + 3] = p.frame === 'full' ? 255 : 255 * ease(Math.min(u, p.w - u) / EDGE) * ease(Math.min(v, p.h - v) / EDGE) * (0.3 + 0.7 * ease(f * 1.5));
     }
-  g.putImageData(light, 0, 0);
-  h.putImageData(there, 0, 0);
+  const small = (d: ImageData) => {
+    const cv = Object.assign(document.createElement('canvas'), { width: nx, height: ny });
+    cv.getContext('2d')!.putImageData(d, 0, 0);
+    return cv;
+  };
+  const out: Maps = { light: small(light), there: small(there), more: over ? small(more) : undefined };
   if (maps.size > 60) maps.clear();
-  maps.set(key, pair);
-  return pair;
+  maps.set(key, out);
+  return out;
 }
 
 /**
@@ -274,7 +408,7 @@ export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, 
   if (!g) return photo();
   g.drawImage(ctx.canvas, x0, y0, w, h, 0, 0, w, h);
   photo();
-  const [light, there] = mapsOf({ ...p, x: i * W + p.x }, allBulbs(t, n, i - 2, i + 2));
+  const { light, there, more } = mapsOf({ ...p, x: i * W + p.x }, allBulbs(t, n, i - 2, i + 2));
   const lay = (c: CanvasRenderingContext2D, map: HTMLCanvasElement) => {
     c.translate(mx, my);
     c.rotate(p.rot ?? 0);
@@ -285,6 +419,12 @@ export function drawLit(ctx: CanvasRenderingContext2D, t: Thread, p: PhotoPart, 
   ctx.globalCompositeOperation = 'multiply';
   lay(ctx, light);
   ctx.restore();
+  if (more) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'color-dodge';
+    lay(ctx, more);
+    ctx.restore();
+  }
   g.setTransform(m.a, 0, 0, m.d, m.e - x0, m.f - y0);
   g.globalCompositeOperation = 'destination-out';
   g.globalAlpha = k;

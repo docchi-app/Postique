@@ -10,7 +10,7 @@ import { hindiReady } from './hindi';
 import { PASSES, colour, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, photoEdge, waitOf, widened } from './parts';
 import { clearJoins, nearOf } from './clear';
 import { drawOver, drawPegs, drawThread, hang } from './thread';
-import { drawLit } from './wire';
+import { drawLit, lightWall } from './wire';
 import { areaOf, pullBack, type Neighbour } from './pull';
 import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
@@ -40,7 +40,7 @@ const placed = new WeakMap<Slide, Neighbour>();
 const settled = new WeakMap<Slide, Settle>();
 
 /** `first`: true for the first slide drawn after the grounds of a frame, which draws the thread for all. */
-function makeSlide(d: Design, at: number, first: () => boolean, group?: Field['group']): Made {
+function makeSlide(d: Design, at: number, first: (what: 'thread' | 'wall') => boolean, group?: Field['group']): Made {
   const parts = hang(expand(d.slides[at].parts).map((p) => (d.keepTop && p.kind === 'photo' && p.fy === undefined ? { ...p, top0: KEEP_TOP } : p)), d.thread);
   const bad = (why: string): never => {
     throw new Error(`${d.id}, slide ${at + 1}: ${why}`);
@@ -84,8 +84,9 @@ function makeSlide(d: Design, at: number, first: () => boolean, group?: Field['g
       const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
       const jobs = byPass[a.pass ?? 0];
       const ink = d.thread && { col: colour(d.thread.col, d, a), lamp: d.light };
-      // A string of lights hangs in front of the photos, the other threads lie under them.
-      if (d.thread && a.pass === (d.thread.kind === 'wire' ? 2 : 1) && first()) drawThread(a.ctx, d.thread, a.n, ink!);
+      // A string of lights hangs in front of the photos and lights the wall behind them; the other threads lie under them.
+      if (d.thread?.kind === 'wire' && first('wall')) lightWall(a.ctx, d.thread, a.n);
+      if (d.thread && a.pass === (d.thread.kind === 'wire' ? 2 : 1) && first('thread')) drawThread(a.ctx, d.thread, a.n, ink!);
       underLight(d.light, () => jobs.forEach(({ i, shot }, order) => {
         const p = moved[i];
         const wait = waitOf(p, order, jobs.length);
@@ -153,9 +154,9 @@ export function compileDesign(d: Design): Template {
   const single = n === 1;
   if (d.schema !== 1) throw new Error(`${d.id}: schema must be 1`);
   if (!single && (n < 3 || n > MOST)) throw new Error(`${d.id}: a design has 1 slide, or 3 to ${MOST}`);
-  // One thread for the strip: `before` runs once a frame, then the first slide to draw its prints takes this.
-  let due = false;
-  const first = () => due && !(due = false);
+  // One thread for the strip: `before` runs once a frame, then the first slide to draw its prints takes this. The light of a wire is on the wall before any photo is.
+  const due = new Set<'thread' | 'wall'>();
+  const first = (what: 'thread' | 'wall') => due.delete(what);
   const made = d.slides.map((_, i) => makeSlide(d, i, first, single ? undefined : i === 0 ? ['Cover', 'कवर'] : i === n - 1 ? ['Last slide', 'आख़िरी स्लाइड'] : undefined));
   const total = made.reduce((s, m) => s + m.photos, 0);
   if (d.samples.length < total) throw new Error(`${d.id}: ${total} photo spots but ${d.samples.length} samples`);
@@ -223,7 +224,7 @@ export function compileDesign(d: Design): Template {
       bank,
       copy: { hinglish: setOf(ends, 'hinglish'), hindi: setOf(ends, 'hindi') },
       before: (ctx, w, h) => {
-        due = true;
+        due.add('thread').add('wall');
         ctx.fillStyle = d.surface || d.fibres !== false ? paperOn(ctx, d.paper, d.surface) : d.paper;
         ctx.fillRect(0, 0, w, h);
       },
