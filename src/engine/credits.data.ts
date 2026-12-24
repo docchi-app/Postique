@@ -640,5 +640,20 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "shore-picnic": {
   "by": "Roberto Nickson",
   "page": "https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis"
+ },
+ "rain-two-laugh": {
+  "by": "Pavel Danilyuk",
+  "page": "https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549803/",
+  "licence": "Pexels License"
+ },
+ "rain-two-floor": {
+  "by": "Pavel Danilyuk",
+  "page": "https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549802/",
+  "licence": "Pexels License"
+ },
+ "rain-two-hug": {
+  "by": "Pavel Danilyuk",
+  "page": "https://www.pexels.com/photo/a-couple-embracing-each-other-while-sitting-on-the-floor-6549793/",
+  "licence": "Pexels License"
  }
 };

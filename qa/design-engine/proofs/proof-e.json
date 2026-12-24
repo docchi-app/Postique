@@ -431,6 +431,29 @@
    ]
   }
  ],
+ "added": [
+  {
+   "text": {
+    "en": "you walked here in this?",
+    "hinglish": "is baarish mein paidal?",
+    "hindi": "इस बारिश में पैदल?"
+   }
+  },
+  {
+   "text": {
+    "en": "let it rain a bit longer",
+    "hinglish": "thodi der aur barasne do",
+    "hindi": "थोड़ी देर और बरसने दो"
+   }
+  },
+  {
+   "text": {
+    "en": "one more cup. no hurry",
+    "hinglish": "ek cup aur. jaldi kya hai",
+    "hindi": "एक कप और। जल्दी क्या है"
+   }
+  }
+ ],
  "samples": [
   "rain-umbrella",
   "rain-her-window",
@@ -439,6 +462,8 @@
   "rain-mug-hands",
   "rain-her-laugh",
   "monsoon-rain",
-  "train-rain-table"
+  "rain-two-laugh",
+  "rain-two-hug",
+  "rain-two-floor"
  ]
 }

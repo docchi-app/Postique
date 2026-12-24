@@ -2095,5 +2095,47 @@
    "y": 0.7
   },
   "alt": "Two people's legs on a picnic blanket on a cliff above the sea at sunset"
+ },
+ {
+  "id": "rain-two-laugh",
+  "page": "https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549803/",
+  "photographer": "Pavel Danilyuk",
+  "handle": "@pavel-danilyuk",
+  "license": "Pexels License",
+  "fetched": "2026-12-24",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.57,
+   "y": 0.4
+  },
+  "alt": "A woman with curly hair laughing out loud, a man in a grey jumper behind her"
+ },
+ {
+  "id": "rain-two-floor",
+  "page": "https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549802/",
+  "photographer": "Pavel Danilyuk",
+  "handle": "@pavel-danilyuk",
+  "license": "Pexels License",
+  "fetched": "2026-12-24",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.53,
+   "y": 0.35
+  },
+  "alt": "A couple hugging on a rug and looking away, two mugs in front of them"
+ },
+ {
+  "id": "rain-two-hug",
+  "page": "https://www.pexels.com/photo/a-couple-embracing-each-other-while-sitting-on-the-floor-6549793/",
+  "photographer": "Pavel Danilyuk",
+  "handle": "@pavel-danilyuk",
+  "license": "Pexels License",
+  "fetched": "2026-12-24",
+  "fallback": "friends",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
+  },
+  "alt": "A couple in knitwear hugging on a rug, seen from behind"
  }
 ]

@@ -159,3 +159,6 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `shore-blanket.78a3e5` (thumb/, full/) | https://unsplash.com/photos/man-in-black-jacket-sitting-beside-man-in-orange-jacket-0xpe1lKjYXw | Omar Lopez (@omarlopez1) | Unsplash License | 2026-12-24 |
 | `shore-walk.258424` (thumb/, full/) | https://unsplash.com/photos/two-people-walking-on-a-beach-next-to-the-ocean-FUgXzcrdFCY | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
 | `shore-picnic.2f45a0` (thumb/, full/) | https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis | Roberto Nickson (@rpnickson) | Unsplash License | 2026-12-24 |
+| `rain-two-laugh.a07c77` (thumb/, full/) | https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549803/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
+| `rain-two-floor.cf4722` (thumb/, full/) | https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549802/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
+| `rain-two-hug.c1bd2e` (thumb/, full/) | https://www.pexels.com/photo/a-couple-embracing-each-other-while-sitting-on-the-floor-6549793/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
