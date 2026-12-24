@@ -20,3 +20,12 @@ Branch `feat/design-ground`, main merged up to 455b7f4. The ground is built; two
 
 ## Verify
 `git worktree add <dir> origin/main` (fetch main first), link `node_modules`, `old.mjs <dir> --part 1/3` … `3/3` side by side (all in under 9 minutes).
+
+## New orders from lead 17 (arrived after the code above; none of it is built)
+Source: spec L7 on main. Lead is now lead 17.
+1. The ground photo is an optional slot **outside the photo count**. Today it is counted: `spec.fixed`, `seqSlots`, `photoRange` and `Draft.raw` hold one more, before the middle slides' photos. `samples` is untouched (own `sample` field), empty already draws `else`.
+2. Past 2x stretch use the drawn ground, accept phone panoramas. Today `groundFit` asks for 2700 px wide whatever the slide count.
+3. A word takes dark or light ink from the ground really under it.
+4. Bands, holes and standing photos were to wait; they are already in. Leave them as they are.
+5. Do not build optional `hindi` or G5: on feat/design-thread. Expect a join in compile.ts, validate.ts, types.ts, `shadow`.
+6. Open with the lead: does a hand-picked ground photo with a face count as not good enough? Today it does.
