@@ -117,7 +117,7 @@ async function oneRun({ url, mode, kase, rate }) {
     await p.waitForTimeout(1500);
     await p.locator('.v2-bar .v2-tool:nth-child(2)').click();
     await p.waitForTimeout(500);
-    const field = p.locator('.a-sheet .fields input[data-key]').first();
+    const field = p.locator('.a-sheet .fields [data-key]').first();
     await field.click();
     await field.press('Control+a');
     await field.press('Backspace'); // a real first edit: the draft exists from here on
@@ -131,7 +131,7 @@ async function oneRun({ url, mode, kase, rate }) {
         await p.waitForTimeout(500);
       }
       out.setup = d ? { photoIds: d.photoIds.length, snap: d.snap > 0 } : null;
-      await p.locator('.a-sheet .fields input[data-key]').first().click();
+      await p.locator('.a-sheet .fields [data-key]').first().click();
     }
     await p.waitForTimeout(800);
     await p.evaluate(installRecorder);
@@ -180,7 +180,7 @@ async function oneRun({ url, mode, kase, rate }) {
       for (const e of r.ev) if (e.s >= k.t - 1 && e.s < end && e.d > m) m = e.d;
       return m;
     });
-    const typed = await p.locator('.a-sheet .fields input[data-key]').first().inputValue();
+    const typed = await p.locator('.a-sheet .fields [data-key]').first().inputValue();
     out.keys = keys.length;
     out.raf = stat(rafLat);
     out.ev = stat(evLat);
