@@ -60,22 +60,23 @@ section{padding:28px 0 12px;scroll-margin-top:50px}section[hidden]{display:none}
 /* loaders: real slides, dealt, lifted, stacked, tucked. Only transform and opacity move. */
 .st{position:relative;width:100%;height:140px;perspective:700px;overflow:hidden}.st i{position:absolute;left:50%;top:10px;width:96px;margin-left:-48px;display:block}.st .post{border-radius:8px}
 .st i,.pk{will-change:transform}
-.sd{animation:deal 7.2s infinite both}
+.sd{animation:deal 7.2s var(--d) infinite both}.sd .fe{animation:edge 7.2s var(--d) infinite both}
+@keyframes edge{0%,16.5%{opacity:0}19%,24.6%{opacity:1}26%,to{opacity:0}}
 @keyframes deal{0%{transform:translate3d(170px,0,-120px) rotateY(-46deg);opacity:0;animation-timing-function:var(--snap)}7%,12.5%{transform:translate3d(96px,0,-90px) rotateY(-34deg);opacity:1;animation-timing-function:var(--snap)}19.5%{transform:rotateY(7deg);opacity:1}25%{transform:rotateY(-5deg);opacity:1;animation-timing-function:var(--snap)}32%,37.5%{transform:translate3d(-96px,0,-90px) rotateY(34deg);opacity:1;animation-timing-function:var(--snap)}44.5%,to{transform:translate3d(-170px,0,-120px) rotateY(46deg);opacity:0}}
-.fe{position:absolute;left:50%;top:6px;width:104px;height:128px;margin-left:-52px;border-radius:12px;padding:1.5px;background:linear-gradient(125deg,#F2EFE8,#D7FF3D 22%,#60F0B0 38%,#5CCDFF 50%,#8478FF 60%,#FF9ACB 72%,#F2EFE8 86%,#D7FF3D);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);z-index:30;pointer-events:none}
+.fe{position:absolute;inset:-4px;border-radius:12px;padding:1.5px;background:linear-gradient(125deg,#F2EFE8,#D7FF3D 22%,#60F0B0 38%,#5CCDFF 50%,#8478FF 60%,#FF9ACB 72%,#F2EFE8 86%,#D7FF3D);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);z-index:30;pointer-events:none}
 .st.open{height:312px;width:250px;overflow:visible;transform-style:preserve-3d;transform:translateY(26px) rotateX(52deg) rotateZ(-34deg) scale(.66);transition:transform .42s var(--snap);perspective:none}
 .open .xl{inset:0;width:auto;margin:0;transform:translateZ(calc(var(--i)*52px));transition:transform .42s var(--snap);border-radius:16px}.open .xl{overflow:hidden}
 .open:not(.flat) .xl{animation:settle 3.2s calc(.42s + var(--i)*.28s) infinite}
 @keyframes settle{0%,to{transform:translateZ(calc(var(--i)*52px));animation-timing-function:var(--snap)}30%,46%{transform:translateZ(calc(var(--i)*9px));animation-timing-function:var(--snap)}76%{transform:translateZ(calc(var(--i)*52px))}}
 .open.flat{transform:none}.open.flat .xl{transform:translateZ(calc(var(--i)*.1px))}
-.ex{transition:transform .46s var(--snap),opacity .3s}.ex.now .post{animation:turn 3.4s ease-in-out infinite}@keyframes turn{0%,to{transform:rotateY(9deg)}50%{transform:rotateY(-9deg)}}
+.ex{transition:transform .46s var(--snap),opacity .3s}.ex .fe{opacity:0;transition:opacity .1s}.ex.now .fe{opacity:1;transition:opacity .16s .3s}.ex.now .post,.ex.now .fe{animation:turn 3.4s ease-in-out infinite}@keyframes turn{0%,to{transform:rotateY(9deg)}50%{transform:rotateY(-9deg)}}
 .st.save{height:150px}.st .tk{width:80px;margin-left:-40px;top:14px;animation:tuck 3.3s infinite both}
 @keyframes tuck{0%{transform:translateY(-34px) scale(.92);opacity:0;animation-timing-function:var(--snap)}14%,24%{transform:none;opacity:1;animation-timing-function:var(--snap)}42%,60%{transform:translateY(44px) scale(.72);opacity:1}61%,to{transform:translateY(44px) scale(.72);opacity:0}}
-.pk{position:absolute;left:50%;top:62px;width:104px;height:86px;margin-left:-52px;border-radius:5px 5px 13px 13px;background:#17171a;display:grid;place-items:center;z-index:10}.pk svg{width:88px;height:88px}.pk .fe{inset:0;width:auto;height:auto;margin:0;border-radius:inherit;opacity:.4;transition:opacity .16s}
+.pk{position:absolute;left:50%;top:62px;width:104px;height:86px;margin-left:-52px;border-radius:5px 5px 13px 13px;background:#17171a;display:grid;place-items:center;z-index:10}.pk svg{width:88px;height:88px}.pk .fe{inset:0;border-radius:inherit;opacity:.4;transition:opacity .16s}
 .shut .pk{animation:shut .42s var(--snap)}.shut .fe{opacity:1}.shut .tk{animation:none;opacity:0}@keyframes shut{40%{transform:translateY(5px) scale(.95)}}
 .mini{position:relative;display:block;width:var(--w);height:calc(var(--w)*1.25);border-radius:calc(var(--w)*.12);overflow:hidden;background:var(--ink2)}.mini svg{position:absolute;inset:0;width:100%;height:100%;animation:flick 4.5s infinite both}
 @keyframes flick{0%{transform:translateX(106%);animation-timing-function:var(--snap)}11%,20%{transform:none;animation-timing-function:var(--snap)}31%,to{transform:translateX(-106%)}}
-.rm .st i,.rm .st .post,.rm .mini svg{animation-play-state:paused!important;transition:none}.rm .st:not(.open),.rm .mini{animation:pulse 1.2s infinite}.rm .open .xl{animation:none}.rm .st.open{transition:none}@keyframes pulse{50%{opacity:.4}}
+.rm .st i,.rm .st .post,.rm .st .fe,.rm .mini svg{animation-play-state:paused!important;transition:none}.rm .st:not(.open),.rm .mini{animation:pulse 1.2s infinite}.rm .open .xl{animation:none}.rm .st.open{transition:none}@keyframes pulse{50%{opacity:.4}}
 .dealt{animation:dealt .36s var(--snap) both}@keyframes dealt{0%{transform:translate(var(--x),var(--y)) scale(.5);opacity:0}30%{opacity:1}}.rm .dealt{animation:none}
 .load{display:grid;justify-items:center;text-align:center;width:100%}
 .cap{position:relative;height:20px;width:100%;margin-top:16px;font-size:14px;line-height:20px;font-weight:500;color:var(--bone)}
@@ -223,9 +224,9 @@ const post=(t,n=1)=>`<span class="post">${sv(layers(t,n).join(''))}</span>`;
 /* small sizes: five plain blocks that still differ */
 const MINI=[['#8a5a44','#f7e3bd','M0 0h16v13H0z'],['#ece6da','#3f6f73','M2 7h5v5H2zM9 7h5v5H9zM2 14h5v4H2zM9 14h5v4H9z'],['#c98a3c','#2c1a14','M0 0h5v20H0z'],['#1d3461','#cfdcea','M4 20V9a4 4 0 0 1 8 0v11z'],['#8b4c68','#e9dce2','M2 2h12v4H2zM2 8h12v4H2zM2 14h7v3H2z']];
 const mini=w=>`<span class="mini" style="--w:${w}px" aria-hidden="true">${MINI.map((m,i)=>`<svg viewBox="0 0 16 20" style="animation-delay:${-i*.9-.7}s"><path fill="${m[0]}" d="M0 0h16v20H0z"/><path fill="${m[1]}" d="${m[2]}"/></svg>`).join('')}</span>`;
-const STAGE={gallery:()=>[0,5,2,4,3,7,1,6].map((k,i)=>`<i class="sd" style="animation-delay:${-i*.9-.86}s">${post(ALL[k])}</i>`).join('')+'<b class="fe"></b>',
+const STAGE={gallery:()=>[0,5,2,4,3,7,1,6].map((k,i)=>`<i class="sd" style="--d:${-i*.9-.86}s">${post(ALL[k])}<b class="fe"></b></i>`).join(''),
  open:t=>layers(t).map((l,i)=>`<i class="xl" style="--i:${i}">${sv(l)}</i>`).join(''),
- export:t=>[1,2,3,4,5,6,7].map(n=>`<i class="ex" data-n="${n}">${post(t,n)}</i>`).join('')+'<b class="fe"></b>',
+ export:t=>[1,2,3,4,5,6,7].map(n=>`<i class="ex" data-n="${n}">${post(t,n)}<b class="fe"></b></i>`).join(''),
  save:t=>[0,1,2].map(i=>`<i class="tk" style="animation-delay:${-i*1.1-.5}s">${post(t,i+1)}</i>`).join('')+`<b class="pk">${mark({bg:0,chip:0})}<b class="fe"></b></b>`};
 const deck=(root,n)=>$$('.ex',root).forEach(e=>{const d=e.dataset.n-n,a=Math.abs(d);e.style.transform=d?`translate(${d<0?96+Math.min(a,4)*7:-96-Math.min(a,4)*7}px,${d<0?-Math.min(e.dataset.n,5)*2+8:0}px) rotate(${d<0?(e.dataset.n*37%9)-4:0}deg) scale(.58)`:'none';e.style.zIndex=d<0?+e.dataset.n:d?-d:20;e.style.opacity=d>3?0:1;e.classList.toggle('now',!d)});
 const I={gear:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>',note:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',grid:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>'};
@@ -268,7 +269,7 @@ const Foil=(cv,K,Q=1.5)=>{const R=K*Math.min(Q,Math.max(1,devicePixelRatio||1))*
   g.globalAlpha=1;g.drawImage(o1,0,0);
   /* the light edge: foil only exists where it has passed */
   if(sweep<1){const l=(CW*.62+CH)*R,at=-.16+sweep*1.32,G=g.createLinearGradient(0,0,l*.45,l*.72),st=(v,k)=>G.addColorStop(cl(v),k);
-   st(at-.10,'rgba(242,239,232,0)');st(at-.022,'rgba(215,255,61,.16)');st(at,'rgba(255,253,246,.95)');st(at+.012,'rgba(255,253,246,0)');g.globalCompositeOperation='source-atop';g.fillStyle=G;g.fillRect(0,0,W,H);
+   st(at-.10,'rgba(242,239,232,0)');st(at-.022,'rgba(215,255,61,.16)');st(at,'rgba(255,253,246,.95)');st(at+.012,'rgba(255,253,246,0)');g.globalCompositeOperation='source-over';g.fillStyle=G;g.save();g.scale(R,R);g.clip(card);g.scale(1/R,1/R);g.fillRect(0,0,W,H);g.restore();
    const D=g.createLinearGradient(0,0,l*.45,l*.72);D.addColorStop(cl(at),'#fff');D.addColorStop(cl(at+.02),'rgba(255,255,255,0)');g.globalCompositeOperation='destination-in';g.fillStyle=D;g.fillRect(0,0,W,H)}
   g.globalCompositeOperation='source-over'}};
 let opRun=0,held=false,aim={x:0,y:0},cost=[];const op=$('#op');
@@ -279,14 +280,14 @@ function play(){const id=++opRun,rate=$('#slowmo').checked?.25:1,rm=RM(),slow=$(
  const s=$('.splash',op),ink=$('.ink',s),card=$('.tilt',s),m=$('.m',s),chip=$('.chip',s),cv=$('.foil',s),K=Math.min(1.36,(op.clientWidth-36)/CW);chip.style.transform='scale(0)';
  let draw,t0,late=0,sx=0,sy=0,landed=0,said='';const say=t=>{if(t!==said)$('#oplog').textContent=said=t},parked=()=>held||slow&&(t0?performance.now()-t0:0)<4000;
  const pose=(k,ry,rx)=>card.style.transform=k===0&&!ry&&!rx?'':`translate3d(0,${-DY*k}px,0) scale(${1+(K-1)*k}) rotateX(${rx}deg) rotateY(${ry}deg)`;
- const leave=()=>{s.remove();op.dataset.at='home';say(`Home is open after ${((performance.now()-t0)/1000).toFixed(2)} s`+(cost.length?`. Drawing took ${(cost.reduce((a,b)=>a+b)/cost.length).toFixed(1)} ms a frame.`:''))};
+ const leave=()=>{s.remove();$('.hd .wm',op).style.visibility='';op.dataset.at='home';say(`Home is open after ${((performance.now()-t0)/1000).toFixed(2)} s`+(cost.length?`. Drawing took ${(cost.reduce((a,b)=>a+b)/cost.length).toFixed(1)} ms a frame.`:''))};
  const frame=now=>{if(id!==opRun)return;if(!t0){t0=now;draw=Foil(cv,K)}let t=(now-t0)*rate-late;
   if(t>LAND-20&&parked()){late+=t-(LAND-20);t=LAND-20;say(held?'Held. Drag on the picture to turn it in the light.':'Holding until Home is ready')}
   if(rm){m.style.visibility='hidden';pose(1,0,0);const c=performance.now();if(!frame.done||held){draw({lx:held?aim.x:.18,ly:held?aim.y:.05,sweep:1,calm:0,film:1});cost.push(performance.now()-c);frame.done=1}chipAt(1);if(t>=LAND){s.animate([{opacity:1},{opacity:0}],{duration:200/rate,fill:'both'}).onfinish=()=>id===opRun&&leave();return}return requestAnimationFrame(frame)}
-  if(t>=100){const k=glide(span(t,100,560)),sw=span(t,110,620),calm=glide(span(t,LAND-60,LAND+20)),w=span(t,100,LAND);
+  if(t>=100){const k=glide(span(t,100,560)),sw=.26+.74*span(t,110,620),calm=glide(span(t,LAND-60,LAND+20)),w=span(t,100,LAND);
    /* one turn of the card: away, then towards you; the light angle follows the turn */
    let ang=Math.sin(w*Math.PI*1.9)*(1-.25*w);sx+=((late?aim.x:0)-sx)*.14;sy+=((late?aim.y:0)-sy)*.14;const L=-.75+1.5*w+.45*w*w+sx*.8,M=.25*Math.sin(w*3.1)+sy*.7;
-   if(cost.length===3&&!frame.low&&cost[1]+cost[2]>16){frame.low=1;draw=Foil(cv,K,.62)}const c=performance.now();draw({lx:L,ly:M,sweep:sw,calm,film:(1-span(t,LAND-20,LAND+110))*span(t,110,300)});cost.push(performance.now()-c);
+   if(cost.length===3&&!frame.low&&cost[1]+cost[2]>16){frame.low=1;draw=Foil(cv,K,.62)}const c=performance.now();draw({lx:L,ly:M,sweep:sw,calm,film:(1-span(t,LAND-20,LAND+110))*span(t,100,240)});cost.push(performance.now()-c);
    pose(k,(-ang*17+sx*16)*(1-calm),(ang*6-sy*14)*(1-calm));if(sw>=.7)m.querySelector('path').style.visibility='hidden';chipAt(snap(span(t,250,430)))}
   if(t>=LAND+20&&!landed){landed=1;land()}
   if(landed&&t>=LAND+130)cv.style.visibility='hidden';
@@ -310,7 +311,7 @@ addEventListener('deviceorientation',e=>{if(e.gamma!=null)aim={x:cl(e.gamma/32,-
 /* captions and waits */
 let lastCap='';const pick=k=>{const l=CAPS[k].filter(x=>x!==lastCap);return lastCap=l[Math.random()*l.length|0]};
 function captions(el,state,t0){const ts=[],at=(ms,f)=>ts.push(setTimeout(f,Math.max(0,t0+ms-performance.now())));
- const show=k=>{const old=el.lastElementChild,n=document.createElement('span');n.textContent=pick(k);el.append(n);n.animate(RM()?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.7,0,.2,1)'});if(old){old.animate([{opacity:1},{opacity:0}],{duration:240,fill:'both'}).onfinish=()=>old.remove()}};
+ const show=k=>{const old=el.lastElementChild,n=document.createElement('span');n.textContent=pick(k);el.append(n);n.animate(RM()?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220,delay:old?130:0,fill:'backwards',easing:'cubic-bezier(.2,.7,.2,1)'});if(old){old.animate([{opacity:1},{opacity:0}],{duration:120,fill:'both'}).onfinish=()=>old.remove()}};
  ts.push(setTimeout(()=>show(state),120));at(3000,()=>show(state));for(let i=0;i<40;i++)at(6000+i*2500,()=>show('longWait'));
  return()=>{ts.forEach(clearTimeout);el.replaceChildren()}}
 const loader=(state,t=tpl||ALL[4],cls='')=>`<div class="load"><span class="sr" role="status">${SAY[state]}</span><div class="st ${state} ${cls}" aria-hidden="true">${STAGE[state](t)}</div><div class="cap" aria-hidden="true"></div><div class="line2"></div></div>`;
