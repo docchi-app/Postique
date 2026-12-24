@@ -3,6 +3,7 @@
  * R1 UX fixes 1, 2, 3, 4, 6 (research/r1-ux-review.md), by real taps and typing at 360x740; the keyboard is stood in for by a 435 px high window.
  * Needs a vite dev server (URL=http://127.0.0.1:5199, default). OUT=dir writes a shot of each step.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);

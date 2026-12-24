@@ -4,6 +4,7 @@
  * Drives the real app with the Creator flag on. The ShareKit stand-in records what it was asked to share (window-side `calls`), so the
  * test checks WHICH app and WHICH file set each target sends, without a phone. OUT=dir writes phone-real shots (390x844 / 360x640, EN + HI).
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -355,7 +356,7 @@ const makePending = (page, specs, extra = {}) =>
   // For me → Personal
   await page.locator('.shi-me').click();
   await page.waitForTimeout(1200);
-  ok('D5 For me → Personal intake (Photo dump / reel / Trip)', (await page.locator('.shi-card b').allTextContents()).join('|') === 'Photo dump|Photo dump reel|Trip');
+  ok('D5 For me → Personal intake (Album pages / Photo dump reel / Two days in Udaipur)', (await page.locator('.shi-card b').allTextContents()).join('|') === 'Album pages|Photo dump reel|Two days in Udaipur');
   await shot(page, 'intake-personal-en-390');
   await page.locator('.shi-me').click();
   await page.waitForTimeout(900);
@@ -389,7 +390,7 @@ const makePending = (page, specs, extra = {}) =>
   const bid = await makePending(page, ['bad', 'ok']);
   await page.waitForSelector('.shi', { timeout: 15000 });
   await page.waitForTimeout(1000);
-  ok('D5 no kit → Personal door, no "For me" row', (await page.locator('.shi-card b').allTextContents()).join('|') === 'Photo dump|Photo dump reel|Trip' && (await page.locator('.shi-me').count()) === 0);
+  ok('D5 no kit → Personal door, no "For me" row', (await page.locator('.shi-card b').allTextContents()).join('|') === 'Album pages|Photo dump reel|Two days in Udaipur' && (await page.locator('.shi-me').count()) === 0);
   ok('D5 a non-photo file in the share is skipped, the photo is used', (await page.locator('.shi-ht b').textContent()) === 'Make a post with this photo', bid);
   await page.locator('.shi .ghost').click();
   await page.waitForTimeout(700);

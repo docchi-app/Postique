@@ -3,6 +3,7 @@
  * UI polish A2 shots: the editor sheet (Photos, Colour, Type; half + full) at 390x844 and 360x800 @2x, en + hi, cropped to the sheet, plus the lock-step probes.
  *   PQ_COMMIT_TIME=1 npm run build:native && node qa/polish-a-shots.mjs qa-shots/polish-a
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as U from './drafts-ui.mjs';

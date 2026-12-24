@@ -1,4 +1,5 @@
 // node qa/reel-fixes.mjs URL OUT : contact sheets (one row per case) + the cut plan of each
+import './shell-on.mjs';
 import { createRequire } from 'module'; import fs from 'fs';
 const { chromium } = createRequire('/')('playwright');
 const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });

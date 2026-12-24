@@ -2,6 +2,7 @@
  * Moved words in Creator posts, by pixels: URL=<dev server> node qa/creator-proof.mjs [sides] [shade] [images] [motion] [history] [hide]
  * ONLY=<id,id> narrows the templates. OUT=<folder outside the repo> writes contact sheets instead. images and motion take three templates.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { chromium } from './drafts-lib.mjs';
 const url = process.env.URL || 'http://127.0.0.1:4471';

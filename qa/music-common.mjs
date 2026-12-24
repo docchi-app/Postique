@@ -2,6 +2,7 @@
  * Shared by the W3a music QA scripts (qa/music-*.mjs): a phone-sized browser whose /music/v1/ is served from the committed folder (counted, can be
  * cut or changed), the dev hooks on, and the helpers the Music tab checks use. Against a built site: npm run build && npx vite preview --port 4173.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, makeChecker, URL_, tmpProfile, photos } from './drafts-lib.mjs';
@@ -12,7 +13,7 @@ export const index = JSON.parse(fs.readFileSync(path.join(FIX, 'index.json'), 'u
 
 /** Opens the app with the library mocked. `music: '0'` turns the Music tab off; `tab: true` opens the Music tab. */
 export async function boot({ w = 390, h = 844, lang = 'en', dir, extra = '', music = '1', dpr = 1, tab = false, mock = true, indexBody = null, online = true, delay = 0 } = {}) {
-  const b = await launch({ w, h, lang, dir, dpr, init: `try{localStorage.setItem('postique.dev.hooks','1');localStorage.setItem('postique.dev.music','${music}');${extra}}catch(e){}` });
+  const b = await launch({ w, h, lang, dir, dpr, init: `try{localStorage.setItem('postique.dev.hooks','1');localStorage.setItem('postique.dev.reels','1');localStorage.setItem('postique.dev.music','${music}');${extra}}catch(e){}` });
   const net = { on: online, index: indexBody ? JSON.stringify(indexBody) : null, hits: {}, delay };
   if (mock)
     await b.ctx.route('**/music/v1/**', async (route) => {

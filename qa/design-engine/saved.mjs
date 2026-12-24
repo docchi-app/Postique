@@ -5,6 +5,7 @@
  *   --quick: each design as it is, without the hard cases
  * With another tree (a git worktree with node_modules linked in), every saved slide's pixels are compared with that tree's.
  */
+import '../shell-on.mjs';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';

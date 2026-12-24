@@ -4,6 +4,7 @@
  * stand-in for the transcoder, qa/slowstub.mjs), at the S24's size (360x780 @3x) and 390x844: shots of the sheet mid VP8 stage and mid transcode, Cancel
  * checked to be on screen, 44 px high, tappable; a tap goes back to the start with no error.   node qa/slowcancel.mjs OUT   (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 process.env.URL ||= 'http://localhost:5173';
 const base = process.env.URL;

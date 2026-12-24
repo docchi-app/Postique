@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* ms to draw one 1080 px slide with each new part, first and again: node qa/design-engine/speed.mjs [cpu slowdown, default 6] */
+import '../shell-on.mjs';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';

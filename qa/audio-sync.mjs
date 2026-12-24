@@ -21,6 +21,7 @@
  *
  * Needs ffmpeg and ffprobe on the PATH.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';

@@ -6,6 +6,7 @@
  *
  *   node qa/wave1-exports.mjs [id,id]      (env URL, default http://localhost:5173; VIDEO=0 skips the videos; ONLY_FIRST=1 does one look per template)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

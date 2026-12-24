@@ -11,6 +11,7 @@
  * nothing throws; long English and Hindi text in every field stays out of the Reels bands (qa/safezones.mjs does the full sweep).
  * Writes contact sheets (English, Hinglish, Hindi, long text, accents, type styles, odd years) of the frames that matter.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);

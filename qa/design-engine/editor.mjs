@@ -3,6 +3,7 @@
  * The examples in the real editor. Registered for this test only: the dev server puts each in place of the Home card w5-album,
  * so nothing is added to the app's own list. node qa/design-engine/editor.mjs [shots folder]
  */
+import '../shell-on.mjs';
 import { readdirSync, readFileSync, mkdirSync } from 'node:fs';
 import { basename } from 'node:path';
 import { FILES } from './files.mjs';

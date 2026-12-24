@@ -9,6 +9,7 @@
  *
  *   node qa/beat-zones.mjs      (env URL, default http://localhost:5173; PACKS=original,poster; ONLY=flashcut)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

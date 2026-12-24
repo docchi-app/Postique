@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { Lang } from '../../i18n';
+import { appLang } from '../../ui/shellFlags';
 import * as player from '../player';
 import { MUSIC_STRINGS } from '../strings';
 import type { Song, Vibe } from '../types';
@@ -16,7 +17,7 @@ import '../music.css';
  */
 export function AddMusicSheet({ open, onClose, onUse, suggest, lang }: { open: boolean; onClose: () => void; onUse: (song: Song) => void; suggest?: Vibe[]; lang?: Lang }) {
   if (!open) return null;
-  return <Sheet onClose={onClose} onUse={onUse} suggest={suggest} lang={lang ?? (localStorage.getItem('postique.lang') === 'hi' ? 'hi' : 'en')} />;
+  return <Sheet onClose={onClose} onUse={onUse} suggest={suggest} lang={lang ?? appLang()} />;
 }
 
 function Sheet({ onClose, onUse, suggest, lang }: { onClose: () => void; onUse: (song: Song) => void; suggest?: Vibe[]; lang: Lang }) {

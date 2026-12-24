@@ -4,6 +4,7 @@
  * "Finding the beat" -> ready -> Use -> the song is set in the editor -> Back closes the sheet and not the editor -> the row's menu -> Remove (the confirm
  * names the draft that uses it) -> the draft opens with the banner. English, 390 x 844.   node qa/music-add.mjs [OUT]   (fresh dev server; env URL)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { fixtures } from './fixtures/audio/make.mjs';
 process.env.URL ||= 'http://localhost:5173';
@@ -13,7 +14,7 @@ if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const { st, check } = makeChecker();
 const dir = fixtures();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const L = await launch({ w: 390, h: 844, dpr: 2, lang: 'en', init: () => { try { localStorage.setItem('postique.dev.music', '1'); } catch { /* */ } } });
+const L = await launch({ w: 390, h: 844, dpr: 2, lang: 'en', init: () => { try { localStorage.setItem('postique.dev.music', '1'); localStorage.setItem('postique.dev.reels', '1'); } catch { /* */ } } });
 const { page } = L;
 const shot = (n) => OUT && page.screenshot({ path: `${OUT}/add-${n}.png` });
 await home(page);

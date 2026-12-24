@@ -9,6 +9,7 @@
  *
  * Not covered here (needs a phone or emulator, see android/ci/save.sh): MediaStore, the real share sheet, permissions.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

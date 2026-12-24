@@ -72,11 +72,11 @@ if (process.env.DORMANT) {
 }
 
 // ---- AC6: chips
-const six = ['w0-dump', 'w1-trip', 'w0-wrapped', 'booth', 'cover', 'ticket']; // w1-trip is "New"
+const six = ['dump', 'w1-birthday', 'bestie', 'booth', 'cover', 'ticket']; // w1-birthday is "New"
 let r = await chips(file(six), { shot: 'home-trending-en.png' });
 check('AC6 a good file: at most 5 chips on Home', r.all > 0 && r.all <= 5, `${r.all} chips: ${r.names.join(', ')}`);
 check('AC6 chip text is "🔥 Trending"', r.text.includes('Trending'), r.text);
-check('AC6 New wins over Trending (a New card has one chip)', r.news > 0 && !r.names.includes('Trip recap'), r.names.join(', '));
+check('AC6 New wins over Trending (a New card has one chip)', r.news > 0 && !r.names.includes('Birthday'), r.names.join(', '));
 check('AC6/AC7 0 console errors', r.errors === 0, r.errors);
 r = await chips(file(six), { lang: 'hi', shot: 'home-trending-hi.png' });
 check('AC8 Hindi chip', r.text.includes('ट्रेंडिंग'), r.text);

@@ -4,6 +4,7 @@
  *   node qa/r1f2-codec.mjs            checks
  *   node qa/r1f2-codec.mjs --write    re-pins src/creator/contract-ids.json from the registered templates (only when a change is intended and the lead agreed)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, openPage, root } from './creator-lib.mjs';

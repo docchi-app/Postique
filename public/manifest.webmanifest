@@ -1,7 +1,7 @@
 {
   "name": "Postique",
   "short_name": "Postique",
-  "description": "Pick a template, add your photos, post. Ready-made Reels, Stories and Status.",
+  "description": "Pick a template, add your photos, post. Carousels, Stories and Status.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

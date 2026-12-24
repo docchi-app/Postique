@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* R1 fix-3 self-check: every count x layout x frame x aspect (real engine + creator rules), geometry, draft round-trip, old-draft open. node qa/r1f3-layouts.mjs */
+import './shell-on.mjs';
 import { serve, openPage } from './creator-lib.mjs';
 const srv = await serve(5198);
 const { browser, page, errors } = await openPage();

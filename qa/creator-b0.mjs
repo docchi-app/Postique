@@ -8,6 +8,7 @@
  *  5. a deleted kit draws with the neutral kit (no crash); the live kit's name reaches the draw
  *  6. fitText, oklch round trip, drawFrame stub, markLog
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

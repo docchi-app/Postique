@@ -1,4 +1,5 @@
 // node qa/reel-look.mjs URL OUT [sheet ...] : the Product reel on real sample photos, one sheet per theme
+import './shell-on.mjs';
 import { createRequire } from 'module'; import fs from 'fs';
 const { chromium } = createRequire('/')('playwright');
 const [url, out, ...only] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });

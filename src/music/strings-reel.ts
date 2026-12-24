@@ -3,6 +3,7 @@
  * The lead folds this into i18n.ts after W3a and W3b have merged. Code outside React reads the language with `mr()`.
  */
 import type { Lang } from '../i18n';
+import { appLang } from '../ui/shellFlags';
 
 const mmss = (s: number) => {
   const t = Math.max(0, Math.floor(s + 1e-6));
@@ -77,6 +78,7 @@ const en = {
   licMediabunny: 'Mediabunny (MPL-2.0): reads and writes the video and audio files.',
   licAac: 'AAC encoder from FFmpeg, licensed under the GNU LGPL v2.1 or later. Postique loads it as a separate file; you can replace it.',
   licMedia3: "Media3 (Apache-2.0), from Google: finishes Reels with music into an MP4 on the phones that can't make H.264 in the browser. App only.",
+  licMedia3Plain: "Media3 (Apache-2.0), from Google: finishes videos into an MP4 on the phones that can't make H.264 in the browser. App only.",
   licSource: 'Source',
   licText: 'LGPL 2.1 text',
   licCredits: 'Photos and fonts: see Credits.',
@@ -148,6 +150,7 @@ const hi: typeof en = {
   licMediabunny: 'Mediabunny (MPL-2.0): वीडियो और ऑडियो फ़ाइलें पढ़ता और लिखता है।',
   licAac: 'FFmpeg का AAC एन्कोडर, GNU LGPL v2.1 या नए के तहत। Postique इसे अलग फ़ाइल के रूप में लोड करता है; आप इसे बदल सकते हैं।',
   licMedia3: 'Media3 (Apache-2.0), Google से: जिन फ़ोन के ब्राउज़र में H.264 नहीं बनता, उनमें संगीत वाली रील को MP4 में बदलता है। सिर्फ़ ऐप में।',
+  licMedia3Plain: 'Media3 (Apache-2.0), Google से: जिन फ़ोन के ब्राउज़र में H.264 नहीं बनता, उनमें वीडियो को MP4 में बदलता है। सिर्फ़ ऐप में।',
   licSource: 'सोर्स',
   licText: 'LGPL 2.1 पाठ',
   licCredits: 'फ़ोटो और फ़ॉन्ट: क्रेडिट्स देखें।',
@@ -160,9 +163,5 @@ export { mmss };
 
 /** The words for the language the app is in now (for code that is not a component). */
 export const mr = (): MusicReelStrings => {
-  try {
-    return localStorage.getItem('postique.lang') === 'hi' ? hi : en;
-  } catch {
-    return en;
-  }
+  return appLang() === 'hi' ? hi : en;
 };

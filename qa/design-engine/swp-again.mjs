@@ -3,6 +3,7 @@
  * The buttons of a post begun with photos (T11 without Home): Arrange again, Another design, Check again, the line, the new draft.
  * Own server, about a minute:  node qa/design-engine/swp-again.mjs [a,b,c,d,e]     (SHOTS=folder: pictures at 390 px)
  */
+import '../shell-on.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';

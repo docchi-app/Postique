@@ -11,6 +11,7 @@
  * ONLY=price|label|two   one check of `locked`; FRESH=undo|redo  `shared` ends by opening the post anew after that step, in place of saving
  * PHOTOS=<n> photos to add (4), SLIDES=<n> the slides the post must then have, LANG_=hi.
  */
+import './shell-on.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

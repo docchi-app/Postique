@@ -5,7 +5,8 @@
  *   - a known id that is no longer on Home without an entry in `notes` fails (add the note, with the reason);
  *   - a note for an id that is on Home again fails (delete the note);
  *   - a note that names a rename target must point at an id on Home;
- *   - an id on Home that is not in `ids` fails (add it, so a later removal is noticed).
+ *   - an id on Home that is not in `ids` fails (add it, so a later removal is noticed);
+ *   - a retired template (src/templates/retired.ts) needs no note, that list is the reason; it may not be on Home and must keep its name for old drafts.
  *   node qa/notify-ids.mjs
  */
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -17,7 +18,7 @@ import { build } from 'esbuild';
 const dir = mkdtempSync(join(tmpdir(), 'pq-ids-'));
 const file = join(dir, 'check.mjs');
 await build({
-  stdin: { contents: "export { SPLIT } from './src/ui/homeSplit';", resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: "export { SPLIT, NOTIF_NAME, cardOf } from './src/ui/homeSplit'; export { RETIRED } from './src/templates/retired';", resolveDir: process.cwd(), loader: 'ts' },
   bundle: true,
   platform: 'node',
   format: 'esm',
@@ -26,7 +27,7 @@ await build({
   define: { __APP_BUILD__: '"t"', __NATIVE_BUILD__: 'false', __NATIVE_API__: '2', __COMMIT_TIME__: '0', __PQ_TEST__: 'false' },
   loader: { '.png': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl', '.svg': 'dataurl', '.css': 'empty' },
 });
-const { SPLIT } = await import(pathToFileURL(file).href);
+const { SPLIT, NOTIF_NAME, cardOf, RETIRED } = await import(pathToFileURL(file).href);
 rmSync(dir, { recursive: true, force: true });
 
 const now = new Set([...SPLIT.personal, ...SPLIT.creator].map((c) => c.t.id));
@@ -37,7 +38,7 @@ let bad = 0;
 const fail = (m) => (console.log('FAIL', m), bad++);
 
 for (const id of ids) {
-  if (!now.has(id) && !(typeof notes[id] === 'string' && notes[id].trim())) {
+  if (!now.has(id) && !RETIRED.has(id) && !(typeof notes[id] === 'string' && notes[id].trim())) {
     fail(`${id}: was on Home and is gone, with no entry in qa/notify-known-ids.json "notes" (say "removed" or "renamed to <id>")`);
   }
 }
@@ -46,6 +47,11 @@ for (const [id, why] of Object.entries(notes)) {
   if (!ids.has(id)) fail(`${id}: has a note but is not in "ids"`);
   const to = /^renamed to (\S+)$/.exec(String(why));
   if (to && !now.has(to[1])) fail(`${id}: "${why}" but ${to[1]} is not on Home`);
+}
+for (const id of RETIRED) {
+  if (now.has(id)) fail(`${id}: in RETIRED but on Home`);
+  if (!ids.has(id)) fail(`${id}: in RETIRED but not in "ids" (a typo, or it was never on Home)`);
+  if (!cardOf(id) || !NOTIF_NAME[id]) fail(`${id}: retired, but lost its Home or notification name (old drafts still need them)`);
 }
 for (const id of now) if (!ids.has(id)) fail(`${id}: on Home but not in qa/notify-known-ids.json "ids" (add it)`);
 
@@ -59,6 +65,6 @@ try {
   /* no origin/main, or the file is not on main yet */
 }
 
-console.log(`${now.size} ids on Home, ${ids.size} known, ${Object.keys(notes).length} noted`);
+console.log(`${now.size} ids on Home, ${ids.size} known, ${Object.keys(notes).length} noted, ${RETIRED.size} retired`);
 console.log(bad ? `${bad} problem(s)` : 'ids ok');
 process.exit(bad ? 1 : 0);

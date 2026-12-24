@@ -6,6 +6,7 @@
  * search / segments / chips block scrolls the list (up) or closes the sheet (down).
  *   URL=http://localhost:4173 node qa/music-swipes.mjs
  */
+import './shell-on.mjs';
 import { boot, makeChecker, openAddMusic } from './music-common.mjs';
 const { st, check } = makeChecker();
 const note = (s) => console.log('note ' + s);

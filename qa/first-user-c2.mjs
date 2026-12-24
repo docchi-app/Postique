@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* First-time user fixes C2: back closes one sheet at a time, short WhatsApp number, "Starts at" matches the box, still-post Music words, colour name, setup card.
  *   node qa/first-user-c2.mjs        (URL= a running server; SHOTS=dir for pictures; LANG_=hi; W=360 H=640) */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

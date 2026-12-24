@@ -4,6 +4,7 @@
  * and every button is >= 44 px, at 360x640 + 390x844, keyboard up (viewport 55 %) and down, EN + HI, Personal + Creator, with a long word in the field.
  *   node qa/r1f2-words-overlap.mjs [OUT]      (vite dev server on URL, default http://127.0.0.1:5173; one QA suite at a time)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { launch, openCreator, url } from './b1/open.mjs';
 const OUT = process.argv[2] || 'qa-shots/r1f2-words';

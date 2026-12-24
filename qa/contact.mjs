@@ -6,6 +6,7 @@
  *
  * Keep the PNG out of git (it is big); share its path. Needs the dev server (URL=http://localhost:5173) serving qa/harness.html.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

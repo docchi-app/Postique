@@ -16,6 +16,7 @@
  *
  *   node qa/back.mjs      (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { seed } from './drafts-lib.mjs';
 const require = createRequire(import.meta.url);

@@ -1,4 +1,5 @@
 // The real Save of Product reel (5 products): the MP4's length against the preview's, with a song and with Motion none. OUT=dir keeps files and frames.
+import './shell-on.mjs';
 import { execFileSync } from 'node:child_process';
 import { chromium, open, wait, openProductReel, look, addSong, tool, SCRATCH } from './reel-phone-lib.mjs';
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });

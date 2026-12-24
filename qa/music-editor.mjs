@@ -16,6 +16,7 @@
  *
  *   node qa/music-editor.mjs [OUT]     (env URL, default http://localhost:5173; OUT keeps the screenshots)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -31,7 +32,7 @@ const short14 = path.join(dir, 'click-128-14s.wav');
 if (!fs.existsSync(short14)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dir, 'click-128.wav'), '-t', '14', short14]);
 const hooks = () => {
   try {
-    localStorage.setItem('postique.dev.hooks', '1');
+    localStorage.setItem('postique.dev.hooks', '1'); localStorage.setItem('postique.dev.reels', '1');
   } catch {
     /* an opaque frame */
   }

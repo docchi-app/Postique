@@ -8,6 +8,7 @@
  *   PQ_COMMIT_TIME=1 npm run build:native && node qa/sheet-touch.mjs qa-shots/b041/touch     CFG=a,b (390x844 en, 360x800 hi)  TPL=carousel,story,reel  FIX=1 (inject candidate CSS fix)
  * Exit code 1 when any swipe fails. Report: <out>/report.txt (one line per swipe) + a shot of each failing sheet.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './drafts-lib.mjs';

@@ -5,6 +5,7 @@
  *   npm run build && npx vite preview --port 4173 &  then  URL=http://localhost:4173 node qa/ekdor-ui.mjs OUT
  * Also checks: the card is first on Personal with a Reel mark and "New"; the Words tool has the 5 photo groups and the closing group; 0 console errors.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

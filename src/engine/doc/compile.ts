@@ -4,6 +4,7 @@
  */
 import { jobDoc } from './jobdoc';
 import { W } from '../../creator/strings-b2';
+import { appLang } from '../../ui/shellFlags';
 import { liveKit } from '../../creator/live';
 import { creatorOf } from '../../templates/creator/stubs';
 import { themeOf } from '../../creator/oklch';
@@ -45,7 +46,7 @@ const labelOf = (f: { key: string; label: [string, string]; multiline?: boolean;
 /** The offer's number and date hints say "e.g." and never a day already gone: read when shown, in the app's language. */
 const example = (key: 'big' | 'ends') => ({
   get placeholder() {
-    return W[globalThis.localStorage?.getItem('postique.lang') === 'hi' ? 'hi' : 'en'][`${key}Hint`];
+    return W[appLang()][`${key}Hint`];
   },
 });
 

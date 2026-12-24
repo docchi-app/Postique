@@ -6,6 +6,7 @@
  *     in the drafts database is read back by the app's own reader and must hold the same look and layout. Then the draft is closed and opened: same frame button.
  *  2. The reader alone: every frame on every template, every text option, every layout id; an unknown frame falls back; an old record reads as before.
  */
+import './shell-on.mjs';
 import { chromium, makeChecker, photos } from './drafts-lib.mjs';
 const URL_ = process.env.URL || 'http://localhost:5199/';
 const only = process.argv[2]?.split(',');

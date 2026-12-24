@@ -1,4 +1,5 @@
 // Words fit meter shots (screens 28-32): Fits / Smaller text / Too long, EN + HI, 390x844 and 360x640 with the keyboard up.
+import '../shell-on.mjs';
 import fs from 'node:fs';
 import { launch, openCreator } from './open.mjs';
 const OUT = process.argv[2] || 'qa-shots/b1/meter';

@@ -5,6 +5,7 @@
  *   B2 switching View and back keeps every item (photos + words)
  *   B3 a feed card opens with the kit's photos as items (up to 3)
  */
+import './shell-on.mjs';
 import { serve, openPage } from './creator-lib.mjs';
 import { readFileSync } from 'node:fs';
 

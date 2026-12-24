@@ -13,6 +13,7 @@
  *   APP  the app build: a "new designs" notification tap while on Music goes to Templates and the card is in view (AC3 g); NotifySheet covers the bar (AC4)
  * (AC3 a-f and h are in qa/back.mjs; AC5 scroll p95 is qa/feed.mjs with DEV_MUSIC=1; AC7 is qa/same.mjs.)
  */
+import './shell-on.mjs';
 import path from 'node:path';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,6 +40,7 @@ rmSync(tmp, { recursive: true, force: true });
 const FLAG_ON = () => {
   try {
     localStorage.setItem('postique.dev.music', '1');
+    localStorage.setItem('postique.dev.reels', '1');
   } catch {
     // about:blank has no storage
   }
@@ -46,6 +48,7 @@ const FLAG_ON = () => {
 const FLAG_OFF = () => {
   try {
     localStorage.setItem('postique.dev.music', '0');
+    localStorage.setItem('postique.dev.reels', '1');
   } catch {
     // about:blank has no storage
   }
