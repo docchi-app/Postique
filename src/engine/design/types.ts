@@ -6,6 +6,7 @@
  */
 import type { SampleId } from '../samples.data';
 import type { Surface } from './surfaces';
+import type { Join } from './join';
 
 export type Three = { en: string; hinglish: string; hindi: string };
 /** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
@@ -135,6 +136,8 @@ export type Design = {
   surface?: Surface;
   ink: string;
   accent: string;
+  /** One part at every join: a fold or a window bar (join.ts). */
+  join?: Join;
   /** A person's photo with no known face shows its top, not its middle, so heads stay in (a photo spot's own `fy` wins). Every new design sets this. The six from December do not: their pictures are frozen. */
   keepTop?: boolean;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */

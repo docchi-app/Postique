@@ -8,6 +8,7 @@ import { UNIT } from '../../templates/wave5/strip-b';
 import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
 import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
+import { drawJoins } from './join';
 import { clearJoins, nearOf } from './clear';
 import { areaOf, pullBack, type Neighbour } from './pull';
 import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
@@ -78,6 +79,7 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
       const { parts: moved, moves } = settle(a);
       const near = nearOf(a, moved, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves);
       const jobs = byPass[a.pass ?? 0];
+      if (d.join && a.pass === PASSES - 1) drawJoins(a, d.join);
       jobs.forEach(({ i, shot }, order) => {
         const p = moved[i];
         const wait = waitOf(p, order, jobs.length);

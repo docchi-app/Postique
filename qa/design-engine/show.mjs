@@ -65,7 +65,7 @@ try {
       save(`${name}-plain-nofinder.jpg`, await page.evaluate(([d, z]) => window.api.show(d, 'plain', z), [design, k]));
     } else for (const set of flag('faces') ? ['faces'] : ['en', 'hindi', 'plain', 'faces']) save(`${name}${set === 'en' ? '' : '-' + set}.jpg`, await page.evaluate(([d, s, z]) => window.api.show(d, s, z), [design, set, k]));
     for (const line of await page.evaluate((d) => window.api.notes(d), design)) console.log('note:', line);
-    if (flag('alone')) console.log('pixels that differ when a slide is drawn alone:', await page.evaluate(([d, s]) => window.api.alone(d, s), [design, flag("faces") ? "faces" : "en"]));
+    if (flag('alone')) console.log('pixels that differ when a slide is drawn alone:', await page.evaluate(([d, s, b]) => window.api.alone(d, s, b), [design, flag("faces") ? "faces" : "en", bodies]));
   }
 } catch (e) {
   failed = true;

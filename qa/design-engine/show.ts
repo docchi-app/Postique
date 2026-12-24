@@ -143,9 +143,9 @@ const api = {
   drags: (d: Design) => drags(d),
   paper,
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
-  async alone(d: Design, set: Set = 'en') {
+  async alone(d: Design, set: Set = 'en', bodies?: number) {
     const t = compileDesign(d);
-    const { c, n, input } = await draw(t, set, 1);
+    const { c, n, input } = await draw(t, set, 1, bodies ? seqOfLength(t.seq!, bodies) : undefined);
     const one = document.createElement('canvas');
     [one.width, one.height] = [360, 450];
     return Array.from({ length: n }, (_, i) => {

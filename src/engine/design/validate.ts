@@ -4,6 +4,7 @@ import { inShape, type PhotoShape } from '../shapes';
 import { cutOf, expand, pictureOf, widened } from './parts';
 import { areaOf, meet, roomOf, type Area } from './pull';
 import { inkFaults } from './ink';
+import { joinFaults } from './join';
 import { ABOUT, MIN_WORD, type FreePart, type Part, type WordPart } from './types';
 
 type Kind = 'sides' | 'num' | 'str' | 'bool' | 'list' | { of: string[] } | { min: number; max: number; int?: boolean };
@@ -21,7 +22,7 @@ const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, group: 'str', n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: 'list', rows: 'list', gap: range(0, 60) } },
 };
-const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'slides', 'samples'];
+const TOP = ['schema', 'id', 'name', 'nameHi', 'plainName', 'about', 'paper', 'fibres', 'surface', 'ink', 'accent', 'keepTop', 'join', 'slides', 'samples'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -75,6 +76,7 @@ export function validateDesign(input: unknown): string[] {
   if (input.keepTop !== undefined && wrong(input.keepTop, 'bool')) out.push('"keepTop" must be true or false.');
   const { slides, samples } = input;
   if (!Array.isArray(slides)) return [...out, '"slides" is missing: add a list of slides.'];
+  out.push(...joinFaults(input.join, slides.length));
   if (slides.length !== 1 && (slides.length < 3 || slides.length > 10)) out.push(`There are ${slides.length} slides: use 1 (a single post) or 3 to 10.`);
   if (!Array.isArray(samples)) out.push('"samples" is missing: add a list of sample photos.');
   else samples.forEach((s, i) => !(s in SAMPLES) && out.push(`Sample ${i + 1}, "${s}", is not a sample photo: check its name.`));
