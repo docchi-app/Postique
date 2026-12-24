@@ -202,16 +202,18 @@ type Found = ReturnType<typeof findPlace>;
 /** Answers by photo (its list of faces), then by everything else the answer hangs on. */
 const answers = new WeakMap<Face[], Map<string, Found & { of: Face[] }>>();
 const NONE: Face[] = [];
+/** Answers kept for one photo: the keys are long, and a post has many photos. */
+const KEEP = 300;
 /** `findPlace`, which remembers: the same photo in the same print is asked about again whenever another photo of the slide changes. */
 export function placeOnce(faces: Face[], g: Frame, near: Near, at: { dx: number; dy: number }, free = true, maybe: Face[] = NONE): Found {
   const of = faces.length ? faces : maybe;
   const slab = (s: Slab) => `${s.x},${s.y},${s.hw},${s.hh},${s.cos},${s.sin}`;
-  const key = [g.a, g.b, g.e, g.f, g.w, g.h, g.dw, g.dh, near.cut, near.wide, near.tall, near.zoom, at.dx, at.dy, free, faces.length, maybe.length, near.over.map(slab).join(';'), near.words.map(slab).join(';')].join('|');
+  const key = [g.a, g.b, g.e, g.f, g.w, g.h, g.dw, g.dh, JSON.stringify(near.cut), near.wide, near.tall, near.zoom, at.dx, at.dy, free, faces.length, maybe.length, near.over.map(slab).join(';'), near.words.map(slab).join(';')].join('|');
   let mine = answers.get(of);
   if (!mine) answers.set(of, (mine = new Map()));
   let hit = mine.get(key);
   if (hit?.of !== maybe) {
-    if (mine.size > 2000) mine.clear();
+    if (mine.size >= KEEP) mine.clear();
     mine.set(key, (hit = { ...findPlace(faces, g, near, at, free, maybe), of: maybe }));
   }
   return hit!;

@@ -7,7 +7,11 @@ const server = await createServer({ root: fileURLToPath(new URL('../../', import
 after(() => server.close());
 const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
 const { alike, takenAt } = await server.ssrLoadModule('/src/engine/design/read.ts');
-const { DESIGNS } = await server.ssrLoadModule('/src/templates/designs/index.ts');
+const { cropLive } = await server.ssrLoadModule('/src/engine/crop.ts');
+const { findPlace, placeOnce } = await server.ssrLoadModule('/src/engine/design/place.ts');
+const { priceSlide } = await server.ssrLoadModule('/src/engine/design/price.ts');
+const { compileDesign } = await server.ssrLoadModule('/src/engine/design/compile.ts');
+const { DESIGNS, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
 const { defaultSeq, repeats, slideList } = await server.ssrLoadModule('/src/engine/seq.ts');
 const { slideNow } = await server.ssrLoadModule('/src/engine/design/compile.ts');
 const { isWhite } = await server.ssrLoadModule('/src/engine/design/parts.ts');
@@ -89,4 +93,67 @@ test('rank: designs that hold the photos, fewest faults first, the same each tim
 });
 test('rank: from photos, only designs marked for any photo', () => {
   assert.deepEqual(forAny([{ id: 'a', design: { about: 'any' } }, { id: 'b', design: { about: 'trip' } }, { id: 'c' }]).map((t) => t.id), ['a']);
+});
+const some = (n) => Array.from({ length: n }, (_, i) => shot(i, { shape: i % 3 ? 0.67 : 1.5, faces: [{ x: 0.1 + (i % 4) * 0.2, y: 0.1 + (i % 3) * 0.2, w: 0.2, h: 0.2 }] }));
+test('a photo only ever shown as a blur still has a spot', () => {
+  let tried = 0;
+  const sharp = (o) => (Array.isArray(o) ? o.flatMap(sharp) : o && typeof o === 'object' ? [...(o.kind === 'photo' && !o.blur && o.same === undefined ? [o] : []), ...Object.values(o).flatMap(sharp)] : []);
+  for (const live of LIVE) for (let k = 0; ; k++) {
+    const d = structuredClone(live);
+    const p = sharp(d.slides)[k];
+    if (!p) break;
+    p.blur = true;
+    const t = compileDesign(d);
+    const seq = defaultSeq(t.seq);
+    const spots = spotsOf(t, seq);
+    const slots = Math.max(...slideList(t, seq).flatMap((s) => s.slots)) + 1;
+    assert.equal(Array.from(spots).filter(Boolean).length, slots, `${d.id} ${k}`);
+    if (spots.some((s) => !s.share)) tried++;
+    if (k > 2) continue;
+    const a = arrange(t, seq, some(slots + 1));
+    assert.equal(a.order.length, slots);
+    assert.ok(a.order.every(Number.isInteger));
+  }
+  assert.ok(tried > 14, `${tried}`);
+});
+test('a live preview changes nothing, and is not disturbed', () => each((t, seq, spots) => {
+  const plain = arrange(t, seq, some(spots.length + 1));
+  const photos = some(spots.length + 1);
+  // A preview that has just been told of the faces: every ease is at its start.
+  const ease = () => ({ cfg: { bias: 'auto', faces: null, maybe: null, sal: null }, from: { bias: 'auto', faces: null, maybe: null, sal: null }, t0: 1000 });
+  for (const p of photos) p.img.info.ease = ease();
+  Object.assign(cropLive, { on: true, now: 1000 });
+  const live = arrange(t, seq, photos);
+  Object.assign(cropLive, { on: false, now: 0 });
+  assert.deepEqual([live.order, live.was, live.left], [plain.order, plain.was, plain.left], t.id);
+  for (const p of photos) assert.deepEqual(p.img.info.ease, ease());
+}));
+test('a photo the person dragged is judged where it is, and stays in its spot', () => {
+  let seen = 0;
+  each((t, seq, spots) => {
+    // The face is in the top left corner; the person shows the bottom right, close up.
+    const photos = spots.map((_, i) => shot(i, { faces: [{ x: 0.05, y: 0.05, w: 0.2, h: 0.2 }] }));
+    photos.forEach((p, i) => { if (i % 2 === 0) p.img.pan = { z: 3, u: 0.9, v: 0.9 }; });
+    const a = arrange(t, seq, photos);
+    a.order.forEach((p, i) => i % 2 || assert.equal(p, i, t.id));
+    const judged = slideList(t, seq).flatMap((_, i) => priceSlide(t, seq, photos.map((p) => p.img), i).faces).filter((f) => f.slot % 2 === 0);
+    assert.ok(judged.every((f) => f.gone), t.id);
+    seen += judged.length;
+  });
+  assert.ok(seen > 14);
+});
+test('arches of two kinds in the same place do not share an answer', () => {
+  let differ = 0;
+  for (let i = 0; i < 60; i++) {
+    const faces = [{ x: 0.02 + (i % 10) * 0.07, y: 0.02 + Math.floor(i / 10) * 0.03, w: 0.25, h: 0.25 }];
+    const g = { a: 1, b: 0, c: 0, d: 1, e: 60, f: 60, w: 200, h: 260, dw: 210, dh: 280 };
+    const [round, point] = [false, true].map((p) => {
+      const near = { cut: { arch: 0.5, point: p }, over: [], words: [], wide: 1080, tall: 450, lift: 0, zoom: 1 };
+      const [once, plain] = [placeOnce(faces, g, near, { dx: -5, dy: -8 }), findPlace(faces, g, near, { dx: -5, dy: -8 })];
+      assert.deepEqual(once.place, plain.place);
+      return JSON.stringify(once.place);
+    });
+    if (round !== point) differ++;
+  }
+  assert.ok(differ > 5, `${differ}`);
 });

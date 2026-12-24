@@ -14,17 +14,16 @@ import type { PhotoPart } from './types';
 export type Spot = { slide: number; share: number; shape: number; large: boolean; /** See PhotoPart. */ group?: string };
 export type Shot = { img: Img; r: Reading };
 
-/** One per photo slot, by slot number. A photo shown twice counts by its biggest sharp print. */
+/** One per photo slot, by slot number. A photo shown twice counts by its biggest sharp print; one only ever shown as a blur has no share. */
 export function spotsOf(tpl: Template, seq: SeqSlide[]): Spot[] {
   const out: Spot[] = [];
   slideList(tpl, seq).forEach(({ slide, slots }, i) => {
     const shots = partsNow(tpl, seq, [], i).filter((p): p is PhotoPart => p.kind === 'photo');
     slide.spots?.forEach((s, k) => {
       const [p, at] = [shots[k], slots[s.photo]];
-      if (!p || p.blur) return;
       const q = pictureOf(p);
-      const share = Math.min(1, (p.w * p.h) / (360 * 450));
-      if (!out[at] || share > out[at].share) out[at] = { slide: i, share, shape: q.w / q.h, large: !s.small, group: p.group };
+      const share = p.blur ? 0 : Math.min(1, (p.w * p.h) / (360 * 450));
+      if (!out[at] || share > out[at].share) out[at] = { slide: i, share, shape: q.w / q.h, large: !s.small && !p.blur, group: p.group };
     });
   });
   return out;
@@ -98,10 +97,11 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
       if (words.some((w) => Math.min(f.x1, w.x1) - Math.max(f.x0, w.x0) > 2 && Math.min(f.y1, w.y1) - Math.max(f.y0, w.y0) > 2)) add('word');
     }
     spots.forEach((s, i) => {
+      if (!s.share) return;
       out.away += (1 - Math.min(shots[order[i]].r.shape / s.shape, s.shape / shots[order[i]].r.shape)) * s.share;
       if (poor[order[i]] && s.slide === 0) out.cover.push(i);
       if (poor[order[i]] && s.share > top - 0.01) out.large.push(i);
-      for (let j = 0; j < i; j++) if (Math.abs(s.slide - spots[j].slide) < 2 && same[order[i]][order[j]]) out[order[i] === order[j] && (s.large || spots[j].large) ? 'next' : 'twins'].push(i);
+      for (let j = 0; j < i; j++) if (spots[j].share && Math.abs(s.slide - spots[j].slide) < 2 && same[order[i]][order[j]]) out[order[i] === order[j] && (s.large || spots[j].large) ? 'next' : 'twins'].push(i);
       if (s.large && spots.some((q, j) => j < i && q.large && order[j] === order[i])) out.twice.push(i);
     });
     return out;
@@ -109,9 +109,9 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
 
   // Photos past the last spot wait in the tray, at the end of `own`. With fewer photos than spots they go round again.
   const own = Array.from({ length: Math.max(n, m) }, (_, i) => i % m);
-  /** Photos keep to their group. The tray belongs to the unmarked spots. */
+  /** A photo the person has dragged was placed for its spot, so it stays there. The others keep to their group. The tray belongs to the unmarked spots. */
   const homes = shots.map((_, p) => new Set(own.flatMap((q, i) => (q === p ? [spots[i]?.group] : []))));
-  const may = (i: number, p: number) => i >= n ? homes[p].has(undefined) : homes[p].has(spots[i].group);
+  const may = (i: number, p: number) => shots[p].img.pan ? false : i >= n ? homes[p].has(undefined) : homes[p].has(spots[i].group);
   const used = (all: number[]) => all.slice(0, n);
   const start = count(used(own));
   const most = full + MOST;
@@ -134,6 +134,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[]): Arranged
       if (d !== undefined && d < 0) pick = { all, c, rank };
     };
     for (const i of [...bad].sort((a, b) => a - b)) {
+      if (shots[best[i]].img.pan) continue;
       for (let j = 0; j < best.length; j++) {
         if (best[i] === best[j] || (bad.has(j) && j < i) || !may(i, best[j]) || !may(j, best[i])) continue;
         const all = [...best];

@@ -22,6 +22,8 @@ export const facesOf = (img?: Img): Face[] => [...(img?.info?.faces ?? []), ...(
 /** `quick`: the prints where the designer put them, not moved to keep faces off a join: much faster, for choosing what to look at. */
 export function priceSlide(tpl: Template, seq: SeqSlide[], photos: Img[], i: number, quick = false): Priced {
   const out: Priced = { faces: [], words: [] };
+  // No ease, for the crop or for a print that moves off a join: this asks where things end up, whatever a live preview is doing, and must not disturb it.
+  photos = photos.map((p) => (p?.info ? { ...p, info: { ...p.info, ease: undefined } } : p));
   const now = slideNow(tpl, seq, quick ? [] : photos, i);
   if (!now) return out;
   const { slide, slots } = slideList(tpl, seq)[i];
@@ -40,11 +42,12 @@ export function priceSlide(tpl: Template, seq: SeqSlide[], photos: Img[], i: num
     if (p.blur || (now.blur?.[k] && !isWhite(p)) || !info || !judged.length) return;
     const g = frameOf(p, img, x);
     const near = now.near(at);
-    // No ease: this asks where the photo ends up, and must not disturb a preview.
-    const c = cropFor({ ...img, info: { ...info, ease: undefined } }, g.dw, g.dh, g.w, g.h, p.fy ?? 0.4, 0.5, p.top0);
-    const base = { dx: (g.w - g.dw) * c.fx, dy: (g.h - g.dh) * c.fy };
+    // The person's own zoom, as `cover()` (draw.ts) takes it: never so far out that a gap shows.
+    const own = img.pan ? Math.max(img.pan.z, Math.min(1, 1 / near.zoom)) : 1;
+    const c = cropFor(img, g.dw * own, g.dh * own, g.w, g.h, p.fy ?? 0.4, 0.5, p.top0);
+    const base = { dx: (g.w - g.dw * own) * c.fx, dy: (g.h - g.dh * own) * c.fy };
     const auto = !img.bias || img.bias === 'auto';
-    const { dx, dy, z } = info.faces.length || info.maybe?.length ? placeOnce(info.faces, g, near, base, auto, info.maybe).place : { ...base, z: 1 };
+    const { dx, dy, z } = !img.pan && (info.faces.length || info.maybe?.length) ? placeOnce(info.faces, g, near, base, auto, info.maybe).place : { ...base, z: own };
     // People far behind do not count. An unsure box, which may be no face, makes no sure one small.
     const tall = Math.max(0, ...info.faces.map((f) => f.h));
     const most = Math.max(...judged.map((f) => f.h));
