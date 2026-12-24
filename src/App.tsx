@@ -27,7 +27,7 @@ import { closeTopOverlay, listenNativeBack } from './platform/back';
 import { isNative } from './platform';
 import { toast } from './platform/toast';
 import * as db from './drafts/db';
-import { CantOpen, decode, photoIdsIn, templateOf } from './drafts/codec';
+import { CantOpen, decode, filesOf, photoIdsIn, templateOf } from './drafts/codec';
 import { saver, type SaveState } from './drafts/queue';
 import { draftsChanged } from './drafts/bus';
 import { commitDeletes, markBroken, newId, templateName } from './drafts/store';
@@ -54,6 +54,8 @@ type Post = {
   left?: number;
   /** As it was then, when it had no draft yet. */
   last?: Draft;
+  /** Left untouched and the same template opened again: that post goes on in its place. */
+  again?: Post;
 };
 type Confirm = null | 'discard' | 'fail';
 
@@ -261,14 +263,22 @@ export function App() {
   const writing = useRef<string | null>(null);
   const lane = useRef<Promise<void>>(Promise.resolve());
   const onScreen = (p: Post) => post.current === p && !p.closed && !leaving.current;
-  /** `work(true)`: the post is on screen (again). `work(false)`: it is only in storage. */
-  const later = (p: Post, work: (here: boolean) => Promise<void> | void) => {
+  /** Left with nothing done in it, and the post on screen is the same template, just as untouched: to the person it is the same post. */
+  const openedAgain = (p: Post) => {
+    const d = draftRef.current;
+    return !p.id && !p.dropped && !!p.last && !post.current.id && !post.current.dropped && !creating.current && !noSave.current && !!d && !d.tpl.design?.isPlain === !p.last.tpl.design?.isPlain && sameEdits(d, p.last);
+  };
+  /** `work(p, true)`: the post is on screen (again). `work(p, false)`: it is only in storage. */
+  const later = (from: Post, work: (p: Post, here: boolean) => Promise<void> | void) => {
     lane.current = lane.current.then(async () => {
+      let p = from;
+      while (p.again) p = p.again;
       while (leaving.current || (p.closed && post.current === p) || (p.id && reading.current === p.id)) await new Promise((r) => setTimeout(r, 50));
+      if (post.current !== p && openedAgain(p)) p = p.again = post.current;
       const here = post.current === p || (!!p.id && post.current.id === p.id);
       if (!here) writing.current = p.id;
       try {
-        await work(here);
+        await work(p, here);
       } catch {
         toast(sRef.current.restoreFail);
       } finally {
@@ -279,7 +289,7 @@ export function App() {
   const edit = (p: Post, fn: (d: Draft) => Draft) => {
     const now = () => setDraft((d) => (d ? fn(d) : d));
     if (onScreen(p)) now();
-    else later(p, (here) => (here ? now() : editStored(p, fn)));
+    else later(p, (q, here) => (here ? now() : editStored(q, fn)));
   };
   const editStored = async (p: Post, fn: (d: Draft) => Draft) => {
     if (p.dropped) return;
@@ -293,16 +303,24 @@ export function App() {
     }
     if (!was) return;
     const next = fn(was);
-    if (next === was) return;
-    // Left before its first edit: this is the first one, and it makes the post a draft.
-    if (!rec && db.isFull(db.usageOf(await db.listDrafts()))) return toast(noRoom());
+    if (sameEdits(next, was)) return;
+    if (!rec) {
+      // Left before its first edit: this is the first one, and it makes the post a draft, under the same rules as any other.
+      const plain = !!was.tpl.design?.isPlain;
+      const open = draftRef.current;
+      // One draft without photos per template: the one there is (or is on screen) goes on, not this one.
+      if (!filesOf(next).length && ((open && open.tpl.id === was.tpl.id && !!open.tpl.design?.isPlain === plain) || (await db.unfinishedOf(was.tpl.id, plain)))) return;
+      // Room: "Saved" drafts give way by themselves (the save queue sees to it), unfinished ones never do.
+      if (db.isFull(db.usageOf((await db.listDrafts()).filter((r) => r.status !== 'saved')))) return toast(noRoom());
+    }
     const id = (p.id ??= newId());
     p.last = undefined;
     const status = rec?.status === 'saved' && sameEdits(was, next) ? 'saved' : 'draft';
-    saver.save(id, was, rec?.ui, status);
-    saver.save(id, next, rec?.ui, status);
+    // `!!rec`: only while the draft is still there; one deleted in the meantime stays deleted.
+    saver.save(id, was, rec?.ui, status, !!rec);
+    saver.save(id, next, rec?.ui, status, !!rec);
     await saver.flush();
-    const kept = !saver.pending;
+    const kept = !saver.waiting(id);
     saver.forget(id);
     if (!kept) {
       saver.clearState();
@@ -320,23 +338,24 @@ export function App() {
     post.current = { id: null };
   };
 
-  /** A post was saved to the phone or shared: its draft stays as "Saved ✓" and is not nudged as unfinished (Save sheet and Creator Share sheet). */
-  const markExported = (p: Post) => {
-    if (onScreen(p)) return markOpen();
-    later(p, async (here) => {
+  /** A post was saved to the phone or shared: its draft stays as "Saved ✓" and is not nudged as unfinished (Save sheet and Creator Share sheet).
+   *  `was`: the post when Save or Share was pressed; a photo that landed since is not in what was shared. */
+  const markExported = (p: Post, was: Draft) => {
+    if (onScreen(p)) return markOpen(was);
+    later(p, async (q, here) => {
       // Opened again since: only if nothing was changed after that.
-      if (here) return void ((post.current === p || !edited()) && markOpen());
-      const rec = p.id && !p.dropped ? await db.getDraft(p.id) : undefined;
-      if (!rec || rec.updated > p.left!) return;
-      await db.putDraft({ ...rec, status: 'saved' });
+      if (here) return void (post.current === p ? markOpen(was) : !edited() && markOpen(draftRef.current!));
+      const rec = q.id && !q.dropped ? await db.getDraft(q.id) : undefined;
+      if (!rec || rec.updated > q.left!) return;
+      if (!(await db.putDraft({ ...rec, status: 'saved' }, true))) return;
       cancelDrafts([rec.id]);
       draftsChanged(true);
     });
   };
-  const markOpen = () => {
-    savedDraft.current = draftRef.current;
+  const markOpen = (was: Draft) => {
+    savedDraft.current = was;
     if (idRef.current && draftRef.current) {
-      exported.current = draftRef.current;
+      exported.current = was;
       schedule(draftRef.current);
       cancelDrafts([idRef.current]);
     }
@@ -740,7 +759,14 @@ export function App() {
         if (opening.current === token) opening.current = null;
         return true;
       }
-      if (opening.current !== token) return stay(), true;
+      if (opening.current !== token) return true;
+      // The storage question on the way may have deleted this very draft: it is gone, and the post on screen stays.
+      if (replaces && !(await db.getDraft(id))) {
+        if (opening.current === token) opening.current = null;
+        toast(sRef.current.toastNudgeGone);
+        return true;
+      }
+      if (opening.current !== token) return true;
       cancelDrafts([id]);
       showing = true;
       transition(() => {
@@ -767,7 +793,10 @@ export function App() {
       toast(sRef.current.restoreFail);
     } finally {
       clearTimeout(slow);
-      if (!showing) readDone();
+      if (!showing) {
+        readDone();
+        stay();
+      }
       setRestoring(null);
     }
     return true;
@@ -905,14 +934,14 @@ export function App() {
           }}
         />
       )}
-      {exporting && creatorR1() && draft.creator && <CreatorShare d={draft} lang={lang} onClose={() => setExporting(false)} onSaved={() => markExported(here)} />}
+      {exporting && creatorR1() && draft.creator && <CreatorShare d={draft} lang={lang} onClose={() => setExporting(false)} onSaved={() => markExported(here, draft)} />}
       {exporting && !(creatorR1() && draft.creator) && (
         <ExportSheet
           d={draft}
           s={s}
           setWatermark={(v) => edit(here, (d) => ({ ...d, watermark: v }))}
           onClose={() => setExporting(false)}
-          onSaved={() => markExported(here)}
+          onSaved={() => markExported(here, draft)}
           onReview={() => {
             setExporting(false);
             setReviewKey((k) => k + 1);

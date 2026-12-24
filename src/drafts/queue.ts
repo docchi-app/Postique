@@ -18,7 +18,7 @@ import { draftsChanged } from './bus';
 
 export type SaveState = { status: 'idle' | 'saving' | 'saved' | 'error'; error?: 'quota' | 'unavailable' };
 
-type Job = { id: string; draft: Draft; ui?: unknown; status: db.DraftStatus; dirty: boolean; snapDue: boolean; files?: File[]; scanned?: File[]; since: number };
+type Job = { id: string; draft: Draft; ui?: unknown; status: db.DraftStatus; dirty: boolean; snapDue: boolean; files?: File[]; scanned?: File[]; since: number; onlyIfThere?: boolean };
 
 const DEBOUNCE = 800;
 const SNAP_AFTER = 3000;
@@ -55,12 +55,12 @@ class Saver {
     this.listeners.forEach((l) => l(state));
   }
 
-  /** The newest state of a draft to keep. Cheap: nothing is written here. */
-  save(id: string, draft: Draft, ui: unknown, status: db.DraftStatus) {
+  /** The newest state of a draft to keep. Cheap: nothing is written here. `onlyIfThere`: a draft deleted before the write is not made again. */
+  save(id: string, draft: Draft, ui: unknown, status: db.DraftStatus, onlyIfThere = false) {
     const files = filesOf(draft);
     let j = this.jobs.get(id);
     // `files` starts as the photos the draft has now: a restored draft's photos are already on the device, so one removed later is noticed.
-    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now() }));
+    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now(), onlyIfThere }));
     else {
       Object.assign(j, { draft, ui, status, snapDue: false });
       if (!j.dirty) [j.dirty, j.since] = [true, Date.now()];
@@ -93,6 +93,11 @@ class Saver {
   /** Is anything waiting to be written? */
   get pending() {
     return [...this.jobs.values()].some((j) => j.dirty);
+  }
+
+  /** Is this draft still waiting to be written? */
+  waiting(id: string) {
+    return !!this.jobs.get(id)?.dirty;
   }
 
   /** Writes everything that is waiting, now. True when nothing is left unsaved. */
@@ -187,7 +192,7 @@ class Saver {
       const bytes = files.reduce((n, f) => n + f.size, 0) + json.length * 2;
       await this.makeRoom(j.id, bytes);
       if (!this.jobs.has(j.id)) return true; // deleted while it waited
-      await db.putDraft({
+      const there = await db.putDraft({
         id: j.id,
         v: versionOf(draft),
         tplId: draft.tpl.id,
@@ -200,7 +205,8 @@ class Saver {
         photoIds: [...files.map((f) => photoIdOf(f)!), ...keptPhotoIds(j.id)],
         have: draft.raw.filter((r) => r?.src).length,
         total: visibleSlots(draft),
-      });
+      }, j.onlyIfThere);
+      if (!there) return this.jobs.delete(j.id), true;
       // The write dropped the copies of photos this draft no longer shows; if one comes back (Undo), it is copied again.
       // Photos the write dropped from the database are no longer "stored": if one comes back (Undo), it is copied again.
       new Set([...(j.files ?? []), ...(j.scanned ?? [])]).forEach((f) => files.includes(f) || markStored(f, false));
