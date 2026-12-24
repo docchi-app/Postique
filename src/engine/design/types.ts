@@ -44,13 +44,17 @@ export type PhotoPart = Box & {
   set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
   torn?: string;
+  /** `thin` and `arch` with no edge: stands on a band of the ground, with a shadow where its foot touches. */
+  stand?: boolean;
   /** Photos tied to their place by words or a row: a person's photo may only change places with another of the same group (arrange.ts). Unmarked spots are one group. Draws nothing. */
   group?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
   z?: number;
 };
+/** A window in a sheet: its box from the sheet's top left corner. */
+export type Hole = Box & { /** Default: a plain box. */ shape?: 'round' | 'arch' | 'point' };
 /** Colour or paper laid on the slide, under the prints. `over`: among the prints instead (a card on a photo). `shadow`: a soft edge shadow. */
-export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** As for a photo. */ set?: number; z?: number };
+export type SheetPart = Box & { kind: 'sheet'; col: string; paper?: boolean; over?: boolean; shadow?: boolean; /** Edges torn by hand, any of "trbl". */ torn?: string; /** Cloth or stone in this colour. */ surface?: Surface; /** Windows cut out of it: the ground shows through. */ holes?: Hole[]; /** As for a photo. */ set?: number; z?: number };
 export type TapePart = Box & { kind: 'tape'; col?: string; z?: number };
 export type LinePart = { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number; col: string; z?: number };
 export type WordPart = {
@@ -113,6 +117,16 @@ export type DesignSlide = {
   /** Middle slides this one makes no sense without (1 the first after the cover), when pages are taken out for few photos: the start of its sentence, the question it answers. A pair names each other. Draws nothing. */
   needs?: number[];
 };
+/** A strip of colour along the whole post (wall, floor, shelf). */
+export type Band = { y: number; h: number; col: string; paper?: boolean; surface?: Surface };
+/** fade: colours from the first slide to the last. bands: painted over the paper, in list order. */
+export type DrawnGround = { kind: 'fade'; cols: string[] } | { kind: 'bands'; bands: Band[] };
+/**
+ * One background under all slides, laid out again for the number of slides. `photo`: one photo of its own, the last of the fixed photo
+ * spots, starting with `sample`. `else` is drawn when the person has none that is good enough (ground.ts).
+ * A live design never gains or loses a photo ground: the photos of saved drafts would shift.
+ */
+export type Ground = DrawnGround | { kind: 'photo'; sample: SampleId; /** The height in the photo (0…1) that stays in the middle. */ fy?: number; dim?: number; /** Darkens one end, for light words. */ shade?: 'foot' | 'top'; else: DrawnGround };
 export type Design = {
   schema: 1;
   id: string;
@@ -129,6 +143,7 @@ export type Design = {
   surface?: Surface;
   ink: string;
   accent: string;
+  ground?: Ground;
   /** A person's photo with no known face shows its top, not its middle, so heads stay in (a photo spot's own `fy` wins). Every new design sets this. The six from December do not: their pictures are frozen. */
   keepTop?: boolean;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */

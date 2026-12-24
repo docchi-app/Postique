@@ -383,12 +383,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         .filter((v, i, all) => v.soft && i < visibleSlots(sv) && (sv === d || all.findIndex((w, j) => w.soft && sv.raw[j] === sv.raw[i]) === i)).length,
     [d, sv],
   );
-  const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
+  // An empty ground is no gap: the design draws its own.
+  const spots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => i !== d.tpl.seq?.ground);
+  const emptySpots = spots.filter((i) => !d.raw[i]).length;
   // A design with its own pages leaves the empty ones out and fills any other empty spot with a photo again (savedDraft).
   const spotsOut = d.raw.length - sv.raw.length;
   const pagesOut = d.seq && sv.seq ? d.seq.length - sv.seq.length : 0;
   // With no photo of their own in any visible spot there is nothing to make a file from.
-  const noPhotos = emptySpots === visibleSlots(d);
+  const noPhotos = emptySpots === spots.length;
 
   const label = swipe ? (makeVideo && makeSlides ? s.makingBoth : makeVideo ? s.makingSwipe : s.makingSlides) : kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
 

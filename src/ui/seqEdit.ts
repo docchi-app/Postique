@@ -119,7 +119,7 @@ export function savedDraft(d: Draft): Draft {
 const ownWords = (d: Draft, b: SeqSlide) => bodyEdited(d.tpl, b, d.text) && Object.entries(d.text).some(([k, v]) => k.startsWith(b.id + '.') && !!v.trim());
 
 /** Empty photo spots across the whole post. */
-export const emptySpots = (d: Draft) => d.raw.filter((r) => !r).length;
+export const emptySpots = (d: Draft) => d.raw.filter((r, i) => !r && i !== d.tpl.seq?.ground).length;
 
 /** Adds slides until there are at least `photos` empty spots (or the post is full). Returns the draft and how many slides were added. */
 export function growFor(d: Draft, photos: number, set: SetId): { d: Draft; added: number; ids: string[] } {
@@ -142,7 +142,7 @@ export function maxSlots(d: Draft) {
   const spec = d.tpl.seq!;
   const seq: SeqSlide[] = [...d.seq!];
   while (seq.length < spec.max) seq.push(nextSlide(spec, seq));
-  return seqSlots(d.tpl, seq);
+  return seqSlots(d.tpl, seq) - (spec.ground === undefined ? 0 : 1);
 }
 
 /**

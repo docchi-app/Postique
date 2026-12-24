@@ -395,7 +395,7 @@ export function defineSeq(base: SeqTemplate): Template {
       const total = printCount(tpl, seq ?? def);
       const blur = repeats(list, photos);
       let num0 = 0;
-      spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent);
+      spec.before?.(ctx, n * SLIDE_W, spec.slideH ?? SLIDE_H, accent, photos);
       if (spec.own) openStrip(ctx, n);
       try {
         for (let q = 0; q < (spec.passes ?? 1) * n; q++) {

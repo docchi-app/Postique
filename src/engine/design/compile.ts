@@ -7,7 +7,8 @@ import type { SampleId } from '../samples.data';
 import { UNIT } from '../../templates/wave5/strip-b';
 import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
-import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
+import { PASSES, colour, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
+import { drawGround, endCol } from './ground';
 import { clearJoins, nearOf } from './clear';
 import { areaOf, pullBack, type Neighbour } from './pull';
 import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
@@ -150,6 +151,8 @@ export function compileDesign(d: Design): Template {
   const body = single ? made : made.slice(1, -1);
   const headN = head[0]?.photos ?? 0;
   const tailN = tail[0]?.photos ?? 0;
+  const back = d.ground?.kind === 'photo' ? d.ground : undefined;
+  if (single && back) throw new Error(`${d.id}: a single post has no ground photo`);
   const ends = [...head, ...tail].flatMap((m) => m.words);
   if (new Set(ends.map((w) => w.key)).size < ends.length) throw new Error(`${d.id}: a cover word and an end word have the same key`);
 
@@ -178,6 +181,8 @@ export function compileDesign(d: Design): Template {
   const last = expand(d.slides[n - 1].parts);
   const darkEnd = last.some((p) => p.kind === 'photo' && p.frame === 'full' && p.x + p.w >= 350 && p.y + p.h >= 440);
   const light = bright(d.paper) > 0.55;
+  const foot = d.ground && endCol(d.ground);
+  const lightFoot = back && ((back.dim ?? 0) >= 0.3 || back.shade === 'foot') ? false : foot ? bright(colour(foot, d, d)) > 0.55 : light;
 
   const words = made.flatMap((m) => m.words);
   const t = defineSeq({
@@ -186,7 +191,7 @@ export function compileDesign(d: Design): Template {
     nameHi: d.nameHi,
     categories: ['carousel'],
     light,
-    endLight: light && !darkEnd,
+    endLight: lightFoot && !darkEnd,
     duration: 4,
     accents: [d.accent],
     seq: {
@@ -198,17 +203,19 @@ export function compileDesign(d: Design): Template {
       min: 1,
       max,
       def: body.length,
-      fixed: headN + tailN,
-      fixedSamples: single ? [] : [...d.samples.slice(0, headN), ...d.samples.slice(total - tailN, total)],
+      fixed: headN + tailN + (back ? 1 : 0),
+      ...(back ? { ground: headN + tailN } : {}),
+      fixedSamples: single ? [] : [...d.samples.slice(0, headN), ...d.samples.slice(total - tailN, total), ...(back ? [back.sample] : [])],
       // In reading order, so an added slide walks on to the spare ones.
       samplePool: [...d.samples.slice(headN, total - tailN), ...spare, ...MORE.filter((s) => !big.has(s) && !spare.includes(s))],
       unit: UNIT,
       badge: single ? { en: '1 slide', hi: '1 स्लाइड' } : { en: `3–${MOST} slides`, hi: `3–${MOST} स्लाइड` },
       bank,
       copy: { hinglish: setOf(ends, 'hinglish'), hindi: setOf(ends, 'hindi') },
-      before: (ctx, w, h) => {
+      before: (ctx, w, h, accent, photos) => {
         ctx.fillStyle = d.surface || d.fibres !== false ? paperOn(ctx, d.paper, d.surface) : d.paper;
         ctx.fillRect(0, 0, w, h);
+        if (d.ground) drawGround(ctx, d.ground, w, h, d, accent, back && photos[headN + tailN]);
       },
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },

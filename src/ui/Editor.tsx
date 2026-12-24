@@ -644,7 +644,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const cur = pgs[slide]?.[0];
   const onBody = cur?.kind === 'body';
   // Photo spots in the order the person reads the post (cover, pages, end): the Photos tab and a multi-pick follow it.
-  const order = useMemo(() => (seqOn ? slotMap(d.tpl, d.seq!).reading : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown]);
+  const order = useMemo(() => (seqOn ? [...slotMap(d.tpl, d.seq!).reading, ...(d.tpl.seq!.ground === undefined ? [] : [d.tpl.seq!.ground])] : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown]);
   /** Which word set new slides take: Hinglish while the post is on it, Hindi when the cover is in Devanagari, else English. */
   const wordSet = (x: Draft) => setOf(x, copySetOf(x.tpl, x.text, layoutOf(x.tpl, x.grid?.layout), x.seq) === 'hinglish');
   // Anything keyed by photo spot (busy shimmers, the soft-photo note) means something else once slides come or go.
