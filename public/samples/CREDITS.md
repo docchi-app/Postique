@@ -162,3 +162,5 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `rain-two-laugh.a07c77` (thumb/, full/) | https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549803/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
 | `rain-two-floor.cf4722` (thumb/, full/) | https://www.pexels.com/photo/a-happy-couple-sitting-close-together-on-the-floor-6549802/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
 | `rain-two-hug.c1bd2e` (thumb/, full/) | https://www.pexels.com/photo/a-couple-embracing-each-other-while-sitting-on-the-floor-6549793/ | Pavel Danilyuk (@pavel-danilyuk) | Pexels License | 2026-12-24 |
+
+Edited by us: `rain-two-hug` is cropped.
