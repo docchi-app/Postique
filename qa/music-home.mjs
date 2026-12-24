@@ -15,8 +15,8 @@ const CFGS = [
 
 for (const cfg of CFGS) {
   const tag = `${cfg.w}x${cfg.h} ${cfg.lang}`;
-  // default on: NO override in storage
-  const b = await launch({ ...cfg });
+  // Off by default since D-122: both switches on.
+  const b = await launch({ ...cfg, init: () => { try { localStorage.setItem('postique.dev.music', '1'); localStorage.setItem('postique.dev.reels', '1'); } catch { /* about:blank */ } } });
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { FIX } = await import('./music-common.mjs');

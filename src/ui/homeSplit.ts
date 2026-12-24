@@ -12,7 +12,7 @@ import { pagesOf, isCarousel, isPuzzle, type Template } from '../engine/types';
 import { STRINGS, type Strings } from '../i18n';
 import { photoRange } from '../engine/seq';
 import { TEMPLATES } from '../templates';
-import { RETIRED } from '../templates/retired';
+import { RETIRED, RETIRED_LOOKS } from '../templates/retired';
 import { reelTemplates } from './shellFlags';
 
 export type Side = 'personal' | 'creator';
@@ -205,7 +205,8 @@ const uniq = (a: number[]) => [...new Set(a)].sort((x, y) => x - y);
 /** What a card says about its size, in the app's language: the carousel badge and the subline. Counts come from the template. */
 export function cardLine(c: HomeCard, s: Strings): { badge?: string; sub: string } {
   const t = c.t;
-  const ls = t.layouts?.length ? t.layouts : undefined;
+  const offeredLooks = t.layouts?.filter((l) => !RETIRED_LOOKS.has(l.id));
+  const ls = offeredLooks?.length ? offeredLooks : undefined;
   const photos = uniq(ls ? ls.map(layoutSlots) : [t.slots]);
   if (t.seq) {
     // A variable-slide carousel says its range, from its own data: "3–10 slides", "6–23 photos".

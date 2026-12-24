@@ -12,7 +12,7 @@ export const index = JSON.parse(fs.readFileSync(path.join(FIX, 'index.json'), 'u
 
 /** Opens the app with the library mocked. `music: '0'` turns the Music tab off; `tab: true` opens the Music tab. */
 export async function boot({ w = 390, h = 844, lang = 'en', dir, extra = '', music = '1', dpr = 1, tab = false, mock = true, indexBody = null, online = true, delay = 0 } = {}) {
-  const b = await launch({ w, h, lang, dir, dpr, init: `try{localStorage.setItem('postique.dev.hooks','1');localStorage.setItem('postique.dev.music','${music}');${extra}}catch(e){}` });
+  const b = await launch({ w, h, lang, dir, dpr, init: `try{localStorage.setItem('postique.dev.hooks','1');localStorage.setItem('postique.dev.reels','1');localStorage.setItem('postique.dev.music','${music}');${extra}}catch(e){}` });
   const net = { on: online, index: indexBody ? JSON.stringify(indexBody) : null, hits: {}, delay };
   if (mock)
     await b.ctx.route('**/music/v1/**', async (route) => {

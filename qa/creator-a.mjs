@@ -34,6 +34,7 @@ async function page(flag = '1', lang = LANG) {
       sessionStorage.setItem('__seeded', '1');
       localStorage.setItem('postique.dev.creator', f);
       localStorage.setItem('postique.lang', l);
+      localStorage.setItem('postique.dev.music', '1'); // the song card is off by default (D-122)
     }
   }, [flag, lang]);
   const pg = await ctx.newPage();

@@ -177,7 +177,7 @@ async function editorPass(eb) {
           Math.random = () => ((q = (q * 1664525 + 1013904223) % 4294967296) / 4294967296);
         });
         await page.goto(site);
-        await page.evaluate(() => (localStorage.clear(), localStorage.setItem('postique.lang', 'en')));
+        await page.evaluate(() => (localStorage.clear(), localStorage.setItem('postique.lang', 'en'), localStorage.setItem('postique.dev.reels', '1')));
         await page.reload();
         await page.waitForSelector('.grid .card');
         await page.waitForTimeout(1200);

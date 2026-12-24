@@ -27,6 +27,7 @@ import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLocke
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
+import { RETIRED_LOOKS, RETIRED_LOOK_WORDS } from '../templates/retired';
 import { holdDraw, LiveCanvas } from './LiveCanvas';
 import { makeWordStore, WordBox, WordHandles, type Handle, type WordDrag, type WordPinch, type HandFingers } from './WordBox';
 import { rowSide, WordTools } from './WordTools';
@@ -501,6 +502,10 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const carousel = isCarousel(d.tpl);
   const puzzle = isPuzzle(d.tpl);
   const layout = layoutOf(d.tpl, d.grid?.layout);
+  /** The look this draft was opened with: offered here even when it is retired. */
+  const openedLook = useRef(d.grid?.layout);
+  const lookOffered = (id: string) => !RETIRED_LOOKS.has(id) || id === openedLook.current;
+  const looks = d.tpl.layouts?.filter((l) => lookOffered(l.id));
   const pages = carousel ? inputPages({ template: d.tpl, grid: d.grid, seq: d.seq, text: d.text }) : 1;
   const shown = visibleSlots(d);
   const [profile, setProfile] = useState(false);
@@ -940,7 +945,10 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
 
   // The cover or the end slide says a number that the post no longer has ("Your cover says 3; you have 4 tips").
   // The words' shape only changes with the template, the slides or the text, not with every keystroke elsewhere.
-  const fields = useMemo(() => fieldsOf(d), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fields = useMemo(() => {
+    const gone = RETIRED_LOOK_WORDS[d.tpl.id];
+    return gone && !lookOffered(gone.look) ? fieldsOf(d).filter((f) => !gone.keys.includes(f.key)) : fieldsOf(d);
+  }, [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   const copySet = useMemo(() => copySetOf(d.tpl, d.text, layout, d.seq), [d.tpl, d.text, layout, d.seq]);
   const warns = useMemo(() => (seqOn ? countWarnings(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
   const countWarnText = (w: CountWarn) => {
@@ -1883,10 +1891,13 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   }, [coach]);
 
   // ── The panels, as pieces: the classic editor and every v2 direction put the same controls in different places.
-  const layoutBody = d.grid && d.tpl.layouts ? (
+  // One look left and no options of its own: nothing to choose, so no Layout panel.
+  const gridOpts = d.tpl.gridOptions;
+  const layoutChoice = !!looks && (looks.length > 1 || (gridOpts?.spacing ?? true) || (gridOpts?.corners ?? true) || (gridOpts?.bg ?? true));
+  const layoutBody = d.grid && looks && layoutChoice ? (
               <>
                 <div className="layouts">
-                  {d.tpl.layouts.map((l, i) => (
+                  {looks.map((l, i) => (
                     <button
                       key={l.id}
                       className={'layout' + (d.grid!.layout === l.id ? ' on' : '')}
@@ -1907,7 +1918,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
                 </div>
                 {(d.tpl.gridOptions?.spacing ?? true) && (
                   <Seg
-                    label={d.tpl.layouts[0].kind === 'scatter' ? s.border : s.spacing}
+                    label={looks[0].kind === 'scatter' ? s.border : s.spacing}
                     value={d.grid.spacing}
                     options={[
                       { id: 'none', label: s.none },
@@ -2598,7 +2609,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   const subLabel = (x: Sub) => (x === 'reel' ? REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'].tab : x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
   const subBody = (x: Sub) => (x === 'reel' ? reelBlock : x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
   // Half detent: a Look tool with more than one part (layouts; a Reel's length and transitions) gets a row of sub tabs.
-  const lookSubs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : d.tpl.layouts ? ['layout', 'filter'] : [];
+  const lookSubs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : layoutBody ? ['layout', 'filter'] : [];
   const lookHalf = (shown: Sub) => [
     lookSubs.length > 0 && (
       <div className="hrow subs" role="tablist" key="subs">

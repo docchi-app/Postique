@@ -13,7 +13,7 @@ if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const { st, check } = makeChecker();
 const dir = fixtures();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const L = await launch({ w: 390, h: 844, dpr: 2, lang: 'en', init: () => { try { localStorage.setItem('postique.dev.music', '1'); } catch { /* */ } } });
+const L = await launch({ w: 390, h: 844, dpr: 2, lang: 'en', init: () => { try { localStorage.setItem('postique.dev.music', '1'); localStorage.setItem('postique.dev.reels', '1'); } catch { /* */ } } });
 const { page } = L;
 const shot = (n) => OUT && page.screenshot({ path: `${OUT}/add-${n}.png` });
 await home(page);

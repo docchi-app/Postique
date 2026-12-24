@@ -54,7 +54,7 @@ const main = await load(tmp, `export { normalizeReel } from './beat/choice';`);
 check('the codec of main opens a W3-written record (len and tr kept, music ignored)', JSON.stringify(main.normalizeReel(good, tpl, true)) === JSON.stringify({ len: 'long', tr: 'glitch' }));
 
 /* ---------- browser ---------- */
-const hooks = () => { try { localStorage.setItem('postique.dev.hooks', '1'); } catch { /* opaque frame */ } };
+const hooks = () => { try { localStorage.setItem('postique.dev.hooks', '1'); localStorage.setItem('postique.dev.reels', '1'); } catch { /* opaque frame */ } };
 const L = await launch({ w: 390, h: 844, dpr: 1, lang: 'en', init: hooks });
 const { page } = L;
 await home(page);

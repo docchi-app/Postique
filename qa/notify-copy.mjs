@@ -14,7 +14,7 @@ const file = join(dir, 'check.mjs');
 // homeSplit pulls in every template; bundle it for node (templates only declare data and draw functions, nothing runs at import).
 await build({
   stdin: {
-    contents: "export { SPLIT, NOTIF_NAME, homeNameOf, cardOf } from './src/ui/homeSplit'; export * from './src/notify/copy';",
+    contents: "export { SPLIT, NOTIF_NAME, homeNameOf, cardOf } from './src/ui/homeSplit'; export { RETIRED } from './src/templates/retired'; export * from './src/notify/copy';",
     resolveDir: process.cwd(),
     loader: 'ts',
   },
@@ -31,15 +31,16 @@ rmSync(dir, { recursive: true, force: true });
 
 const len = (s) => [...s].length;
 let bad = 0;
-// Hidden cards (D-122: Reels) count too: an old draft of one is still nudged by its name.
-const ids = [...new Set([...[...M.SPLIT.personal, ...M.SPLIT.creator].map((c) => c.t.id), ...Object.keys(M.NOTIF_NAME).filter((id) => M.cardOf(id))])];
+// Hidden cards count too, an old draft of one is still nudged by its name: the retired templates (src/templates/retired.ts) and the Reels (D-122).
+const known = [...M.RETIRED, ...Object.keys(M.NOTIF_NAME).filter((id) => M.cardOf(id)?.kind === 'reel')];
+const ids = [...new Set([...[...M.SPLIT.personal, ...M.SPLIT.creator].map((c) => c.t.id), ...known])];
 const fail = (m) => (console.log('FAIL', m), bad++);
 
 for (const id of ids) {
   const v = M.NOTIF_NAME[id];
   if (typeof v !== 'string' || !v.trim()) fail(`${id}: no notifName decision in NOTIF_NAME (src/ui/homeSplit.ts)`);
 }
-for (const id of Object.keys(M.NOTIF_NAME)) if (!ids.includes(id)) fail(`${id}: in NOTIF_NAME but not on Home`);
+for (const id of Object.keys(M.NOTIF_NAME)) if (!ids.includes(id)) fail(`${id}: in NOTIF_NAME but not on Home, not retired and not a hidden Reel`);
 
 const names = [...new Set(ids.map((id) => M.NOTIF_NAME[id]).filter(Boolean))];
 let worstT = ['', 0];
