@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/*
+ * The first-time user findings, one section per fix (docs/team/features/first-user-a.md).
+ *   URL=http://localhost:5173 node qa/first-user-a.mjs [1 2 …]      (dev server or a built site)
+ */
+import { addPhotos, home, launch, makeChecker, openCard, readDb, seed } from './drafts-lib.mjs';
+
+const { st, check } = makeChecker();
+const only = process.argv.slice(2);
+const pause = (page, ms = 600) => page.waitForTimeout(ms);
+const tests = {};
+const run = async (opts, fn) => {
+  const L = await launch(opts);
+  try {
+    await fn(L.page, L);
+    check('no page errors', !L.errors.length, L.errors.join(' | ').slice(0, 200));
+  } finally {
+    await L.close();
+  }
+};
+
+/* #1 website: the phone's Back closes what is open on Home, it does not leave the app. */
+tests[1] = () =>
+  run({ w: 390, h: 844 }, async (page) => {
+    await home(page);
+    await seed(page, [{ tplId: (await firstTpl(page)) }]);
+    await page.reload();
+    await page.waitForSelector('.dc-m');
+    await pause(page);
+    const menu = () => page.locator('.dc-menu').count();
+    const back = async () => (await page.goBack().catch(() => null), await pause(page, 800));
+    const here = async () => (await page.locator('.grid .card').count()) > 0;
+    await page.locator('.dc-m').first().tap();
+    await pause(page);
+    await back();
+    check('#1 Back closes the draft menu and stays', (await menu()) === 0 && (await here()), page.url());
+    if (!(await here())) return;
+    // Closed by Cancel: no spare history entry is left to swallow the next Back.
+    const len = () => page.evaluate(() => !!history.state?.guard);
+    await page.locator('.dc-m').first().tap();
+    await pause(page);
+    await page.locator('.act-cancel').tap();
+    await pause(page);
+    check('#1 closing by Cancel steps off the entry', (await menu()) === 0 && !(await len()) && (await here()));
+    // And the editor still leaves normally afterwards.
+    await page.locator('.dc-open').first().tap();
+    await page.waitForSelector('.editor.v2 .a-sheet');
+    await pause(page, 1200);
+    for (let i = 0; i < 4 && (await page.locator('.editor.v2').count()); i++) await back();
+    check('#1 Back still leaves the editor for Home', (await here()) && !(await page.locator('.editor.v2').count()));
+    // The Music tab: the menu or sheet closes and the tab stays.
+    const tab = page.locator('nav.tabs button').nth(1);
+    if (await tab.count()) {
+      await tab.tap();
+      await pause(page);
+      // A song's sheet.
+      await page.getByRole('button', { name: /^Desi Swag, /i }).tap();
+      await pause(page, 900);
+      check('#1 Music: a song opens its sheet', (await page.locator('[role=dialog]').count()) > 0);
+      await back();
+      check('#1 Music: Back closes the sheet and stays on Music', !(await page.locator('[role=dialog]').count()) && (await page.evaluate(() => history.state?.tab)) === 'music');
+      await back();
+      check('#1 Music: the next Back goes to Templates', (await here()) && (await page.evaluate(() => history.state?.tab)) !== 'music');
+    }
+  });
+
+/** A template id, read from a draft the app itself writes. */
+async function firstTpl(page) {
+  await openCard(page, 0);
+  await addPhotos(page, 1);
+  await pause(page, 1500);
+  const id = (await readDb(page)).drafts[0]?.tplId;
+  await page.evaluate(() => new Promise((res) => {
+    const r = indexedDB.deleteDatabase('postique-drafts');
+    r.onsuccess = r.onerror = r.onblocked = () => res(true);
+  }));
+  await home(page);
+  return id;
+}
+
+for (const [k, t] of Object.entries(tests)) if (!only.length || only.includes(k)) await t().catch((e) => check(`#${k} ran`, false, String(e).split('\n')[0]));
+console.log(`\n${st.n - st.bad}/${st.n} passed`);
+process.exit(st.bad ? 1 : 0);
