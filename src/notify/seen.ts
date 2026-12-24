@@ -5,6 +5,7 @@
  * "Unseen" = templates on Home now that are not in the list; templates that are hidden or retired never count.
  */
 import { useSyncExternalStore } from 'react';
+import { afterOpening } from '../brand/opening';
 import { SPLIT } from '../ui/homeSplit';
 
 export const SEEN_KEY = 'pq.seen.v1';
@@ -123,8 +124,11 @@ export function observeSeen(el: Element, id: string): () => void {
     },
     { threshold: [0, 0.5] },
   );
-  io.observe(el);
+  // A card under the opening has not been on screen yet.
+  let live = true;
+  afterOpening(() => live && io!.observe(el));
   return () => {
+    live = false;
     const t = timers.get(el);
     if (t) clearTimeout(t);
     timers.delete(el);
