@@ -15,7 +15,7 @@ import { defaultSeq, samplesOf, seqOfLength, seqPages, seqText } from '../../src
 import { isCarousel, type Face, type Img, type PhotoInfo, type Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
 import { TEMPLATES } from '../../src/templates';
-import { FACES, allFaces } from './faces';
+import { FACES, allFaces, facePhotos } from './faces';
 import { draw, type Set as TextSet } from './show.ts';
 
 const [W, H] = [36, 45];
@@ -349,6 +349,34 @@ async function faceRules(d: Design, set: 'faces' | 'own') {
   return [...out];
 }
 
+/**
+ * Every test photo in turn in each spot that crosses a join: how many still have a face on the join.
+ * Reported, not judged: the app moves most faces off a join by itself, and 1 to 4 of 24 stay on one in most live designs too.
+ */
+async function facesOnJoins(d: Design) {
+  const t = compileDesign(d);
+  const bad = new Map<number, Set<string>>();
+  const seq = defaultSeq(t.seq!);
+  const spots = samplesOf(t, seq).length;
+  for (let from = 0; from < FACES.length; from++) {
+    const photos = await facePhotos(spots, (ph) => ({ template: t, photos: ph, text: seqText(t, seq, 'en'), accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq }) as never, from);
+    const { n } = await draw(t, 'faces', 1, seq, photos);
+    for (const r of photoRecs()) {
+      const k = (r.slot + from) % FACES.length;
+      const faces = allFaces(k);
+      const tall = Math.max(0, ...faces.map((f) => f.h));
+      for (const f of faces.filter((q) => q.h >= tall * 0.5)) {
+        const [x0, y0] = [Math.max(r.x + f.x * r.w, r.bx), Math.max(r.y + f.y * r.h, r.by)];
+        const [w, h] = [Math.min(r.x + (f.x + f.w) * r.w, r.bx + r.bw) - x0, Math.min(r.y + (f.y + f.h) * r.h, r.by + r.bh) - y0];
+        if (w <= 0 || h <= 0) continue;
+        const b = onStrip(r, x0, y0, w, h);
+        for (let j = 1; j < n; j++) if (b.x0 < j * 360 && b.x1 > j * 360) bad.set(j, (bad.get(j) ?? new Set()).add(FACES[k].id));
+      }
+    }
+  }
+  return [...bad].map(([j, ids]) => ({ j, ids: [...ids] }));
+}
+
 /* ── Studio rules: new designs only (design-thinking spec, L4, G7, G8; study B6) ─────────────────────────── */
 
 /** Read as optional: src/engine/design builds these. */
@@ -620,11 +648,11 @@ async function codeRules(id: string) {
 }
 
 /** What a live design (or an older carousel, by its id) would fail of the studio rules, for the table. */
-export async function wouldFail(d: Design | string, others: Design[]) {
+export async function wouldFail(d: Design | string, others: Design[], joins = false) {
   if (typeof d === 'string') return codeRules(d);
   const { n } = await draw(compileDesign(d), 'en', 1);
   const five = await fiveThings(d, masks(photoRecs(), n), others);
-  return [...(await studio(d)), ...five.fail];
+  return [...(await studio(d)), ...five.fail, ...(joins ? await facesOnJoins(d) : []).map((e) => `Face on a join: ${e.ids.length} of ${FACES.length} at join ${e.j}`)];
 }
 
 /** `fail` rejects the design; `faces` are the face faults with the faces test photos; `later` are studio rules a live design is not failed for. */

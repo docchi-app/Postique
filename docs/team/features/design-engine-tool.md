@@ -44,6 +44,7 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 
 ### Studio rules: new designs only (ids not in `live.json`)
 A live design, or `--old-rules`, gets these as warnings. `node qa/design-engine/judge.mjs --live` prints what each live design would fail, as a table.
+Add `--only d-dabba,w5-torn` for every finding of these ids (older carousels: Caption, Margins, Pace, Slide alone; there only photos count as leaving a slide, ribbons are not seen), `--joins` for faces left on joins over all 24 test photos.
 No Hindi words in a design: no Hindi check (D-124). Fields `ground`, `thread`, `hang`, `light` are optional.
 | Fault | Limit |
 |---|---|
