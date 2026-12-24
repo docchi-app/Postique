@@ -17,5 +17,7 @@
   "d-look-again": [{"spots":[[0,0,360,270]],"words":["note","title"]}],
   "d-this-and-this": [{"spots":[[0,0,204,262],[112,262,248,188]],"words":["one","two"]}],
   "d-open-book": [{"spots":[[21,19,312,206],[52,254,118,152]],"words":["note","page"]}],
-  "d-both-kept": [{"spots":[[45,40,272,160],[43,231,272,160]],"words":["head","one","sum","two"]}]
+  "d-both-kept": [{"spots":[[45,40,272,160],[43,231,272,160]],"words":["head","one","sum","two"]}],
+  "d-round-again": [{"spots":[[68,95,224,260]],"words":["foot","left","right","top"]}],
+  "d-round-again-b": [{"spots":[[74,233,212,200]],"words":["and","big","close","open"]}]
 }

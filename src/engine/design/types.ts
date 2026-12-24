@@ -9,7 +9,7 @@ import type { Surface } from './surfaces';
 
 export type Three = { en: string; hinglish: string; hindi: string };
 /** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
-export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi' | 'hindiY', number>> & { ink?: [up: number, down: number] };
+export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi', number>> & { ink?: [up: number, down: number] };
 /** Width ÷ height from which a photo counts as wide. */
 export const WIDE = 1.15;
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
@@ -68,10 +68,12 @@ export type WordPart = {
   size: number;
   /** Hindi only: times the size, for a big title whose Hindi lines would run into what stands below. */
   hindi?: number;
-  /** Hindi only: the baseline this much lower, for a word that grows upwards (its marks stand above the top line). */
-  hindiY?: number;
-  /** The real letters stay within this far above and below the baseline: tall letters, tails and Hindi marks make the word smaller instead of reaching the photo or the edge. One line. */
+  /** The room for the real letters, above and below the baseline. They are as large as it allows, up to `size`: tails and Hindi marks move the baseline first, long text takes up to `lines` lines or gets smaller. */
   ink?: [up: number, down: number];
+  /** With `ink`: smaller letters stay at the top of the room, not at its baseline. */
+  hang?: boolean;
+  /** With `ink`: the key of a word whose room meets this one's. Each names the other, and both get smaller together until their letters are clear. */
+  apart?: string;
   /** Other values for a wide photo: see `Wide`. */
   wide?: Wide;
   /** Smallest size it may shrink to. Never below MIN_WORD. */

@@ -85,7 +85,7 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
         else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);
-        else drawWord(a, p, d, wait);
+        else drawWord(a, p, d, wait, moved);
       });
     },
   };

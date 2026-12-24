@@ -22,7 +22,7 @@ const ph = (k, o = {}) => ({ shape: 0.75, faces: [], light: 'fine', colour: [0, 
 const soft = { sharp: 10, soft: true };
 const shot = (k, o = {}) => { const r = ph(k, o); return { r, img: { el: {}, w: 100 * r.shape, h: 100, info: { ow: 1000 * r.shape, oh: 1000, state: 'done', refine: 'done', kind: r.faces.length ? 'face' : 'none', faces: r.faces, focus: null } } }; };
 const size = (list, kinds) => list.filter((f) => kinds.includes(f.kind)).reduce((n, f) => n + f.slots.length, 0);
-const each = (go) => { assert.equal(DESIGNS.length, 19); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
+const each = (go) => { assert.equal(DESIGNS.length, 21); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
 
 /** The photos slide by slide, as a person sees them. */
 const read = (t, seq, order) => viewOf(t, seq).map((s) => order[s]);
@@ -132,7 +132,7 @@ test('single posts: offered for exactly the photos they hold; one that waits for
   assert.ok(WAITING.every((d) => !DESIGNS.some((t) => t.id === d.id)));
   const list = forAny(DESIGNS);
   const got = (m) => list.filter((t) => t.seq.max === 1 && seqFor(t, m)).map((t) => t.id);
-  assert.deepEqual([got(1), got(2)], [['d-right-here', 'd-look-again'], ['d-this-and-this', 'd-open-book', 'd-both-kept']]);
+  assert.deepEqual([got(1), got(2)], [['d-right-here', 'd-look-again', 'd-round-again', 'd-round-again-b'], ['d-this-and-this', 'd-open-book', 'd-both-kept']]);
   for (const t of list) if (t.seq.max === 1) for (const m of [0, 3, 4, 5, 8]) assert.equal(seqFor(t, m), null, `${t.id} for ${m}`);
 });
 test('a photo only ever shown as a blur still has a spot', () => {

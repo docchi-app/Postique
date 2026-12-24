@@ -26,8 +26,8 @@ import bothKept from './both-kept.json';
 export const LIVE: unknown[] = [
   didiKiShaadi, twoDaysUdaipur, decemberKept, seaLine, herHands, sixYards,
   justOnePhoto, dabba, newKeys, twoCities, windowSeat, oneLongSentence, holdMyHand, since1987,
-  // Single posts: the first two hold 1 photo, the others 2. Not on Home: they open from the person's own photos.
-  rightHere, lookAgain, thisAndThis, openBook, bothKept,
+  // Single posts: the first four hold 1 photo, the others 2. Not on Home: they open from the person's own photos.
+  rightHere, lookAgain, roundAgain, roundAgainB, thisAndThis, openBook, bothKept,
 ];
 
 export const DESIGNS = compileLive(LIVE);
@@ -36,4 +36,4 @@ export const DESIGNS = compileLive(LIVE);
  * Designs waiting for the owner's yes: in no list of the app, so not on Home, not in Trending and not in "new template" notices.
  * To switch one on, move it into LIVE and follow "Switch on" in docs/team/features/photo-singles-handoff.md.
  */
-export const WAITING: unknown[] = [roundAgain, roundAgainB];
+export const WAITING: unknown[] = [];

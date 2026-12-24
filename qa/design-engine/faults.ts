@@ -18,6 +18,9 @@ import { draw, type Set as TextSet } from './show.ts';
 const [W, H] = [36, 45];
 type Rec = ReturnType<typeof studyRecs>[number];
 const photoRecs = () => studyRecs().filter((r) => r.slot >= 0);
+/** Only these two: large letters are the picture here, set round one photo, so it may cover 25% and not 40% (the owner's choice). */
+const LETTER_LED = new Set(['d-round-again', 'd-round-again-b']);
+
 /** The upright box, in strip units, round a box given in the photo's own units. */
 function onStrip(r: Rec, x: number, y: number, w: number, h: number) {
   const at = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([a, b]) => [r.a * a + r.c * b + r.e, r.b * a + r.d * b + r.f]);
@@ -125,7 +128,8 @@ async function shapeRules(d: Design, others: Design[], fail: string[], warn: str
     deadest = Math.max(deadest, dead / (W * H));
     if (dead / (W * H) > 0.85) fail.push(`Dead slide: ${pc(dead / (W * H))} of slide ${s + 1} is one empty area with no photo (at most 85%).`);
   });
-  if (big < 0.4) fail.push(`Nothing big: photos cover at most ${pc(big)} of any slide (at least 40% on one).`);
+  const least = LETTER_LED.has(d.id) ? 0.25 : 0.4;
+  if (big < least) fail.push(`Nothing big: photos cover at most ${pc(big)} of any slide (at least ${pc(least)} on one).`);
   if (n > 1 && !joins.size) fail.push('No reason to swipe: no photo crosses a join.');
 
   // Same slide again: the largest set of slides whose outlines match one of them.
