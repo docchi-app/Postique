@@ -21,6 +21,7 @@
  * Exit code 1 when any check says FAIL.
  */
 // The fake clock and the expected times below are in one fixed time zone, so a run anywhere gives the same answer (Chromium inherits this).
+import './shell-on.mjs';
 process.env.TZ = 'Asia/Kolkata';
 import fs from 'node:fs';
 import path from 'node:path';

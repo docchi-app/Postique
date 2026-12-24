@@ -6,6 +6,7 @@
  * My song unclear, each at the HALF and the FULL detent (shots). Checks: note shown / hidden, box 2px clear, no lime tick outside the box at the start, middle
  * and end of the song (S1/S6), pulse flashes; at 412: a click track measures flash vs sound (analyser tap on the output, S3) and an audible clip (video + sound).
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

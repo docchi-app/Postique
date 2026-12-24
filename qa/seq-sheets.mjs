@@ -5,6 +5,7 @@
  *
  *   node qa/seq-sheets.mjs OUT_DIR [w0-dump,w0-tips]      (env URL: a dev server serving qa/harness.html, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
