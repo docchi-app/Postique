@@ -11,8 +11,10 @@ import type { Img, SampleMark, SceneName } from './types';
  * person's own photos (see neutral.ts).
  *
  * How a sample appears:
- *  1. `sampleImg(id, tier)` returns a picture at once. Its canvas already holds the cartoon scene that stands in
+ *  1. `sampleImg(id, tier)` returns a picture at once. Its canvas holds the cartoon scene that stands in
  *     for the photo (`fallback`), cropped to the photo's shape, so a slot is never blank and nothing shifts.
+ *     The canvas is made and painted when something first reads `el`: Home names the photos of every card as it
+ *     starts, and most of them are far down the page.
  *  2. `loadSample(id, tier)` fetches the WebP (JPEG only if WebP cannot be decoded) and crossfades the canvas
  *     from the cartoon to the photo in about a quarter of a second. Offline, the cartoon just stays.
  *  3. Two tiers: `thumb` (about 480 px, Home cards) and `full` (about 1440 px, the editor preview). Each tier
@@ -47,6 +49,8 @@ type Entry = {
   def: SampleDef;
   tier: Tier;
   img: Img;
+  /** The canvas behind `img.el`, once something has asked for it. */
+  c?: HTMLCanvasElement;
   state: 'cartoon' | 'loading' | 'done' | 'failed';
   failedAt: number;
 };
@@ -68,7 +72,7 @@ function tierSize(def: SampleDef, tier: Tier) {
 
 /** Paints the cartoon scene, cropped to the canvas's shape, into a sample canvas. */
 function paintCartoon(e: Entry) {
-  const c = e.img.el as HTMLCanvasElement;
+  const c = canvasOf(e);
   const g = c.getContext('2d');
   if (!g) return;
   const sc = scene(e.def.fallback as SceneName);
@@ -78,6 +82,16 @@ function paintCartoon(e: Entry) {
   g.imageSmoothingQuality = 'high';
   g.drawImage(sc.el, (c.width - dw) * e.def.focus.x, (c.height - dh) * e.def.focus.y, dw, dh);
   invalidate(c);
+}
+
+/** The canvas of a sample, made (empty) if there is none yet. */
+function canvasOf(e: Entry) {
+  if (!e.c) {
+    e.c = document.createElement('canvas');
+    e.c.width = e.img.w;
+    e.c.height = e.img.h;
+  }
+  return e.c;
 }
 
 /** Tells every cache that holds something made from this canvas that its pixels changed. */
@@ -95,21 +109,31 @@ export function sampleImg(id: string, tier: Tier): Img {
   const def = SAMPLES[id];
   if (!def) throw new Error('Unknown sample photo: ' + id);
   const { w, h } = tierSize(def, tier);
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  e = { def, tier, img: { el: c, w, h, sample: markOf(def) }, state: 'cartoon', failedAt: 0 };
-  entries.set(k, e);
-  paintCartoon(e);
-  return e.img;
+  const made: Entry = {
+    def,
+    tier,
+    img: {
+      get el() {
+        if (!made.c) paintCartoon(made);
+        return made.c!;
+      },
+      w,
+      h,
+      sample: markOf(def),
+    },
+    state: 'cartoon',
+    failedAt: 0,
+  };
+  entries.set(k, made);
+  return made.img;
 }
 
 /** One picture per id, in order. */
 export const sampleImgs = (ids: readonly string[], tier: Tier) => ids.map((id) => sampleImg(id, tier));
 
-/** After fonts load the cartoons are drawn again (the product bottle has text), for photos not loaded yet. */
+/** After fonts load the cartoons are drawn again (the product bottle has text), for photos not loaded yet (one nobody has looked at is painted when it is needed). */
 export function repaintCartoons() {
-  for (const e of entries.values()) if (e.state !== 'done') paintCartoon(e);
+  for (const e of entries.values()) if (e.c && e.state !== 'done') paintCartoon(e);
 }
 
 /* ---- Change notices, so screens that copy a picture (filters, thumbnails) know to look again ---- */
@@ -167,10 +191,12 @@ async function fetchPhoto(def: SampleDef, tier: Tier) {
 }
 
 function crossfade(e: Entry, photo: ImageBitmap | HTMLImageElement, instant: boolean): Promise<void> {
-  const c = e.img.el as HTMLCanvasElement;
+  const swap = instant || reduced() || document.hidden;
+  // Swapped in at once, the photo covers the cartoon: one that was never shown is not painted first.
+  const c = swap ? canvasOf(e) : (e.img.el as HTMLCanvasElement);
   const g = c.getContext('2d')!;
   g.imageSmoothingQuality = 'high';
-  if (instant || reduced() || document.hidden) {
+  if (swap) {
     g.drawImage(photo, 0, 0, c.width, c.height);
     invalidate(c);
     return Promise.resolve();
@@ -230,7 +256,7 @@ export function loadSample(id: string, tier: Tier, instant = false): Promise<voi
       const any = [...entries.values()].some((x) => x.def.id === e.def.id && x.state === 'done');
       if (!any && m.luma) {
         m.luma = null;
-        for (const x of entries.values()) if (x.def.id === e.def.id) forgetLuma(x.img.el as object);
+        for (const x of entries.values()) if (x.c && x.def.id === e.def.id) forgetLuma(x.c);
         bump();
       }
     })
@@ -266,9 +292,10 @@ if (typeof window !== 'undefined') {
 export function releaseSamples(tier: Tier, ids?: readonly string[]) {
   for (const [k, e] of [...entries]) {
     if (e.tier !== tier || (ids && !ids.includes(e.def.id))) continue;
-    const c = e.img.el as HTMLCanvasElement;
-    invalidate(c);
-    c.width = 0;
+    if (e.c) {
+      invalidate(e.c);
+      e.c.width = 0;
+    }
     entries.delete(k);
   }
 }
