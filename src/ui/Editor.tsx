@@ -34,6 +34,9 @@ import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
 import { haptic, reducedMotion } from './motion';
 import { toast } from '../platform/toast';
+import { sameEdit } from '../engine/placed';
+import { useAgain } from './useAgain';
+import type { LineRow } from '../engine/design/line';
 import { Thumb } from './Thumb';
 import { refreshDateCopy } from '../templates/datecopy';
 import { ReelPanel } from './reels/ReelPanel';
@@ -141,7 +144,7 @@ export type Draft = {
   /** With `pick`: the line under the strip, its row and number (line.ts). Not saved. */
   line?: { row: number; n: number };
   /** With `pick`: where "Arrange again" is: its last attempt, and the orders shown since the design opened, the first one first. Not saved. */
-  again?: { k: number; shown: number[][] };
+  again?: { k: number; shown: number[][]; line?: { row: number; n: number } };
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -246,6 +249,13 @@ function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout, seq?: Se
 
 /** Every field of the post, in reading order: the template's own, or for a variable-slide carousel the ones its slides have. */
 const fieldsOf = (d: Draft) => (d.tpl.seq && d.seq ? seqFields(d.tpl, d.seq) : d.tpl.fields);
+
+/** The words the person typed (not the design's own, in either set), or null when none is typed, moved or resized. */
+function typedWords(d: Draft): Record<string, string> | null {
+  const sets = (['en', 'hinglish'] as const).map((x) => copyText(d.tpl, x, layoutOf(d.tpl, d.grid?.layout), d.seq));
+  const own = Object.fromEntries(fieldsOf(d).filter((f) => sets.every((x) => (d.text[f.key] ?? '') !== (x[f.key] ?? ''))).map((f) => [f.key, d.text[f.key] ?? '']));
+  return Object.keys(own).length || !sameEdit(d.edit, undefined) ? own : null;
+}
 
 function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout, seq?: SeqSlide[]): CopySet {
   const fields = tpl.seq && seq ? seqFields(tpl, seq) : tpl.fields;
@@ -704,6 +714,35 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         </button>
       ))}
     </div>
+  );
+  // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
+  const placesNew = () => (clearSlotState(), setSel(null));
+  const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
+  const swp = useAgain(d, set, typedWords, hist.startOver, {
+    moved: () => (placesNew(), offerUndo(s.swp.movedAround)),
+    first: () => (placesNew(), offerUndo(s.swp.backFirst)),
+    design: (c, wrapped) => (placesNew(), setSlide(0), offerUndo(wrapped ? s.swp.backFirstNamed(nameOf(c.design)) : nameOf(c.design))),
+    copied: (c) => (placesNew(), setSlide(0), setUndo(null), toast(s.swp.asNewDraft(nameOf(c.design)))),
+    failed: () => toast(s.swp.failedToast),
+    full: () => toast(V2S[lang === 'hi' ? 'hi' : 'en'].notSavedQuota),
+  });
+  const swpButtons = swp.on && (
+    <div className="swp-two">
+      {swp.again !== 'hidden' && (
+        <button className={'swp-b' + (swp.again === 'on' ? '' : ' off')} aria-disabled={swp.again !== 'on'} aria-busy={swp.busy === 'again'} onClick={() => (haptic(), void swp.arrange())}>
+          {swp.again === 'placed' ? s.swp.placedAll : swp.again === 'none' ? s.swp.noOtherOrder : s.swp.arrangeAgain}
+        </button>
+      )}
+      <button className={'swp-b' + (swp.another ? '' : ' off')} aria-disabled={!swp.another} aria-busy={swp.busy === 'another'} onClick={() => (haptic(), void swp.other())}>
+        {swp.another ? s.swp.anotherDesign : s.swp.noOtherDesign}
+      </button>
+    </div>
+  );
+  const swpLine = swp.on && d.line && (
+    <p className="swp-line" role="status">
+      {s.swp.line[d.line.row as LineRow](d.line.n)}
+      {d.line.row === 3 && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
+    </p>
   );
   const putSpare = (k: number) => {
     const r = placeSpare(d, k, wordSet(d));
@@ -2392,6 +2431,8 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           )}
         </div>
       )}
+      {/* With a photo chosen its own actions take this place: both rows do not fit in the half sheet. */}
+      {!(sel !== null && d.raw[sel]) && swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </>
   );
@@ -2730,6 +2771,9 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
       </span>
       <span className={'a-title' + (statusText ? ' status' : '')} role={statusText ? 'status' : undefined} aria-live="polite">
         {statusText ?? sheetTitle}
+        {!statusText && !howOpen && tool === 'photos' && swp.on && !!d.spare?.length && (
+          <small>{s.swp.photosCount(new Set(d.raw.flatMap((im) => im?.src ?? [])).size, d.spare.length)}</small>
+        )}
       </span>
       {undo && (
         <button className="a-undo" onPointerDown={stop} onClick={undoNow}>
@@ -2874,6 +2918,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
         </button>
       </div>
       {!(sel !== null && d.raw[sel]) && userCount === 0 && <p className="hint pg-hint">{t2.sampleOnly}</p>}
+      {swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </div>
   );
@@ -3213,6 +3258,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
             {previewBox}
           </div>
         </div>
+        {!kb && swpLine}
         {rowHidden || kb ? null : carousel && crFmtRow ? <><div className="v2-pager c a-row cr-fmt-row">{crFmtRow}</div>{rowA}</> : rowA}
       </div>
       <div className="v2-dock a">

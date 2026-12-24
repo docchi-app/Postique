@@ -507,12 +507,30 @@ await section('TAP', async () => {
   await U.setWord(page, await U.firstWordKey(page), 'QA edit before tap');
   await page.waitForTimeout(300);
   k = mark();
+  await page.evaluate(() => {
+    window.__pqSawHome = false;
+    new MutationObserver(() => (window.__pqSawHome ||= !!document.querySelector('.grid .card'))).observe(document.body, { childList: true, subtree: true });
+  });
   await tap('tapB');
   const opened = await waitFor(() => since(k).some((l) => l.includes('[postique] draft opened tapB')), 10000);
   check('TAP inside another draft: the tapped draft opens', opened && (await editorUp()));
+  // Home between two drafts cost many seconds on a slow phone (about 20 of 30 on the CI emulator): it must not be shown on the way.
+  check('TAP ... straight across: Home is not mounted between the two drafts', (await page.evaluate(() => window.__pqSawHome)) === false);
   const recA = (await readDb(page)).drafts.find((d) => d.id === 'tapA');
   check('TAP ... and the draft that was left kept its edit (saved)', !!recA && recA.json.includes('QA edit before tap'));
   check('TAP ... (still one record per draft: 3 on disk)', (await draftCount(page)) === 3);
+  await U.pause(page, 1200);
+
+  // Back from the draft that took its place goes Home (one press for an open panel first, as anywhere in the editor).
+  for (let i = 0; i < 3 && (await editorUp()); i++) {
+    await page.evaluate(() => history.back());
+    await page.waitForTimeout(900);
+  }
+  check('TAP ... Back from the tapped draft goes Home', (await homeUp()) && !(await editorUp()));
+  if (await sheetUp(page)) await page.getByRole('button', { name: 'Not now' }).click();
+  await page.waitForTimeout(600);
+  await tap('tapB');
+  await waitFor(editorUp, 8000);
   await U.pause(page, 1200);
 
   // A tap for the draft that is already open does nothing.
