@@ -7,6 +7,7 @@
 import type { SampleId } from '../samples.data';
 import type { Surface } from './surfaces';
 import type { Join } from './join';
+import type { Rip } from './edge';
 
 export type Three = { en: string; hinglish: string; hindi: string };
 /** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
@@ -15,9 +16,10 @@ export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi', numb
 export const WIDE = 1.15;
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
 
-/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. arch: a window with a flat foot. */
-export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth' | 'circle' | 'arch';
-export type PhotoPart = Box & {
+/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. stamp: a postage stamp's punched white edge. arch: a window with a flat foot. */
+export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth' | 'circle' | 'arch' | 'stamp';
+/** `rip` and `ripCorner` (edge.ts): `thin` and `full` only, torn with the bare paper showing. */
+export type PhotoPart = Box & Rip & {
   kind: 'photo';
   frame: Frame;
   /** `circle` and `arch` only: a white paper edge, with a print's shadow. */
@@ -87,7 +89,7 @@ export type WordPart = {
   min?: number;
   lines?: number;
   up?: boolean;
-  face: 'hand' | 'serif' | 'sans' | 'mono';
+  face: 'hand' | 'serif' | 'sans' | 'mono' | 'display';
   weight?: number;
   italic?: boolean;
   lead?: number;

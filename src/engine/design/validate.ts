@@ -4,6 +4,7 @@ import { inShape, type PhotoShape } from '../shapes';
 import { cutOf, expand, pictureOf, widened } from './parts';
 import { areaOf, meet, roomOf, type Area } from './pull';
 import { inkFaults } from './ink';
+import { edgeFaults, stampRim } from './edge';
 import { joinFaults } from './join';
 import { ABOUT, MIN_WORD, type FreePart, type Part, type WordPart } from './types';
 
@@ -13,11 +14,11 @@ const BOX: Record<string, Kind> = { x: range(-360, 720), y: range(-450, 900), w:
 const TURN: Record<string, Kind> = { rot: range(-3.2, 3.2) };
 /** Each part's fields; those in `need` must be there. */
 const PARTS: Record<string, { need: string; fields: Record<string, Kind> }> = {
-  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch'] }, edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
+  photo: { need: 'x y w h frame', fields: { ...BOX, ...TURN, group: 'str', frame: { of: ['full', 'thin', 'print', 'instant', 'booth', 'circle', 'arch', 'stamp'] }, rip: 'sides', ripCorner: 'list', edge: 'bool', top: { of: ['round', 'point'] }, bw: 'bool', ink: 'list', tint: 'list', onto: 'bool', wide: 'list', dim: range(0, 1), fy: range(0, 1), blur: 'bool', same: range(0, 40, true), shade: { of: ['foot', 'top'] }, zoom: range(1, 4), z: 'num', onPaper: 'bool', torn: 'sides' } },
   sheet: { need: 'x y w h col', fields: { ...BOX, ...TURN, col: 'str', paper: 'bool', over: 'bool', shadow: 'bool', torn: 'sides', surface: { of: ['linen', 'stone'] }, z: 'num' } },
   tape: { need: 'x y w h', fields: { ...BOX, ...TURN, col: 'str', z: 'num' } },
   line: { need: 'x1 y1 x2 y2 width col', fields: { x1: range(-360, 720), x2: range(-360, 720), y1: range(0, 450), y2: range(0, 450), width: range(0.1, 40), col: 'str', z: 'num' } },
-  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', plain: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), hindi: range(0.5, 1), ink: 'list', hang: 'bool', apart: 'str', wide: 'list', min: range(1, 240), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, col: 'str', loose: 'list', under: 'bool', z: 'num', track: range(0, 2), vertical: 'bool' } },
+  word: { need: 'key text x y w size face', fields: { ...TURN, key: 'str', label: 'list', text: 'list', plain: 'list', x: range(0, 360), y: range(0, 450), up: 'bool', w: range(10, 360), size: range(1, 240), hindi: range(0.5, 1), ink: 'list', hang: 'bool', apart: 'str', wide: 'list', min: range(1, 240), lines: range(1, 8, true), face: { of: ['hand', 'serif', 'sans', 'mono', 'display'] }, weight: range(100, 900), italic: 'bool', lead: range(0.6, 3), align: { of: ['left', 'center', 'right'] }, col: 'str', loose: 'list', under: 'bool', z: 'num', track: range(0, 2), vertical: 'bool' } },
   contact: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: range(1, 8, true), rows: range(1, 8, true), gap: range(0, 60), bw: 'bool', colour: 'list', sheet: 'bool' } },
   strip: { need: 'x y w h n dir', fields: { ...BOX, ...TURN, group: 'str', n: range(1, 8, true), dir: { of: ['down', 'across'] }, bw: 'bool' } },
   grid: { need: 'x y w h cols rows gap', fields: { ...BOX, ...TURN, group: 'str', cols: 'list', rows: 'list', gap: range(0, 60) } },
@@ -48,7 +49,7 @@ function under(p: FreePart): { p: FreePart; area: Area; photo: boolean; cut?: Ph
     return [...(p.edge ? [{ p, area: whole, photo: false, cut: cutOf(p, p) }] : []), { p, photo: true, ...picture }];
   }
   if (p.frame === 'full' || p.frame === 'thin') return [{ p, area: whole, photo: true }];
-  const b = p.frame === 'instant' ? p.w * 0.055 : Math.max(5, Math.min(p.w, p.h) * 0.04);
+  const b = p.frame === 'stamp' ? stampRim(p.w, p.h) : p.frame === 'instant' ? p.w * 0.055 : Math.max(5, Math.min(p.w, p.h) * 0.04);
   return [{ p, area: whole, photo: false }, { p, area: box(b, p.frame === 'instant' ? p.w * 0.19 : b), photo: true }];
 }
 
@@ -104,7 +105,7 @@ export function validateDesign(input: unknown): string[] {
         if (bad) out.push(`${who}: "${k}" ${bad}.`);
       }
       if (p.kind === 'photo') {
-        out.push(...inkFaults(p).map((l) => `${who}: ${l}`));
+        out.push(...[...inkFaults(p), ...edgeFaults(p)].map((l) => `${who}: ${l}`));
         const { frame, w, h } = p as { frame?: unknown; w?: unknown; h?: unknown };
         if (frame === 'circle' && w !== h) out.push(`${who}: a circle needs w and h to be the same.`);
         if (frame === 'arch' && typeof w === 'number' && typeof h === 'number' && h < w * 0.75) out.push(`${who}: an arch needs h of at least ${Math.ceil(w * 0.75)} (three quarters of its w), for straight sides under the curve.`);
