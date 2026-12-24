@@ -130,6 +130,24 @@ for (const [lang, w, h] of [['en', 390, 844], ['hi', 360, 640]]) {
     await shot('fest-words');
   });
 }
+// 11: the item boxes and their count match what is on
+for (const [lang, w, h] of [['en', 390, 844], ['hi', 360, 640]]) {
+  const look = async (p) => {
+    if (!(await p.locator('.ci-strip').count())) await p.locator('.v2 button', { hasText: lang === 'en' ? /^(Items|Photos)$/ : /^(आइटम|फ़ोटो)$/ }).last().click();
+    await p.waitForTimeout(900);
+    return p.evaluate(() => ({ labels: [...(document.querySelector('.ci-strip')?.querySelectorAll('.ci-cap') ?? [])].map((e) => e.textContent), title: document.body.innerText }));
+  };
+  await run('11 offer reel', { job: 'cr-offer', fmt: 'reel916', photos: 1, lang, w, h }, async (p, shot) => {
+    const r = await look(p);
+    ok(`11 ${lang} offer Reel: one box and an optional one (${r.labels})`, r.labels.length === 2);
+    await shot('offer-reel-items');
+  });
+  await run('11 product reel', { job: 'cr-reel', fmt: 'reel916', photos: 3, lang, w, h }, async (p, shot) => {
+    const r = await look(p);
+    ok(`11 ${lang} one product: its photos (${r.labels})`, r.labels[0] === (lang === 'en' ? 'Photo 1' : 'फ़ोटो 1') && r.labels.length === 4);
+    await shot('reel-items');
+  });
+}
 await browser.close();
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);
