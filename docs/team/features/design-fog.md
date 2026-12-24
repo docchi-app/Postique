@@ -46,3 +46,14 @@ Pictures: `docs/team/research/proofs/proof-e.jpg`, `-plain.jpg`, `-3.jpg`, `proo
 - **`"cool": 0…1`** on `fog`: the blurred photo turns to the breath's hue. **`"stops": true`** on `fog`: the strip may end on this pane (only with `join` kind `bar`).
 - Fixed: check.mjs crashed on any design with a `wiped` word (`parts` read too early in validate.ts), so proof E had never passed it before.
 - **Not done:** the real editor (editor.mjs); bad.mjs and fog.mjs examples for `palm`, `cool`, `stops`, `[x, y, wide]`; time.mjs with palms; a phone, Safari.
+
+## Handoff 5: new cast only; the fog is NOT redrawn yet (judge 5/10 still stands)
+Done: 5 photos added (Pexels License, page and name in `CREDITS.md`). proof-e.json, fog.ts and the pictures are unchanged. Run: tsc only.
+**Samples for proof E:** `rain-umbrella, rain-her-window, rain-mug-hands, rain-two-rug, rain-mum-phone, rain-her-laugh`.
+**Plan (untested), fog.ts:**
+- Remove the streaks (`palm()`, `palms`, `overHead`): all strokes go through `fieldOf` (round ends). `palm` then only means: a face it touches is wiped whole.
+- `wipe()`: no `line`/`heap` white. Water only where the edge faces down, 0 to 3 thick, uneven, broken; dark above, bright below. 3 to 5 wider runs with a drop at the foot.
+- `drops`: small round beads (dark top, bright foot) in place of the noise, larger near bars and foot. `S` 1.5 to 2. fog.mjs expects the old noise's average (0.957, 6.1): measure again.
+- `wiped` words (`drawWord`, parts.ts): draw the glyphs, thin them to a centre line, redraw with one round finger width, slightly uneven, same edge as a wipe. Darken the photo by its own brightness.
+- `corners`: soft wisps, no hard edge, photo to all four sides; the end words on the lower left wisp.
+**Layout:** line at y 350, about 30 wide, over every join, as the ground the house stands on. 3: wipe about x 68-268, y 75-270, words below. 4: wipe y 95-290. 5: roof peak y 34, walls to 335, window about 115 wide at (180,165), her face at about y 146; words at y 410.

@@ -205,8 +205,9 @@ def main():
     today = max(e.get('fetched', '') for e in entries)
     md = ['# Sample photo credits', '',
           'Sample photos are from [Unsplash](https://unsplash.com) under the standard [Unsplash License](https://unsplash.com/license),',
-          'or from [Pixabay](https://pixabay.com) under the [Pixabay Content License](https://pixabay.com/service/license-summary/): each row names its own.',
-          'Both are free to use, including commercially, with no permission or credit needed.',
+          'or from [Pixabay](https://pixabay.com) under the [Pixabay Content License](https://pixabay.com/service/license-summary/),',
+          'or from [Pexels](https://www.pexels.com) under the [Pexels License](https://www.pexels.com/license/): each row names its own.',
+          'All are free to use, including commercially, with no permission or credit needed.',
           'No Unsplash+ (premium) image is used. Photographers are credited here and in the app (About / Photo credits).',
           'Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/after pair is also cropped to 4:5.', '',
           '| File | Source | Photographer | Licence | Fetched |', '| --- | --- | --- | --- | --- |']

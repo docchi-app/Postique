@@ -596,5 +596,30 @@ export const CREDITS: Record<string, { by: string; page: string; licence?: strin
  "home-arrive": {
   "by": "Fotografías inmobiliarias",
   "page": "https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA"
+ },
+ "rain-her-window": {
+  "by": "Ron Lach",
+  "page": "https://www.pexels.com/photo/woman-looking-through-window-at-home-9870242/",
+  "licence": "Pexels License"
+ },
+ "rain-mug-hands": {
+  "by": "Emel karkın",
+  "page": "https://www.pexels.com/photo/a-person-wearing-a-knitted-sweater-while-holding-a-mug-by-the-window-7993284/",
+  "licence": "Pexels License"
+ },
+ "rain-two-rug": {
+  "by": "Pavel Danilyuk",
+  "page": "https://www.pexels.com/photo/snow-man-holiday-couple-6549824/",
+  "licence": "Pexels License"
+ },
+ "rain-mum-phone": {
+  "by": "Kampus Production",
+  "page": "https://www.pexels.com/photo/elderly-woman-holding-phone-looking-at-the-camera-8834082/",
+  "licence": "Pexels License"
+ },
+ "rain-her-laugh": {
+  "by": "Mizuno K",
+  "page": "https://www.pexels.com/photo/portrait-of-smiling-woman-13740384/",
+  "licence": "Pexels License"
  }
 };
