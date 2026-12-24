@@ -1,0 +1,198 @@
+{
+ "schema": 1,
+ "id": "thread-ribbon",
+ "name": "Tied with love",
+ "nameHi": "Tied with love",
+ "paper": "#F3E6E0",
+ "ink": "#4A1522",
+ "accent": "#9E1B32",
+ "keepTop": true,
+ "thread": {
+  "kind": "ribbon",
+  "points": [
+   [
+    0,
+    170
+   ],
+   [
+    90,
+    150
+   ],
+   [
+    250,
+    190
+   ],
+   [
+    360,
+    170
+   ]
+  ],
+  "width": 26,
+  "col": "#A81E38"
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 40,
+     "y": 24,
+     "w": 280,
+     "h": 300,
+     "edge": true,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Tied\ntogether",
+      "hinglish": "Tied\ntogether"
+     },
+     "x": 30,
+     "y": 384,
+     "w": 300,
+     "size": 52,
+     "face": "serif",
+     "lines": 2,
+     "lead": 0.86,
+     "ink": [
+      44,
+      58
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 20,
+     "y": 24,
+     "w": 240,
+     "h": 280,
+     "over": true
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 200,
+     "y": 215,
+     "w": 140,
+     "h": 185,
+     "rot": 0.05
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "Every knot\na promise",
+      "hinglish": "Every knot\na promise"
+     },
+     "x": 24,
+     "y": 360,
+     "w": 170,
+     "size": 28,
+     "face": "serif",
+     "lines": 2
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 70,
+     "y": 150,
+     "w": 220,
+     "h": 215,
+     "hang": true
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "She said it first",
+      "hinglish": "She said it first"
+     },
+     "x": 24,
+     "y": 72,
+     "w": 312,
+     "size": 38,
+     "face": "serif",
+     "italic": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 100,
+     "y": 20,
+     "w": 270,
+     "h": 330
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "And then everyone cried",
+      "hinglish": "And then everyone cried"
+     },
+     "x": 24,
+     "y": 408,
+     "w": 312,
+     "size": 26,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 70,
+     "y": 24,
+     "w": 220,
+     "h": 300,
+     "edge": true,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "text": {
+      "en": "Always, us",
+      "hinglish": "Always, us"
+     },
+     "x": 30,
+     "y": 400,
+     "w": 300,
+     "size": 52,
+     "face": "serif",
+     "align": "left"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "bangles-hands",
+  "dupatta-turned",
+  "hands-linked",
+  "friends-two-now",
+  "friends-sunset-backs",
+  "friends-beach-backs",
+  "silhouette-window"
+ ],
+ "light": {
+  "dx": -1.5,
+  "dy": 3,
+  "soft": 1.4
+ }
+}

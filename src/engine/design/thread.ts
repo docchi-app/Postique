@@ -14,6 +14,9 @@ const STEPS = 120;
 /** How far a hung photo's top edge stands above the thread, so the thread runs behind it. */
 const LAPS = 4;
 
+/** To a 64th of a unit: far along the strip a canvas keeps fewer decimals, and the same line would be rounded otherwise on slide 9 than on slide 1. */
+const fine = (v: number) => Math.round(v * 64) / 64;
+
 type Curve = { y: (x: number) => number; slope: (x: number) => number };
 type Point = { x: number; y: number; /** Length along the line from the slide's left edge. */ s: number; nx: number; ny: number };
 type Line = Curve & { pts: Point[]; long: number };
@@ -191,7 +194,7 @@ function along(ctx: CanvasRenderingContext2D, line: Line, [from, to]: number[], 
   for (let i = from; i <= to; i++)
     line.pts.forEach((p, j) => {
       if (j === 0 && i > from) return;
-      const [x, y] = [i * W + p.x + p.nx * off + dx, p.y + p.ny * off + dy];
+      const [x, y] = [i * W + fine(p.x + p.nx * off + dx), fine(p.y + p.ny * off + dy)];
       if (i === from && !j) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
@@ -220,7 +223,7 @@ function pointAt({ pts, long }: Line, s: number): Point & { i: number } {
 /** A place beside the line: `s` along it, `v` across it. */
 const put = (line: Line, s: number, v: number): [number, number] => {
   const p = pointAt(line, s);
-  return [p.x + p.nx * v, p.y + p.ny * v];
+  return [p.i * W + fine(p.x - p.i * W + p.nx * v), fine(p.y + p.ny * v)];
 };
 /** How many pieces of about this length fill one slide: a whole number, so the pattern meets itself. */
 const whole = (long: number, step: number) => Math.max(1, Math.round(long / step));
@@ -235,6 +238,14 @@ function castShadow(ctx: CanvasRenderingContext2D, line: Line, span: number[], t
   const N = 7;
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
+  if (t.kind === 'ribbon') {
+    ctx.fillStyle = 'rgba(40,28,16,0.055)';
+    for (let i = 0; i < N; i++) {
+      band(ctx, line, span, -t.width / 2, t.width / 2, -spread / 2 + (spread * (i + 0.5)) / N, dx * far, dy * far);
+      ctx.fill();
+    }
+    return;
+  }
   along(ctx, line, span, 0, dx * far, dy * far);
   for (let i = 0; i < N; i++) stroke(ctx, Math.max(0.5, t.width * 0.9 - spread + (2 * spread * (i + 0.5)) / N), `rgba(40,28,16,${flat ? 0.05 : 0.055})`);
 }
@@ -299,28 +310,38 @@ function road(ctx: CanvasRenderingContext2D, line: Line, span: number[], t: Thre
   ctx.fill();
 }
 
+/** How wide a ribbon looks there: it is flat and always held the same way up, so it narrows where it runs down and is full where it climbs. */
+const face = (p: { nx: number; ny: number }) => Math.max(0.3, p.ny + p.nx * 0.5);
+/** The strip of ribbon from `v0` to `v1` across it, `grow` units wider on both sides. */
+function band(ctx: CanvasRenderingContext2D, line: Line, [from, to]: number[], v0: number, v1: number, grow = 0, dx = 0, dy = 0) {
+  const side = (i: number, p: Point, v: number, g: number) => ctx.lineTo(i * W + fine(p.x + p.nx * (v * face(p) + g) + dx), fine(p.y + p.ny * (v * face(p) + g) + dy));
+  ctx.beginPath();
+  for (let i = from; i <= to; i++) for (const p of line.pts) side(i, p, v0, -grow);
+  for (let i = to; i >= from; i--) for (let j = line.pts.length - 1; j >= 0; j--) side(i, line.pts[j], v1, grow);
+  ctx.closePath();
+}
+
 function ribbon(ctx: CanvasRenderingContext2D, line: Line, span: number[], t: Thread, col: string) {
   const w = t.width;
-  along(ctx, line, span);
-  stroke(ctx, w, col);
-  // Satin: it is bright where it faces up and deep where it turns away, by how steep it runs there.
-  const m = 48;
-  const step = line.long / m;
-  for (let i = span[0] * m; i < (span[1] + 1) * m; i++) {
-    const p = pointAt(line, (i + 0.5) * step);
-    const k = Math.max(-1, Math.min(1, -p.nx * 2.4));
-    ctx.fillStyle = k > 0 ? `rgba(255,250,240,${(k * 0.3).toFixed(3)})` : `rgba(30,8,8,${(-k * 0.3).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.moveTo(...put(line, i * step, -w / 2));
-    ctx.lineTo(...put(line, (i + 1) * step + 0.15, -w / 2));
-    ctx.lineTo(...put(line, (i + 1) * step + 0.15, w / 2));
-    ctx.lineTo(...put(line, i * step, w / 2));
+  band(ctx, line, span, -w / 2, w / 2);
+  ctx.fillStyle = col;
+  ctx.fill();
+  // Satin: bright where it is turned to the light, deep where it turns away. The shade fades along it, one slide's worth at a time.
+  for (let i = span[0]; i <= span[1]; i++) {
+    const g = ctx.createLinearGradient(i * W, 0, (i + 1) * W, 0);
+    for (let j = 0; j <= 24; j++) {
+      const k = (face(line.pts[j * 5]) - 0.85) * 1.1;
+      g.addColorStop(j / 24, k > 0 ? `rgba(255,246,236,${Math.min(0.3, k).toFixed(3)})` : `rgba(40,6,12,${Math.min(0.42, -k).toFixed(3)})`);
+    }
+    band(ctx, line, [i, i], -w / 2, w / 2);
+    ctx.fillStyle = g;
     ctx.fill();
   }
-  // A soft band of light along it, and woven edges.
-  for (const [v, width, ink] of [[-0.14, 0.34, 'rgba(255,250,240,0.13)'], [-0.16, 0.14, 'rgba(255,250,240,0.16)'], [0.36, 0.2, 'rgba(30,8,8,0.1)'], [-0.46, 0.05, tone(col, 0.35)], [0.46, 0.06, tone(col, -0.38)]] as const) {
-    along(ctx, line, span, v * w);
-    stroke(ctx, w * width, ink);
+  // Woven edges, and the fine ribs of the cloth.
+  for (const [v0, v1, ink] of [[-0.5, -0.43, tone(col, 0.3)], [0.44, 0.5, tone(col, -0.4)], [-0.4, -0.37, 'rgba(40,6,12,0.22)'], [0.37, 0.4, 'rgba(255,246,236,0.16)']] as const) {
+    band(ctx, line, span, v0 * w, v1 * w);
+    ctx.fillStyle = ink;
+    ctx.fill();
   }
 }
 

@@ -1,0 +1,190 @@
+{
+ "schema": 1,
+ "id": "thread-stitch",
+ "name": "Patchwork",
+ "nameHi": "Patchwork",
+ "paper": "#D8CDB6",
+ "ink": "#2B2A3A",
+ "accent": "#C4472F",
+ "keepTop": true,
+ "thread": {
+  "kind": "stitch",
+  "points": [
+   [
+    0,
+    318
+   ],
+   [
+    120,
+    302
+   ],
+   [
+    240,
+    330
+   ],
+   [
+    360,
+    318
+   ]
+  ],
+  "width": 3.4,
+  "col": "#C4472F"
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 316,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Patchwork",
+      "hinglish": "Patchwork"
+     },
+     "x": 16,
+     "y": 424,
+     "w": 330,
+     "size": 92,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 130,
+     "w": 150,
+     "h": 200,
+     "over": true
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 186,
+     "y": 24,
+     "w": 150,
+     "h": 300,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "Bits of us",
+      "hinglish": "Bits of us"
+     },
+     "x": 24,
+     "y": 90,
+     "w": 150,
+     "size": 34,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -30,
+     "y": 40,
+     "w": 330,
+     "h": 284,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "Sewn on a Sunday",
+      "hinglish": "Sewn on a Sunday"
+     },
+     "x": 24,
+     "y": 400,
+     "w": 312,
+     "size": 38,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 60,
+     "y": 24,
+     "w": 276,
+     "h": 300,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "Nothing matches.\nIt all fits.",
+      "hinglish": "Nothing matches.\nIt all fits."
+     },
+     "x": 24,
+     "y": 378,
+     "w": 312,
+     "size": 30,
+     "face": "serif",
+     "lines": 2
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 60,
+     "w": 312,
+     "h": 262,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "text": {
+      "en": "Keep adding squares",
+      "hinglish": "Keep adding squares"
+     },
+     "x": 24,
+     "y": 406,
+     "w": 312,
+     "size": 34,
+     "face": "serif"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "friends-two-now",
+  "bangles-hands",
+  "hands-linked",
+  "friends-dhaba",
+  "friends-roadtrip",
+  "friends-beach-backs",
+  "sand-feet"
+ ],
+ "surface": "linen",
+ "light": {
+  "dx": 1,
+  "dy": 2,
+  "soft": 0.9
+ }
+}

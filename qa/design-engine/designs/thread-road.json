@@ -1,0 +1,182 @@
+{
+ "schema": 1,
+ "id": "thread-road",
+ "name": "The long way",
+ "nameHi": "The long way",
+ "paper": "#C9CFB4",
+ "ink": "#1F2A1E",
+ "accent": "#D9572B",
+ "keepTop": true,
+ "thread": {
+  "kind": "road",
+  "points": [
+   [
+    0,
+    250
+   ],
+   [
+    95,
+    330
+   ],
+   [
+    250,
+    170
+   ],
+   [
+    360,
+    250
+   ]
+  ],
+  "width": 54,
+  "col": "#4A4B4E"
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 20,
+     "w": 312,
+     "h": 300,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "The long way",
+      "hinglish": "The long way"
+     },
+     "x": 16,
+     "y": 426,
+     "w": 330,
+     "size": 76,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 20,
+     "y": 215,
+     "w": 190,
+     "h": 215,
+     "rot": -0.05,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "Wrong turn,\nright view",
+      "hinglish": "Wrong turn,\nright view"
+     },
+     "x": 24,
+     "y": 60,
+     "w": 200,
+     "size": 36,
+     "face": "serif",
+     "lines": 2
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 240,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "Four hours. Six stops.",
+      "hinglish": "Four hours. Six stops."
+     },
+     "x": 24,
+     "y": 420,
+     "w": 312,
+     "size": 30,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 146,
+     "y": 205,
+     "w": 196,
+     "h": 225,
+     "rot": 0.06
+    },
+    {
+     "kind": "word",
+     "key": "t",
+     "text": {
+      "en": "Chai at\nkilometre 90",
+      "hinglish": "Chai at\nkilometre 90"
+     },
+     "x": 24,
+     "y": 60,
+     "w": 240,
+     "size": 36,
+     "face": "serif",
+     "lines": 2
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 24,
+     "w": 312,
+     "h": 190,
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "text": {
+      "en": "Home by dark",
+      "hinglish": "Home by dark"
+     },
+     "x": 24,
+     "y": 414,
+     "w": 312,
+     "size": 48,
+     "face": "serif"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "friends-roadtrip",
+  "friends-beach-backs",
+  "friends-sunset-backs",
+  "friends-dhaba",
+  "friends-citylights",
+  "sand-feet",
+  "friends-two-now"
+ ],
+ "light": {
+  "dx": 1.5,
+  "dy": 3,
+  "soft": 1
+ }
+}

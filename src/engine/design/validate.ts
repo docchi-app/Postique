@@ -154,6 +154,7 @@ export function validateDesign(input: unknown): string[] {
     const parts = hang(expand(slide.parts as Part[]), thread);
     /** Whether something lies over the thread there. */
     const hidden = (x: number, y: number) => parts.some((p) => (p.kind === 'photo' ? p.frame !== 'full' && !p.over : p.kind === 'sheet' && p.over) && inside(areaOf(p), x, y));
+    for (const p of parts) if (p.kind === 'photo' && p.hang && Math.abs(p.rot ?? 0) > 0.3) out.push(`${where}: a photo hangs ${Math.round((Math.abs(p.rot ?? 0) * 180) / Math.PI)}° askew, at most 17°: hang it where the thread is flatter, or make the thread flatter.`);
     const shots = parts.filter((p) => p.kind === 'photo');
     spots += shots.filter((p) => p.same === undefined).length;
     shots.forEach((p, i) => {

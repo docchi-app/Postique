@@ -9,11 +9,16 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 - `"keepTop": true` at the top of the file, in every new design: a person's photo with no known face shows its top, so heads stay in. A spot's own `fy` wins. Not in the six designs from December (frozen).
 - `samples`: one per photo spot in reading order (shortcuts count each cell, `same` spots take none). Extra ones go to added slides. People, never animals.
 - A photo shows big and sharp once. Again at 20% of a slide or more, it is drawn blurred (full, thin) or sharp in black and white (print, instant, booth, strip); smaller, it may repeat.
-- Every word needs `en`, `hinglish` and `hindi`. Cover and end keys must all differ. Smallest letter 8.67 (26 px saved).
+- Every word needs `en` and `hinglish`. Cover and end keys must all differ. Smallest letter 8.67 (26 px saved).
 
 - Hindi in `serif` is drawn in Tiro Devanagari Hindi, in `hand` in Kalam (never slanted by `italic`); `sans` and `mono` use Anek Devanagari. Give a Hindi line about 1.3 × its size.
 - `"surface": "linen"` or `"stone"` at the top of the file makes the whole ground cloth or stone in the `paper` colour. Paper darker than 30% has no fibres.
 - A word `under` a print: hide only the lowest third of the letters or 15% of one end. Hindi is lifted by itself, so its lower vowel signs show: keep that much room above. Example: `designs/slow-sunday.json`.
+
+- `"thread": { "kind": "cord", "points": [[0, 70], [180, 104], [360, 70]], "width": 6, "col": "#B98B56" }`: one line through all slides (cord, road, ribbon, stitch), over the ground and sheets, under the prints. Points are one slide's worth, x from 0 to 360, last y = first y.
+- On a photo: `"hang": true` (cord or ribbon only; top and turn come from the thread, `x` is yours, captions and tape on it go along, at most 17° askew) and `"over": true` (the thread passes in front of it).
+- `"light": { "dx": 1, "dy": 3, "soft": 1 }`: where all shadows fall. Without it: straight down, as before. `hindi` words may be left out: the English is shown.
+- Examples: `designs/thread-*.json`. `node qa/design-engine/thread.mjs` compares the thread on every slide with the first.
 
 | Part | Fields (? = optional) |
 |---|---|
