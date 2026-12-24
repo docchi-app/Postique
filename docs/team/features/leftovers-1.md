@@ -6,7 +6,7 @@ Out of scope: engines (D-117), carousel batch 2, video + photos, Personal filter
 ## Lead's decisions after the Plan DA (these win over the tables below; causes and fixes: leftovers-1-da.md)
 - Builder A does A4, A2, A1. Builder B does B3, A5, B1, B2, B5 (hint only).
 - A1: the chips must be seen; the toast is the one after "Another design". A2: check the picture, not that the canvas was drawn. B3: "Hidden · tap to add" must work too.
-- A3 waits for the owner (not offer the two designs at exactly 4 photos?). B4 dropped, not reproduced. B5 chips: not built.
+- A3 decided (D-119): the two designs are not offered at exactly 4 photos; builder A, last. B4 dropped, not reproduced. B5 chips: not built.
 - A5: before a chip is tapped nothing changes; after a tap it counts for every target that can do it; a tile that gives something else says so.
 
 ## Builder A: branch fix/left-a
