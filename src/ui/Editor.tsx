@@ -1,7 +1,7 @@
 import { withCrop } from '../engine/crop';
 import { GOTO, type Goto } from '../creator/missing';
 import { slotFixed } from '../engine/luma';
-import { Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, useId } from 'react';
 import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
 import { useBack } from '../platform/back';
 import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type Layout } from '../engine/layout';
@@ -449,6 +449,7 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
 export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
+  const wordId = useId();
   // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
   useScrollLock();
   // Every change of a post begun with photos goes through `settle`; any other post is not touched by it.
@@ -2067,7 +2068,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                         />
                       )}
                       {!kb && wordKeyOk === f.key && onMany && <p className="hint w-many">{s.wordsOnMany}</p>}
-                      <label className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
+                      {/* htmlFor: a tap on the name goes to the box, never to the switch or Put back, which stand before it */}
+                      <label htmlFor={`${wordId}-${f.key}`} className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
                         {placing && wordKeyOk === f.key && isLocked(f.key) && <em className="w-fixed">{whyLocked(f.key)}</em>}
                         {placing && wordKeyOk === f.key && (placeNow(placeKey(f.key)) || (!d.text[f.key]?.trim() && wordsWere.current[f.key] && !isLocked(f.key))) && (
@@ -2077,11 +2079,12 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                         )}
                         {cr && isOptional(d, f.key) && <ShowToggle d={d} set={set} k={f.key} hi={lang === 'hi'} />}
                         {off ? (
-                          <em className="cr-hid" onClick={() => set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, [f.key]: true } } } : x))}>
+                          <em className="cr-hid" onClick={(e) => (e.preventDefault(), set((x) => (x.creator ? { ...x, creator: { ...x.creator, show: { ...x.creator.show, [f.key]: true } } } : x)))}>
                             {lang === 'hi' ? 'छिपा है · जोड़ने के लिए टैप करें' : 'Hidden · tap to add'}
                           </em>
                         ) : takesEnter(d.tpl.id, f) || f.multiline ? (
                           <textarea
+                            id={`${wordId}-${f.key}`}
                             rows={f.multiline ? 2 : 1}
                             className={f.multiline ? undefined : 'grow'}
                             ref={f.multiline ? undefined : growBox}
@@ -2098,6 +2101,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                           />
                         ) : (
                           <input
+                            id={`${wordId}-${f.key}`}
                             // an older draft may hold a break here: an input would drop it and glue the words
                             value={(d.text[f.key] ?? '').replace(/[\r\n]+/g, ' ')}
                             maxLength={40}
