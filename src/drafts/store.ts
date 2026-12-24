@@ -6,11 +6,13 @@ import { bus, draftsChanged } from './bus';
 import { saver } from './queue';
 import { undoToast } from '../ui/undoToast';
 import { templateOf, VERSION } from './codec';
+import { plainOf } from '../engine/design/compile';
 
 /** One draft as the lists show it. `bytes` is its size on the device. */
 export type DraftItem = {
   id: string;
   tplId: string;
+  plain?: true;
   status: db.DraftStatus;
   updated: number;
   bytes: number;
@@ -72,6 +74,7 @@ const toItem = (r: db.DraftRecord): DraftItem => {
   return {
     id: r.id,
     tplId: r.tplId,
+    plain: r.plain,
     status: r.status,
     updated: r.updated,
     bytes: r.bytes,
@@ -137,7 +140,9 @@ export function deleteWithUndo(ids: string[], s: Strings, message?: string) {
 }
 
 /** Name of a template the way Home's cards say it. */
-export function templateName(tplId: string, hi: boolean) {
+export function templateName(tplId: string, hi: boolean, plain?: boolean) {
+  const own = plain ? templateOf(tplId) : undefined;
+  if (own) return hi ? plainOf(own).nameHi : plainOf(own).name;
   for (const side of [NAMED.personal, NAMED.creator]) {
     const c = side.find((x) => x.t.id === tplId);
     if (c) return c.name[hi ? 1 : 0];

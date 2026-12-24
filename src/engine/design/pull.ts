@@ -2,7 +2,8 @@
  * A print that crosses a join was drawn for one neighbour. After the person adds or removes a slide it may meet another:
  * if it would cover that slide's words, main photo or prints, it comes back inside its own slide, with whatever lies on it.
  * Wider than the slide, it would then reach the neighbour on the other side: if it would cover that one's words or prints, it
- * stops where it covers neither, or, where there is no such place, it is made smaller to fit.
+ * stops where it covers neither, or, where there is no such place, it is made smaller to fit. Where no size fits either, it is cut
+ * at the edge of its slide.
  */
 import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
 
@@ -15,8 +16,14 @@ export function roomOf(w: WordPart): Area {
   if (w.vertical) return { x0: w.x - w.size * 0.6, y0: w.y - w.size * 0.75, x1: w.x + w.size * 0.6, y1: w.y - w.size * 0.75 + w.w };
   const x0 = w.x - (w.align === 'center' ? w.w / 2 : w.align === 'right' ? w.w : 0);
   const more = ((w.lines ?? 1) - 1) * w.size * (w.lead ?? 1.2);
-  const y0 = w.y - w.size * (w.under ? 0.75 + HINDI_LIFT : 0.75) - (w.up ? more : 0);
-  return { x0, y0, x1: x0 + w.w, y1: w.y + w.size * 0.2 + (w.up ? 0 : more) };
+  const y0 = w.ink ? w.y - w.ink[0] : w.y - w.size * (w.under ? Math.max(0.75, (0.75 + HINDI_LIFT) * (w.hindi ?? 1)) : 0.75) - (w.up ? more : 0);
+  const flat = { x0, y0, x1: x0 + w.w, y1: w.ink ? w.y + w.ink[1] : w.y + w.size * 0.2 + (w.up ? 0 : more) };
+  if (Math.abs(w.rot ?? 0) < 1.4) return flat;
+  // Set on its side: the room turns with it, about (x, y). A slight tilt is left out, as it always was.
+  const [c, s] = [Math.cos(w.rot!), Math.sin(w.rot!)];
+  const at = [[flat.x0, flat.y0], [flat.x1, flat.y0], [flat.x0, flat.y1], [flat.x1, flat.y1]].map(([x, y]) => [w.x + (x - w.x) * c - (y - w.y) * s, w.y + (x - w.x) * s + (y - w.y) * c]);
+  const [xs, ys] = [at.map((q) => q[0]), at.map((q) => q[1])];
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
 /** The upright box round a part, its turn included. */
 export function areaOf(p: FreePart): Area {
@@ -42,6 +49,13 @@ function scaled(p: FreePart, k: number, cy: number, dx: number, dy: number): Fre
   if (p.kind === 'word') return { ...p, x: X(p.x), y: Y(p.y), w: p.w * k, size: Math.max(MIN_WORD, p.size * k), min: Math.max(MIN_WORD, (p.min ?? p.size * 0.62) * k) };
   return { ...p, x: X(p.x), y: Y(p.y), w: p.w * k, h: p.h * k };
 }
+/** What is left of an upright, straight-edged photo inside its own slide; undefined for other parts, or when too little is left. */
+function trim(p: FreePart): FreePart | undefined {
+  if (p.kind !== 'photo' || p.rot || p.set !== undefined || p.frame === 'circle' || p.frame === 'arch') return undefined;
+  const x = Math.max(0, p.x);
+  const w = Math.min(360, p.x + p.w) - x;
+  return w < NARROW ? undefined : { ...p, x, w };
+}
 /** The words and photos of the neighbour on `side`, in this slide's own places. */
 const beside = (side: -1 | 1, keep: Area[]) => keep.map((k) => ({ ...k, x0: k.x0 + side * 360, x1: k.x1 + side * 360 }));
 
@@ -56,6 +70,8 @@ export const LAP = 0.1;
 const [LESS, LEAST] = [0.95, 0.25];
 /** A print made smaller than this is first tried higher or lower on its slide, this far from the words there. */
 const [SMALL, GAP] = [0.6, 10];
+/** A photo cut at the edge of its slide keeps at least this width. */
+const NARROW = 48;
 
 /** A slide as a neighbour: its place in the design, and its parts with shortcuts opened. */
 export type Neighbour = { at: number; parts: FreePart[] };
@@ -168,7 +184,14 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
                 if (clear(s, edge(s) - side * off, dy, gap)) return { k: s, dx: edge(s) - side * off, dy };
           return undefined;
         };
-        let best = search(() => [0], 0, fit * LEAST) ?? { k: fit, dx: edge(fit), dy: 0 };
+        const found = search(() => [0], 0, fit * LEAST);
+        // No size is clear of the words: straight photos then keep their place and end at the edge of the slide.
+        const trims = found ? [] : all.map((j) => trim(out[j]));
+        if (trims.length && trims.every((t) => t)) {
+          out = out.map((o, j) => trims[all.indexOf(j)] ?? o);
+          return;
+        }
+        let best = found ?? { k: fit, dx: edge(fit), dy: 0 };
         // Small then: is there more room higher or lower on the slide? The nearest place counts.
         if (best.k < SMALL) {
           const ups = (step: number) => (k: number) => {

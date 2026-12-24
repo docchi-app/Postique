@@ -1,0 +1,158 @@
+/* Home: the two ways to begin, side by side */
+.starts {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 10px;
+  margin: 4px 16px 16px;
+}
+.starts.one {
+  grid-template-columns: 1fr;
+}
+.starts > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  min-height: 94px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  text-align: left;
+  transition: transform var(--fast) var(--ease-out);
+}
+.starts > button:active {
+  transform: scale(0.98);
+}
+.starts b {
+  font-size: 17px;
+  line-height: 21px;
+  font-weight: 650;
+}
+.starts small {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.starts .st-photos {
+  background: var(--accent);
+  color: var(--bg);
+}
+.starts .st-photos small {
+  color: #3b4510;
+}
+.starts .hero {
+  gap: 4px;
+  background: linear-gradient(135deg, #1f2410, #161618 60%);
+  border: 1px solid #2f3818;
+}
+.starts .hero svg {
+  width: 20px;
+  height: 20px;
+}
+.starts .hero b {
+  font-size: 15px;
+  line-height: 19px;
+}
+html[lang='hi'] .starts b {
+  line-height: 25px;
+}
+html[lang='hi'] .starts .hero b {
+  line-height: 23px;
+}
+html[lang='hi'] .starts small {
+  line-height: 21px;
+}
+
+/* "Arranging your photos" */
+.arranging {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  text-align: center;
+}
+.arr-pile {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), auto);
+  gap: 10px;
+}
+.arr-pile span {
+  width: min(70px, calc((100vw - 90px) / var(--cols)));
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--raised);
+}
+.arr-pile canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  border: 3px solid var(--text);
+  transform: rotate(var(--tilt));
+  animation: arr-in 0.5s var(--ease-out) backwards;
+}
+@keyframes arr-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.8);
+  }
+}
+.arr-pile.still {
+  opacity: 0.5;
+}
+.arr-txt h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.arr-txt p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.arr-bar {
+  width: 180px;
+  height: 4px;
+  border-radius: 9px;
+  background: var(--line);
+  overflow: hidden;
+}
+.arr-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease-out);
+}
+.arr-btns {
+  display: flex;
+  gap: 10px;
+}
+.arr-btns button {
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1.5px #3c3c42;
+  font-weight: 700;
+}
+.arr-btns .go {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arr-pile canvas {
+    animation: none;
+  }
+  .arr-bar i {
+    transition: none;
+  }
+}

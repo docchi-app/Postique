@@ -98,3 +98,53 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `saree-back.e83860` (thumb/, full/) | https://pixabay.com/photos/woman-old-indian-52030/ | LoggaWiggler | Pixabay Content License | 2026-12-23 |
 | `loom-hands.28d718` (thumb/, full/) | https://pixabay.com/photos/weaving-hand-carpet-loom-weave-4079366/ | aiworldexplore | Pixabay Content License | 2026-12-23 |
 | `bangle-help.d84253` (thumb/, full/) | https://pixabay.com/photos/marriage-wedding-tradition-culture-7141823/ | Pulivinod | Pixabay Content License | 2026-12-23 |
+| `bowl-two-curries.f08a2e` (thumb/, full/) | https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804 | Kouji Tsuru | Unsplash License | 2026-12-23 |
+| `bowl-aloo-gobi.27a893` (thumb/, full/) | https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I | Markus Winkler | Unsplash License | 2026-12-23 |
+| `bowl-kaju.1e3572` (thumb/, full/) | https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ | Julietta Watson | Unsplash License | 2026-12-23 |
+| `bowl-masala.232903` (thumb/, full/) | https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE | Ananthan Chithiraikani | Unsplash License | 2026-12-23 |
+| `bowl-red-curry.57ba22` (thumb/, full/) | https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ | shibani Mishra | Unsplash License | 2026-12-23 |
+| `bowl-fry-rice.cc0c3f` (thumb/, full/) | https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I | Syed Hussaini | Unsplash License | 2026-12-23 |
+| `move-in-door.28ae2f` (thumb/, full/) | https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `move-in-keys.b93b42` (thumb/, full/) | https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `move-in-box.f9bfd2` (thumb/, full/) | https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `move-in-kiss.64243d` (thumb/, full/) | https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `move-in-floor.34843a` (thumb/, full/) | https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-phone.6f2e7b` (thumb/, full/) | https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-laptop.b9ebe5` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-sofa.a3e7b2` (thumb/, full/) | https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-table.8fb3b3` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-laugh.ff7304` (thumb/, full/) | https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-dance.251908` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-them-wave.c6bf03` (thumb/, full/) | https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `call-her-look.ebc049` (thumb/, full/) | https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `train-red-seats.5f78a4` (thumb/, full/) | https://unsplash.com/photos/waterfall-on-mountain-through-train-window-QoBilxz1dNc | Abby Rurenko (@walking_abby) | Unsplash License | 2026-12-23 |
+| `train-mist.2891f1` (thumb/, full/) | https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro | Stijn te Strake (@stijntestrake) | Unsplash License | 2026-12-23 |
+| `train-rails.1a097a` (thumb/, full/) | https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo | SIMON LEE (@simonppt) | Unsplash License | 2026-12-23 |
+| `train-red-shoes.31c47a` (thumb/, full/) | https://unsplash.com/photos/person-in-red-and-white-sneakers-sitting-on-blue-and-white-chair-wVfoqadZDRo | Alexander Bagno (@alexanderbagno) | Unsplash License | 2026-12-23 |
+| `train-rushing.4b92c3` (thumb/, full/) | https://unsplash.com/photos/a-blurry-photo-of-a-train-going-by-4RBArKODA2s | Winston Tjia (@winstontjia) | Unsplash License | 2026-12-23 |
+| `train-dusk.f780cd` (thumb/, full/) | https://unsplash.com/photos/a-view-of-a-field-through-a-window-3hl2IdWECMI | Ephraim Mayrena (@jexm) | Unsplash License | 2026-12-23 |
+| `train-rain-table.53d63f` (thumb/, full/) | https://unsplash.com/photos/white-printer-paper-on-window-S2_JKhaUtQA | Kate Bezzubets (@k8_bzz) | Unsplash License | 2026-12-23 |
+| `carver-bench.5a9fdd` (thumb/, full/) | https://unsplash.com/photos/a-man-working-on-a-piece-of-wood-tkAk2Fr5Idk | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `carver-hands.64d969` (thumb/, full/) | https://unsplash.com/photos/a-close-up-of-a-person-working-with-wood-RM4q334nvK4 | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `carver-grinder.ab937d` (thumb/, full/) | https://unsplash.com/photos/a-man-working-with-a-grinder-on-a-table-gvEP6lZYIcU | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `tool-wall.1ed11d` (thumb/, full/) | https://unsplash.com/photos/various-woodworking-tools-neatly-arranged-on-a-dark-wall-WWLuyDP3t1U | Minh Đức (@meanduck) | Unsplash License | 2026-12-23 |
+| `carver-brush.a496be` (thumb/, full/) | https://unsplash.com/photos/a-close-up-of-a-person-cutting-something-with-a-knife-g5b46tySoVI | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `old-bench.2c7b6d` (thumb/, full/) | https://unsplash.com/photos/woodworking-tools-on-workshop-workbench-KKY0GrQPqVo | HENG YIN (@maple_yin) | Unsplash License | 2026-12-23 |
+| `carver-paints.8dade8` (thumb/, full/) | https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc | Andrew Heald (@aheald25) | Unsplash License | 2026-12-23 |
+| `selfie-shout.ffd684` (thumb/, full/) | https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-notready.ecfb65` (thumb/, full/) | https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-blink.670c19` (thumb/, full/) | https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-thumb.b9dcfc` (thumb/, full/) | https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-wave.6e6315` (thumb/, full/) | https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-best.c1355e` (thumb/, full/) | https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0 | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-table.349aec` (thumb/, full/) | https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `selfie-pout.f897b7` (thumb/, full/) | https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY | Vitaly Gariev | Unsplash License | 2026-12-23 |
+| `walk-park.ab51d1` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-a-sidewalk-2oAIXKjBleQ | Evan Wise | Unsplash License | 2026-12-23 |
+| `walk-school.5ff9ca` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-an-alley-way-d1HaLj5qfas | Parsa | Unsplash License | 2026-12-23 |
+| `walk-rocks.63a1bf` (thumb/, full/) | https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI | Nathan Dumlao | Unsplash License | 2026-12-23 |
+| `walk-sea.5fe499` (thumb/, full/) | https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc | Barnaby | Unsplash License | 2026-12-23 |
+| `walk-go.c21a73` (thumb/, full/) | https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M | Yi Wei | Unsplash License | 2026-12-23 |
+| `home-dining.10bc94` (thumb/, full/) | https://unsplash.com/photos/9Yi7PAhKUCA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
+| `home-bedroom.e2046e` (thumb/, full/) | https://unsplash.com/photos/50Zg6CXXlTg | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
+| `home-porch.4de247` (thumb/, full/) | https://unsplash.com/photos/4YFgX1I4zGo | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
+| `home-arrive.4cc3b8` (thumb/, full/) | https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |

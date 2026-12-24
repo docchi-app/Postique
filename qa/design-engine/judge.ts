@@ -1,5 +1,6 @@
 /* STUDY, throwaway: measures any carousel from what was drawn (photo boxes + a 45 px copy of each slide). Works on hand-made designs too. */
 import { studyRecs } from '../../src/engine/luma';
+import { inShape } from '../../src/engine/shapes';
 const W = 36, H = 45;
 export function judge(canvas: HTMLCanvasElement, n: number, k: number) {
   const recs = studyRecs().filter((r) => r.slot >= 0);
@@ -14,7 +15,7 @@ export function judge(canvas: HTMLCanvasElement, n: number, k: number) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W * n; x++) {
       const X = (x + 0.5) * 10 * k - r.e, Y = (y + 0.5) * 10 * k - r.f;
       const u = (r.d * X - r.c * Y) / det, v = (-r.b * X + r.a * Y) / det;
-      if (u >= r.bx && u <= r.bx + r.bw && v >= r.by && v <= r.by + r.bh) mask[y * W * n + x] = r.slot;
+      if (inShape(r.shape, (u - r.bx) / r.bw, (v - r.by) / r.bh)) mask[y * W * n + x] = r.slot;
     }
     const xs = [r.bx, r.bx + r.bw].flatMap((x) => [r.by, r.by + r.bh].map((y) => (r.a * x + r.c * y + r.e) / k));
     const [x0, x1] = [Math.min(...xs), Math.max(...xs)];

@@ -34,15 +34,25 @@ function nativeDetector(): Native | null {
 }
 
 let worker: Worker | null = null;
+/** A second finder, only after `warmFinder`: two photos at a time. */
+let helper: Worker | null = null;
+/** Photos each finder still has to answer about. */
+const load = new Map<Worker, number>();
+/** What the second finder is busy with. */
+const helping = new Set<number>();
 let workerFailed = false;
+/** A photo has been sent to a finder, not only the blank of `warmFinder`. */
+let asked = false;
 let nextId = 1;
 const waiting = new Map<number, (r: Face[] | null) => void>();
+
+const openWorker = () => new Worker(new URL('vendor/mediapipe/face-worker.js' + (isNative ? '?wasm=local' : ''), document.baseURI));
 
 function startWorker(): Worker | null {
   if (workerFailed) return null;
   if (worker) return worker;
   try {
-    const w = new Worker(new URL('vendor/mediapipe/face-worker.js' + (isNative ? '?wasm=local' : ''), document.baseURI));
+    const w = openWorker();
     w.onmessage = (e: MessageEvent<{ id: number; faces?: Face[]; error?: string }>) => {
       const done = waiting.get(e.data.id);
       waiting.delete(e.data.id);
@@ -52,8 +62,10 @@ function startWorker(): Worker | null {
     w.onerror = (e) => {
       noteFaceFinder(e.message || 'the worker could not start (files missing or blocked)');
       // The files could not be loaded (offline, blocked): every waiting photo falls back.
-      workerFailed = true;
+      // Nobody asked yet (a warm start while offline): the first photo tries again.
+      workerFailed = asked;
       worker = null;
+      dropHelper();
       for (const done of waiting.values()) done(null);
       waiting.clear();
     };
@@ -64,9 +76,88 @@ function startWorker(): Worker | null {
   return worker;
 }
 
-async function viaWorker(small: Img): Promise<Face[] | null> {
+function dropHelper() {
+  helper?.terminate();
+  helper = null;
+  // The first finder is asked about these instead (viaWorker).
+  for (const id of helping) {
+    waiting.get(id)?.(null);
+    waiting.delete(id);
+  }
+  helping.clear();
+}
+
+/** How long finders started ahead of time stay without a photo. */
+const IDLE_MS = 120_000;
+let idle = 0;
+function restLater() {
+  clearTimeout(idle);
+  idle = window.setTimeout(() => {
+    if (waiting.size) return restLater();
+    dropHelper();
+    worker?.terminate();
+    worker = null;
+    load.clear();
+    idle = 0;
+  }, IDLE_MS);
+}
+
+/**
+ * Loads the bigger finder before there is a photo, and runs it once on a blank. Safe to call again. A phone with cores and memory to spare
+ * gets a second one. Both go after two minutes without a photo; the next photo then starts one as usual.
+ */
+export function warmFinder(): void {
+  if (nativeDetector() || !dataOk()) return;
+  const fresh = !worker;
   const w = startWorker();
-  if (!w) return null;
+  if (!w) return;
+  restLater();
+  const blank = (to: Worker) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 16;
+    c.getContext('2d');
+    // Id 0 is nobody's: the answer is dropped.
+    void createImageBitmap(c).then((bitmap) => to.postMessage({ id: 0, bitmap }, [bitmap])).catch(() => {});
+  };
+  if (fresh) blank(w);
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+  if (helper || (navigator.hardwareConcurrency ?? 1) < 4 || memory < 4) return;
+  try {
+    const h = openWorker();
+    h.onmessage = (e: MessageEvent<{ id: number; faces?: Face[]; error?: string }>) => {
+      const done = waiting.get(e.data.id);
+      waiting.delete(e.data.id);
+      helping.delete(e.data.id);
+      // A helper that cannot work is not used again: the first finder goes on alone.
+      if (e.data.error && helper === h) dropHelper();
+      done?.(e.data.faces ?? null);
+    };
+    h.onerror = () => {
+      if (helper === h) dropHelper();
+    };
+    helper = h;
+    blank(h);
+  } catch {
+    // One finder is enough.
+  }
+}
+
+async function viaWorker(small: Img): Promise<Face[] | null> {
+  asked = true;
+  const first = startWorker();
+  if (!first) return null;
+  if (idle) restLater();
+  // The one with less to do.
+  const w = helper && (load.get(helper) ?? 0) < (load.get(first) ?? 0) ? helper : first;
+  load.set(w, (load.get(w) ?? 0) + 1);
+  try {
+    return (await askWorker(w, small)) ?? (w === first ? null : await askWorker(first, small));
+  } finally {
+    load.set(w, Math.max(0, (load.get(w) ?? 0) - 1));
+  }
+}
+
+async function askWorker(w: Worker, small: Img): Promise<Face[] | null> {
   let bmp: ImageBitmap;
   try {
     bmp = await createImageBitmap(small.el as ImageBitmapSource);
@@ -74,6 +165,7 @@ async function viaWorker(small: Img): Promise<Face[] | null> {
     return null;
   }
   const id = nextId++;
+  if (w === helper) helping.add(id);
   return new Promise<Face[] | null>((res) => {
     const timer = window.setTimeout(() => {
       noteFaceFinder(`no answer within ${WORKER_MS / 1000} s`);
@@ -254,8 +346,9 @@ export async function settleFaces(photos: (Img | null | undefined)[]): Promise<v
  * Asks the bigger finder (MediaPipe, in a worker) about a photo. Only when the first look had no browser finder,
  * the connection allows it, and the caller has seen that the photo would benefit. The work starts when the
  * browser is idle (at the latest after 1.5 s), so the photo and the preview are already on screen.
+ * `now`: nothing is on screen yet, the person waits for the answer.
  */
-export function refineFaces(info: PhotoInfo, img: Img): void {
+export function refineFaces(info: PhotoInfo, img: Img, now = false): void {
   if (info.refine !== 'idle' || info.state !== 'done' || !dataOk()) return;
   info.refine = 'queued';
   const go = async () => {
@@ -278,6 +371,7 @@ export function refineFaces(info: PhotoInfo, img: Img): void {
     }
   };
   const w = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
-  if (w.requestIdleCallback) w.requestIdleCallback(() => void go(), { timeout: 1500 });
+  if (now) void go();
+  else if (w.requestIdleCallback) w.requestIdleCallback(() => void go(), { timeout: 1500 });
   else setTimeout(() => void go(), 1500);
 }

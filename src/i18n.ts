@@ -1,3 +1,5 @@
+import type { LineRow } from './engine/design/line';
+
 export type Lang = 'en' | 'hi';
 
 /** "3", "1 or 3", "3, 6 or 9": a short list of counts for a card's subline. */
@@ -13,7 +15,6 @@ const en = {
   tabTemplates: 'Templates',
   tabMusic: 'Music',
   heroTitle: 'Start with a song',
-  heroSub: 'Pick a song, then a template. Your photos cut on its beat.',
   musicTitle: 'Music',
   musicSoon: 'Music is on its way',
   newChip: 'New',
@@ -45,6 +46,7 @@ const en = {
   sample: 'Sample',
   sampleChip: 'Sample photos',
   swap: 'Swap',
+  swapWith: 'Tap the photo to swap with',
   holdCompare: 'Hold the preview to see it without the filter',
   tapAgain: 'Tap again to change strength',
   strength: 'Strength',
@@ -73,6 +75,7 @@ const en = {
   webmNote: 'This browser records WebM, which WhatsApp and Instagram do not take. Use Chrome 126+ or Safari for MP4.',
   noVideo: 'This browser cannot record video. Use Image, or open in Chrome or Safari.',
   error: 'Something went wrong. Try again.',
+  photoGone: (name: string) => `The photo “${name}” can’t be read any more. Add it again, then save.`,
   savedToGallery: 'Saved to gallery',
   saveFailed: "Couldn't save — try Share",
   saveDenied: 'Allow storage to save, or use Share',
@@ -137,7 +140,11 @@ const en = {
   addFirst: 'Add your photos first',
   addFirstSub: 'The sample photos are only for the preview. Your file is made from your own photos.',
   filledNote: 'Empty spots are filled with a soft blur of your own photos.',
-  repeatNote: 'Empty pages are left out. Empty spots repeat your photos.',
+  // What the saved post does with empty spots: `out` pages are left out; `repeats`: some spot shows a photo again.
+  repeatNote: (out: number, repeats: boolean) =>
+    [out && (out === 1 ? '1 empty page is left out.' : `${out} empty pages are left out.`), repeats && (out ? 'Other empty spots repeat your photos.' : 'Empty spots repeat your photos.')]
+      .filter(Boolean)
+      .join(' '),
   credits: 'Photo credits',
   creditsTitle: 'Photo credits',
   creditsIntro: 'The sample photos in the previews are free to use under the Unsplash License, unless a photo names another licence. Thank you to the photographers. They are never saved in your files.',
@@ -145,7 +152,7 @@ const en = {
   creditsBy: 'by',
   tapToAdd: 'Tap a grey + to add a photo there, or tap a photo to replace it.',
   slidesOut: 'Slides',
-  slidesOutSub: (n: number) => `${n} images · 2160×2700 · post as a carousel`,
+  slidesOutSub: (n: number) => `${n === 1 ? '1 image' : `${n} images`} · 2160×2700 · post as a carousel`,
   swipeVideoOut: 'Swipe video',
   swipeVideoSub: (sec: number, ext: string) => `About ${sec} sec · 1080×1920 · ${ext.toUpperCase()} · Reels, Shorts, Status`,
   makeFiles: (n: number) => (n === 1 ? 'Make 1 file' : `Make ${n} files`),
@@ -196,7 +203,7 @@ const en = {
   wordsLeft: 'Left',
   wordsMiddle: 'Middle',
   wordsRight: 'Right',
-  wordsRemove: 'Remove',
+  wordsRemove: 'Remove words',
   wordsRemoved: 'Words removed',
   wordsFixed: 'These words stay on their shape',
   wordsOnPrint: 'This label is also on the print, so it stays',
@@ -308,6 +315,51 @@ const en = {
   // Trending (automatic, from saves)
   trendChip: 'Trending',
   privacyLink: 'Privacy page',
+  /** "Start with your photos": the arranging screen, the two buttons, the line on the post and what is said when something fails. */
+  swp: {
+    /** The Home button and the small line in it. */
+    home: 'Start with your photos',
+    homeSub: 'We make the post',
+    arranging: 'Arranging your photos',
+    stay: 'They stay on this phone.',
+    stop: 'Stop',
+    arrangeAgain: 'Arrange again',
+    anotherDesign: 'Another design',
+    /** Grey button. */
+    placedAll: 'You placed them all',
+    movedAround: 'Photos moved around',
+    backFirst: 'Back to the first',
+    /** Grey button. */
+    noOtherOrder: 'No other order fits as well',
+    backFirstNamed: (name: string) => `Back to the first: ${name}`,
+    /** Grey button. */
+    noOtherDesign: 'No other design fits',
+    asNewDraft: (name: string) => `${name}, as a new draft. Your first one is saved.`,
+    checkAgain: 'Check again',
+    photosCount: (used: number, unused: number) => `${used} in, ${unused} not used`,
+    unreadable: 'These photos could not be opened. Try others.',
+    pick: 'Pick',
+    pickMore: 'Pick 2 or more photos.',
+    failed: 'That did not work. Your photos are fine.',
+    tryAgain: 'Try again',
+    failedToast: 'That did not work. Try again.',
+    stopped: 'Stopped. Your photos are not changed.',
+    /** The row comes from engine/design/line.ts. */
+    line: {
+      1: (n) => (n === 1 ? '1 photo could not be opened.' : `${n} photos could not be opened.`),
+      2: () => 'Only the first 20 photos are used.',
+      3: (n) => (n === 1 ? 'Faces in 1 photo were not checked.' : `Faces in ${n} photos were not checked.`),
+      4: (n) => (n === 1 ? '1 photo moved to keep faces in the picture.' : `${n} photos moved to keep faces in the picture.`),
+      5: (n) => (n === 1 ? '1 photo moved to keep faces off the edge between slides.' : `${n} photos moved to keep faces off the edge between slides.`),
+      6: (n) => (n === 1 ? '1 photo moved to keep words off faces.' : `${n} photos moved to keep words off faces.`),
+      7: (n) => (n === 1 ? '1 photo moved so a clearer one is shown big.' : `${n} photos moved so a clearer one is shown big.`),
+      8: (n) => (n === 1 ? '1 photo moved to keep similar photos apart.' : `${n} photos moved to keep similar photos apart.`),
+      9: (n) => (n === 1 ? '1 photo moved for a better fit. The rest are in your order.' : `${n} photos moved for a better fit. The rest are in your order.`),
+      10: (n) => (n === 1 ? '1 photo did not fit. It is under Photos.' : `${n} photos did not fit. They are under Photos.`),
+      11: (n) => (n === 1 ? '1 photo is used more than once.' : `${n} photos are used more than once.`),
+      12: () => 'Your photos are in the order you picked.',
+    } as Record<LineRow, (n: number) => string>,
+  },
 };
 
 type Dict = typeof en;
@@ -322,7 +374,6 @@ const hi: Dict = {
   tabTemplates: 'टेम्पलेट',
   tabMusic: 'म्यूज़िक',
   heroTitle: 'गाने से शुरू करें',
-  heroSub: 'गाना चुनें, फिर टेम्पलेट। फ़ोटो उसकी बीट पर कटती हैं।',
   musicTitle: 'म्यूज़िक',
   musicSoon: 'म्यूज़िक जल्द आ रहा है',
   newChip: 'नया',
@@ -354,6 +405,7 @@ const hi: Dict = {
   sample: 'नमूना',
   sampleChip: 'नमूना फ़ोटो',
   swap: 'अदला-बदली',
+  swapWith: 'जिस फ़ोटो से बदलनी है, उस पर टैप करें',
   holdCompare: 'बिना फ़िल्टर देखने के लिए प्रीव्यू दबाकर रखें',
   tapAgain: 'तेज़ी बदलने के लिए फिर टैप करें',
   strength: 'तेज़ी',
@@ -382,6 +434,7 @@ const hi: Dict = {
   webmNote: 'यह ब्राउज़र WebM बनाता है, जो WhatsApp और Instagram नहीं लेते। MP4 के लिए Chrome 126+ या Safari लें।',
   noVideo: 'यह ब्राउज़र वीडियो नहीं बना सकता। फ़ोटो चुनें, या Chrome या Safari में खोलें।',
   error: 'कुछ गड़बड़ हुई। फिर से कोशिश करें।',
+  photoGone: (name: string) => `फ़ोटो “${name}” अब पढ़ी नहीं जा सकती। उसे दोबारा जोड़ें, फिर सेव करें।`,
   savedToGallery: 'गैलरी में सेव हो गया',
   saveFailed: 'सेव नहीं हो पाया — शेयर आज़माएँ',
   saveDenied: 'सेव करने के लिए स्टोरेज की अनुमति दें, या शेयर करें',
@@ -446,7 +499,10 @@ const hi: Dict = {
   addFirst: 'पहले अपनी फ़ोटो जोड़ें',
   addFirstSub: 'नमूना फ़ोटो सिर्फ़ प्रीव्यू के लिए हैं। आपकी फ़ाइल आपकी अपनी फ़ोटो से बनती है।',
   filledNote: 'ख़ाली जगहें आपकी अपनी फ़ोटो की हल्की धुंधली कॉपी से भरी जाएँगी।',
-  repeatNote: 'ख़ाली पेज हटा दिए जाएँगे। ख़ाली जगहों में आपकी ही फ़ोटो दोबारा आएँगी।',
+  repeatNote: (out, repeats) =>
+    [out && (out === 1 ? '1 ख़ाली पेज हटा दिया जाएगा।' : `${out} ख़ाली पेज हटा दिए जाएँगे।`), repeats && `${out ? 'बाक़ी ' : ''}ख़ाली जगहों में आपकी ही फ़ोटो दोबारा आएँगी।`]
+      .filter(Boolean)
+      .join(' '),
   credits: 'फ़ोटो क्रेडिट',
   creditsTitle: 'फ़ोटो क्रेडिट',
   creditsIntro: 'प्रीव्यू की नमूना फ़ोटो Unsplash लाइसेंस के तहत मुफ़्त हैं; जहाँ दूसरा लाइसेंस है, वहाँ फ़ोटो के साथ लिखा है। फ़ोटोग्राफ़रों का शुक्रिया। ये आपकी फ़ाइलों में कभी सेव नहीं होतीं।',
@@ -505,7 +561,7 @@ const hi: Dict = {
   wordsLeft: 'बाएँ',
   wordsMiddle: 'बीच में',
   wordsRight: 'दाएँ',
-  wordsRemove: 'हटाएँ',
+  wordsRemove: 'शब्द हटाएँ',
   wordsRemoved: 'शब्द हटाए गए',
   wordsFixed: 'ये शब्द अपनी जगह पर ही रहते हैं',
   wordsOnPrint: 'यह लेबल प्रिंट पर भी है, इसलिए यहीं रहेगा',
@@ -617,6 +673,45 @@ const hi: Dict = {
   // Trending (automatic, from saves)
   trendChip: 'ट्रेंडिंग',
   privacyLink: 'प्राइवेसी पेज',
+  swp: {
+    home: 'अपनी फ़ोटो से शुरू करें',
+    homeSub: 'पोस्ट हम बनाते हैं',
+    arranging: 'आपकी फ़ोटो सजाई जा रही हैं',
+    stay: 'ये इसी फ़ोन पर रहती हैं।',
+    stop: 'रोकें',
+    arrangeAgain: 'फिर से सजाएँ',
+    anotherDesign: 'दूसरा डिज़ाइन',
+    placedAll: 'सब फ़ोटो आपने रखी हैं',
+    movedAround: 'फ़ोटो की जगह बदली',
+    backFirst: 'पहले वाले पर वापस',
+    noOtherOrder: 'कोई और क्रम इतना अच्छा नहीं',
+    backFirstNamed: (name) => `पहले वाले पर वापस: ${name}`,
+    noOtherDesign: 'कोई और डिज़ाइन फ़िट नहीं होता',
+    asNewDraft: (name) => `${name} नए ड्राफ़्ट में है। आपका पहला ड्राफ़्ट सेव है।`,
+    checkAgain: 'फिर देखें',
+    photosCount: (used, unused) => `${used} लगीं, ${unused} बाकी`,
+    unreadable: 'ये फ़ोटो नहीं खुलीं। दूसरी फ़ोटो चुनें।',
+    pick: 'चुनें',
+    pickMore: '2 या ज़्यादा फ़ोटो चुनें।',
+    failed: 'यह नहीं हो पाया। आपकी फ़ोटो ठीक हैं।',
+    tryAgain: 'फिर कोशिश करें',
+    failedToast: 'यह नहीं हो पाया। फिर कोशिश करें।',
+    stopped: 'रोक दिया। आपकी फ़ोटो में कोई बदलाव नहीं हुआ।',
+    line: {
+      1: (n) => (n === 1 ? '1 फ़ोटो नहीं खुली।' : `${n} फ़ोटो नहीं खुलीं।`),
+      2: () => 'सिर्फ़ पहली 20 फ़ोटो ली गई हैं।',
+      3: (n) => `${n} फ़ोटो में चेहरे नहीं देखे गए।`,
+      4: (n) => `चेहरे न कटें, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      5: (n) => `चेहरा दो स्लाइड में न बँटे, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      6: (n) => `शब्द चेहरे पर न आएँ, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      7: (n) => `साफ़ फ़ोटो बड़ी दिखे, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      8: (n) => `एक जैसी फ़ोटो पास न आएँ, इसलिए ${n} फ़ोटो की जगह बदली।`,
+      9: (n) => `${n} फ़ोटो की जगह बदली, बाकी आपके क्रम में हैं।`,
+      10: (n) => `${n} फ़ोटो नहीं आईं। वे Photos में हैं।`,
+      11: (n) => `${n} फ़ोटो एक से ज़्यादा बार हैं।`,
+      12: () => 'फ़ोटो आपके चुने क्रम में हैं।',
+    },
+  },
 };
 
 export const STRINGS: Record<Lang, Dict> = { en, hi };

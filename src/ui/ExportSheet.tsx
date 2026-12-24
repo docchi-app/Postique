@@ -6,7 +6,7 @@ import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipe
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { toast } from '../platform/toast';
-import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, VIDEO_SIDE } from '../engine/photo';
+import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, PhotoGone, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
 import { inputPages, isLightInput } from '../engine/render';
@@ -131,6 +131,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   }, [slowAt]);
   const shown = useEased(target, state === 'making' && kind === 'image' && !carousel ? 3 : 8);
   const [outs, setOuts] = useState<Exported[]>([]);
+  /** The name of a picked photo that stopped the save: its file is gone and there is no copy. */
+  const [gone, setGone] = useState<string | null>(null);
   /** Download has worked for these files (the result card says "Saved" only then). */
   const [didSave, setDidSave] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -249,7 +251,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       // Cancelled by the person: nothing to say.
       if (!(e instanceof CancelledError)) {
         console.error(e);
-        toast(s.saveFailed);
+        toast(e instanceof PhotoGone ? s.photoGone(e.file) : s.saveFailed);
       }
     } finally {
       abort.current = null;
@@ -287,6 +289,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     setState('making');
     setTarget(0);
     setCancelling(false);
+    setGone(null);
     void cleanOldExports();
     const ac = new AbortController();
     abort.current = ac;
@@ -359,6 +362,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       if (e instanceof CancelledError) setState('idle');
       else {
         console.error(e);
+        if (e instanceof PhotoGone) setGone(e.file);
         setState('error');
       }
     } finally {
@@ -380,6 +384,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     [d, sv],
   );
   const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
+  // A design with its own pages leaves the empty ones out and fills any other empty spot with a photo again (savedDraft).
+  const spotsOut = d.raw.length - sv.raw.length;
+  const pagesOut = d.seq && sv.seq ? d.seq.length - sv.seq.length : 0;
   // With no photo of their own in any visible spot there is nothing to make a file from.
   const noPhotos = emptySpots === visibleSlots(d);
 
@@ -478,7 +485,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
               )}
               {emptySpots > 0 && (
                 <p className="empty-note">
-                  {s.emptySpots(emptySpots)} · {d.tpl.seq?.own ? s.repeatNote : s.filledNote}{' '}
+                  {s.emptySpots(emptySpots)} · {d.tpl.seq?.own ? s.repeatNote(pagesOut, emptySpots > spotsOut) : s.filledNote}{' '}
                   <button className="link" onClick={close}>
                     {s.addPhotosLink}
                   </button>
@@ -489,7 +496,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                 <span className="knob" />
                 <span>{s.watermark}</span>
               </label>
-              {state === 'error' && <p className="warn">{s.error}</p>}
+              {state === 'error' && <p className="warn">{gone === null ? s.error : s.photoGone(gone)}</p>}
               {askNet ? (
                 <div className="mu-banner" role="alertdialog" aria-label={mus.needNet(mctx.song?.title ?? '')}>
                   <span>{mus.needNet(mctx.song?.title ?? '')}</span>

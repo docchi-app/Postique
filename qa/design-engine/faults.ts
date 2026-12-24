@@ -1,6 +1,7 @@
 /* What judge.mjs measures on a drawn design. Marks: docs/team/features/design-composer-spec.md, section 2. */
 import { compileDesign } from '../../src/engine/design/compile';
 import { expand, layWord } from '../../src/engine/design/parts';
+import { inShape } from '../../src/engine/shapes';
 import { areaOf, meet, roomOf } from '../../src/engine/design/pull';
 import type { Design, WordPart } from '../../src/engine/design/types';
 import { analyse, refineFaces } from '../../src/engine/focus';
@@ -17,6 +18,11 @@ import { draw, type Set as TextSet } from './show.ts';
 const [W, H] = [36, 45];
 type Rec = ReturnType<typeof studyRecs>[number];
 const photoRecs = () => studyRecs().filter((r) => r.slot >= 0);
+/** Only these two: large letters are the picture here, set round one photo, so it may cover 25% and not 40% (the owner's choice). */
+const LETTER_LED = new Set(['d-round-again', 'd-round-again-b']);
+/** This pair only is not compared (the lead's decision): the photo boxes are alike, but in Round again the lettering makes the frame, so they look nothing alike. */
+const NOT_ALIKE = ['d-round-again', 'd-new-keys'];
+
 /** The upright box, in strip units, round a box given in the photo's own units. */
 function onStrip(r: Rec, x: number, y: number, w: number, h: number) {
   const at = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([a, b]) => [r.a * a + r.c * b + r.e, r.b * a + r.d * b + r.f]);
@@ -39,7 +45,7 @@ function masks(recs: Rec[], n: number, slideH = 450): Mask[] {
     for (let y = 0; y < H; y++) for (let x = 0; x < W * n; x++) {
       const [X, Y] = [(x + 0.5) * 10 - r.e, ((y + 0.5) * slideH) / H - r.f];
       const [u, v] = [(r.d * X - r.c * Y) / det, (r.a * Y - r.b * X) / det];
-      if (u >= r.bx && u <= r.bx + r.bw && v >= r.by && v <= r.by + r.bh) out[Math.floor(x / W)][y * W + (x % W)] = k;
+      if (inShape(r.shape, (u - r.bx) / r.bw, (v - r.by) / r.bh)) out[Math.floor(x / W)][y * W + (x % W)] = k;
     }
   });
   return out;
@@ -87,7 +93,7 @@ function templateMasks(t: Template): Mask[] {
 /** `others`: designs outside the app to compare with as well (kept, this batch, dropped). */
 async function lookalike(d: Design, mine: Mask[], others: Design[]) {
   const a = shapes(mine);
-  const list = [...TEMPLATES.filter(isCarousel), ...others.map(compileDesign)].filter((t) => t.id !== d.id);
+  const list = [...TEMPLATES.filter(isCarousel), ...others.map(compileDesign)].filter((t) => t.id !== d.id && !(NOT_ALIKE.includes(t.id) && NOT_ALIKE.includes(d.id)));
   let near = { id: 'nothing', d: 1 };
   let count = 0;
   for (const t of list) {
@@ -124,7 +130,8 @@ async function shapeRules(d: Design, others: Design[], fail: string[], warn: str
     deadest = Math.max(deadest, dead / (W * H));
     if (dead / (W * H) > 0.85) fail.push(`Dead slide: ${pc(dead / (W * H))} of slide ${s + 1} is one empty area with no photo (at most 85%).`);
   });
-  if (big < 0.4) fail.push(`Nothing big: photos cover at most ${pc(big)} of any slide (at least 40% on one).`);
+  const least = LETTER_LED.has(d.id) ? 0.25 : 0.4;
+  if (big < least) fail.push(`Nothing big: photos cover at most ${pc(big)} of any slide (at least ${pc(least)} on one).`);
   if (n > 1 && !joins.size) fail.push('No reason to swipe: no photo crosses a join.');
 
   // Same slide again: the largest set of slides whose outlines match one of them.
@@ -266,7 +273,12 @@ async function faceRules(d: Design, set: 'faces' | 'own') {
       const [vw, vh] = [Math.max(0, Math.min(x + w, r.bx + r.bw) - vx), Math.max(0, Math.min(y + h, r.by + r.bh) - vy)];
       const spot = onStrip(r, r.bx, r.by, r.bw, r.bh);
       const slide = (v: number) => Math.max(1, Math.min(n, Math.floor(v / 360) + 1));
-      const gone = 1 - (vw * vh) / (w * h);
+      let gone = 1 - (vw * vh) / (w * h);
+      if (r.shape !== 'rect') {
+        let seen = 0;
+        for (let i = 0; i < 400; i++) if (inShape(r.shape, (x + (((i % 20) + 0.5) / 20) * w - r.bx) / r.bw, (y + ((Math.floor(i / 20) + 0.5) / 20) * h - r.by) / r.bh)) seen++;
+        gone = 1 - seen / 400;
+      }
       if (gone > 0.1) out.add(`Cut face: slide ${slide((spot.x0 + spot.x1) / 2)}, ${pc(gone)} of a face in "${name}" is outside its photo spot (at most 10%).`);
       if (!vw || !vh) continue;
       const b = onStrip(r, vx, vy, vw, vh);

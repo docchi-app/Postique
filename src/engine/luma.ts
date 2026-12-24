@@ -1,3 +1,4 @@
+import { inShape, type PhotoShape } from './shapes';
 import { resize } from './resize';
 import type { Img, Pan } from './types';
 
@@ -83,6 +84,8 @@ type Rec = {
   bh: number;
   /** Which photo slot this is, or -1 when it is not one of the template's photos. */
   slot: number;
+  /** STUDY: a softened copy was drawn, not the photo itself. */
+  soft?: boolean;
   /** What the picture is cut to: a tap outside that shape (a circle's or an arch's empty corners) is not on it. */
   shape: PhotoShape;
   movable: boolean;
@@ -96,8 +99,7 @@ const recs: Rec[] = Array.from({ length: MAX }, () => ({ img: null, a: 1, b: 0, 
 let count = 0;
 let slotList: Img[] | null = null;
 
-/** What shape the photos drawn next are cut to: the whole box, the largest circle in it, or an arch (`arch` = how high its curved top is, as a share of the box's height: straight sides below it, the upper half of an ellipse above). */
-export type PhotoShape = 'rect' | 'round' | { arch: number };
+export type { PhotoShape };
 let shapeNow: PhotoShape = 'rect';
 /**
  * A template drawing a photo cut to a circle or an arch calls `photoShape(…)` before the `cover()` and `photoShape('rect')` after it,
@@ -136,6 +138,7 @@ export function noteCover(img: Img, m: DOMMatrix, x: number, y: number, w: numbe
   if (count >= MAX) return;
   const r = recs[count++];
   r.img = img.of ?? img;
+  r.soft = !!img.of;
   r.slot = slotList ? slotList.indexOf(r.img) : -1;
   r.bx = bx;
   r.by = by;
@@ -245,18 +248,7 @@ export function hitSlot(px: number, py: number) {
     if (Math.abs(det) < 1e-9) continue;
     inverse(r, det, px, py);
     if (P[0] < r.bx || P[0] > r.bx + r.bw || P[1] < r.by || P[1] > r.by + r.bh) continue;
-    if (r.shape !== 'rect') {
-      const u = (P[0] - r.bx) / r.bw - 0.5;
-      const v = (P[1] - r.by) / r.bh;
-      if (r.shape === 'round') {
-        if (u * u + (v - 0.5) * (v - 0.5) > 0.25) continue;
-      } else if (v < r.shape.arch) {
-        // Above the curve's start the photo is the ellipse centred on (middle, k) with half-width 1/2 and half-height k.
-        const k = r.shape.arch;
-        const dv = (k - v) / k;
-        if ((u / 0.5) * (u / 0.5) + dv * dv > 1) continue;
-      }
-    }
+    if (r.shape !== 'rect' && !inShape(r.shape, (P[0] - r.bx) / r.bw, (P[1] - r.by) / r.bh)) continue;
     hit.slot = r.slot;
     hit.empty = !!r.img.ph;
     return;
@@ -346,15 +338,18 @@ export function slotFixed(slot: number) {
 
 /**
  * What a drag needs about the photo under canvas point (px,py), if it is `slot` and can move: the picture and box as last
- * drawn, and a function from canvas pixels to the photo's own drawing units.
+ * drawn, and a function from canvas pixels to the photo's own drawing units. `box`: anywhere in the photo's box will do, its shape and
+ * what lies over it aside (the second finger of a pinch that missed the shape).
  */
-export function panTarget(slot: number, px: number, py: number) {
-  hitSlot(px, py);
-  if (hit.slot !== slot || hit.empty) return null;
+export function panTarget(slot: number, px: number, py: number, box = false) {
+  if (!box) {
+    hitSlot(px, py);
+    if (hit.slot !== slot || hit.empty) return null;
+  }
   for (let i = count - 1; i >= 0; i--) {
     const r = recs[i];
     const det = r.a * r.d - r.b * r.c;
-    if (r.slot !== slot || !r.img || Math.abs(det) < 1e-9) continue;
+    if (r.slot !== slot || !r.img || r.img.ph || Math.abs(det) < 1e-9) continue;
     inverse(r, det, px, py);
     if (P[0] < r.bx || P[0] > r.bx + r.bw || P[1] < r.by || P[1] > r.by + r.bh) continue;
     if (!r.movable) return null;

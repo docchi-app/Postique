@@ -31,6 +31,8 @@ export type Img = {
   pan?: Pan;
   /** Chat screenshot: the person's own "cut the top" (0..0.45 of the height); absent = automatic. It stays with the photo. */
   cut?: number;
+  /** Chat screenshot: the lines the person covered ("Hide a line"), each x, y, w, h as shares of the whole picture (engine/doc/chatlines.ts). */
+  covers?: [number, number, number, number][];
 };
 
 /**
@@ -198,6 +200,10 @@ export type SeqSpec = {
   def: number;
   /** Bodies drawn on one page (frame). Undefined = 1 = one body per slide, as before. Pages = head + ceil(bodies / perPage) + tail (see seq.ts `seqPages`). */
   perPage?: number;
+  /** A last page that needs something (a WhatsApp number) but also carries the person's own words: the tail for these words. `tail` is the answer without words. */
+  tailFor?: (text: Record<string, string>) => SeqSpec['tail'];
+  /** Do the last page's boxes belong on screen for these words? */
+  tailBox?: (text: Record<string, string>) => boolean;
   /** Keep-with-next: is body `id` a section heading in these words (a price list's name with no price)? A heading is never the last of a page: it moves to the next one, so the page COUNT can follow the words (pass `text` to `seqPages`/`slidesOf`). */
   heading?: (text: Record<string, string>, id: string) => boolean;
   /** Pages by measure: do bodies `ids` fit on ONE page in these words? With `text`, this replaces the `perPage` count (a price list's rows by height; headings weigh less). */
@@ -235,6 +241,8 @@ export type Format = 'story' | 'carousel' | 'puzzle';
 
 export type Template = {
   id: string;
+  /** A design made as data (src/engine/design): what choosing one for a person's photos goes by. */
+  design?: { about?: string; paper: string; /** Middle slides that only make sense with others, by number (0 the first): see DesignSlide. */ needs?: Record<number, number[]>; /** Present when every word has a `plain` text: this template with those as its words. */ plain?: () => Template; /** This is that template. */ isPlain?: true };
   format?: Format;
   /** Carousel only: number of slides. */
   pages?: number;

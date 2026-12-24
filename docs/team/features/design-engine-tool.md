@@ -1,11 +1,12 @@
 # Design tool: write a design, see it
 `node qa/design-engine/show.mjs my-design.json [out folder]` (about 3 s; run `npm ci` once first). Copy a file in `qa/design-engine/designs/` to start.
-It writes `<name>.jpg` (all slides as one strip), `<name>-hindi.jpg`, and `<name>-plain.jpg` (samples dulled and cropped 3:4 and 4:3 like phone photos), and prints a note for words that shrink a lot, are cut or are missing.
+It writes `<name>.jpg` (all slides as one strip), `<name>-hindi.jpg`, and `<name>-plain.jpg` (samples dulled and cropped 3:4 and 4:3 like phone photos, with the app's face finder run on them), and prints a note for words that shrink a lot, are cut or are missing.
 `node qa/design-engine/check.mjs my-design.json` (no file: all in `designs/` and the app's own in `src/templates/designs/`) says which slide and part is wrong and what to do; run it first.
-Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the same photo everywhere), `--alone` (slide drawn alone = strip?), `--old w5-album` (an old carousel and its pixel hash).
+Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the same photo everywhere), `--no-finder` (plain photos where the finder has not answered), `--found` (what it sees in them), `--alone` (slide drawn alone = strip?), `--old w5-album` (an old carousel and its pixel hash).
 - A slide is 360 × 450. `x` may be below 0 or run past 360: the part then crosses into the next slide. `rot` is in radians.
 - 1 slide = single post. Otherwise 3 to 10: the first is the cover, the last the end, the person can add and remove the middle ones.
 - Colours: any CSS colour, or `ink`, `paper`, `accent`. Paint order over the whole post: sheets and `full` photos, then prints, tape and lines, then words. `z` only reorders inside one of those layers.
+- `"keepTop": true` at the top of the file, in every new design: a person's photo with no known face shows its top, so heads stay in. A spot's own `fy` wins. Not in the six designs from December (frozen).
 - `samples`: one per photo spot in reading order (shortcuts count each cell, `same` spots take none). Extra ones go to added slides. People, never animals.
 - A photo shows big and sharp once. Again at 20% of a slide or more, it is drawn blurred (full, thin) or sharp in black and white (print, instant, booth, strip); smaller, it may repeat.
 - Every word needs `en`, `hinglish` and `hindi`. Cover and end keys must all differ. Smallest letter 8.67 (26 px saved).
@@ -16,7 +17,7 @@ Extra: `--big` (2x), `--bodies 8` (more or fewer middle slides), `--one` (the sa
 
 | Part | Fields (? = optional) |
 |---|---|
-| photo | x y w h rot? · frame: full, thin, print, instant, booth · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · fy? (0 = keep the top of a tall photo, for heads) · torn? (thin only: torn edges, letters of `trbl`) · z? |
+| photo | x y w h rot? · frame: full, thin, print, instant, booth, circle, arch · edge? (circle, arch: white paper edge and shadow) · top? (arch: round, the default, or point) · a circle needs w = h, an arch h of at least 0.75 w · bw? · dim? 0–1 · shade? foot, top (for light words) · blur? · same? (number of another photo on this slide, from 0) · zoom? · fy? (0 = keep the top of a tall photo, for heads) · torn? (thin only: torn edges, letters of `trbl`) · z? |
 | sheet | x y w h rot? · col · paper? (fibres) · over? (among the prints) · shadow? · torn? (`trbl`) · surface? linen, stone · z? |
 | tape | x y w h rot? · col? · z? |
 | line | x1 y1 x2 y2 · width · col · z? |

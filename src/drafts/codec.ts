@@ -1,3 +1,4 @@
+import { plainOf } from '../engine/design/compile';
 import { readPan } from '../engine/crop';
 import type { Draft } from '../ui/Editor';
 import { TEMPLATES } from '../templates';
@@ -70,11 +71,13 @@ const MIGRATIONS: Record<number, (j: Json) => Json> = {
 export const versionOf = (d: Pick<Draft, 'creator'> & { tpl: Pick<Draft['tpl'], 'id'> }) => (d.tpl.id.startsWith('d-') ? 4 : d.creator ? 3 : 1);
 
 type StoredInfo = Pick<PhotoInfo, 'ow' | 'oh' | 'refine' | 'kind' | 'faces' | 'maybe' | 'focus' | 'sharp' | 'blocky'>;
-type StoredPhoto = { p: string; info?: StoredInfo; cut?: number };
+type StoredPhoto = { p: string; info?: StoredInfo; cut?: number; covers?: Img['covers'] };
 type StoredSpare = StoredPhoto & { crop: CropBias; pan?: Pan };
 
 type StoredDraft = {
   tpl: string;
+  /** Started from photos: the design's `plain` words are its defaults. */
+  plain?: true;
   raw: (StoredPhoto | null)[];
   filter: FilterId;
   strength: number;
@@ -93,6 +96,9 @@ type StoredDraft = {
   edit?: Edit;
   /** Creator R1 posts (record version 2): the job, format and Look. The kit is NOT stored: drafts read the live kit. */
   creator?: CreatorState;
+  /** Begun with "Start with your photos": the photos in picking order (ids), and the slots the person placed. Older builds ignore both. */
+  pick?: string[];
+  held?: number[];
 };
 
 /** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
@@ -132,9 +138,10 @@ const keepInfo = (i?: PhotoInfo): StoredInfo | undefined =>
 
 /** `idOf` gives the stored id of a photo file (every file of the draft has one by the time the draft is encoded). */
 export function encode(d: Draft, idOf: (f: File) => string): string {
-  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info), cut: i.cut });
+  const ph = (i: Img): StoredPhoto => ({ p: idOf(i.src!), info: keepInfo(i.info), cut: i.cut, covers: i.covers });
   const out: StoredDraft = {
     tpl: d.tpl.id,
+    ...(d.tpl.design?.isPlain ? { plain: true as const } : {}),
     // A sample photo or an empty spot has no file: it stays null and the template's sample shows again.
     raw: d.raw.map((i) => (i?.src ? ph(i) : null)),
     filter: d.filter,
@@ -156,6 +163,11 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
   const edit = readEdit(d.edit, d.tpl);
   if (edit) out.edit = edit;
   if (d.creator) out.creator = d.creator;
+  if (d.pick) {
+    const own = new Set(filesOf(d));
+    out.pick = d.pick.filter((f) => own.has(f)).map(idOf);
+    if (d.held?.length) out.held = d.held;
+  }
   return JSON.stringify(out);
 }
 
@@ -231,7 +243,8 @@ export const templateOf = (id: string) => TEMPLATES.find((t) => t.id === id);
  */
 export async function decode(json: string, v: number, photos: Map<string, PhotoRecord>, progress?: (done: number, total: number) => void): Promise<Draft> {
   const j = parse(json, v);
-  const tpl = templateOf(j.tpl);
+  const found = templateOf(j.tpl);
+  const tpl = found && j.plain ? plainOf(found) : found;
   if (!tpl) throw new CantOpen('unknown-template');
   const rawIn = j.raw ?? [];
   const refs = [...rawIn, ...(j.spare ?? [])].filter((r): r is StoredPhoto => !!r);
@@ -262,7 +275,9 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   const pick = (r: StoredPhoto | null) => {
     const img = r ? (imgs.get(r.p) ?? null) : null;
     // the cut belongs to this spot's copy of the picture (the same file may sit in two spots)
-    return img && typeof r!.cut === 'number' && isFinite(r!.cut) ? { ...img, cut: r!.cut } : img;
+    const cut = typeof r?.cut === 'number' && isFinite(r.cut) ? r.cut : undefined;
+    const covers = Array.isArray(r?.covers) ? r.covers.filter((c) => Array.isArray(c) && c.length === 4 && c.every((n) => typeof n === 'number' && isFinite(n))) : undefined;
+    return img && (cut !== undefined || covers?.length) ? { ...img, cut, covers } : img;
   };
   // A record written by an older build may lack fields; the template's own defaults fill the gaps (a missing `seq` is the default slide set).
   const seq = j.seq ?? (tpl.seq ? defaultSeq(tpl.seq) : undefined);
@@ -291,6 +306,11 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
   if (reel) draft.reel = reel;
   const edit = readEdit(j.edit, tpl);
   if (edit) draft.edit = edit;
+  if (Array.isArray(j.pick)) {
+    draft.pick = [...new Set(j.pick.flatMap((p) => imgs.get(p)?.src ?? []))];
+    const held = Array.isArray(j.held) ? [...new Set(j.held)].filter((s) => Number.isInteger(s) && !!raw[s]).sort((a, b) => a - b) : [];
+    if (held.length) draft.held = held;
+  }
   const creator = normalizeCreator(j.creator, tpl.id);
   if (creator) {
     draft.creator = creator;

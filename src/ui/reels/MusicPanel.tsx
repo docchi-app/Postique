@@ -30,6 +30,8 @@ type Props = {
   onLen: (len: ReelLen) => void;
   /** A 4:5 Creator post: the song is used only by its Reel and Story versions (a one-line note). */
   feedOnly?: boolean;
+  /** That post offers no Reel or Story: its Status is the one place the song plays. */
+  statusOnly?: boolean;
   /** The section strip's fast-change marks, as the video will really cut (the editor knows the photos and Look Motion). */
   fills: 'on' | 'dim' | 'off';
 };
@@ -50,11 +52,13 @@ export function Cover({ song }: { song: Pick<Song, 'src' | 'vibe'> }) {
 }
 
 /** The editor's Music tool (mockup A6 / B3): add a song, or its row, the Short | Long split with beats, the section picker, sync and volume. */
-export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusic, onLen, feedOnly, fills }: Props) {
+export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusic, onLen, feedOnly, statusOnly, fills }: Props) {
   const s = MUSIC_REEL_STRINGS[lang];
   const rs = REEL_STRINGS[lang];
   const r = reel ?? DEFAULT_REEL;
   const m = ctx.m;
+  // A still Creator post has no timed photo changes, so nothing here speaks of them.
+  const still = !tpl.beat;
   const [list, setList] = useState<Song[]>(() => ownSongs());
   useEffect(() => {
     if (m) return;
@@ -84,7 +88,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
     <LengthSplit value={r.len} options={offered} labels={{ short: rs.short, long: rs.long }} subs={Object.fromEntries(LENGTH_ORDER.map((l) => [l, disabled.includes(l) ? s.longDisabled : subs[l]])) as Record<ReelLen, string>} label={rs.length} disabled={disabled} onChange={onLen} />
   );
 
-  const feedNote = feedOnly ? <p className="mu-note" data-feed-only>{s.feedOnly}</p> : null;
+  const feedNote = feedOnly ? <p className="mu-note" data-feed-only>{statusOnly ? s.feedOnlyStatus : s.feedOnly}</p> : null;
   if (!m) {
     const picks = list.filter((x) => !x.err && suggestVibes(tpl.id).includes(x.vibe as never)).slice(0, 3);
     const tiles = picks.length ? picks : list.slice(0, 3);
@@ -108,7 +112,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
             </div>
           </>
         )}
-        <p className="mu-note">{s.noMusicHint}</p>
+        {!still && <p className="mu-note">{s.noMusicHint}</p>}
         {split}
       </div>
     );
@@ -155,11 +159,11 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
           <button className="mu-sw" role="switch" aria-checked={sync} onClick={() => (haptic(), onMusic({ sync: !sync }))}>
             <span>
               <b>{s.syncTitle}</b>
-              <small>{sync ? s.syncOn : s.syncOff}</small>
+              <small>{sync ? s.syncOn : still ? s.syncOffStill : s.syncOff}</small>
             </span>
             <i className="mu-knob" aria-hidden />
           </button>
-          {unclear && <p className="mu-note warn" role="status">{s.beatUnclear(sync)}</p>}
+          {unclear && !still && <p className="mu-note warn" role="status">{s.beatUnclear(sync)}</p>}
         </>
       )}
       {ctx.state !== 'missing' && (

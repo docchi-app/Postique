@@ -1,0 +1,92 @@
+/* node --test qa/design-engine/pages.test.mjs : which pages of a design stay for few photos (pages.ts). */
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
+after(() => server.close());
+const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
+const { LOOK, pageSets, pickPages } = await server.ssrLoadModule('/src/engine/design/pages.ts');
+const { forAny } = await server.ssrLoadModule('/src/engine/design/rank.ts');
+const { DESIGNS, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
+const { defaultSeq } = await server.ssrLoadModule('/src/engine/seq.ts');
+const LIST = forAny(DESIGNS);
+const COUNTS = Array.from({ length: 18 }, (_, i) => i + 3);
+/** The pages by their number in the design, 1 the first after the cover. */
+const nums = (seq) => seq.map((b) => b.v + 1);
+const shot = (k, faces = []) => ({ r: { shape: 0.75, faces, light: 'fine', colour: [0, 0, 0], vivid: 0, sharp: 500, soft: false, taken: null, grid: Array.from({ length: 64 }, (_, i) => Math.abs(Math.sin((i + 1) * (k + 1) * 1.7))) }, img: { el: {}, w: 75, h: 100, info: { ow: 750, oh: 1000, state: 'done', refine: 'done', kind: faces.length ? 'face' : 'none', faces, focus: null } } });
+const fit = (t, photos) => (seq, stay) => arrange(t, seq, photos, { stay });
+const FACE = ['cut', 'hid', 'join', 'word'];
+const faces = (made) => made.left.reduce((n, f) => n + (FACE.includes(f.kind) ? f.slots.length : 0), 0);
+/** One photo with a wide face near an edge, the others with none. */
+const oneFace = (m, at, x, y) => Array.from({ length: m }, (_, i) => shot(i, i === at ? [{ x, y, w: 0.45, h: 0.35 }] : []));
+
+test('P1: every set holds the photos, in the order of the design', () => {
+  for (const t of LIST) for (const m of COUNTS) for (const seq of pageSets(t, m)) {
+    const spots = spotsOf(t, seq);
+    assert.ok(spots.filter((s) => s.large).length <= m && spots.length <= 2 * m && spots.length * 2 >= m, `${t.id} ${m} ${nums(seq)}`);
+    assert.ok(seq.length >= t.seq.min);
+    assert.deepEqual(nums(seq), [...nums(seq)].sort((a, b) => a - b));
+  }
+});
+test('P2: a face cut on one page only: that page goes, not the last', () => {
+  let other = 0;
+  for (const t of LIST) for (const m of [3, 4]) for (let at = 0; at < m; at++) for (const [x, y] of [[0, 0], [0.55, 0], [0, 0.6], [0.55, 0.6]]) {
+    const sets = pageSets(t, m);
+    if (!sets.length) continue;
+    const photos = oneFace(m, at, x, y);
+    const judged = sets.slice(0, LOOK).map((seq) => fit(t, photos)(seq, true));
+    const got = pickPages(t, m, fit(t, photos), true);
+    assert.equal(faces(got.made), Math.min(...judged.map(faces)), `${t.id} ${m} photo ${at}`);
+    if (faces(judged[0]) && !faces(got.made)) other++;
+  }
+  assert.ok(other > 5, `${other}`);
+});
+test('P3: pages that belong together are never split', () => {
+  let marked = 0;
+  for (const t of LIST) {
+    const d = LIVE.find((o) => o.id === t.id);
+    for (const m of COUNTS) for (const seq of pageSets(t, m)) for (const k of nums(seq)) for (const n of d.slides[k].needs ?? []) {
+      marked++;
+      assert.ok(nums(seq).includes(n), `${t.id} ${m}: ${k} without ${n}`);
+    }
+  }
+  assert.ok(marked > 50, `${marked}`);
+  const has = (id, m, want) => pageSets(LIST.find((t) => t.id === id), m).some((s) => nums(s).join() === want);
+  assert.ok(!has('d-one-long-sentence', 3, '1,2') && has('d-one-long-sentence', 4, '1,2,3'), 'no idea / which to leave out');
+  assert.ok(!has('d-her-hands', 4, '1,2,3,5'), 'glad I did not, without what was nearly skipped');
+  // Two pages that need each other come and go together.
+  for (const m of COUNTS) for (const seq of pageSets(LIST.find((t) => t.id === 'd-sea-line'), m)) assert.equal(nums(seq).includes(1), nums(seq).includes(2), `sea-line ${m} ${nums(seq)}`);
+  assert.ok(has('d-sea-line', 6, '1,2,3'), 'the pair itself');
+  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-window-seat'), 3).map((s) => nums(s).join()), ['4'], 'no dark strip: no idea why, alone');
+  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-one-long-sentence'), 3).map((s) => nums(s).join()), ['1', '4'], 'no slide of words only');
+});
+test('P4: the same photos give the same pages', () => {
+  for (const t of LIST) for (const m of [3, 4, 7]) {
+    const photos = oneFace(m, 1, 0, 0);
+    const go = () => { const g = pickPages(t, m, fit(t, photos)); return g && [nums(g.seq), g.made.order]; };
+    const one = go();
+    assert.deepEqual(go(), one);
+    assert.deepEqual(go(), one);
+  }
+});
+test('P5: at least as many designs as before for each number of photos, more for 3 and 4', () => {
+  // Section 2 of the logic document.
+  const WAS = { 3: 4, 4: 7, 5: 8, 6: 9, 7: 9, 8: 9, 9: 9, 10: 9, 11: 7, 12: 7, 13: 6, 14: 6, 15: 6, 16: 6, 17: 4, 18: 4, 19: 3, 20: 3 };
+  const now = Object.fromEntries(COUNTS.map((m) => [m, LIST.filter((t) => pageSets(t, m).length).length]));
+  for (const m of COUNTS) assert.ok(now[m] >= WAS[m] + (m < 5 ? 1 : 0), `${m}: ${now[m]}, was ${WAS[m]}`);
+  // two-days-udaipur is not for 3: without its first page the cover's print meets the next slide, and the cover moves off its left edge.
+  assert.deepEqual([now[3], now[4], now[5]], [5, 8, 8]);
+});
+test('P6: a photo for every spot: no page goes', () => {
+  for (const t of LIST) {
+    const all = defaultSeq(t.seq);
+    const n = spotsOf(t, all).length;
+    // A single post is only for as many photos as it shows.
+    for (let m = n; m <= (t.seq.max === 1 ? n : Math.min(20, 2 * n)); m++) assert.deepEqual(pageSets(t, m), [all], `${t.id} ${m}`);
+  }
+});
+test('no set at all: december for few, a single post for another number', () => {
+  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-december-kept'), 5), []);
+  assert.deepEqual(LIST.flatMap((t) => pageSets(t, 0)), []);
+});

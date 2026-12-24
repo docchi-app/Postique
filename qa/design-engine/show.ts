@@ -7,10 +7,10 @@ import { renderFrame } from '../../src/engine/render';
 import { renderSlide } from '../../src/engine/design/slide';
 import { defaultSeq, seqOfLength, seqPages, seqText, samplesOf } from '../../src/engine/seq';
 import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
-import type { Img, SeqSlide, Template } from '../../src/engine/types';
+import type { Img, PhotoInfo, SeqSlide, Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
 import { loadFile } from '../../src/engine/photo';
-import { refineFaces } from '../../src/engine/focus';
+import { analyse, refineFaces } from '../../src/engine/focus';
 import { cuts } from './cuts.ts';
 import { drags } from './drag.ts';
 import { paper } from './paper.ts';
@@ -18,7 +18,7 @@ import { facePhotos, findAll } from './faces';
 import { judge } from './faults';
 
 export type Set = 'en' | 'hindi' | 'plain' | 'faces';
-/** A sample made to look like an ordinary phone photo: upright 3:4 or wide 4:3, off-centre, flat, a little yellow, noisy. No crop help comes with it. */
+/** A sample made to look like an ordinary phone photo: upright 3:4 or wide 4:3, off-centre, flat, a little yellow, noisy. No crop help comes with it (`plainFound` runs the finder). */
 function plain(id: string, i: number): Img {
   const src = sampleImg(id, 'full');
   const [w, h] = i % 2 ? [1200, 900] : [900, 1200];
@@ -46,6 +46,20 @@ function plain(id: string, i: number): Img {
   return { el: c, w, h };
 }
 
+/** Plain photos as the app has them once its own face finder has answered. `facesMode` 'off': as they are before that, or on a phone where it cannot run. */
+async function plainFound(ids: string[]): Promise<Img[]> {
+  const list = ids.map(plain);
+  if ((window as { facesMode?: string }).facesMode === 'off') return list;
+  for (const p of list) {
+    p.info = { ow: p.w, oh: p.h, state: 'pending', refine: 'idle', kind: 'none', faces: [], focus: null } as PhotoInfo;
+    await analyse(p.info, p);
+    refineFaces(p.info, p);
+    for (let i = 0; i < 200 && p.info.refine === 'queued'; i++) await new Promise((r) => setTimeout(r, 50));
+    if (p.info.refine !== 'done' && p.info.refine !== 'none') throw new Error('The face finder gave no answer for a plain photo.');
+  }
+  return list;
+}
+
 export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultSeq(t.seq!), photos?: Img[], bare = false) {
   const ids = samplesOf(t, seq);
   await Promise.all(ids.map((s) => loadSample(s, 'full', true)));
@@ -55,13 +69,13 @@ export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = d
   const text = set === 'hindi' ? { ...seqText(t, seq, 'en'), ...seqText(t, seq, 'hindi') } : seqText(t, seq, 'en');
   if (bare) for (const key of Object.keys(text)) text[key as keyof typeof text] = ' ' as never;
   const inputOf = (ph: Img[]) => ({ template: t, photos: ph, text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq });
-  const ph = photos ?? (set === 'faces' ? await facePhotos(ids.length, (p) => inputOf(p) as never) : ids.map((s, i) => (set === 'plain' ? plain(s, i) : sampleImg(s, 'full'))));
+  const ph = photos ?? (set === 'faces' ? await facePhotos(ids.length, (p) => inputOf(p) as never) : set === 'plain' ? await plainFound(ids) : ids.map((s) => sampleImg(s, 'full')));
   const input = inputOf(ph);
   await t.ready?.(text);
   renderFrame(c, input as never, 9);
   return { c, n, input };
 }
-const jpg = (c: HTMLCanvasElement) => c.toDataURL('image/jpeg', 0.88);
+const jpg = (c: HTMLCanvasElement, q = 0.88) => c.toDataURL('image/jpeg', q);
 
 /** Words that had to shrink a lot, were cut, or lost their loose letters. */
 function wordNotes(d: Design) {
@@ -82,9 +96,16 @@ function wordNotes(d: Design) {
 }
 
 const api = {
+  /** What the app's face finder sees in a design's plain photos: faces and unsure boxes, one line per photo spot. */
+  async plainFaces(d: Design) {
+    const t = compileDesign(d);
+    const ids = samplesOf(t, defaultSeq(t.seq!));
+    await Promise.all(ids.map((s) => loadSample(s, 'full', true)));
+    return (await plainFound(ids)).map((p, i) => `${i + 1} ${ids[i]}: ${p.info?.faces.length ?? '-'} faces, ${p.info?.maybe?.length ?? 0} unsure`);
+  },
   fonts: fontsReady,
-  async show(d: Design, set: Set, k: number) {
-    return jpg((await draw(compileDesign(d), set, k)).c);
+  async show(d: Design, set: Set, k: number, q?: number) {
+    return jpg((await draw(compileDesign(d), set, k)).c, q);
   },
   /** The files behind a design's photo spots, in slide order (one per spot of the design as it opens): the order the app fills them in. */
   files: (d: Design) => { const t = compileDesign(d); return d.samples.slice(0, samplesOf(t, defaultSeq(t.seq!)).length).map((id) => SAMPLES[id as never as keyof typeof SAMPLES].file); },
@@ -95,6 +116,9 @@ const api = {
     for (let i = 0; photos?.some((p) => p.info!.state === 'pending') && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
     photos?.forEach((p) => refineFaces(p.info!, p));
     for (let i = 0; photos?.some((p) => p.info!.refine !== 'done') && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
+    // A letter from another font file (₹) is asked for by the first drawing, and is there for the second: the app draws again too.
+    await draw(t, 'en', 1, undefined, photos);
+    await document.fonts.ready;
     return (await draw(t, 'en', k, undefined, photos)).c;
   },
   notes: async (d: Design) => (await compileDesign(d).ready?.({ a: 'आ' }), wordNotes(d)),

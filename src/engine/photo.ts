@@ -82,24 +82,56 @@ export async function loadFile(file: File, side = PREVIEW_SIDE): Promise<Img> {
 /**
  * Opens several files, at most `n` at a time: each one is decoded at full size before it is shrunk (48 MB for a 12 MP photo), so
  * opening twenty together would hold a gigabyte at once. A file that fails to open gives null; the order is kept.
+ * `opened`: told of each photo as soon as it is open.
  */
-export async function loadFiles(files: File[], side = PREVIEW_SIDE, n = 3): Promise<(Img | null)[]> {
+export async function loadFiles(files: File[], side = PREVIEW_SIDE, n = 3, opened?: (img: Img) => void): Promise<(Img | null)[]> {
   const out: (Img | null)[] = new Array(files.length).fill(null);
   let next = 0;
   const worker = async () => {
     while (next < files.length) {
       const i = next++;
-      out[i] = await loadFile(files[i], side).catch(() => null);
+      const img = (out[i] = await loadFile(files[i], side).catch(() => null));
+      if (img) opened?.(img);
     }
   };
   await Promise.all(Array.from({ length: Math.min(n, files.length) }, worker));
   return out;
 }
 
+/** The picked file is gone (deleted from the gallery) and the device holds no copy of it. */
+export class PhotoGone extends Error {
+  constructor(readonly file: string) {
+    super('Photo can no longer be read: ' + file);
+  }
+}
+
+/**
+ * The picked file at full size. A file deleted from the gallery since it was picked can't be read again: the copy
+ * its draft stored (the same bytes) is used then. Any other failure is passed on as it is.
+ */
+export async function original(file: File) {
+  try {
+    return await decode(file);
+  } catch (e) {
+    const readable = await file.slice(0, 1).arrayBuffer().then(() => true, () => false);
+    if (readable) throw e;
+    try {
+      // Loaded here: the drafts code imports this module.
+      const [{ photoIdOf }, { getPhotos }] = await Promise.all([import('../drafts/codec'), import('../drafts/db')]);
+      const id = photoIdOf(file);
+      const rec = id ? (await getPhotos([id]))[0] : undefined;
+      if (rec) return await decode(rec.blob);
+    } catch {
+      // No database, or its copy can't be read either.
+    }
+    throw new PhotoGone(file.name);
+  }
+}
+
 /** The best version of a photo for saving, at most `maxSide` on its long edge. */
 export async function forExport(img: Img, maxSide: number): Promise<Img> {
   if (img.src) {
-    const full = await decode(img.src);
+    const full = await original(img.src);
     const out = resize(full.el, full.w, full.h, maxSide);
     // Free the full decode straight away: phones have a tight limit on image memory.
     if (out.el !== full.el && full.el instanceof ImageBitmap) full.el.close();

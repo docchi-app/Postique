@@ -1,7 +1,8 @@
 /* The page behind drag.mjs: every photo of a design is dragged, one at a time; its print and its place in it must then stay, whatever comes later. */
 import { readPan, withCrop } from '../../src/engine/crop';
 import { compileDesign, partsNow } from '../../src/engine/design/compile';
-import { lap, printsOf } from '../../src/engine/design/pull';
+import { areaOf, lap } from '../../src/engine/design/pull';
+import type { FreePart } from '../../src/engine/design/types';
 import type { Design } from '../../src/engine/design/types';
 import { studyRecs } from '../../src/engine/luma';
 import { defaultSeq, slideList, slotMap } from '../../src/engine/seq';
@@ -42,6 +43,24 @@ const shrunk = (was: Rec, now: Rec, p: Rec, q: Rec) => {
     && near(q.bw / p.bw * was.bw, now.bw) && near(q.bw, now.bw) && near(q.bh, now.bh) && near(q.f, now.f) && near((((q.e - now.e) % 360) + 540) % 360, 180);
 };
 
+/**
+ * A straight print with no size clear of the words: `pullBack` cuts it at the edge of its slide. It must keep its height and turn, end at that edge,
+ * have the box of an untouched print (`p` before, `q` after), and still show the middle of the person's place, or as near to it as the picture goes.
+ */
+const cut = (was: Rec, now: Rec, p: Rec, q: Rec) => {
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
+  const mid = ((now.e % 360) + 360) % 360;
+  const [left, right] = [mid - now.bw / 2, mid + now.bw / 2];
+  // The person's middle, and where the picture's own sides stop it.
+  const side = (at: number, size: number, box: number) => Math.max(box / 2 / size, Math.min(1 - box / 2 / size, at));
+  const [u, v] = [(now.bx + now.bw / 2 - now.x) / now.w, (now.by + now.bh / 2 - now.y) / now.h];
+  const [u0, v0] = [(was.bx + was.bw / 2 - was.x) / was.w, (was.by + was.bh / 2 - was.y) / was.h];
+  return now.bw < was.bw - 1 && now.bw > 47 && near(now.bh, was.bh) && near(now.f, was.f) && near(now.a, was.a) && Math.abs(now.b) < 0.001
+    && left > -1 && right < 361 && (near(left, 0) || near(right, 360))
+    && near(p.bw, was.bw) && near(q.bw, now.bw) && near(q.bh, now.bh) && near((((q.e - now.e) % 360) + 540) % 360, 180)
+    && near((was.w / was.h) * now.h, now.w) && near(u * now.w, side(u0, now.w, now.bw) * now.w) && near(v * now.h, side(v0, now.h, now.bh) * now.h);
+};
+
 /** The slides of `z` put in the order `first`, each slide's photos going with it. 
  *  A slide of words that "+" did not give back (it gives another layout) is put back itself, in the place of the one added. */
 const inOrder = (z: Draft, first: SeqSlide[]): Draft => {
@@ -55,6 +74,21 @@ const inOrder = (z: Draft, first: SeqSlide[]): Draft => {
     ...l.slice(span.at(-1)![1]),
   ] : l);
   return { ...z, seq: to, raw: move(z.raw), crop: move(z.crop) };
+};
+
+type Print = { a: ReturnType<typeof areaOf>; round: boolean };
+/** As `printsOf` in pull.ts, and which are circles: the corners of a circle's box hide nothing. */
+const printsOf = (parts: FreePart[]): Print[] => parts.flatMap((p) => (p.kind === 'photo' && p.frame !== 'full' && !p.blur ? [{ a: areaOf(p), round: p.frame === 'circle' && Math.abs(p.w - p.h) < 0.1 }] : []));
+/** The share of the smaller print that is covered, the right one `dx` further right. Two circles: their real overlap. */
+const lost = (l: Print, r: Print, dx: number) => {
+  const b = { ...r.a, x0: r.a.x0 + dx, x1: r.a.x1 + dx };
+  if (!l.round || !r.round) return lap(l.a, b);
+  const [p, q] = [(l.a.x1 - l.a.x0) / 2, (b.x1 - b.x0) / 2];
+  const d = Math.hypot((l.a.x0 + l.a.x1 - b.x0 - b.x1) / 2, (l.a.y0 + l.a.y1 - b.y0 - b.y1) / 2);
+  if (d >= p + q) return 0;
+  if (d <= Math.abs(p - q)) return 1;
+  const part = (m: number, n: number) => m * m * Math.acos((d * d + m * m - n * n) / (2 * d * m));
+  return (part(p, q) + part(q, p) - Math.sqrt((p + q - d) * (d + p - q) * (d - p + q) * (d + p + q)) / 2) / (Math.PI * Math.min(p, q) ** 2);
 };
 
 export async function drags(d: Design) {
@@ -83,7 +117,7 @@ export async function drags(d: Design) {
     const photos = y.raw.map((im, i) => withCrop(im ?? raw[i % raw.length], y.crop[i]));
     const list = slideList(t, s);
     const parts = list.map((_, i) => partsNow(t, s, photos, i));
-    const most = (l: typeof parts[0], r: typeof parts[0]) => Math.max(0, ...printsOf(l).flatMap((a) => printsOf(r).map((b) => lap({ ...a, x0: a.x0 - 360, x1: a.x1 - 360 }, b))));
+    const most = (l: typeof parts[0], r: typeof parts[0]) => Math.max(0, ...printsOf(l).flatMap((a) => printsOf(r).map((b) => lost(a, b, 360))));
     list.slice(1).forEach((q, i) => {
       const [a, b] = [drawn.indexOf(list[i].slide), drawn.indexOf(q.slide)];
       const was = a + 1 === b ? most(partsNow(t, seq, raw, a), partsNow(t, seq, raw, b)) : 0.1;
@@ -108,7 +142,7 @@ export async function drags(d: Design) {
   const bad: string[] = [...laps];
   const cases: string[] = [];
   let back = 0;
-  let [checks, pulled, smaller, dragged] = [0, 0, 0, 0];
+  let [checks, pulled, smaller, trimmed, dragged] = [0, 0, 0, 0, 0];
   const start = await recsOf(base);
   for (let slot = 0; slot < raw.length; slot++) {
     const was = start.filter((r) => r.slot === slot && r.movable).at(-1);
@@ -137,9 +171,10 @@ export async function drags(d: Design) {
       const gap = (a: Rec, b: Rec) => (((b.e - a.e) % 360) + 360) % 360;
       const shape = now && spotOf(was).every((v, k) => !k || Math.abs(v - spotOf(now)[k]) < 0.6);
       if (shape && !now.at && p && q && gap(p, q) > 0.6 && Math.abs(gap(p, now) - gap(p, q)) < 0.6) pulled++;
-      else if (now && !now.at && p && q && shrunk(was, now, p, q)) {
-        smaller++;
-        cases.push(`photo ${slot + 1} on slide ${Math.floor(now.e / 360) + 1}, ${what}: ${Math.round((now.bw / was.bw) * 100)}% of its size`);
+      else if (now && !now.at && p && q && (shrunk(was, now, p, q) || cut(was, now, p, q))) {
+        if (cut(was, now, p, q)) trimmed++;
+        else smaller++;
+        cases.push(`photo ${slot + 1} on slide ${Math.floor(now.e / 360) + 1}, ${what}: ${Math.round((now.bw / was.bw) * 100)}% of its ${cut(was, now, p, q) ? 'width, cut at the join' : 'size'}`);
         await again(`${what}, then undo`, x);
         if (order) {
           await recsOf(y);
@@ -163,5 +198,5 @@ export async function drags(d: Design) {
     await look('no faces known', x);
     raw.forEach((r, i) => (r.info!.faces = info[i]));
   }
-  return { dragged, moved: moved.size, checks, pulled, smaller, back, cases, bad };
+  return { dragged, moved: moved.size, checks, pulled, smaller, trimmed, back, cases, bad };
 }

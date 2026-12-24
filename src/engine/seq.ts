@@ -141,9 +141,12 @@ function chunkFitting<T>(items: T[], isHead: ((x: T) => boolean) | undefined, fi
 const chunkOf = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) =>
   chunkBodies(seq, perPageOf(spec), text && spec.heading ? (b) => spec.heading!(text, b.id) : undefined, text && spec.fits ? (g) => spec.fits!(text, g.map((b) => b.id)) : undefined);
 
-/** How many slides (pages) the post has. `text` (the draft's words) matters only to a template with keep-with-next headings. */
+/** The last pages for these words (`SeqSpec.tailFor`). */
+export const tailOf = (spec: SeqSpec, text?: Record<string, string>) => (text && spec.tailFor ? spec.tailFor(text) : spec.tail);
+
+/** How many slides (pages) the post has. `text` (the draft's words) matters only to a template with keep-with-next headings or a conditional last page. */
 export const seqPages = (spec: SeqSpec, seq: SeqSlide[], text?: Record<string, string>) =>
-  spec.head.length + ((text && spec.heading) || (text && spec.fits) ? chunkOf(spec, seq, text).length : bodyPages(spec, seq.length)) + spec.tail.length;
+  spec.head.length + ((text && spec.heading) || (text && spec.fits) ? chunkOf(spec, seq, text).length : bodyPages(spec, seq.length)) + tailOf(spec, text).length;
 
 /**
  * The post page by page: the head and tail slides alone, the bodies grouped `perPage` at a time (the last page may hold fewer). With `perPage`
@@ -154,8 +157,10 @@ export function slidesOf(tpl: Template, seq: SeqSlide[], text?: Record<string, s
   const list = slideList(tpl, seq);
   const body = new Map(list.filter((p) => p.kind === 'body').map((p) => [p.id!, p]));
   const groups = chunkOf(spec, seq, text).map((g) => g.map((b) => body.get(b.id)!));
-  return [...list.filter((p) => p.kind === 'head').map((p) => [p]), ...groups, ...list.filter((p) => p.kind === 'tail').map((p) => [p])];
+  return [...list.filter((p) => p.kind === 'head').map((p) => [p]), ...groups, ...tailPlaced(spec, text).map((p) => [p])];
 }
+
+export const tailPlaced = (spec: SeqSpec, text?: Record<string, string>): Placed[] => tailOf(spec, text).map((slide) => ({ slide, kind: 'tail', slots: slide.fixed ?? [], k: -1 }));
 
 /** Every slide in reading order, with the photo slots it uses. Cached per `seq` array. */
 const placedCache = new WeakMap<SeqSlide[], Placed[]>();
@@ -172,7 +177,7 @@ export function slideList(tpl: Template, seq: SeqSlide[]): Placed[] {
     out.push({ slide, kind: 'body', id: b.id, slots: Array.from({ length: n }, (_, j) => at + j), k });
     at += n;
   });
-  for (const slide of spec.tail) out.push({ slide, kind: 'tail', slots: slide.fixed ?? [], k: -1 });
+  out.push(...tailPlaced(spec));
   placedCache.set(seq, out);
   return out;
 }

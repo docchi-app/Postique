@@ -79,7 +79,7 @@ async function seed(page, { job = 'cr-newin', fmt = 'feed45', name = 'Gulmohar B
       g.fill();
       const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
       const { createCreatorDraft } = await import('/src/creator/draft.ts');
-      return createCreatorDraft({ job, fmt, photos: [{ blob, ow: 3000, oh: 4000 }], ...(text ? { text } : {}) });
+      return createCreatorDraft({ job, fmt, photos: [{ blob, ow: 3000, oh: 4000 }], ...(text ? { text } : job === 'cr-offer' ? { text: { big: '15' } } : {}) });
     },
     [job, fmt, name, lang, kind, text ?? null, items, handle ?? null],
   );
@@ -494,6 +494,95 @@ for (const [lang, w, h] of [['en', 360, 640], ['hi', 360, 640], ['hi', 390, 844]
   await page.waitForTimeout(1500);
   await shot(page, 'x1-intake-hi-360x640');
   await sweepSheet(page, 'Intake hi 360x640');
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ 7. Save writes the format on screen (D-108) */
+/** Width x height of a saved JPEG or MP4, read by the browser itself. */
+const sizeOf = (page, file) =>
+  page.evaluate(
+    async ([b64, type]) => {
+      const blob = await (await fetch(`data:${type};base64,${b64}`)).blob();
+      if (type.startsWith('image')) {
+        const i = await createImageBitmap(blob);
+        return `${i.width}x${i.height}`;
+      }
+      const v = document.createElement('video');
+      v.src = URL.createObjectURL(blob);
+      await new Promise((r, j) => ((v.onloadedmetadata = r), (v.onerror = j)));
+      return `${v.videoWidth}x${v.videoHeight}`;
+    },
+    [fs.readFileSync(file).toString('base64'), /\.jpe?g$/.test(file) ? 'image/jpeg' : /\.webm$/.test(file) ? 'video/webm' : 'video/mp4'],
+  );
+/** Opens Share, Save (as a photo, or the Reel), and returns the first file downloaded with its size. */
+async function saveOnScreen(page, tag) {
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd-tile');
+  if (await page.locator('.shd-later').count()) await page.locator('.shd-later').click();
+  await page.waitForTimeout(500);
+  if (await page.locator('.shd-mode').count()) await page.locator('.shd-mode button').nth(0).click(); // Video: Save gives what the chip shows
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.locator('.shd-lead, .shd-tile', { hasText: 'Save' }).click()]);
+  const name = dl.suggestedFilename();
+  const file = `${OUT || fs.mkdtempSync('/tmp/pq-save-')}/${tag}-${name}`;
+  await dl.saveAs(file);
+  const size = await sizeOf(page, file);
+  await page.locator('.shd .sheet-head .ghost').click();
+  await page.waitForSelector('.shd', { state: 'detached' });
+  return { name, size };
+}
+const toFmt = async (page, label) => {
+  await page.locator('.vp.cr .vp-b', { hasText: label }).click();
+  await page.waitForTimeout(1200);
+};
+
+for (const job of ['cr-newin']) { // Before / after has no Status: Post and Reel, below
+  // the Save tile needs another lead: remember Instagram post
+  const { ctx, page } = await open({ mem: JSON.stringify({ last: 'igpost' }) });
+  await seed(page, { job });
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page, { job });
+  await openEditor(page);
+  await toFmt(page, 'Status');
+  // change something after switching: the kit's number goes on the post
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd-num');
+  await page.locator('.shd-num input').fill('98765 43210');
+  await page.locator('.shd-num .primary').click();
+  await page.waitForTimeout(500);
+  await page.locator('.shd .sheet-head .ghost').click();
+  await page.waitForSelector('.shd', { state: 'detached' });
+  await shot(page, `save-${job}-screen-status`);
+  const st = await saveOnScreen(page, `${job}-status`);
+  ok(`D-108 ${job}: Status on screen → Save is 1080x1920`, st.size === '1080x1920', `${st.name} ${st.size}`);
+  await toFmt(page, 'Post');
+  await shot(page, `save-${job}-screen-post`);
+  const po = await saveOnScreen(page, `${job}-post`);
+  ok(`D-108 ${job}: Post on screen → Save is 4:5`, po.size === '1080x1350', `${po.name} ${po.size}`);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ mem: JSON.stringify({ last: 'igpost', mode: 'video' }) });
+  await seed(page, { job: 'cr-ba' });
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await seed(page, { job: 'cr-ba' });
+  await openEditor(page);
+  await toFmt(page, 'Reel');
+  await page.locator('.v2-preview').click();
+  await page.waitForSelector('.shd-tile');
+  if (await page.locator('.shd-later').count()) await page.locator('.shd-later').click();
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.locator('.shd-tile', { hasText: 'Save' }).click()]);
+  const file = `${OUT || fs.mkdtempSync('/tmp/pq-save-')}/reel-${dl.suggestedFilename()}`;
+  await dl.saveAs(file);
+  const size = await sizeOf(page, file);
+  ok('D-108 Reel on screen → Save is the 9:16 video', /\.(mp4|webm)$/.test(file) && size === '1080x1920', `${dl.suggestedFilename()} ${size}`);
+  ok('D-108 saving a Reel leaves the remembered Video/Photo choice', (await page.evaluate(() => JSON.parse(localStorage.getItem('postique.creator.share')).mode)) === 'video');
+  await page.locator('.shd .sheet-head .ghost').click();
+  await page.waitForSelector('.shd', { state: 'detached' });
+  await toFmt(page, 'Post');
+  const po = await saveOnScreen(page, 'ba-post');
+  ok('D-108 cr-ba: Post on screen → Save is 4:5', (po.size === '1080x1350' || po.size === '2160x2700'), `${po.name} ${po.size}`);
   await ctx.close();
 }
 

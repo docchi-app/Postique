@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "frames-test",
+  "name": "Frames test",
+  "nameHi": "फ़्रेम जाँच",
+  "paper": "#EFE8DA",
+  "ink": "#2E2A24",
+  "accent": "#A4502E",
+  "slides": [
+    { "parts": [
+      { "kind": "photo", "x": 50, "y": 28, "w": 260, "h": 340, "frame": "arch", "top": "point", "edge": true },
+      { "kind": "photo", "x": 300, "y": 300, "w": 120, "h": 120, "frame": "circle", "edge": true },
+      { "kind": "word", "key": "title", "text": { "en": "Through the window", "hinglish": "Khidki se", "hindi": "खिड़की से" }, "x": 30, "y": 414, "w": 250, "size": 30, "face": "serif" }
+    ] },
+    { "parts": [
+      { "kind": "photo", "x": 90, "y": 40, "w": 230, "h": 300, "frame": "arch" },
+      { "kind": "photo", "x": 260, "y": 200, "w": 200, "h": 200, "frame": "circle" },
+      { "kind": "word", "key": "line", "text": { "en": "One round thing", "hinglish": "Ek gol cheez", "hindi": "एक गोल चीज़" }, "x": 90, "y": 390, "w": 200, "size": 24, "face": "hand" }
+    ] },
+    { "parts": [
+      { "kind": "photo", "x": 40, "y": 30, "w": 280, "h": 280, "frame": "circle" },
+      { "kind": "photo", "x": 40, "y": 320, "w": 100, "h": 110, "frame": "arch", "edge": true, "rot": -0.08 },
+      { "kind": "word", "key": "end", "text": { "en": "See you", "hinglish": "Phir milenge", "hindi": "फिर मिलेंगे" }, "x": 160, "y": 390, "w": 190, "size": 30, "face": "serif" }
+    ] }
+  ],
+  "samples": ["lake-haveli", "hands-walk", "lake-palace", "thali", "friends-sunset-backs", "friends-dhaba", "kulhad-chai"]
+}

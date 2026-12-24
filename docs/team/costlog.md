@@ -10,3 +10,39 @@
 - editor-v2 · T2 · 3 designers + 2 Design DAs + builder ×2 (Sonnet) + Review DA (Opus) + 1 fix round · builders ~$22, designers ~$25, DAs ~$7 · ~8 h wall incl. design
 - drafts R1 · T2 · builder (Sonnet, 1 fix round, reached ~480K context) + Review DA (Opus) + lead T0 polish · builder ~$16.5, DA ~$4.4 · ~4 h wall (incl. owner wait)
 - design engine batch 1 · T2 · 4 designers (Opus) ~$2.6 each, looker $1.4, photo pages $0.4, words-overlap fix $2.0, fix round $1.7 + about the same · 10 designs to the owner · one night
+- go-live 24 Dec · T1/T2 · status save fix $1.0, batch 1 onto main $1.2 + $2.1 + $2.35 · ~1.5 h wall
+- photo reader 5a, first try · T2 · builder (Opus) $1.8, stopped at 196K, goal not met; second $2.2, order rule works; third $1.9, count fixed; fourth $2.5, speed and sheet
+- rim pinch + Save chips · T1 · builder $1.3
+- app start stalls · T1 · builder (Opus) $2.6 · 30 min
+- photo reader 5b, ranking · T2 · builder (Opus) $2.0, Review DA $1.2
+- photo reader 5b, review fixes and worker · T2 · builder (Opus) $2.1
+- neutral words, 9 designs · T2 · builder (Opus) $1.8
+- start-with-photos mockup · T2 · designer (Opus) $2.1
+- neutral words, save and reopen + names · T2 · builder $0.8, tester $0.8
+- photo reader 5b, set 3 fault and timing · T2 · builder (Opus) $2.1
+- photo reader 5b, warm start and first post early · T2 · builder (Opus) $2.0, Review DA $1.7, fixes $1.7
+- start with your photos S2-S4, S6 · T2 · builders S2 $1.1, S1b $1.8, S1c $2.4, S3 $2.7, S4 $1.5, S6 $1.9
+- singles switched on, Round again redone · T2 · designer (Opus) $2.3
+- start with your photos S6b, S1d · T2 · builders (Opus) $2.3, (Sonnet) $1.3
+- reminder tap inside a draft · T1 · builder $0.7
+- Round again A and B, first half · T2 · designer (Opus) $2.0
+- Round again A and B, second half · T2 · designer (Opus) about $2
+- reminder question test · T1 · builder $0.6
+- start with your photos, reviews · T2 · DA $2.15 + $1.96
+- start with your photos, fixes sessions 1 and 2A · T2 · builder $1.74 + $2.38 (both hit the limit)
+- Round again checks · T1 · builder $2.0
+- brand kit spec + mockup, first session · T2 · designer $2.8
+- brand kit mockup, acceptance list · T1 · designer $1.9
+- brand kit round 2, hologram + loaders · T2 · designer $2.5
+- export of a photo deleted from the gallery · T1 · builder $1.0
+- brand kit round 2b, dot and flash + three faults · T1 · designer $2.1
+- swap guard: late photos after leaving a post · T2 · builder $2.6
+- brand kit round 3, line and dot openings · T2 · designer $2.3
+- brand kit round 3b, loader · T2 · designer $2.3
+- Start with your photos merged and live · lead
+- first-time user check A and B · T1 · testers about $1.4 each
+- first-time user check B2 and B3 · T1 · testers $1.8 and $1.7
+- first-time user fixes, Personal part 1 · T2 · sonnet builder $1.9
+- first-time user fixes, Creator c1 part 1 and c2 · T2 · sonnet builders $1.3 and $1.5
+- Customer love, hide a line · T2 · opus builder $2.9
+- first-time user fixes, part 2 for Personal and Creator · T2 · sonnet builders $1.2 and $1.7

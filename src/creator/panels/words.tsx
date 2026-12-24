@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { Draft } from '../../ui/Editor';
 import { haptic } from '../../ui/motion';
 import { liveKit } from '../live';
@@ -104,12 +105,23 @@ export function ShowToggle({ d, set, k, hi }: { d: Draft; set: Set; k: string; h
 /** Generic, true lines under a field that has them (in the kit's language), a tap puts one in. */
 export function PhraseChips({ d, k, hi, pick }: { d: Draft; k: string; hi: boolean; pick: (text: string) => void }) {
   const c = d.creator!;
+  // the chosen line is on screen when the panel opens (the row scrolls sideways; the panel itself does not move)
+  const row = useRef<HTMLDivElement>(null);
+  const value = d.text[k];
+  useLayoutEffect(() => {
+    const el = row.current;
+    const on = el?.querySelector('.on');
+    if (!el || !on) return;
+    const a = el.getBoundingClientRect();
+    const b = on.getBoundingClientRect();
+    if (b.left < a.left || b.right > a.right) el.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+  }, [value]);
   const key = k.includes('.') ? k.slice(k.indexOf('.') + 1) : k;
   const list = PHRASES[c.job]?.[key];
   if (!list) return null;
   const lines = liveKit().lang === 'hi' ? list.hi : list.en;
   return (
-    <div className="hrow cr-phr" aria-label={WORDS_STR[hi ? 'hi' : 'en'].phrases}>
+    <div className="hrow cr-phr" ref={row} aria-label={WORDS_STR[hi ? 'hi' : 'en'].phrases}>
       {lines.map((l) => (
         <button type="button" key={l} className={'chip' + (d.text[k] === l ? ' on' : '')} onMouseDown={(e) => e.preventDefault()} onClick={() => (haptic(), pick(l))}>
           {l}

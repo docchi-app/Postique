@@ -9,6 +9,7 @@ import { bankText, bodyEdited, followCounts, nextSlide, samplesOf, seqSlots, sli
 import { withoutSlide } from '../engine/placed';
 import type { CropPick, Img, SeqSlide } from '../engine/types';
 import { isDevanagari } from '../engine/text';
+import { heldWithout } from './draftEdits';
 import type { Draft } from './Editor';
 
 export type Spare = { img: Img; crop: CropPick };
@@ -75,7 +76,7 @@ function takeOut(d: Draft, id: string): Draft {
   const text = bodyEdited(d.tpl, at, d.text) ? d.text : Object.fromEntries(Object.entries(d.text).filter(([k]) => !k.startsWith(id + '.')));
   // The places of its words go the same way: kept with words of the person's, else the next slide with this id starts clean.
   const edit = text === d.text ? d.edit : withoutSlide(d.edit, id);
-  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text), ...(edit === d.edit ? {} : { edit }) };
+  return { ...d, seq: after, raw, crop, spare, text: followCounts(d.tpl, seq, after, text), ...(edit === d.edit ? {} : { edit }), ...(d.held ? { held: heldWithout(d.held, at.start, at.count) } : {}) };
 }
 
 /**

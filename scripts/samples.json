@@ -1276,5 +1276,677 @@
     },
     "alt": "Older hands in a green saree holding a hennaed hand with bangles",
     "files": "bangle-help"
+  },
+  {
+    "id": "bowl-two-curries",
+    "page": "https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-table-8-ZV01N2804",
+    "photographer": "Kouji Tsuru",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Rice between two curries in one round plate, from above"
+  },
+  {
+    "id": "bowl-aloo-gobi",
+    "page": "https://unsplash.com/photos/a-yellow-bowl-filled-with-rice-and-vegetables-1xsOZ-wzl3I",
+    "photographer": "Markus Winkler",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Potato and cauliflower curry with rice in a yellow bowl"
+  },
+  {
+    "id": "bowl-kaju",
+    "page": "https://unsplash.com/photos/bowl-of-cooked-food-brPldWJ0jBQ",
+    "photographer": "Julietta Watson",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Cashew curry in a dark bowl, from above"
+  },
+  {
+    "id": "bowl-masala",
+    "page": "https://unsplash.com/photos/a-bowl-of-food-with-meat-and-cheese-FAjiQN9xowE",
+    "photographer": "Ananthan Chithiraikani",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Curry with coriander and grated paneer in a dark bowl"
+  },
+  {
+    "id": "bowl-red-curry",
+    "page": "https://unsplash.com/photos/a-bowl-of-red-curry-next-to-a-bowl-of-rice-and-a-bowl-of-soup-PPgBVHj0ecQ",
+    "photographer": "shibani Mishra",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Red chicken curry in a white bowl, from above"
+  },
+  {
+    "id": "bowl-fry-rice",
+    "page": "https://unsplash.com/photos/spicy-chicken-and-rice-dish-with-lime-and-curry-leaves-b3kpd1Eq0_I",
+    "photographer": "Syed Hussaini",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "food",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Fried chicken on yellow rice, on a patterned plate"
+  },
+  {
+    "id": "move-in-door",
+    "page": "https://unsplash.com/photos/couple-carrying-moving-boxes-into-a-new-home-vV5iOAidkQE",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.42,
+      "y": 0.3
+    },
+    "alt": "A couple walking in with a box and a plant, looking at each other"
+  },
+  {
+    "id": "move-in-keys",
+    "page": "https://unsplash.com/photos/couple-happily-moving-into-a-new-home-x8l4lN6-xd0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.62,
+      "y": 0.35
+    },
+    "alt": "A man holding up house keys, a woman laughing beside him"
+  },
+  {
+    "id": "move-in-box",
+    "page": "https://unsplash.com/photos/couple-holding-moving-boxes-and-plant-k9_AOod2Mj0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.35
+    },
+    "alt": "A couple laughing, carrying a box and a plant"
+  },
+  {
+    "id": "move-in-kiss",
+    "page": "https://unsplash.com/photos/couple-kissing-while-holding-a-small-wooden-house-fKPmtXH8xBs",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.35
+    },
+    "alt": "A couple kissing, holding a small wooden house"
+  },
+  {
+    "id": "move-in-floor",
+    "page": "https://unsplash.com/photos/couple-sitting-on-floor-surrounded-by-moving-boxes-pyMjFpH8USU",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.45
+    },
+    "alt": "A couple sitting on the floor among moving boxes"
+  },
+  {
+    "id": "call-her-phone",
+    "page": "https://unsplash.com/photos/woman-watching-video-on-smartphone-with-her-phone-IKgk1W-DuBU",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.6,
+      "y": 0.35
+    },
+    "alt": "A woman from behind, looking at her family on a phone"
+  },
+  {
+    "id": "call-them-laptop",
+    "page": "https://unsplash.com/photos/elderly-couple-video-calling-with-family-at-home-H-n8347I6P0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.4,
+      "y": 0.6
+    },
+    "alt": "An older couple from behind, their family on a laptop"
+  },
+  {
+    "id": "call-her-sofa",
+    "page": "https://unsplash.com/photos/young-woman-using-smartphone-on-sofa-Lc7jhseTes4",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.6,
+      "y": 0.45
+    },
+    "alt": "A woman on a sofa reading her phone"
+  },
+  {
+    "id": "call-them-table",
+    "page": "https://unsplash.com/photos/elderly-couple-smiling-while-looking-at-laptop-together-XIdcEnBVHfI",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.44,
+      "y": 0.4
+    },
+    "alt": "An older couple at a laptop on a table"
+  },
+  {
+    "id": "call-her-laugh",
+    "page": "https://unsplash.com/photos/woman-smiles-while-video-chatting-on-phone-zD80D_--jJ0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.45
+    },
+    "alt": "A woman laughing on a video call"
+  },
+  {
+    "id": "call-them-dance",
+    "page": "https://unsplash.com/photos/elderly-couple-dancing-joyfully-in-a-living-room-VpGeuzRDYAo",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.23,
+      "y": 0.4
+    },
+    "alt": "An older couple dancing in their living room"
+  },
+  {
+    "id": "call-them-wave",
+    "page": "https://unsplash.com/photos/elderly-couple-waving-hello-on-a-video-call-FMnL6Dhn_RY",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.4
+    },
+    "alt": "An older couple smiling and waving at the camera"
+  },
+  {
+    "id": "call-her-look",
+    "page": "https://unsplash.com/photos/woman-relaxing-on-sofa-with-phone-and-coffee-G7OFwXO79TY",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.35
+    },
+    "alt": "A woman on a sofa with her phone, looking up"
+  },
+  {
+    "id": "train-red-seats",
+    "page": "https://unsplash.com/photos/waterfall-on-mountain-through-train-window-QoBilxz1dNc",
+    "photographer": "Abby Rurenko",
+    "handle": "@walking_abby",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "mountain",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A waterfall on a green hillside through a train window, red seats on both sides"
+  },
+  {
+    "id": "train-mist",
+    "page": "https://unsplash.com/photos/white-wooden-framed-glass-window-l_AqdZZZIro",
+    "photographer": "Stijn te Strake",
+    "handle": "@stijntestrake",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "city",
+    "focus": {
+      "x": 0.55,
+      "y": 0.5
+    },
+    "alt": "Bare trees and a building in pale mist beyond a train window"
+  },
+  {
+    "id": "train-rails",
+    "page": "https://unsplash.com/photos/brown-and-black-train-rail-under-blue-sky-during-daytime-MPAXDBA_yuo",
+    "photographer": "SIMON LEE",
+    "handle": "@simonppt",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "mountain",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Railway lines, dry ground and a big blue sky with small clouds"
+  },
+  {
+    "id": "train-red-shoes",
+    "page": "https://unsplash.com/photos/person-in-red-and-white-sneakers-sitting-on-blue-and-white-chair-wVfoqadZDRo",
+    "photographer": "Alexander Bagno",
+    "handle": "@alexanderbagno",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.6
+    },
+    "alt": "Feet in red sneakers up on a train seat, fields rushing past the window"
+  },
+  {
+    "id": "train-rushing",
+    "page": "https://unsplash.com/photos/a-blurry-photo-of-a-train-going-by-4RBArKODA2s",
+    "photographer": "Winston Tjia",
+    "handle": "@winstontjia",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "mountain",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "Green fields and a hedge blurred by speed"
+  },
+  {
+    "id": "train-dusk",
+    "page": "https://unsplash.com/photos/a-view-of-a-field-through-a-window-3hl2IdWECMI",
+    "photographer": "Ephraim Mayrena",
+    "handle": "@jexm",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "beach",
+    "focus": {
+      "x": 0.55,
+      "y": 0.6
+    },
+    "alt": "Dry fields and a line of hills in a pink dusk"
+  },
+  {
+    "id": "train-rain-table",
+    "page": "https://unsplash.com/photos/white-printer-paper-on-window-S2_JKhaUtQA",
+    "photographer": "Kate Bezzubets",
+    "handle": "@k8_bzz",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "cafe",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A rainy train window at night with an open book on the small table"
+  },
+  {
+    "id": "carver-bench",
+    "page": "https://unsplash.com/photos/a-man-working-on-a-piece-of-wood-tkAk2Fr5Idk",
+    "photographer": "Andrew Heald",
+    "handle": "@aheald25",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "portrait",
+    "focus": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "alt": "A grey-haired carver bent over a wide wooden board, looking down at his chisel"
+  },
+  {
+    "id": "carver-hands",
+    "page": "https://unsplash.com/photos/a-close-up-of-a-person-working-with-wood-RM4q334nvK4",
+    "photographer": "Andrew Heald",
+    "handle": "@aheald25",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.55,
+      "y": 0.6
+    },
+    "alt": "A carver holding wood steady with one hand, spectacles and a chisel beside it"
+  },
+  {
+    "id": "carver-grinder",
+    "page": "https://unsplash.com/photos/a-man-working-with-a-grinder-on-a-table-gvEP6lZYIcU",
+    "photographer": "Andrew Heald",
+    "handle": "@aheald25",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A carver side-on at a grinding wheel, sparks in warm light"
+  },
+  {
+    "id": "tool-wall",
+    "page": "https://unsplash.com/photos/various-woodworking-tools-neatly-arranged-on-a-dark-wall-WWLuyDP3t1U",
+    "photographer": "Minh Đức",
+    "handle": "@meanduck",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.6,
+      "y": 0.55
+    },
+    "alt": "Wooden planes and a row of chisels on a dark wall"
+  },
+  {
+    "id": "carver-brush",
+    "page": "https://unsplash.com/photos/a-close-up-of-a-person-cutting-something-with-a-knife-g5b46tySoVI",
+    "photographer": "Andrew Heald",
+    "handle": "@aheald25",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.6,
+      "y": 0.6
+    },
+    "alt": "A hand brushing white paint onto a carved round board"
+  },
+  {
+    "id": "old-bench",
+    "page": "https://unsplash.com/photos/woodworking-tools-on-workshop-workbench-KKY0GrQPqVo",
+    "photographer": "HENG YIN",
+    "handle": "@maple_yin",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "product",
+    "focus": {
+      "x": 0.45,
+      "y": 0.6
+    },
+    "alt": "An old carpenter bench covered in tools, sun through the window"
+  },
+  {
+    "id": "carver-paints",
+    "page": "https://unsplash.com/photos/a-man-in-a-blue-shirt-is-making-a-sculpture-ezyrWRQXguc",
+    "photographer": "Andrew Heald",
+    "handle": "@aheald25",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "portrait",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A carver painting a round wooden board, looking down at it"
+  },
+  {
+    "id": "selfie-shout",
+    "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-HD34Wd6Jjqc",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.47,
+      "y": 0.55
+    },
+    "alt": "A crowd of friends in a selfie, the one in front shouting"
+  },
+  {
+    "id": "selfie-notready",
+    "page": "https://unsplash.com/photos/friends-taking-a-selfie-on-a-rooftop-party-OKdqgLi1k4c",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.55,
+      "y": 0.55
+    },
+    "alt": "Friends round a table laughing before the selfie is ready"
+  },
+  {
+    "id": "selfie-blink",
+    "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-q3335Xue5RM",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.46,
+      "y": 0.45
+    },
+    "alt": "A group selfie in which one person has blinked"
+  },
+  {
+    "id": "selfie-thumb",
+    "page": "https://unsplash.com/photos/group-of-diverse-friends-taking-a-selfie-outdoors-Y8XxrkzwdyI",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A group selfie with a finger across the lens"
+  },
+  {
+    "id": "selfie-wave",
+    "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-zDoziPJtuaQ",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "alt": "Friends waving in a selfie on a rooftop"
+  },
+  {
+    "id": "selfie-best",
+    "page": "https://unsplash.com/photos/a-diverse-group-of-friends-taking-a-selfie-outdoors-lduvdZrxQm0",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.53,
+      "y": 0.45
+    },
+    "alt": "A group selfie with everyone laughing in low sun"
+  },
+  {
+    "id": "selfie-table",
+    "page": "https://unsplash.com/photos/group-of-friends-taking-a-selfie-on-a-rooftop-9WhfRg6az6g",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "alt": "Friends round a table making signs for a selfie"
+  },
+  {
+    "id": "selfie-pout",
+    "page": "https://unsplash.com/photos/diverse-group-of-friends-taking-a-selfie-outdoors-selfie-rLemzQ0FDxY",
+    "photographer": "Vitaly Gariev",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.5
+    },
+    "alt": "Friends pulling faces in a selfie"
+  },
+  {
+    "id": "walk-park",
+    "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-a-sidewalk-2oAIXKjBleQ",
+    "photographer": "Evan Wise",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A child on roller skates holding a man's hand in a park, from behind"
+  },
+  {
+    "id": "walk-school",
+    "page": "https://unsplash.com/photos/a-man-and-a-little-girl-walking-down-an-alley-way-d1HaLj5qfas",
+    "photographer": "Parsa",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alt": "A man carrying a red school bag and a child walking down a lane, from behind"
+  },
+  {
+    "id": "walk-rocks",
+    "page": "https://unsplash.com/photos/man-in-black-t-shirt-holding-child-in-gray-hoodie-x-I4fs7i3WI",
+    "photographer": "Nathan Dumlao",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "mountain",
+    "focus": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "alt": "A man with a backpack holding a child's hand among big rocks, from behind"
+  },
+  {
+    "id": "walk-sea",
+    "page": "https://unsplash.com/photos/people-standing-on-sunlit-rocks-by-the-sea-KP9eGjj_DWc",
+    "photographer": "Barnaby",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "beach",
+    "focus": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "alt": "A man and a girl looking down at the sea, from behind"
+  },
+  {
+    "id": "walk-go",
+    "page": "https://unsplash.com/photos/a-man-and-a-girl-walking-down-a-path-in-a-park-D7VROzCsy3M",
+    "photographer": "Yi Wei",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.45,
+      "y": 0.5
+    },
+    "alt": "A man standing on a path while a small child runs ahead"
+  },
+  {
+    "id": "home-dining",
+    "photoPath": "photo-1782332315135-e37ae4afd3ac",
+    "page": "https://unsplash.com/photos/9Yi7PAhKUCA",
+    "photographer": "Fotografías inmobiliarias",
+    "handle": "@fotosinmobiliarias",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "alt": "Dining table in a bright room with a tiled floor"
+  },
+  {
+    "id": "home-bedroom",
+    "photoPath": "photo-1782332317022-b3966a04913c",
+    "page": "https://unsplash.com/photos/50Zg6CXXlTg",
+    "photographer": "Fotografías inmobiliarias",
+    "handle": "@fotosinmobiliarias",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.42,
+      "y": 0.6
+    },
+    "alt": "Bedroom with a yellow blanket and a wide window"
+  },
+  {
+    "id": "home-porch",
+    "photoPath": "photo-1782332316441-b8483eebe1b4",
+    "page": "https://unsplash.com/photos/4YFgX1I4zGo",
+    "photographer": "Fotografías inmobiliarias",
+    "handle": "@fotosinmobiliarias",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.52,
+      "y": 0.55
+    },
+    "alt": "Covered porch with a swing by the front door"
+  },
+  {
+    "id": "home-arrive",
+    "photoPath": "photo-1782332315880-0cbd785b1104",
+    "page": "https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA",
+    "photographer": "Fotografías inmobiliarias",
+    "handle": "@fotosinmobiliarias",
+    "license": "Unsplash License",
+    "fetched": "2026-12-23",
+    "fallback": "friends",
+    "focus": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "alt": "Mother and two children from behind, walking to a new house"
   }
 ]

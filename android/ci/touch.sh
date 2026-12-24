@@ -68,12 +68,12 @@ swipe() { # x y dx dy ms
 }
 # Centre (css px) of an element inside the sheet: prints "x y".
 centre() { cdp "(() => { const e = [...document.querySelectorAll('.a-sheet $1')].find((n) => { const b = n.getBoundingClientRect(); return b.width > 20 && b.height > 20 && b.top > 0 && b.bottom < innerHeight && b.left > 0 && b.right < innerWidth; }); if (!e) return ''; const b = e.getBoundingClientRect(); return Math.round(b.left + b.width / 2) + ' ' + Math.round(b.top + b.height / 2); })()" | tr -d '"'; }
-# Opens tool $1 (a tap on the tool that is already on would fold the sheet, so only an off tool is clicked).
-tool() { cdp "(() => { const t = document.querySelector('.v2-bar .v2-tool:nth-child($1)'); if (!t.classList.contains('on')) t.click(); return 1; })()" > /dev/null; sleep 2; }
+# Opens the tool at $1 (:first-child is Photos, :last-child is Type; Colour is left out when a design has one colour) (a tap on the tool that is already on would fold the sheet, so only an off tool is clicked).
+tool() { cdp "(() => { const t = document.querySelector('.v2-bar .v2-tool$1'); if (!t.classList.contains('on')) t.click(); return 1; })()" > /dev/null; sleep 2; }
 half() { [ "$(cdp "document.querySelector('.a-sheet')?.classList.contains('full') ? 1 : 0")" = 1 ] && { cdp "[...document.querySelectorAll('.a-head .a-exp')].pop().click(), 1" > /dev/null; sleep 2; }; return 0; }
 
 # ---- 1. Photos at half: swipe left starting ON a photo slot/thumb ----
-tool 1; half
+tool ":first-child"; half
 sel=".hrow .h-thumb, .hrow .h-slot"
 read -r X Y < <(centre "$sel")
 if [ -z "${X:-}" ]; then fail "photos: no thumb/slot visible at half"; shot photos-none; else
@@ -87,7 +87,7 @@ if [ -z "${X:-}" ]; then fail "photos: no thumb/slot visible at half"; shot phot
 fi
 
 # ---- 2. Type at half: swipe up starting ON a style tile, then ON an effect pill ----
-tool 5; half
+tool ":last-child"; half
 max=$(cdp "(() => { const s = document.querySelector('.a-sheet .a-scroll'); return s.scrollHeight - s.clientHeight; })()")
 echo "note: Type body scroll range at half: $max px"
 for what in ".tchip" ".seg button"; do

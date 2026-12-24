@@ -8,13 +8,21 @@ import type { SampleId } from '../samples.data';
 import type { Surface } from './surfaces';
 
 export type Three = { en: string; hinglish: string; hindi: string };
+/** Single posts: where a part stands instead when the post's photo is wider than tall (from WIDE on), so people at the edges stay in. */
+export type Wide = Partial<Record<'x' | 'y' | 'w' | 'h' | 'size' | 'hindi', number>> & { ink?: [up: number, down: number] };
+/** Width ÷ height from which a photo counts as wide. */
+export const WIDE = 1.15;
 export type Box = { x: number; y: number; w: number; h: number; /** Radians, about the middle. */ rot?: number };
 
-/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. */
-export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth';
+/** full: no border, to the edges (painted first). thin: no border. print/instant: white paper round it. booth: one frame of a photo-booth strip. circle: a square box. arch: a window with a flat foot. */
+export type Frame = 'full' | 'thin' | 'print' | 'instant' | 'booth' | 'circle' | 'arch';
 export type PhotoPart = Box & {
   kind: 'photo';
   frame: Frame;
+  /** `circle` and `arch` only: a white paper edge, with a print's shadow. */
+  edge?: boolean;
+  /** `arch` only: a round top (default) or the pointed one of a jharokha. */
+  top?: 'round' | 'point';
   bw?: boolean;
   /** Darkened, 0…1. */
   dim?: number;
@@ -24,14 +32,20 @@ export type PhotoPart = Box & {
   /** Darkens one end, for light words that lie on the photo. */
   shade?: 'foot' | 'top';
   zoom?: number;
+  /** Other values for a wide photo: see `Wide`. */
+  wide?: Wide;
   /** Which part of a photo taller than its box shows when no face is known: 0 its top … 1 its foot (default 0.4). Low values keep heads in. */
   fy?: number;
-  /** Set by the `strip` shortcut: the frame lies on white paper. */
+  /** Set by the design's `keepTop`: the `fy` of a person's photo with no known face. */
+  top0?: number;
+  /** Set by `expand`: the frame lies on a strip's white paper, or on a card. */
   onPaper?: boolean;
   /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
   set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */
   torn?: string;
+  /** Photos tied to their place by words or a row: a person's photo may only change places with another of the same group (arrange.ts). Unmarked spots are one group. Draws nothing. */
+  group?: string;
   /** Layer inside its paint pass; higher is on top. Default: list order. */
   z?: number;
 };
@@ -45,6 +59,8 @@ export type WordPart = {
   key: string;
   label?: [en: string, hi: string];
   text: Three;
+  /** The words when a post is started from the person's own photos: true of any photo. All words of a design have it, or none. */
+  plain?: Three;
   /** The left, middle or right of the text (by `align`), and the baseline of the first line (the last with `up`). */
   x: number;
   y: number;
@@ -52,6 +68,14 @@ export type WordPart = {
   size: number;
   /** Hindi only: times the size, for a big title whose Hindi lines would run into what stands below. */
   hindi?: number;
+  /** The room for the real letters, above and below the baseline. They are as large as it allows, up to `size`: tails and Hindi marks move the baseline first, long text takes up to `lines` lines or gets smaller. */
+  ink?: [up: number, down: number];
+  /** With `ink`: smaller letters stay at the top of the room, not at its baseline. */
+  hang?: boolean;
+  /** With `ink`: the key of a word whose room meets this one's. Each names the other, and both get smaller together until their letters are clear. */
+  apart?: string;
+  /** Other values for a wide photo: see `Wide`. */
+  wide?: Wide;
   /** Smallest size it may shrink to. Never below MIN_WORD. */
   min?: number;
   lines?: number;
@@ -75,19 +99,29 @@ export type WordPart = {
   vertical?: boolean;
 };
 /** Shortcuts: each expands to the free parts above before anything is drawn or checked. */
-export type PatternPart =
+export type PatternPart = { /** As for a photo, for every photo in it. */ group?: string } & (
   | (Box & { kind: 'contact'; cols: number; rows: number; gap: number; bw?: boolean; /** Cells that stay in colour. */ colour?: number[]; /** Lies on its own white paper, with a margin. */ sheet?: boolean })
   | (Box & { kind: 'strip'; n: number; dir: 'down' | 'across'; bw?: boolean })
-  | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number });
+  | (Box & { kind: 'grid'; /** Column widths and row heights as shares. */ cols: number[]; rows: number[]; gap: number }));
 
 export type FreePart = PhotoPart | SheetPart | TapePart | LinePart | WordPart;
 export type Part = FreePart | PatternPart;
-export type DesignSlide = { parts: Part[] };
+export const ABOUT = ['any', 'trip', 'family', 'wedding', 'food', 'friends', 'shop'] as const;
+export type About = (typeof ABOUT)[number];
+export type DesignSlide = {
+  parts: Part[];
+  /** Middle slides this one makes no sense without (1 the first after the cover), when pages are taken out for few photos: the start of its sentence, the question it answers. A pair names each other. Draws nothing. */
+  needs?: number[];
+};
 export type Design = {
   schema: 1;
   id: string;
   name: string;
   nameHi: string;
+  /** The name of a post with the `plain` words: true of any photos. Needed when the words have `plain`. */
+  plainName?: { en: string; hi: string };
+  /** What its words are about. `any`: they are true of any photo, so it may open when a person starts from photos (D-105). A design whose words all have `plain` may too, whatever this says. Left out: something else. */
+  about?: About;
   paper: string;
   /** Paper fibres (default true) or a flat colour. */
   fibres?: boolean;
@@ -95,11 +129,16 @@ export type Design = {
   surface?: Surface;
   ink: string;
   accent: string;
+  /** A person's photo with no known face shows its top, not its middle, so heads stay in (a photo spot's own `fy` wins). Every new design sets this. The six from December do not: their pictures are frozen. */
+  keepTop?: boolean;
   /** One slide is a single post. Otherwise: cover, middle slides (these can be added and removed), end. */
   slides: DesignSlide[];
   /** Sample photos in reading order, one per photo spot (`same` spots take none). Extra ones go to slides the person adds. */
   samples: SampleId[];
 };
+
+/** `fy` under `keepTop`: a little below the very top, which is often ceiling or sky. */
+export const KEEP_TOP = 0.08;
 
 /** 26 px on a saved slide 1080 wide. */
 export const MIN_WORD = (26 * 360) / 1080;

@@ -38,7 +38,7 @@ function DraftCard({ it, s, lang, onOpen }: CardProps) {
   // The ⋯ menu is a bottom action sheet drawn in <body> (like Instagram / Google Photos), so the row's sideways scroller cannot clip it.
   const [menu, setMenu] = useState(false);
   const close = useCallback(() => setMenu(false), []);
-  const name = templateName(it.tplId, lang === 'hi');
+  const name = templateName(it.tplId, lang === 'hi', it.plain);
   const del = () => {
     close();
     haptic();

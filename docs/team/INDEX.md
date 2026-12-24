@@ -37,6 +37,10 @@
 | Native iOS/Android apps via Capacitor, native plugins, platform polish | features/capacitor-app.md | P0 merged, owner device test | – | 2026-12-14 |
 | Native UX research: sheets, back, safe areas, haptics, press, web giveaways | research/native-ux.md | research | – | 2026-12-14 |
 | Future native app tech stack (React Native, Expo, Skia, Media3, Supabase, RevenueCat), pricing | future-stack.md | planned | – | 2026-12-14 |
+- features/engines.md: where the Carousel, Reels and Music engines stand, how they join (carousels first, D-122)
+- features/hide-reels.md: hide Reels and music, what goes and what stays (D-122)
+- features/brand-build.md, brand-build-2.md: the brand kit into the app (round 2 is on feat/brand until it merges)
+- features/brand-kit.md (on design/brand-kit): the approved icon, opening, loaders, captions; scope in features/brand-kit-brief.md
 - features/reels-v1.md: Reels wave V1, beat sync, length choice, photos + video clips plan (D-046)
 - features/music.md: music end to end (sources, editor music bar, transitions, audio export, trending clips, look rollout) (D-047, D-048)
 - features/music-r1.md: build specs W1 (Home look + tab bar, flag) and W2 (beat engine, Short/Long, transitions), W3 outline
@@ -50,8 +54,10 @@
 - features/business.md (MOCKUPS, D-063): Business R1 of 'the shovel' (shop kit, Business feed, 8 shop templates incl. 3 beat Reels, share by target + caption, Today, Collab label); plan + evidence research/shovel-da.md
 - features/creator-r1.md (LIVE 22 Dec, main 28907b45): Creator R1 build spec: B0 contract, B1+B2 kit/setup/Creator Home/Today, B3 4 templates + Look sheet, B4 share by target + Share → Postique; wave 2 B5/B6/B-056
 - features/birthday-own-frames.md (D-099): 8 birthday ideas (mockups first) + "Make your own" frame draft
+- features/design-thinking.md (D-123): the engine learns to invent, audit of all live carousels
 - features/design-engine.md (D-103): one engine that designs carousels and single posts, study running
 - features/carousels.md (D-100): many more Personal carousels, draft; see design-engine.md
 - features/basic-editing.md (D-101) plan; features/basic-editing-spec.md build spec, slices 1a to 6b
 - features/design-composer-spec.md (D-105): how the engine thinks in the studio and arranges on the phone, 7 slices
+- features/start-with-photos-logic.md (D-109): "Start with your photos" as an exact algorithm, the line on the post, slices S1-S6 (wins over the spec above)
 - owner-test-list.md (D-106): what the owner still has to try, sent when asked

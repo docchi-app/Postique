@@ -3,6 +3,8 @@
   "id": "d-her-hands",
   "name": "Her hands",
   "nameHi": "माँ के हाथ",
+  "plainName": {"en": "Look closer", "hi": "ज़रा पास से"},
+  "about": "family",
   "paper": "#E3C4B1",
   "ink": "#4B1420",
   "accent": "#A23A2A",
@@ -10,39 +12,39 @@
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "photo", "frame": "thin", "x": 120, "y": 232, "w": 360, "h": 218},
-      {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "her hands", "hinglish": "maa ke haath", "hindi": "माँ के हाथ"}, "x": 24, "y": 108, "w": 320, "size": 112, "hindi": 0.72, "min": 60, "lines": 2, "lead": 0.84, "face": "serif"},
-      {"kind": "word", "key": "date", "label": ["Date or place", "तारीख़ या जगह"], "text": {"en": "for Maa", "hinglish": "Maa ke liye", "hindi": "माँ के लिए"}, "x": 28, "y": 436, "w": 84, "size": 11, "face": "sans", "weight": 500}
+      {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "her hands", "hinglish": "maa ke haath", "hindi": "माँ के हाथ"}, "plain": {"en": "look closer", "hinglish": "paas se dekho", "hindi": "पास से देखो"}, "x": 24, "y": 108, "w": 320, "size": 112, "hindi": 0.72, "min": 60, "lines": 2, "lead": 0.84, "face": "serif"},
+      {"kind": "word", "key": "date", "label": ["Date or place", "तारीख़ या जगह"], "text": {"en": "for Maa", "hinglish": "Maa ke liye", "hindi": "माँ के लिए"}, "plain": {"en": "take a minute", "hinglish": "aaram se", "hindi": "आराम से"}, "x": 28, "y": 436, "w": 84, "size": 11, "face": "sans", "weight": 500}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
-      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Up before the milk comes.", "hinglish": "Doodh aane se pehle uth jaati hai.", "hindi": "दूध आने से पहले उठ जाती है।"}, "x": 148, "y": 262, "w": 184, "size": 38, "min": 24, "lines": 4, "lead": 1, "face": "serif"}
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Up before the milk comes.", "hinglish": "Doodh aane se pehle uth jaati hai.", "hindi": "दूध आने से पहले उठ जाती है।"}, "plain": {"en": "The small things first.", "hinglish": "Pehle chhoti chhoti baatein.", "hindi": "पहले छोटी-छोटी बातें।"}, "x": 148, "y": 262, "w": 184, "size": 38, "min": 24, "lines": 4, "lead": 1, "face": "serif"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "shade": "foot"},
-      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "She fixes everything.", "hinglish": "Sab theek kar deti hai.", "hindi": "सब ठीक कर देती है।"}, "x": 28, "y": 418, "w": 304, "size": 34, "min": 24, "face": "serif", "col": "#FBF1E8"}
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "She fixes everything.", "hinglish": "Sab theek kar deti hai.", "hindi": "सब ठीक कर देती है।"}, "plain": {"en": "Something about this.", "hinglish": "Isme kuch toh hai.", "hindi": "इसमें कुछ तो है।"}, "x": 28, "y": 418, "w": 304, "size": 34, "min": 24, "face": "serif", "col": "#FBF1E8"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "photo", "frame": "thin", "x": 200, "y": 232, "w": 132, "h": 218},
-      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "“I’m not tired.”", "hinglish": "“Main thaki nahi hoon.”", "hindi": "“मैं थकी नहीं हूँ।”"}, "x": 26, "y": 72, "w": 308, "size": 50, "min": 34, "lines": 2, "face": "serif", "italic": true},
-      {"kind": "word", "key": "small", "label": ["Small line", "छोटी लाइन"], "text": {"en": "She was.", "hinglish": "Thaki thi.", "hindi": "थकी थी।"}, "x": 28, "y": 255, "w": 160, "size": 30, "min": 22, "face": "serif"}
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "“I’m not tired.”", "hinglish": "“Main thaki nahi hoon.”", "hindi": "“मैं थकी नहीं हूँ।”"}, "plain": {"en": "“Just one more.”", "hinglish": "“Bas ek aur.”", "hindi": "“बस एक और।”"}, "x": 26, "y": 72, "w": 308, "size": 50, "min": 34, "lines": 2, "face": "serif", "italic": true},
+      {"kind": "word", "key": "small", "label": ["Small line", "छोटी लाइन"], "text": {"en": "She was.", "hinglish": "Thaki thi.", "hindi": "थकी थी।"}, "plain": {"en": "It never is.", "hinglish": "Ek se kab hua.", "hindi": "एक से कब हुआ।"}, "x": 28, "y": 255, "w": 160, "size": 30, "min": 22, "face": "serif"}
     ] },
-    { "parts": [
+    { "needs": [5], "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 216, "h": 290},
       {"kind": "photo", "frame": "thin", "x": 248, "y": 232, "w": 330, "h": 218},
-      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "They held me first.", "hinglish": "Pehle inhone mujhe thaama.", "hindi": "पहले इन्होंने मुझे थामा।"}, "x": 28, "y": 340, "w": 190, "size": 30, "min": 20, "lines": 3, "face": "serif"}
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "They held me first.", "hinglish": "Pehle inhone mujhe thaama.", "hindi": "पहले इन्होंने मुझे थामा।"}, "plain": {"en": "I nearly skipped this.", "hinglish": "Ye chhoot hi jaati.", "hindi": "ये छूट ही जाती।"}, "x": 28, "y": 340, "w": 190, "size": 30, "min": 20, "lines": 3, "face": "serif"}
     ] },
-    { "parts": [
+    { "needs": [4], "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
-      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Now I hold them.", "hinglish": "Ab meri baari.", "hindi": "अब मेरी बारी।"}, "x": 26, "y": 72, "w": 308, "size": 50, "min": 34, "lines": 2, "face": "serif"}
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Now I hold them.", "hinglish": "Ab meri baari.", "hindi": "अब मेरी बारी।"}, "plain": {"en": "Glad I didn’t.", "hinglish": "Achha hua, rakh li.", "hindi": "अच्छा हुआ, रख ली।"}, "x": 26, "y": 72, "w": 308, "size": 50, "min": 34, "lines": 2, "face": "serif"}
     ] },
     { "parts": [
       {"kind": "sheet", "x": 0, "y": 0, "w": 360, "h": 450, "col": "paper"},
       {"kind": "photo", "frame": "full", "x": 120, "y": 232, "w": 240, "h": 218},
-      {"kind": "word", "key": "close", "label": ["Last words", "आख़िरी शब्द"], "text": {"en": "call her", "hinglish": "phone karo", "hindi": "फ़ोन करो"}, "x": 24, "y": 108, "w": 250, "size": 112, "hindi": 0.72, "min": 60, "lines": 2, "lead": 0.84, "face": "serif"},
-      {"kind": "word", "key": "sign", "label": ["Small line", "छोटी लाइन"], "text": {"en": "today", "hinglish": "aaj hi", "hindi": "आज ही"}, "x": 28, "y": 436, "w": 84, "size": 11, "face": "sans", "weight": 500}
+      {"kind": "word", "key": "close", "label": ["Last words", "आख़िरी शब्द"], "text": {"en": "call her", "hinglish": "phone karo", "hindi": "फ़ोन करो"}, "plain": {"en": "look again", "hinglish": "phir dekho", "hindi": "फिर देखो"}, "x": 24, "y": 108, "w": 250, "size": 112, "hindi": 0.72, "min": 60, "lines": 2, "lead": 0.84, "face": "serif"},
+      {"kind": "word", "key": "sign", "label": ["Small line", "छोटी लाइन"], "text": {"en": "today", "hinglish": "aaj hi", "hindi": "आज ही"}, "plain": {"en": "slowly", "hinglish": "dheere se", "hindi": "धीरे से"}, "x": 28, "y": 436, "w": 84, "size": 11, "face": "sans", "weight": 500}
     ] }
   ],
   "samples": [

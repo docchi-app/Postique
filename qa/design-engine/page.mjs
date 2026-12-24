@@ -20,3 +20,6 @@ export async function openShow() {
   await page.evaluate(() => window.api.fonts());
   return { page, close: async () => (await browser.close(), await server.close()) };
 }
+
+/** The face finder's own files, which the site takes from a CDN. */
+export const finderFiles = (page) => page.route('https://cdn.jsdelivr.net/npm/@mediapipe/**', (r) => r.fulfill({ path: fileURLToPath(new URL(`../../node_modules/@mediapipe/tasks-vision/wasm/${r.request().url().split('/').pop()}`, import.meta.url)), headers: { 'access-control-allow-origin': '*' } }));

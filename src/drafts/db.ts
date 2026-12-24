@@ -19,6 +19,8 @@ export type DraftRecord = {
   /** Format version of `json` (see codec.ts). */
   v: number;
   tplId: string;
+  /** Started from photos (the design's `plain` words and name). */
+  plain?: true;
   /** The encoded draft (codec.ts). A string, so a record is always written whole or not at all. */
   json: string;
   /** The editor's own state (tool, slide, sheet), opaque here. */
@@ -142,14 +144,18 @@ export const putPhoto = (p: PhotoRecord) => tx(['photos'], 'readwrite', (t) => v
  * Writes the record, and in the same transaction drops this draft's photos that the record no longer uses
  * (an orphan from a killed write, or a photo the person removed), so a draft never keeps more than it shows.
  */
-export const putDraft = (r: DraftRecord) =>
+/** `onlyIfThere`: nothing is written (false) when the draft was deleted meanwhile. */
+export const putDraft = (r: DraftRecord, onlyIfThere = false) =>
   tx(['drafts', 'photos'], 'readwrite', async (t) => {
     // The snapshot is written apart from the draft (see setSnap): a write of the draft keeps the one that is there.
-    const had = r.snap ? undefined : ((await wrap(t.objectStore('drafts').get(r.id))) as DraftRecord | undefined)?.snap;
+    const old = (await wrap(t.objectStore('drafts').get(r.id))) as DraftRecord | undefined;
+    if (onlyIfThere && !old) return false;
+    const had = r.snap ? undefined : old?.snap;
     t.objectStore('drafts').put(had ? { ...r, snap: had, bytes: r.bytes + had.size } : r);
     const keep = new Set(r.photoIds);
     const keys = await wrap(t.objectStore('photos').index('draft').getAllKeys(r.id));
     for (const k of keys) if (!keep.has(String(k))) t.objectStore('photos').delete(k);
+    return true;
   });
 
 export const getDraft = (id: string) => tx(['drafts'], 'readonly', (t) => wrap(t.objectStore('drafts').get(id)) as Promise<DraftRecord | undefined>);
@@ -160,9 +166,9 @@ export const listDrafts = () => tx(['drafts'], 'readonly', (t) => wrap(t.objectS
  * The newest unfinished draft of a template that holds none of the person's photos: opening the template again continues it,
  * so one template does not pile up drafts. Null when there is none, or the drafts cannot be read.
  */
-export async function unfinishedOf(tplId: string): Promise<string | null> {
+export async function unfinishedOf(tplId: string, plain = false): Promise<string | null> {
   try {
-    const mine = (await listDrafts()).filter((r) => r.tplId === tplId && r.status === 'draft' && !r.photoIds.length);
+    const mine = (await listDrafts()).filter((r) => r.tplId === tplId && !!r.plain === plain && r.status === 'draft' && !r.photoIds.length);
     return mine.sort((a, b) => b.updated - a.updated)[0]?.id ?? null;
   } catch {
     return null;

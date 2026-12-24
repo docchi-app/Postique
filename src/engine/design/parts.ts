@@ -4,10 +4,13 @@ import { graphemes, hprog, isDevanagari } from '../text';
 import { currentStyle } from '../typestyle';
 import type { Img, SlideArgs } from '../types';
 import { HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
-import { fitLines, paintLines, rise } from '../../templates/wave0/kit';
+import { fitLines, paintLines, rise, type Lines } from '../../templates/wave0/kit';
 import { isDark, surfaceFill, type Surface } from './surfaces';
-import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Torn } from '../../templates/wave5/strip-b';
-import { HINDI_LIFT } from './pull';
+import { photoShape } from '../luma';
+import { outline, type PhotoShape } from '../shapes';
+import type { ShadowTrace } from '../../templates/wave0/kit';
+import { fill, footShade, paperFill, paperTape, print, shadow, torn, trace, type Spot, type Torn } from '../../templates/wave5/strip-b';
+import { HINDI_LIFT, areaOf, type Area } from './pull';
 import { hindiFace } from './hindi';
 import type { Near } from './place';
 import { MIN_WORD, type Box, type FreePart, type LinePart, type Part, type PhotoPart, type SheetPart, type TapePart, type WordPart } from './types';
@@ -43,9 +46,22 @@ const same = (n: number) => Array.from({ length: n }, () => 1);
 
 /** Shortcuts become the free parts they stand for. */
 export function expand(parts: Part[]): FreePart[] {
-  return parts.flatMap((p, set): FreePart[] => {
-    const made = open(p);
-    return made.length > 1 ? made.map((q) => (q.kind === 'photo' || q.kind === 'sheet' ? { ...q, set } : q)) : made;
+  return onCards(
+    parts.flatMap((p, set): FreePart[] => {
+      const made = 'group' in p && p.group ? open(p).map((q) => (q.kind === 'photo' ? { ...q, group: p.group } : q)) : open(p);
+      return made.length > 1 ? made.map((q) => (q.kind === 'photo' || q.kind === 'sheet' ? { ...q, set } : q)) : made;
+    }),
+  );
+}
+/** A photo that lies wholly on a sheet smaller than the slide is a print stuck on a card. A sheet as big as the slide is its ground. */
+function onCards(parts: FreePart[]): FreePart[] {
+  const cards = parts.flatMap((p, i) => (p.kind === 'sheet' && (p.w < 360 || p.h < 450) ? [{ a: areaOf(p), i, over: p.over, z: p.z ?? 0 }] : []));
+  if (!cards.length) return parts;
+  return parts.map((p, i) => {
+    if (p.kind !== 'photo' || p.frame === 'full' || p.onPaper) return p;
+    const a = areaOf(p);
+    const on = cards.some((c) => (!c.over || (p.z ?? 0) > c.z || ((p.z ?? 0) === c.z && i > c.i)) && a.x0 >= c.a.x0 && a.y0 >= c.a.y0 && a.x1 <= c.a.x1 && a.y1 <= c.a.y1);
+    return on ? { ...p, onPaper: true } : p;
   });
 }
 function open(p: Part): FreePart[] {
@@ -73,6 +89,9 @@ function open(p: Part): FreePart[] {
   return [p];
 }
 
+/** The parts as they stand for a wide photo; the same list when none has other values for it. */
+export const widened = <P extends Part>(parts: P[]): P[] => (parts.some((p) => 'wide' in p) ? parts.map((p) => ('wide' in p && p.wide ? { ...p, ...p.wide, wide: undefined } : p)) : parts);
+
 /* ── Painting ──────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** 0: the ground, under every print of the post. 1: prints, tape, lines. 2: words. */
@@ -95,12 +114,60 @@ const blurred = (img: Img | undefined) => (img && !img.ph ? { ...img, el: soft(i
 export const waitOf = (p: FreePart, order: number, count: number) => order * (p.kind === 'word' ? Math.min(0.15, 2.1 / (count - 1)) : Math.min(0.1, 2.4 / (count - 1)));
 
 /** The white paper round a photo's picture. A torn photo runs a little past its box instead. */
-const rim = ({ frame, w, h, torn }: PhotoPart) => (frame === 'print' ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
+const rim = ({ frame, w, h, torn, edge }: PhotoPart) => (frame === 'print' || (edge && (frame === 'circle' || frame === 'arch')) ? Math.max(5, Math.min(w, h) * 0.04) : frame === 'instant' ? w * 0.055 : frame === 'booth' ? Math.min(w, h) * 0.065 : frame === 'thin' && torn ? -6 : 0);
 /** The picture inside its paper, from the part's top left corner. */
 export function pictureOf(p: PhotoPart): Box {
   const b = rim(p);
   return { x: b, y: b, w: p.w - b * 2, h: p.h - b - (p.frame === 'instant' ? p.w * 0.19 : b) };
 }
+
+/** What the picture of a photo is cut to, from the size of that picture (inside any paper edge). */
+export function cutOf(p: PhotoPart, { w, h }: { w: number; h: number } = pictureOf(p)): PhotoShape {
+  if (p.frame === 'circle') return 'round';
+  if (p.frame !== 'arch') return 'rect';
+  const point = p.top === 'point';
+  return { arch: Math.min(1, (w * (point ? 0.62 : 0.5)) / h), point };
+}
+
+/** The shape's line, as a path and as what casts its shadow. */
+const edgeOf = (shape: PhotoShape): ShadowTrace => (g, x, y, w, h) => trace(g, outline(shape, w, h).map(([u, v]) => [u + x + w / 2, v + y + h / 2]));
+const traces = new Map<string, ShadowTrace>();
+/** The same function for the same shape: shadows are kept by it. */
+function traceOf(shape: PhotoShape) {
+  const key = JSON.stringify(shape);
+  let t = traces.get(key);
+  if (!t) traces.set(key, (t = edgeOf(shape)));
+  return t;
+}
+
+/** A circle or an arch: its paper edge and shadow when it has them, then the picture cut to the shape. */
+function drawCut(ctx: CanvasRenderingContext2D, p: PhotoPart, img: Img | undefined, spot: Spot, shaded: boolean) {
+  const { w, h } = p;
+  const inner = pictureOf(p);
+  const shape = cutOf(p, inner);
+  if (p.edge) {
+    const whole = traceOf(cutOf(p, p));
+    shadow(ctx, whole, w, h, 10, 3.5, 'rgba(50,38,20,0.24)');
+    shadow(ctx, whole, w, h, 2, 0.8, 'rgba(50,38,20,0.22)');
+    ctx.beginPath();
+    whole(ctx, -w / 2, -h / 2, w, h);
+    ctx.fillStyle = '#FDFCF8';
+    ctx.fill();
+  }
+  ctx.beginPath();
+  trace(ctx, outline(shape, inner.w, inner.h));
+  ctx.clip();
+  photoShape(shape);
+  fill(ctx, img, { ...spot, w: inner.w, h: inner.h });
+  photoShape('rect');
+  if (p.shade && shaded) {
+    if (p.shade === 'top') ctx.rotate(Math.PI);
+    footShade(ctx, inner.w, inner.h, Math.min(190, inner.h * 0.6));
+  }
+}
+
+/** A photo with paper round it: shown again it turns grey, not blurred. */
+export const isWhite = (p: PhotoPart) => p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper || (!!p.edge && (p.frame === 'circle' || p.frame === 'arch'));
 
 /** `wait`: seconds before it comes in. `again`: the post already shows this photo big. A blur in a white print looks like a bad print, so there it is sharp in black and white. */
 export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, again: boolean, wait: number, near?: Near) {
@@ -108,11 +175,11 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
   const k = prog(a.t, 0.08 + wait, 0.7, easeOut);
   const lift = p.frame === 'full' ? 0 : (1 - k) * 14;
   if (k <= 0) return;
-  const white = p.frame === 'print' || p.frame === 'instant' || p.frame === 'booth' || !!p.onPaper;
+  const white = isWhite(p);
   const blur = !!p.blur || (again && !white);
   const img = blur ? blurred(photo) : photo;
   const { w, h } = p;
-  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim, near: near && !blur ? { ...near, lift } : undefined };
+  const spot = { s: 0, x: p.x, y: p.y, w, h, zoom: p.zoom, fy: p.fy, bw: p.bw || (again && white), dim: p.dim, near: near && !blur ? { ...near, lift, top: p.top0 } : undefined };
   centred(
     a,
     p,
@@ -120,6 +187,7 @@ export function drawPhoto(a: SlideArgs, p: PhotoPart, photo: Img | undefined, ag
       ctx.globalAlpha *= Math.min(1, k * 1.4);
       if (p.frame === 'print') return print(ctx, img, { ...spot, b: rim(p) });
       if (p.frame === 'instant') return print(ctx, img, { ...spot, b: rim(p), bb: w * 0.19 });
+      if (p.frame === 'circle' || p.frame === 'arch') return drawCut(ctx, p, img, spot, !photo?.ph);
       let [pw, ph] = [w, h];
       if (p.frame === 'booth') {
         shadow(ctx, 'rect', w, h, 8, 3, 'rgba(40,30,20,0.2)');
@@ -205,6 +273,65 @@ export function drawLine(a: SlideArgs, p: LinePart, look: Look) {
 const FACE = { hand: HAND, serif: SERIF, sans: SANS, mono: MONO };
 const leadOf = (w: WordPart) => w.lead ?? (w.face === 'serif' ? 0.98 : w.face === 'hand' ? 0.92 : 1.4);
 
+type Inked = { l: Lines; /** The baseline's shift. */ dy: number; /** The letters, from the word's (x, y), before any turn. */ box: Area };
+const inked = new Map<string, Inked>();
+/** A word with `ink`: the largest letters, on one line or more, whose real height and width fit its room. The baseline gives way before the size does. */
+function layInk(ctx: CanvasRenderingContext2D, w: WordPart, [up, down]: [number, number], make: (n: number) => string, s: string, cap: number, lead: number): Inked {
+  ctx.font = make(100);
+  // The width is in the key: a font that comes in later is measured again.
+  const key = [ctx.font, ctx.measureText(s).width, s, up, down, cap, lead, w.w, w.lines, w.align, w.hang].join('|');
+  const had = inked.get(key);
+  if (had) return had;
+  const lay = (n: number, rows: number) => {
+    const l = fitLines(ctx, make, s, w.w, rows, n, n, lead, 'design ' + w.key);
+    ctx.font = make(l.size);
+    const ms = l.lines.map((line) => ctx.measureText(line));
+    const top = Math.max(...ms.map((m, i) => m.actualBoundingBoxAscent - i * l.lead));
+    const foot = Math.max(...ms.map((m, i) => m.actualBoundingBoxDescent + i * l.lead));
+    const wide = Math.max(...ms.map((m) => m.width));
+    return { l, top, foot, wide, ok: top + foot <= up + down && wide <= w.w + 0.5 && l.size >= n - 0.01 && (s.includes('…') || !l.lines.some((x) => x.includes('…'))) };
+  };
+  const floor = s.includes('\n') ? 8 : MIN_WORD;
+  let best = lay(floor, 1);
+  for (let rows = 1; rows <= (w.lines ?? 1); rows++) {
+    let [lo, hi, at] = [floor, cap, lay(cap, rows)];
+    if (!at.ok) {
+      at = lay(floor, rows);
+      for (let i = 0; at.ok && i < 9; i++) {
+        const mid = (lo + hi) / 2;
+        const k = lay(mid, rows);
+        if (k.ok) [lo, at] = [mid, k];
+        else hi = mid;
+      }
+    }
+    // One more line must be worth it.
+    if (at.ok && (!best.ok || at.l.size > best.l.size * 1.15 || rows === 1)) best = at;
+    else if (!best.ok && at.top + at.foot <= up + down) best = at;
+  }
+  const { l, top, foot, wide } = best;
+  const from = w.hang ? up * (l.size / cap - 1) : 0;
+  const dy = Math.max(top - up, Math.min(down - foot, from));
+  const x0 = w.align === 'center' ? -wide / 2 : w.align === 'right' ? -wide : 0;
+  const out = { l, dy, box: { x0, x1: x0 + wide, y0: dy - top, y1: dy + foot } };
+  if (inked.size > 400) inked.clear();
+  inked.set(key, out);
+  return out;
+}
+
+/** Two words that name each other in `apart`: the part of their size that keeps their letters from meeting. On one line each when that leaves both large enough: a short word stays big beside a long one. */
+function apartBy(ctx: CanvasRenderingContext2D, w: WordPart, s: string, o: WordPart, t: string): Pick<WordPart, 'size' | 'lines'> {
+  for (const one of [true, false])
+    for (let k = 1; k > 0.3; k -= 0.04) {
+      const [a, b] = [[w, s] as const, [o, t] as const].map(([p, x]) => {
+        const { l, box: q } = layWord(ctx, { ...p, size: p.size * k, ...(one && { lines: 1 }) }, x);
+        return q && { x0: q.x0 + p.x, x1: q.x1 + p.x, y0: q.y0 + p.y, y1: q.y1 + p.y, size: l.size };
+      });
+      if (one && a && b && Math.min(a.size, b.size) < 36) break;
+      if (!a || !b || a.x0 > b.x1 + 8 || b.x0 > a.x1 + 8 || a.y0 > b.y1 + 6 || b.y0 > a.y1 + 6) return { size: w.size * k, lines: one ? 1 : w.lines };
+    }
+  return { size: w.size * 0.3, lines: w.lines };
+}
+
 /** The word as it will be painted: its font, sizes and lines. */
 export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   const weight = w.weight ?? (w.face === 'serif' || w.face === 'mono' ? 400 : 500);
@@ -223,6 +350,13 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   // fitLines steps by 2, so it can cut the words before it has tried the smallest size, and typed lines can take it under the floor.
   const cut = () => !s.includes('…') && l.lines.some((x) => x.includes('…'));
   if (l.size !== min && (cut() || l.size < MIN_WORD)) l = fit(min);
+  if (w.ink) {
+    const k = layInk(ctx, w, w.ink, make, s, Math.max(MIN_WORD, w.size * (mate?.k ?? 1) * (hindi ? (w.hindi ?? 1) : 1)), lead);
+    l = k.l;
+    // As fitLines leaves it: the painter does not set the font again.
+    ctx.font = make(l.size);
+    return { make, size, min, l, dy: k.dy, box: k.box, cut: cut() };
+  }
   return { make, size, min, l, cut: cut() };
 }
 
@@ -272,10 +406,13 @@ function layLetters(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   }
 }
 
-export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number) {
+export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, parts: FreePart[] = []) {
   const s = (a.text[w.key] ?? '').trim();
   if (!s) return;
-  if (w.under && isDevanagari(s)) w = { ...w, y: w.y - w.size * HINDI_LIFT };
+  const other = w.apart && parts.find((p): p is WordPart => p.kind === 'word' && p.key === w.apart);
+  const said = other && (a.text[other.key] ?? '').trim();
+  if (other && said) w = { ...w, ...apartBy(a.ctx, w, s, other, said) };
+  if (w.under && isDevanagari(s)) w = { ...w, y: w.y - w.size * (w.hindi ?? 1) * HINDI_LIFT };
   const { ctx, t } = a;
   const start = 0.35 + wait;
   ctx.save();
@@ -289,11 +426,11 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number) {
     const left = w.vertical ? 0 : leftOf(w, loose.wide);
     rise(ctx, hprog(prog(t, start, 0.6)), 8, () => loose.at.forEach((g) => g.c.trim() && ctx.fillText(g.c, left + g.x, g.y)));
   } else {
-    const { l } = layWord(ctx, w, s);
+    const { l, dy = 0 } = layWord(ctx, w, s);
     ctx.textAlign = w.align ?? 'left';
     ctx.translate(a.x + w.x, w.up ? w.y - (l.lines.length - 1) * l.lead : w.y);
     if (w.rot) ctx.rotate(w.rot);
-    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, 0, 0, { t, start }, w.up));
+    rise(ctx, hprog(prog(t, start, 0.6)), 8, () => paintLines(ctx, l, 0, dy, { t, start }, w.up));
   }
   ctx.restore();
 }

@@ -1,4 +1,5 @@
 import { withCrop } from '../engine/crop';
+import { GOTO, type Goto } from '../creator/missing';
 import { slotFixed } from '../engine/luma';
 import { Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { applyFilter, FILTERS, loadFile, loadFiles, PREVIEW_SIDE, resize, thumb, type FilterId } from '../engine/photo';
@@ -20,7 +21,7 @@ import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropB
 import { inputPages, STILL_TIME } from '../engine/render';
 import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
-import { sameEdits } from './draftEdits';
+import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
 import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, slidesOfKey, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
@@ -34,6 +35,9 @@ import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
 import { haptic, reducedMotion } from './motion';
 import { toast } from '../platform/toast';
+import { sameEdit } from '../engine/placed';
+import { useAgain } from './useAgain';
+import type { LineRow } from '../engine/design/line';
 import { Thumb } from './Thumb';
 import { refreshDateCopy } from '../templates/datecopy';
 import { ReelPanel } from './reels/ReelPanel';
@@ -63,7 +67,7 @@ import { MotionPlay } from '../creator/MotionPlay';
 import { LOOK_STR } from '../creator/strings-b';
 import { openLookSub } from '../creator/panels/look';
 import { isOptional, isShown, ItemChips, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
-import { crItems, docOf, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordItems } from '../creator/panels/model';
+import { crItems, docOf, onePhotoSet, shownItems, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordItems } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
 import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
 import { motionPlan } from '../engine/export';
@@ -103,10 +107,12 @@ function mustFill(d: Draft, shown: number, filled: number): number {
 function wordFields(d: Draft) {
   const all = fieldsOf(d);
   if (!d.creator) return all;
-  const noOrder = !!d.tpl.seq && !d.tpl.seq.tail.length;
+  const noOrder = !!d.tpl.seq && !(d.tpl.seq.tailBox?.(d.text) ?? d.tpl.seq.tail.length);
   const own = (k: string) => k.includes('.') || k === 'name' || k === 'price';
   const kept = all.filter((f) => !(noOrder && /^(ot|o\ds?)$/.test(f.key)));
-  return [...kept.filter((f) => own(f.key)), ...kept.filter((f) => !own(f.key))];
+  const list = [...kept.filter((f) => own(f.key)), ...kept.filter((f) => !own(f.key))];
+  // a festival post is its greeting: that box comes first
+  return d.creator.job === 'cr-fest' ? [...list.filter((f) => f.key === 'greet'), ...list.filter((f) => f.key !== 'greet')] : list;
 }
 
 export type Draft = {
@@ -134,6 +140,14 @@ export type Draft = {
   creator?: CreatorState;
   /** Where the person dragged the words (engine/placed.ts), per layout and field. Missing while everything is at its own place. */
   edit?: Edit;
+  /** Posts begun with "Start with your photos" only: all their photos in the order they were picked, later ones at the end (kept so by `settle`). Saved. */
+  pick?: File[];
+  /** With `pick`: the slots whose photo the person placed (dragged, zoomed, swapped, replaced, put there), lowest first. Saved. */
+  held?: number[];
+  /** With `pick`: the line under the strip, its row and number (line.ts). Not saved. */
+  line?: { row: number; n: number };
+  /** With `pick`: where "Arrange again" is: its last attempt, and the orders shown since the design opened, the first one first. Not saved. */
+  again?: { k: number; shown: number[][]; line?: { row: number; n: number } };
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -239,6 +253,13 @@ function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout, seq?: Se
 /** Every field of the post, in reading order: the template's own, or for a variable-slide carousel the ones its slides have. */
 const fieldsOf = (d: Draft) => (d.tpl.seq && d.seq ? seqFields(d.tpl, d.seq) : d.tpl.fields);
 
+/** The words the person typed (not the design's own, in either set), or null when none is typed, moved or resized. */
+function typedWords(d: Draft): Record<string, string> | null {
+  const sets = (['en', 'hinglish'] as const).map((x) => copyText(d.tpl, x, layoutOf(d.tpl, d.grid?.layout), d.seq));
+  const own = Object.fromEntries(fieldsOf(d).filter((f) => sets.every((x) => (d.text[f.key] ?? '') !== (x[f.key] ?? ''))).map((f) => [f.key, d.text[f.key] ?? '']));
+  return Object.keys(own).length || !sameEdit(d.edit, undefined) ? own : null;
+}
+
 function copySetOf(tpl: Template, text: Record<string, string>, look?: Layout, seq?: SeqSlide[]): CopySet {
   const fields = tpl.seq && seq ? seqFields(tpl, seq) : tpl.fields;
   const same = (a: Record<string, string>) => fields.every((f) => (text[f.key] ?? '') === (a[f.key] ?? ''));
@@ -266,9 +287,11 @@ type Sub = 'layout' | 'filter' | 'colour' | 'type' | 'reel';
 const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 /** A Reel has the Music tool, second (Photos · Music · Look · Words · Colour · Type). */
 const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'];
+/** A Personal design's tools. Colour is left out when the design offers only one. */
+const ownTools = (tpl: Draft['tpl']): Tool[] => (tpl.beat ? REEL_TOOLS : TOOLS).filter((t) => t !== 'colour' || tpl.accents.length > 1);
 
 /** Editor strings (English | Hindi). */
-const V2S = {
+export const V2S = {
   en: {
     tool: { items: 'Items', photos: 'Photos', music: 'Music', words: 'Words', look: 'Look', colour: 'Colour', type: 'Type' } as Record<Tool, string>,
     preview: 'Preview',
@@ -423,9 +446,11 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
     : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
-export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
+export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
   // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
   useScrollLock();
+  // Every change of a post begun with photos goes through `settle`; any other post is not touched by it.
+  const set: Props['set'] = (fn) => setRaw((x) => settle(x, fn(x)));
   const [tab, setTab] = useState<Tab>('photos');
   const [warm, setWarm] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
@@ -562,7 +587,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     // The person's crop pick rides on a light copy, so changing it never redoes the filter or fades the preview.
     const pick = (im: Img, i: number) => {
       const c = withCrop(im, d.crop?.[i]);
-      return c.cut === d.raw[i]?.cut ? c : { ...c, cut: d.raw[i]?.cut };
+      return c.cut === d.raw[i]?.cut && c.covers === d.raw[i]?.covers ? c : { ...c, cut: d.raw[i]?.cut, covers: d.raw[i]?.covers };
     };
     return userCount > 0 || ownPhotosOnly(d.creator?.job) ? src.map((im, i) => (d.raw[i] ? pick(im, i) : placeholderImg(i))) : src;
   }, [holding, base, filtered, userCount, d.raw, d.crop]);
@@ -695,13 +720,48 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       ))}
     </div>
   );
+  // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
+  const placesNew = () => (clearSlotState(), setSel(null));
+  const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
+  /** The buttons' toasts stay off them: above the half sheet; with the full sheet, over its first photos. */
+  const swpToast = (message: string) => {
+    const top = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
+    toast(message, 4000, !top ? undefined : top > window.innerHeight / 3 ? { bottom: `${window.innerHeight - top + 8}px` } : { top: `${top + 56}px` });
+  };
+  const swp = useAgain(d, set, typedWords, hist.startOver, {
+    moved: () => (placesNew(), offerUndo(s.swp.movedAround)),
+    first: () => (placesNew(), offerUndo(s.swp.backFirst)),
+    design: (c, wrapped) => (placesNew(), setSlide(0), offerUndo(wrapped ? s.swp.backFirstNamed(nameOf(c.design)) : nameOf(c.design))),
+    copied: (c) => (placesNew(), setSlide(0), setUndo(null), swpToast(s.swp.asNewDraft(nameOf(c.design)))),
+    failed: () => swpToast(s.swp.failedToast),
+    full: () => swpToast(V2S[lang === 'hi' ? 'hi' : 'en'].notSavedQuota),
+  });
+  const swpButtons = swp.on && (
+    <div className="swp-two">
+      {swp.again !== 'hidden' && (
+        <button className={'swp-b' + (swp.again === 'on' ? '' : ' off')} aria-disabled={swp.again !== 'on'} aria-busy={swp.busy === 'again'} onClick={() => (haptic(), void swp.arrange())}>
+          {swp.again === 'placed' ? s.swp.placedAll : swp.again === 'none' ? s.swp.noOtherOrder : s.swp.arrangeAgain}
+        </button>
+      )}
+      <button className={'swp-b' + (swp.another ? '' : ' off')} aria-disabled={!swp.another} aria-busy={swp.busy === 'another'} onClick={() => (haptic(), void swp.other())}>
+        {swp.another ? s.swp.anotherDesign : s.swp.noOtherDesign}
+      </button>
+    </div>
+  );
+  // Kept while there is nothing to say: the picture above must not move when the line comes or goes.
+  const swpLine = swp.on && (
+    <p className="swp-line" role="status">
+      {d.line && s.swp.line[d.line.row as LineRow](d.line.n)}
+      {d.line?.row === 3 && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
+    </p>
+  );
   const putSpare = (k: number) => {
     const r = placeSpare(d, k, wordSet(d));
     if (!r) return toast(s.spareNoRoom);
     haptic();
     clearSlotState();
-    set(() => r);
     const changed = r.raw.findIndex((x, i) => x !== d.raw[i]);
+    set(() => hold(r, changed));
     const rl = slideList(r.tpl, r.seq!);
     const at = rl.findIndex((p) => p.slots.includes(changed));
     if (at >= 0) setSlide(Math.max(0, slidesOf(r.tpl, r.seq!, r.text).findIndex((g) => g.includes(rl[at]))));
@@ -774,16 +834,18 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         // Slides may have come or gone while the photos were opening: work the spots out again from the draft as it is now.
         const targets = fill(x.seq ? slotMap(x.tpl, x.seq).reading : reading, x.raw);
         const rest: Spare[] = [];
+        const replaced: number[] = [];
         imgs.forEach((img, k) => {
           if (!img) return;
           const slot = targets[k];
           if (slot !== undefined && slot < raw.length) {
             if (seqOn && raw[slot]) rest.push({ img: raw[slot]!, crop: crop[slot] ?? 'auto' });
+            if (raw[slot]) replaced.push(slot);
             raw[slot] = img;
             crop[slot] = freshCrop(x);
           } else if (seqOn) rest.push({ img, crop: 'auto' });
         });
-        return applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) });
+        return hold(applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) }), ...replaced);
       });
       if (added.length) offerUndo(s.slidesAdded(added.length));
     } finally {
@@ -813,7 +875,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         const crop = [...(x.crop ?? [])];
         raw[i] = img;
         crop[i] = freshCrop(x);
-        return applyAuto({ ...x, raw, crop });
+        return hold(applyAuto({ ...x, raw, crop }), i);
       });
     } finally {
       setBusy([]);
@@ -829,7 +891,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       const crop = [...(x.crop ?? [])];
       [raw[i], raw[j]] = [raw[j], raw[i]];
       [crop[i], crop[j]] = [crop[j] ?? 'auto', crop[i] ?? 'auto'];
-      return applyAuto({ ...x, raw, crop });
+      return hold(applyAuto({ ...x, raw, crop }), i, j);
     });
   }
 
@@ -931,7 +993,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     musicFirst = null;
     if (first) return 'music';
     if (d.creator && creatorR1()) return initialUi?.tool && ['words', 'look', 'music'].includes(initialUi.tool) ? (initialUi.tool as Tool) : 'items';
-    return (d.tpl.beat ? REEL_TOOLS : TOOLS).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
+    return ownTools(d.tpl).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
   });
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');
   const [detent, setDetentRaw] = useState<'half' | 'full'>(initialUi?.detent === 'full' ? 'full' : 'half');
@@ -941,6 +1003,28 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const [sub, setSub] = useState<Sub>(d.tpl.beat ? 'reel' : d.tpl.layouts ? 'layout' : 'filter');
   const [sel, setSel] = useState<number | null>(null);
   const [wordKey, setWordKey] = useState<string | null>(null);
+  // Swap, waiting for the other photo: the one it was asked for. Choosing anything else lets it go.
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  const swapping = sel !== null && swapFrom === sel;
+  useBack(swapping, () => setSwapFrom(null));
+  useEffect(() => {
+    if (swapFrom !== null && (!swapping || tool !== 'photos')) setSwapFrom(null);
+  }, [swapFrom, swapping, tool]);
+  /** A tap on a photo while Swap is waiting: the two change places, and the choice follows the photo. False when it was not that. */
+  const takeSwap = (slot: number) => {
+    if (!swapping || slot === swapFrom || !d.raw[slot]) return false;
+    swap(swapFrom!, slot);
+    setSwapFrom(null);
+    setSel(slot);
+    return true;
+  };
+  const onSwap = () => {
+    if (swapping) return setSwapFrom(null);
+    // Two photos: there is only one to swap with.
+    const real = order.filter((i) => d.raw[i]);
+    if (real.length > 2) return setSwapFrom(sel);
+    swap(sel!, real.find((i) => i !== sel) ?? order[(order.indexOf(sel!) + 1) % order.length]);
+  };
   /** Carousels: the words tapped on the picture or in their text box, until the strip moves (see `held`). */
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const [replay, setReplay] = useState({ k: 0, from: 0 });
@@ -1036,7 +1120,14 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const replayAt = (from: number) => setReplay((r) => ({ k: r.k + 1, from }));
   /** A length or transition pick on a Reel: saved with the draft; the preview restarts just before the first cut, so the effect shows at once. */
   const setReel = (patch: Partial<ReelChoice>) => {
-    const next = { ...(d.reel ?? DEFAULT_REEL), ...patch };
+    let next = { ...(d.reel ?? DEFAULT_REEL), ...patch };
+    // A longer video must still end inside the song: the start moves back with it, in the same step.
+    const music = next.music ?? mctx.m;
+    if (music && mctx.song?.length) {
+      const secs = reelSeconds({ tpl: d.tpl, reel: next }, beatSourceFor(mctx.song, music));
+      if (music.start > 0 && music.start + secs > mctx.song.length) patch = { ...patch, music: { ...music, start: snapStart(mctx.song, music.start, secs, music.sync) } };
+      next = { ...next, ...patch };
+    }
     set((x) => ({ ...x, reel: { ...(x.reel ?? DEFAULT_REEL), ...patch } }));
     const t = inputTiming({ template: d.tpl, photos: previewPhotos, creator: creatorDraw(d, true), reel: reelOf({ tpl: d.tpl, reel: next }, mctx.beat) });
     const first = t?.cutFrames[1] ?? t?.outroFrame ?? 0;
@@ -1196,7 +1287,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const cr = isCreator ? creatorTools(d, { set, hi: lang === 'hi', addPhotos: () => multiRef.current?.click(), fillSlot: (i) => (setWant(i), (slotRef.current = i), oneRef.current?.click()), soft: softSlots, openNote: setNote, sel, onSel: (i) => (setSel(i), i !== null && setWant(i)) }) : null;
   // Creator R1 mount (owner D): the main button says "Share" for a Creator post and may open its own Share sheet.
   const cta = creatorR1() ? ctaFor(d, lang === 'hi') : null;
-  const toolList: Tool[] = cr ? cr.tools : d.tpl.beat ? REEL_TOOLS : TOOLS;
+  const toolList: Tool[] = cr ? cr.tools : ownTools(d.tpl);
   // A layout with fewer photo spots can leave the selected photo out of the post: nothing to act on then.
   useEffect(() => {
     if (sel !== null && !order.includes(sel)) setSel(null);
@@ -1525,10 +1616,28 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     }
     return !!f && typeIn(f.key);
   };
+  // Share's "not finished" button (creator/missing.ts): open that box, or that word's field.
+  const goRef = useRef<(to: Goto) => void>(() => {});
+  goRef.current = (to) => {
+    if ('key' in to) {
+      pickTool('words', false);
+      focusAfter.current = to.key;
+      return focusWord(to.key);
+    }
+    setCrItem(to.item);
+    pickTool('photos', false);
+    openSlot(to.slot);
+  };
+  useEffect(() => {
+    const on = (e: Event) => goRef.current((e as CustomEvent<Goto>).detail);
+    window.addEventListener(GOTO, on);
+    return () => window.removeEventListener(GOTO, on);
+  }, []);
   const tapSlot = (slot: number, empty: boolean) => {
     if (slot < 0 || slot >= shown) return;
     setCoach(false);
     if (empty || !d.raw[slot]) return openSlot(slot);
+    if (takeSwap(slot)) return;
     setSel(slot);
     if (d.creator) setCrItem(Math.max(0, crItems(d).findIndex((it) => it.slot === slot || it.slot2 === slot)));
     pickTool('photos', false);
@@ -1545,14 +1654,23 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   const photoFixed = fixedTpl || fixedSpot;
   const movable = sel !== null && tab === 'photos' && !!d.raw[sel] && !photoFixed;
   /** The frames of all photos when a drag began: where a cancelled one goes back to. */
-  const cropWas = useRef<Draft['crop']>(d.crop);
+  const cropWas = useRef<Partial<Draft>>({});
   const setPan = (slot: number, pan: Pan | null) =>
     set((x) => {
-      if (!pan) return { ...x, crop: cropWas.current };
+      if (!pan) return { ...x, ...cropWas.current };
       const crop = [...(x.crop ?? [])];
       crop[slot] = pan;
-      return { ...x, crop };
+      return hold({ ...x, crop }, slot);
     });
+  /** Top / Centre / Bottom is the person's own crop, so it holds the photo as dragging does. */
+  const setBias = (slot: number, v: CropBias) => {
+    haptic();
+    set((x) => {
+      const crop = [...(x.crop ?? [])];
+      crop[slot] = v;
+      return v === 'auto' ? { ...x, crop } : hold({ ...x, crop }, slot);
+    });
+  };
   const moved = sel !== null && typeof d.crop?.[sel] === 'object';
   const putBack = () =>
     sel !== null &&
@@ -1678,8 +1796,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const outer = outerRef.current;
     if (!el) return;
     const m = () => {
-      // every row under the picture: a Creator carousel has two (format, slide chips), and a picture sized past one of them pushes the chips under the sheet
-      const rows = [...(outer?.querySelectorAll<HTMLElement>(':scope > .v2-pager') ?? [])].reduce((n, r) => n + r.offsetHeight, 0);
+      // every row under the picture: a Creator carousel has two (format, slide chips), and the Swipe line is one too; a picture sized past one of
+      // them pushes the chips under the sheet
+      const rows = [...(outer?.querySelectorAll<HTMLElement>(':scope > .v2-pager, :scope > .swp-line') ?? [])].reduce((n, r) => n + r.offsetHeight, 0);
       if (outer) setBox({ w: outer.clientWidth, h: outer.clientHeight - rows - STAGE_PAD });
       else setBox({ w: el.clientWidth, h: el.clientHeight - STAGE_PAD });
     };
@@ -1687,8 +1806,11 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
     const ro = new ResizeObserver(m);
     ro.observe(outer ? outer : el);
     if (pagerRef.current) ro.observe(pagerRef.current);
+    // The line wraps to two on a narrow screen.
+    const line = outer?.querySelector(':scope > .swp-line');
+    if (line) ro.observe(line);
     return () => ro.disconnect();
-  }, [carousel, kb, rowHidden]);
+  }, [carousel, kb, rowHidden, !!swpLine]); // eslint-disable-line react-hooks/exhaustive-deps
   // View geometry in design units: a story/puzzle shows the whole frame; a carousel shows one slide with a peek of its neighbours.
   const fz = designSize(d.tpl, layout);
   const sv = stripViewOf(d.tpl.seq?.slideH);
@@ -2175,7 +2297,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               panSlot={movable ? sel! : undefined}
               onPan={setPan}
               onPanning={(on) => {
-                if (on) cropWas.current = d.crop;
+                if (on) cropWas.current = { crop: d.crop, ...(d.pick ? { held: d.held, line: d.line, again: d.again } : {}) };
                 setPanning(on);
               }}
               onMark={setNote}
@@ -2299,7 +2421,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         <button className="h-add" onClick={() => multiRef.current?.click()}>
           <Ico n="plus" />
           <span>{t2.add}</span>
-          {userCount > 0 && <em>{Math.min(userCount, cap)}/{cap}</em>}
+          {/* The header's own two numbers (and the tray's spots), not the most the design could ever take. */}
+          {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledShown}/${shown}`}</em>}
         </button>
         {(() => {
           const imgs = slotImages(d, tiers, samples);
@@ -2315,7 +2438,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                   if (!d.raw[i]) {
                     slotRef.current = i;
                     oneRef.current?.click();
-                  } else setSel(sel === i ? null : i);
+                  } else if (!takeSwap(i)) setSel(sel === i ? null : i);
                 }}
               >
                 <Thumb img={img} ver={seen} className="slot-img" />
@@ -2333,7 +2456,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         })()}
       </div>
       </div>
-      {sel !== null && d.raw[sel] && (
+      {swapping && (
+        <div className="hrow h-actions">
+          <button className="chip on" aria-pressed="true" onClick={onSwap}>
+            ⇄ {s.swap}
+          </button>
+          <span className="swap-ask" role="status">{s.swapWith}</span>
+        </div>
+      )}
+      {!swapping && sel !== null && d.raw[sel] && (
         <div className="hrow h-actions">
           <button
             className="chip"
@@ -2344,6 +2475,15 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           >
             {t2.replace}
           </button>
+          {/* Remove and Swap before the crop control: both are on screen without sliding. */}
+          <button className="chip danger" onClick={() => removePhoto(sel)}>
+            {t2.remove}
+          </button>
+          {d.raw.length > 1 && (
+            <button className="chip" onClick={onSwap}>
+              ⇄ {s.swap}
+            </button>
+          )}
           {moved && (
             <button className="chip put-back" onClick={putBack}>
               {t2.putBack}
@@ -2359,27 +2499,12 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
               { id: 'centre', label: s.cropCentre },
               { id: 'bottom', label: s.cropBottom },
             ]}
-            onChange={(v) => {
-              haptic();
-              set((x) => {
-                const crop = [...(x.crop ?? [])];
-                crop[sel] = v;
-                return { ...x, crop };
-              });
-            }}
+            onChange={(v) => setBias(sel, v)}
           />
-          {d.raw.length > 1 && (
-            <button className="chip" onClick={() => swap(sel, order[(order.indexOf(sel) + 1) % order.length])}>
-              ⇄ {s.swap}
-            </button>
-          )}
-          {(
-            <button className="chip danger" onClick={() => removePhoto(sel)}>
-              {t2.remove}
-            </button>
-          )}
         </div>
       )}
+      {/* With a photo chosen its own actions take this place: both rows do not fit in the half sheet. */}
+      {!(sel !== null && d.raw[sel]) && swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </>
   );
@@ -2466,6 +2591,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       onMusic={setMusic}
       onLen={(len) => setReel({ len })}
       feedOnly={d.creator?.fmt === 'feed45'}
+      statusOnly={!!d.creator && !JOBS[d.creator.job].formats.some((f) => f === 'reel916' || f === 'story916')}
       fills={stripFills}
     />
   ) : null;
@@ -2697,7 +2823,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
   }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
-  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel('items')} · ${crAll.length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
   const head = (
     <div
       className="a-head"
@@ -2718,6 +2844,9 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
       </span>
       <span className={'a-title' + (statusText ? ' status' : '')} role={statusText ? 'status' : undefined} aria-live="polite">
         {statusText ?? sheetTitle}
+        {!statusText && !howOpen && tool === 'photos' && swp.on && !!d.spare?.length && (
+          <small>{s.swp.photosCount(new Set(d.raw.flatMap((im) => im?.src ?? [])).size, d.spare.length)}</small>
+        )}
       </span>
       {undo && (
         <button className="a-undo" onPointerDown={stop} onClick={undoNow}>
@@ -2840,7 +2969,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     if (!real) {
                       slotRef.current = i;
                       oneRef.current?.click();
-                    } else setSel(sel === i ? null : i);
+                    } else if (!takeSwap(i)) setSel(sel === i ? null : i);
                   }}
                 >
                   <Thumb img={imgs[i]} ver={seen} className="slot-img" />
@@ -2862,6 +2991,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
         </button>
       </div>
       {!(sel !== null && d.raw[sel]) && userCount === 0 && <p className="hint pg-hint">{t2.sampleOnly}</p>}
+      {swpButtons}
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </div>
   );
@@ -2900,14 +3030,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
                     { id: 'centre', label: s.cropCentre },
                     { id: 'bottom', label: s.cropBottom },
                   ]}
-                  onChange={(v) => {
-                    haptic();
-                    set((x) => {
-                      const crop = [...(x.crop ?? [])];
-                      crop[sel] = v;
-                      return { ...x, crop };
-                    });
-                  }}
+                  onChange={(v) => setBias(sel, v)}
                 />
               </div>
             ) : (
@@ -3168,7 +3291,8 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
           ←
         </button>
         <span className="v2-title">
-          <span className="title-name">{name}</span>
+          {/* "(post)" and "(Reel)" only tell Home's two cards apart: in the header they take the name's room. */}
+          <span className={'title-name' + (name.replace(/ \((post|Reel)\)$/, '').length > 18 ? ' long' : '')}>{name.replace(/ \((post|Reel)\)$/, '')}</span>
           <span className="v2-sub">
             <b aria-live="polite">{s.photoCount(filledShown, mustFill(d, shown, filledShown))}</b>
             {saveSignal}
@@ -3201,6 +3325,7 @@ export function Editor({ d, set, s, lang, onBack, onExport, reviewKey, saveStatu
             {previewBox}
           </div>
         </div>
+        {!kb && swpLine}
         {rowHidden || kb ? null : carousel && crFmtRow ? <><div className="v2-pager c a-row cr-fmt-row">{crFmtRow}</div>{rowA}</> : rowA}
       </div>
       <div className="v2-dock a">

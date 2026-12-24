@@ -7,10 +7,10 @@ import type { SampleId } from '../samples.data';
 import { UNIT } from '../../templates/wave5/strip-b';
 import { STILL_TIME } from '../render';
 import { hindiReady } from './hindi';
-import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf } from './parts';
+import { PASSES, drawLine, drawPhoto, drawSheet, drawTape, drawWord, expand, paperOn, passOf, waitOf, widened } from './parts';
 import { clearJoins, nearOf } from './clear';
 import { areaOf, pullBack, type Neighbour } from './pull';
-import { isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
+import { KEEP_TOP, WIDE, isSmall, type Design, type FreePart, type PhotoPart, type Three, type WordPart } from './types';
 
 /** A post is at most 10 slides. */
 const MOST = 10;
@@ -38,10 +38,12 @@ const placed = new WeakMap<Slide, Neighbour>();
 const settled = new WeakMap<Slide, Settle>();
 
 function makeSlide(d: Design, at: number, group?: Field['group']): Made {
-  const parts = expand(d.slides[at].parts);
+  const parts = expand(d.slides[at].parts).map((p) => (d.keepTop && p.kind === 'photo' && p.fy === undefined ? { ...p, top0: KEEP_TOP } : p));
   const bad = (why: string): never => {
     throw new Error(`${d.id}, slide ${at + 1}: ${why}`);
   };
+  // Only a single post: slides of a carousel lean on their neighbours' places.
+  const wide = d.slides.length === 1 ? widened(parts) : parts;
   const shots = parts.filter((p): p is PhotoPart => p.kind === 'photo');
   const words = parts.filter((p): p is WordPart => p.kind === 'word');
   if (new Set(words.map((w) => w.key)).size < words.length) bad('two words have the same key');
@@ -62,7 +64,9 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
   const settle: Settle = (a) => {
     const [prev, next] = [a.prev && placed.get(a.prev), a.next && placed.get(a.next)];
     const shown = shots.map((p, i) => (p.blur || a.blur?.[i] ? undefined : a.photos[slot[i]]));
-    return clearJoins(a, pullBack(at, parts, prev, next), shown, prev, next, { id: `${d.id}/${at}`, drawn: parts });
+    const first = a.photos[0];
+    const now = first && first.w >= first.h * WIDE ? wide : parts;
+    return clearJoins(a, pullBack(at, now, prev, next), shown, prev, next, { id: `${d.id}/${at}`, drawn: now });
   };
   const slide: Made['slide'] = {
     fields: words.map((w, i): Field => ({ key: w.key, label: w.label?.[0] ?? 'Words', labelHi: w.label?.[1] ?? 'शब्द', value: w.text.en, ...(group && !i ? { group } : {}) })),
@@ -81,19 +85,24 @@ function makeSlide(d: Design, at: number, group?: Field['group']): Made {
         else if (p.kind === 'sheet') drawSheet(a, p, d);
         else if (p.kind === 'tape') drawTape(a, p, d, i + 1);
         else if (p.kind === 'line') drawLine(a, p, d);
-        else drawWord(a, p, d, wait);
+        else drawWord(a, p, d, wait, moved);
       });
     },
   };
   return { slide, settle, photos, words, reach };
 }
 
-/** Where the parts of slide `i` are in this post, `overhang` and the tests ask: after `pullBack` and `clearJoins`, in the design's order. */
-export function partsNow(tpl: Template, seq: SeqSlide[], photos: Img[], i: number): FreePart[] {
+/** Slide `i` of this post as it is drawn: its parts after `pullBack` and `clearJoins`, in the design's order, which photos are blurred as repeats, and what lies round each. */
+export function slideNow(tpl: Template, seq: SeqSlide[], photos: Img[], i: number) {
   const list = slideList(tpl, seq);
   const settle = list[i] && settled.get(list[i].slide);
-  return settle ? settle({ i, n: list.length, photos: list[i].slots.map((s) => photos[s]), blur: repeats(list, photos)[i], prev: list[i - 1]?.slide, next: list[i + 1]?.slide }).parts : [];
+  if (!settle) return null;
+  const a = { i, n: list.length, photos: list[i].slots.map((s) => photos[s]), blur: repeats(list, photos)[i], prev: list[i - 1]?.slide, next: list[i + 1]?.slide };
+  const { parts, moves } = settle(a);
+  return { parts, blur: a.blur, near: nearOf(a, parts, a.prev && placed.get(a.prev), a.next && placed.get(a.next), moves) };
 }
+/** Where the parts of slide `i` are in this post, `overhang` and the tests ask. */
+export const partsNow = (tpl: Template, seq: SeqSlide[], photos: Img[], i: number): FreePart[] => slideNow(tpl, seq, photos, i)?.parts ?? [];
 /** How far (design units) the parts seen on slide `i` run past its right edge, for drawing it alone without cutting one (slide.ts). */
 export function overhang(tpl: Template, seq: SeqSlide[], photos: Img[], i: number): number {
   let right = 0;
@@ -114,6 +123,17 @@ const bright = (hex: string) => {
 };
 const SETS = ['en', 'hinglish', 'hindi'] as const;
 const setOf = (words: WordPart[], set: keyof Three) => Object.fromEntries(words.map((w) => [w.key, w.text[set]]));
+
+/** The design with each word's `plain` text as its text; null when a word has none. */
+export function plainDesign(d: Design): Design | null {
+  const words = d.slides.flatMap((s) => s.parts.filter((p) => p.kind === 'word'));
+  if (!words.length || words.some((w) => !w.plain)) return null;
+  return { ...d, name: d.plainName?.en ?? d.name, nameHi: d.plainName?.hi ?? d.nameHi, slides: d.slides.map((s) => ({ ...s, parts: s.parts.map((p) => (p.kind === 'word' ? { ...p, text: p.plain! } : p)) })) };
+}
+/** The template for a post started from photos: same id, layout and word keys, other default words. Itself when it has no such words. */
+export const plainOf = (t: Template): Template => t.design?.plain?.() ?? t;
+
+const asPlain = (t: Template): Template => Object.defineProperty(t, 'design', { value: { ...t.design, about: 'any', plain: undefined, isPlain: true }, enumerable: true });
 
 export function compileDesign(d: Design): Template {
   const n = d.slides.length;
@@ -193,5 +213,9 @@ export function compileDesign(d: Design): Template {
       after: d.fibres === false ? undefined : (ctx, w, h) => grain(ctx, 0.08, w, h),
     },
   });
-  return { ...t, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
+  const needs = Object.fromEntries(d.slides.flatMap((s, i) => (s.needs ? [[i - 1, s.needs.map((k) => k - 1)]] : [])));
+  const other = plainDesign(d);
+  let plainTpl: Template | undefined;
+  const plain = other ? () => (plainTpl ??= asPlain(compileDesign(other))) : undefined;
+  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => (Object.values(text).some(isDevanagari) ? hindiReady(words) : Promise.resolve()) };
 }

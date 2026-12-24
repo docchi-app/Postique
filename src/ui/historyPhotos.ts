@@ -2,7 +2,7 @@
  * The decoded photos behind undo. Only the last few steps keep theirs; an older step keeps the file and the facts about it, and is
  * decoded again when undo or redo gets near it. Only pictures made from a picked file are ever let go (photo.ts `picked`).
  */
-import { decode, picked, resize } from '../engine/photo';
+import { original, picked, resize } from '../engine/photo';
 import { forget } from '../engine/resize';
 import type { Img } from '../engine/types';
 import type { Draft } from './Editor';
@@ -66,7 +66,7 @@ export function bringBack(d: Draft, live: Draft): Promise<{ to: Map<Img, Img>; m
           to.set(im, { ...im, el: same.el });
           continue;
         }
-        const full = await decode(im.src!);
+        const full = await original(im.src!);
         // The same halving steps as the first time (loadFile), so the same pixels.
         const out = resize(full.el, full.w, full.h, Math.max(im.w, im.h));
         if (out.el !== full.el && full.el instanceof ImageBitmap) full.el.close();
