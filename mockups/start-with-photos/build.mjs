@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /* Builds the clickable mockup: node mockups/start-with-photos/build.mjs   (npx vite build + npx vite preview --port 4173 must be running: the Home cards are pictures of the real app) */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -8,40 +10,64 @@ const here = new URL('./', import.meta.url);
 const root = new URL('../../', import.meta.url).pathname;
 const P = 'coffee-view goa-beach-wide himachal-road jaipur-gate lake-gold kerala-backwater gokarna-coast palm-sky sunset-silhouette train-red-seats rajasthan-wall kulhad-chai dosa-breakfast friends-roadtrip mumbai-seaface spiti-valley cafe-window sunrise-road golden-field train-mist'.split(' ');
 const pick = (s) => s.split(' ').map((i) => P[i]);
-const seven = '2 1 4 3 0 6 8', other = '4 6 3 0 2 8 1', third = '8 3 1 6 4 2 0';
-// name: [design, middle slides, photos, only the first slide?]
+const seven = '2 1 4 3 0 6 8', from = (s, k) => [...s.split(' ').slice(k), ...s.split(' ').slice(0, k)].join(' ');
+const six = '2 1 4 3 0 6', many = '2 1 4 3 0 6 8 5 7 9 10 11 12 13 14 15 16 17 18';
+// name: [design, middle slides, photos in the order picked (turned on by "Arrange again")]
 const JOBS = {
-  lv0: ['w5-long-view', 3, seven], lv1: ['w5-long-view', 3, other], lv2: ['w5-long-view', 3, third],
-  bh0: ['w5-by-hand', 2, seven], bh1: ['w5-by-hand', 2, other],
-  mg0: ['w5-magazine', 2, seven], mg1: ['w5-magazine', 2, other],
-  al0: ['w5-album', 5, '2 1 4 3 0 6 8 5 7 9 10 11 12 13'], al1: ['w5-album', 5, '14 10 6 1 9 3 12 0 17 4 2 18 11 5'],
-  six0: ['w5-long-view', 2, '2 1 4 3 0 6'], six1: ['w5-long-view', 2, '6 4 0 1 3 2'],
-  oneA: ['w5-long-view', 0, '2 1 4', 1], oneB: ['w5-by-hand', 0, '2 1 4', 1], twoA: ['w5-long-view', 0, '1 2 4', 1], twoB: ['w5-by-hand', 0, '1 2 4', 1],
+  lv0: ['w5-long-view', 3, seven], lv1: ['w5-long-view', 3, from(seven, 1)], lv2: ['w5-long-view', 3, from(seven, 2)],
+  bh0: ['w5-by-hand', 2, seven], bh1: ['w5-by-hand', 2, from(seven, 1)],
+  mg0: ['w5-magazine', 2, seven], mg1: ['w5-magazine', 2, from(seven, 1)],
+  dk0: ['d-december-kept', 'fit', many], dk1: ['d-december-kept', 'fit', from(many, 1)],
+  six0: ['w5-long-view', 2, six], six1: ['w5-long-view', 2, from(six, 1)],
+  hh0: ['d-her-hands', 'fit', '2 1'], hh1: ['d-her-hands', 'fit', '1 2'],
 };
+// Single posts, drawn from the branch that has them (not switched on in the app yet).
+const SINGLES = 'origin/feat/photo-singles';
+const ONE = { rh: ['d-right-here', '2'], la: ['d-look-again', '2'], tt0: ['d-this-and-this', '2 1'], tt1: ['d-this-and-this', '1 2'], bk0: ['d-both-kept', '2 1'], bk1: ['d-both-kept', '1 2'] };
 const server = await createServer({ root, base: '/', logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } });
 await server.listen();
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage();
-  await page.addInitScript(() => Object.assign(globalThis, { __APP_BUILD__: 0, __COMMIT_TIME__: '', __NATIVE_API__: 0, __NATIVE_BUILD__: false, __PQ_LOG__: false, __PQ_TEST__: false }));
   const fonts = /<link[^>]*fonts\.googleapis\.com\/css2[^>]*>/s.exec(readFileSync(root + 'index.html', 'utf8'))?.[0] ?? '';
-  await page.route('**/strips.html', (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(new URL('strips.html', here), 'utf8').replace('<!--fonts-->', fonts) }));
-  await page.goto(server.resolvedUrls.local[0] + 'mockups/start-with-photos/strips.html');
-  await page.waitForFunction(() => window.api, null, { timeout: 20000 });
-  await page.evaluate(() => window.api.fonts());
+  const open = async (url) => {
+    const page = await browser.newPage();
+    await page.addInitScript(() => Object.assign(globalThis, { __APP_BUILD__: 0, __COMMIT_TIME__: '', __NATIVE_API__: 0, __NATIVE_BUILD__: false, __PQ_LOG__: false, __PQ_TEST__: false }));
+    await page.route('**/strips.html', (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(new URL('strips.html', here), 'utf8').replace('<!--fonts-->', fonts) }));
+    await page.goto(url + 'mockups/start-with-photos/strips.html');
+    await page.waitForFunction(() => window.api, null, { timeout: 60000 });
+    await page.evaluate(() => window.api.fonts());
+    return page;
+  };
+  const page = await open(server.resolvedUrls.local[0]);
   const img = {}, slides = {};
-  for (const [k, [id, b, ph, one]] of Object.entries(JOBS)) {
-    const r = await page.evaluate(async ([i, n, p, first]) => {
-      const s = await window.api.strip(i, n, p, 1.45);
-      if (!first && s.holds !== p.length) throw new Error(`${i} holds ${s.holds}, not ${p.length}`);
-      if (!first) return s;
-      const im = new Image(); im.src = s.url; await im.decode();
-      const c = document.createElement('canvas'); [c.width, c.height] = [im.width / s.n, im.height];
-      c.getContext('2d').drawImage(im, 0, 0);
-      return { url: c.toDataURL('image/webp', 0.8), n: 1 };
-    }, [id, b, pick(ph), one]);
+  const draw = async (on, k, id, b, ph) => {
+    const r = await on.evaluate(async ([i, n, p]) => {
+      let bodies = n;
+      if (n === 'fit') {
+        const h = await window.api.holds(i);
+        const all = Object.entries(h).filter(([key]) => key !== 'def').map(([key, v]) => [Number(key), Number(v.split('/')[1])]);
+        bodies = (all.find(([, c]) => c === p.length) ?? all.find(([, c]) => c >= p.length))[0];
+      }
+      return window.api.strip(i, bodies ?? undefined, p, 1.45);
+    }, [id, b, pick(ph)]);
+    if (r.holds < ph.split(' ').length) throw new Error(`${id} holds only ${r.holds}`);
+    console.log(k, id, r.n, 'slides', r.holds, 'spots');
     img[k] = r.url; slides[k] = r.n;
-  }
+  };
+  for (const [k, [id, b, ph]] of Object.entries(JOBS)) await draw(page, k, id, b, ph);
+  const tmp = mkdtempSync(tmpdir() + '/swp-singles-');
+  try {
+    execSync(`git archive ${SINGLES} src public index.html | tar -x -C "${tmp}"`, { cwd: root });
+    symlinkSync(root + 'node_modules', tmp + '/node_modules');
+    mkdirSync(tmp + '/mockups/start-with-photos', { recursive: true });
+    for (const f of ['strips.ts', 'strips.html']) cpSync(new URL(f, here), `${tmp}/mockups/start-with-photos/${f}`);
+    const other = await createServer({ root: tmp, configFile: false, base: '/', logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } });
+    await other.listen();
+    try {
+      const singles = await open(other.resolvedUrls.local[0]);
+      for (const [k, [id, ph]] of Object.entries(ONE)) await draw(singles, k, id, null, ph);
+    } finally { await other.close(); }
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
   const files = Object.fromEntries(await page.evaluate(() => window.api.samples()));
   const small = (url, w, h) => page.evaluate(async ([u, W, H]) => {
     const im = new Image(); im.src = u; await im.decode();

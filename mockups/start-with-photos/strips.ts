@@ -2,11 +2,15 @@
 import { TEMPLATES } from '../../src/templates';
 import { fontsReady } from '../../src/engine/fonts';
 import { renderFrame } from '../../src/engine/render';
-import { defaultSeq, seqOfLength, seqPages, seqText, samplesOf } from '../../src/engine/seq';
+import * as designs from '../../src/templates/designs';
+import { compileLive } from '../../src/engine/design/register';
+import { defaultSeq, seqOfLength, seqPages, seqText, samplesOf, slotMap } from '../../src/engine/seq';
 import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
 
-const find = (id: string) => TEMPLATES.find((t) => t.id === id)!;
+/** Single posts that are not switched on yet exist only in the feat/photo-singles copy build.mjs takes them from. */
+const waiting = compileLive((designs as { WAITING?: unknown[] }).WAITING ?? []);
+const find = (id: string) => [...TEMPLATES, ...waiting].find((t) => t.id === id)!;
 const seqFor = (t: any, bodies?: number) => (bodies == null ? defaultSeq(t.seq) : seqOfLength(t.seq, bodies));
 Object.assign(window, {
   api: {
@@ -24,6 +28,13 @@ Object.assign(window, {
       const seq = seqFor(t, bodies);
       const ids = (photos ?? samplesOf(t, seq)) as any[];
       await Promise.all(ids.map((s) => loadSample(s, 'full', true)));
+      const given = ids.length;
+      if (photos) {
+        // The picking order, slide by slide; a design with more spots than photos begins again.
+        const placed: any[] = [];
+        slotMap(t, seq).reading.forEach((slot, v) => (placed[slot] = ids[v % given]));
+        ids.splice(0, given, ...placed);
+      }
       const n = seqPages(t.seq!, seq);
       const text = seqText(t, seq, 'en');
       const c = document.createElement('canvas');
