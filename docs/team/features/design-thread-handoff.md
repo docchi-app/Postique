@@ -31,10 +31,10 @@ Picture: `qa/design-engine/parts/t-wire.jpg`. Sample: `parts/thread-wire.json` (
 
 ## Red
 - **Saving is 29% slower with wire and lights (limit 10%)**: `node qa/design-engine/saved.mjs --wire` (new; 3 turns, median; was 113%). Per slide at 2160 x 2700: wall 45 ms, wire 25 ms, a 300 x 330 lit photo 90 ms, a full one 45 ms. Ideas: keep the wall copy to the photo's edges and dark part; light the wall only near lit bulbs; fewer strokes in `paintWire`.
-- `editor.mjs` for the wire: 9 ok, FAIL "add, remove, undo both" and "drag a photo". Cause not looked for.
-- `bad.mjs`: exit 1, see the message to the lead for the row; before this session it was `face-on-join`.
+- `editor.mjs` for the wire (`ONLY=thread-wire`), two runs: FAIL "add, remove, undo both" and "drag a photo" both times, "undo after a remove" in one. Cause not looked for.
+- `bad.mjs` alone: 30 of 31, `face-on-join` passes the check but must not. Beside other work two more (`weak-contrast`, `too-small`) passed: run it alone, and find out why load changes a verdict.
 
 ## Left, in order
-1. The two editor failures, then the saving time.
+1. The editor failures, then the saving time.
 2. Not run: `speed.mjs` (has no wire case), `saved.mjs` in full, `editor` for the other designs.
 3. Bad designs for the wire's own messages. Hindi and the faces sheet of the sample were not looked at. Then the whole of design B.
