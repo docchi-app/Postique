@@ -1,0 +1,22 @@
+# Open small things (moved out of NOW.md on 25 Dec 2026)
+
+## Photo carousels batch 1 (D-100), on main 23 Dec
+12 designs, ids w5-*, merged from feat/carousels-1 @ 6dd02c7 with the owner's OK.
+Owed after: Hindi native read, real phone, swipe video check.
+Home speed: at rest 50 ms a frame (67 before); scrolling hard 50 ms against 33, more stalls, page 46% longer. Album builds 5 papers at launch (~150 ms on a computer): follow-up.
+Known limits: Photo on photo cuts a face at the far right of a wide photo just before the closing slide; some prints cover part of a face behind them; very long Hindi captions end in "…" in Photo on photo, Photo issue, White room; notification names differ from card names for 3 (homeSplit.ts NOTIF_NAME).
+Birthday carousels PARKED by the owner: feat/birthday-carousels @ 48359b1e.
+
+## Basic editing, still open
+By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd line rises onto the sample face. Reel thumbnail with a moved photo not checked. After slice 4: Aa, then 6. Fresh session per slice, Review DA before main.
+
+## Next release list
+- qa/enter-ui.mjs section 7 can fail on chrome: it measures the moving shine, not the letters (tapped by hand 24 Dec: both lines select the title). Same screen: the dashed word outline looked smaller than the two lines just after the sheet closed; check whether it settles.
+- A soft photo's amber "!" dot showed after a draft was reopened but not in the first session (tester, not checked on main).
+- Round-5 LATER items: research/r1-round5-review.md on da/r1-round5-review (Festival empty bands 203 to 242 px, up to 371 px in round frames without names).
+- cr-fest round frame with 2 photos a page and ba-reel916 on paper: not reproduced with default settings, try those settings.
+- Two photos in round Festival frames; Before/after Reel on paper leaves the bottom empty; extreme price over the page number in Two columns; Festival days after 2027.
+- Better chat header detection; the cut hint is below the fold at half sheet; the full sheet covers the page chips.
+- Teach rows 8-12, 15-17, 19, 22, 23, 25, 27, 28; da/r1-ux-review items 7, 8, 10-14; r1-final-recheck N4-N6; r1-last-batch 2 LATER.
+- "Remember products" is dropped (D-098).
+
