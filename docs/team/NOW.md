@@ -7,6 +7,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Running (24 Dec, morning)
 - **Owner, 24 Dec ~23:45 IST: when lead #15 has finished the work in hand (brand page round 5, leftover bugs batch 1), save and rotate to a new lead session on Opus, high effort.** Start nothing else in #15.
+- **For lead #16, side by side:** (1) brand kit into the app once the owner says yes to the flash; (2) music beats, D-120: read features/engines.md pick-up notes, research/reels-engine-plan.md (da/reels-engine) and research/study-music-engine.md (study/music-engine), then spec → Plan DA → build. Owner asked for 15 to 20 real songs for testing; the 24 songs measured in the study are the start until then.
 - **Brand kit (D-113 to D-116)**: round 4 page sent to the owner 24 Dec ~23:30 IST (design/brand-kit, no child running). Owner: opening and walk-through good; changes in D-118, designer session "Brand kit round 5" on design/brand-kit. Lime and all four replacements: yes (D-119). Waiting: the owner sees the flash on the P. NOTHING goes into the app before the yes. Then 3 sessions: icons + launch (new APK), loaders + captions + /brand, wiring + opening. "Through the P" kept in mockups/brand-kit/through-the-p.html.
 - **LIVE 24 Dec (main ea00702c): Start with your photos**, reminder tap swap, deleted-photo export, saved-draft fixes. Site and counter deploys passed; Android run 51617581634 all passed. Not checked: real phone, real faces, "You placed them all" by eye. Weak: window-seat and hold-my-hand at 3 photos (owner asked: only from 4 photos?), two-days-udaipur and just-one-photo repeat a photo at 4. Small: "1 images" in the save sheet. Trap: use a fresh vite server after a merge.
 - **LIVE 24 Dec (main 4d0e4fc5): first-time-user fixes.** Site and counter deploys passed. Android run 51638032235: read its last jobs. `touch` failed there on our own script (selector had two colons), fixed in android/ci/touch.sh, not yet run: the next Android run must show it green. Not checked: real phone. Next: the owner's phone pass.
@@ -45,7 +46,7 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 - "Remember products" is dropped (D-098).
 
 ## Waiting on the owner (none blocking)
-- Engines (Carousel, Reels, Music): saved in features/engines.md, ON HOLD until the owner comes back to it (D-117).
+- Engines (Carousel, Reels, Music): saved in features/engines.md, item 1 (beats) starts with lead #16 (D-120), the rest ON HOLD (D-117).
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both. Then Design DA → build. Samples show people, never animals.
 
 ## Next (D-069)
