@@ -13,3 +13,10 @@ Done: 1 (B#1/B3#1 warning in Share), 2 (B3 hints), 3 (B#6), 4 (B3#3), 5 (B#2), 6
 
 Checks: `qa/first-user-c1.mjs` all ok after. tsc, web and native builds, creator-check, drafts 185/185, undo ok. creator-share 95/96, the one failure was the Save tile text, fixed after that run and the suite not re-run.
 Not checked: fail-before run on main (timed out), real phone, 390 and 360 pictures of every fix (four looked at, partly from before the last two edits).
+
+## Second builder (stopped at the token limit)
+Done and pushed, one commit each: last page keeps typed words with no number (Before/after, Customer love, New in); Festival Words greeting first and chosen line on screen; Reel shows filled boxes plus one "Optional", one product counts photos.
+- `src/ui/Editor.tsx` touched: Last frame boxes, greeting order, Items sheet title and count.
+- A new draft with no number still has no Last frame box (nothing typed, so no page). Decide if that is wanted.
+Results: tsc, web and native builds ok; creator-check 1263/1263; qa/first-user-c1.mjs all ok; creator-share alone 95/96 (B1: chip y differs by 0.1 px, cause not checked); drafts 184/185 with a preview server (AC1b2 cold-start preview screenshot differs, not re-run, cause not checked).
+Not done: fail-on-main run of the new sections; AC1b2 and B1 re-run on main; real phone; Share sheet and Offer hint pictures looked at (only Before/after typed page, Festival Words, item boxes).
