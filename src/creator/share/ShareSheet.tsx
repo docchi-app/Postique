@@ -21,6 +21,8 @@ import './share.css';
 export type ShareSubject = {
   /** The post's own formats (Job.formats): the sheet only offers what exists. */
   formats: readonly Fmt[];
+  /** The format on screen when the sheet was opened: what Save writes. */
+  onScreen?: Fmt;
   /** Number of slides in the 4:5 post RIGHT NOW (it follows the live kit: the number given adds a slide to New in). */
   feedSlides(): number;
   /** Caption facts without the number (the sheet adds the number the person gave). */
@@ -236,7 +238,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   }, []);
 
   const slides = subject.feedSlides();
-  const lay = inst ? layoutFor(targetsFor(subject.formats, inst), last, subject.creator) : null;
+  const lay = inst ? layoutFor(targetsFor(subject.formats, inst, subject.onScreen), last, subject.creator) : null;
   const { body, tag } = useMemo(() => captionParts({ ...subject.facts, number }), [subject.facts, number]);
   const caption = [body, tag].filter(Boolean).join(' ');
 
@@ -265,7 +267,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
   // S6: the Video / Photo choice shows whenever some target of the sheet can be a clip (not only the lead), and is kept per kind of target
   const motionT = lay ? [lay.lead, ...lay.rows, ...lay.tiles].find((x) => x.kind !== 'reel' && !!subject.canMotion?.(x.fmt)) : undefined;
   const [thumb, setThumb] = useState<string | null>(null);
-  const leadFmt = lay && lay.lead.kind !== 'reel' ? lay.lead.fmt : null;
+  const leadFmt = lay && lay.lead.fmt !== 'reel916' ? lay.lead.fmt : null; // never make a video just for a thumbnail
   useEffect(() => {
     if (!leadFmt) return;
     let live = true;
@@ -318,7 +320,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
     }
     const save = target.kind === 'save';
     const asMotion = motionFor(target);
-    const video = target.kind === 'reel' || asMotion;
+    const video = target.fmt === 'reel916' || asMotion;
     // The caption first, straight from the tap: the browser only lets the page write the clipboard close to a gesture, and a Reel takes seconds to make.
     // Awaited, so "Caption copied" is said before anything else and the other app opens with the caption already on the clipboard.
     await copyNow(save);
@@ -332,7 +334,8 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
       const files = await render(target.fmt, { progress, signal: ac.signal, motion: asMotion });
       if (ac.signal.aborted) return;
       if (files.some((f) => f.name.endsWith('.webm'))) toast(t.webmNote);
-      if (save) rememberMode(asMotion ? 'video' : 'photo');
+      // a Reel has no Video / Photo choice: saving one leaves the remembered choice alone
+      if (save && target.fmt !== 'reel916') rememberMode(asMotion ? 'video' : 'photo');
       if (!save && files.some((f) => f.type.startsWith('video') && f.blob.size > MAX_VIDEO_BYTES)) return void toast(t.reelBig);
       setBusy((b = { video, stage: 'send', p: 0 }));
       if (save) {
@@ -377,7 +380,7 @@ export function ShareSheet({ subject, lang, onClose }: { subject: ShareSubject; 
           <b>{l.title}</b>
           <small>{sub}</small>
         </span>
-        {lead && thumb && x.kind !== 'reel' && (
+        {lead && thumb && x.fmt !== 'reel916' && (
           <span className="shd-th">
             <img src={thumb} alt="" />
           </span>
