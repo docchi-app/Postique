@@ -17,5 +17,9 @@
 **Small fixes** (live 24 Dec): item name you typed shows in the caption; letters keep their colour when saved; the photo hint shows on opening; a long price stays on the page.
 **Reopening Creator drafts** (live 24 Dec): pick the Torn frame, or the big-After layout in Before / after, close the draft, open it: the same frame and layout. **Faces**: save right after adding photos of people: the saved picture matches the screen.
 
-## Not live yet
-Words on carousels · words in Creator · the six new carousels (approved from pictures, not tried on a phone).
+## In the test app only (needs the owner's yes to go live)
+**Words on carousels**: open any carousel, tap words, drag, pinch, pull the side handle; swipe to other slides; save; the pictures match.
+**Words in Creator**: the same on New in, Before / after, Offer. A tap selects the words, the play button plays. Prices stay locked.
+**Six new carousels**: Didi's wedding, Two days in Udaipur, December, Bombay by the sea, Her hands, Six yards. Add your photos, add and remove a slide, swap a photo, save.
+**Drafts**: close and reopen one of each: nothing moves.
+**Coming back**: press Home, open other apps, come back to Postique: tell the lead if it freezes.

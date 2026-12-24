@@ -1,15 +1,15 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-24 ~04:50 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
+Updated 2026-12-24 ~06:15 IST. Lead: #15 session_01DKV8riVgfU8UeVER97FWnd .
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Running (24 Dec, ~04:50 IST)
+## Running (24 Dec, ~06:15 IST)
 Live: main c18f59ea (late faces, Creator frame and layout kept on reopening), deployed.
-**feat/next @ 3be9ff35 = the test app** (main + moving words on carousels and in Creator + the six design carousels). Both are new features: live on the owner's yes. Merged in: feat/design-all, fix/design-speed code, fix/next-words (Check A passed), fix/next-slides-2. To merge when done, then run android.yml once on it:
-- Check B and fix/next-designs-2 @ 4ce45b6 done (Udaipur "saved differently" was the test's own shot). My checks on feat/next 3be9ff35 passed: old (84 old rows same), joins, drag, word-edges, word-drag 360, undo; word-drag 412 "reopened: the same picture" fails the same on main.
-- Running from fix/next-designs-2: `session_01DKV8rj1S4cKB1b16bW6d7Y` (fix/next-designs-3: December swipe at 360, that 412 fail, words on sheets) and `session_01DKV8rfz7MtoSV4rkN3Nnwx` (fix/next-extras: cache ids, draft version, December length). Merge both, final checks, android.yml once.
+**feat/next @ d53050a0 = the test app** (main + moving words on carousels and in Creator + the six design carousels), all fix branches merged. WAITING ON THE OWNER's yes to go live. APK: android run 51468502306, postique-debug-apk. **Push no app code to main until the owner has tried it**: a newer live bundle replaces the test build over the air.
+- Checks on d53050a0 passed: tsc, build, check, ids, old (84 old rows same; run it alone, a loaded machine gives false differences), joins, drag, late-faces, app-saves, word-drag 360/412 (43/43), word-edges, undo, word-carousels on all six 360/412 (180 of 182; the 2 are Her hands title and close, already on two lines: script expectation, not the app).
+- Android: all jobs pass but `sharein`, red twice: every share check passes, then "ANR ... FocusEvent" on opening again after the process died. Same ANR once on main e2884c30. Running: `session_01DKV8rjCpBHJu1TUAKHMne4` (fix/return-freeze) finds out whether it is real.
 Studio kit DONE, kept apart from feat/next: feat/studio-kit @ 54624f0 (round and arch frames, taste.md, briefs, review page).
 **Batch 1 of the engine: 10 designs, WAITING ON THE OWNER's Keep / Change / Drop**: https://claude.ai/artifact/QBKWrCkWyNxE1ggKrz7RQj . Branch feat/batch1 @ 02e8f432 (both fix rounds in; It rained and the chair dropped). Stop and rethink if fewer than 6 are kept (D-105).
 - The page shows English, Hindi and everyday photos; the "faces" test set is left out (its photos are test only, D-107).
