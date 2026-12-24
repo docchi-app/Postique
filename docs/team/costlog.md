@@ -25,3 +25,4 @@
 - singles switched on, Round again redone · T2 · designer (Opus) $2.3
 - start with your photos S6b, S1d · T2 · builders (Opus) $2.3, (Sonnet) $1.3
 - reminder tap inside a draft · T1 · builder $0.7
+- Round again A and B, first half · T2 · designer (Opus) $2.0
