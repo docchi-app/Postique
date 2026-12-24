@@ -15,6 +15,8 @@ Drawn and dropped: cut into the corner (P falls apart, reads "rj"), beside the P
 
 **Export and save:** round 2's pictures (Deal, below), with "Slide 3 of 7", Cancel, captions, and the sleeve's 0.43 s closing. The captions keep round 3's type and fade, so all four waits match.
 
+**Decided (D-119):** accent lime, final (older lines on orange no longer count). Old icon, opening files, Home logo and notification icon: replace all four.
+
 Checked: see the handoff.
 
 ## Round 4 (opening current from 500 ms on; its start, mark and launch frame REPLACED by round 5): one opening, "the dot becomes the button" (1.66 s)
@@ -287,5 +289,5 @@ Page at 320, 390 and 1280 wide: no sideways scroll, no page errors, no outside r
 
 ## Questions for the owner
 1. The flash on the P: yes, or what should change?
-2. Lime or orange? Suggested: lime, the dot becomes the lime button.
-3. Replace the old icon, opening files, Home logo and notification icon? Suggested: yes to all four.
+
+Answered by the owner (D-119): the accent is lime, final, orange is out; the old icon, opening files, Home logo and notification icon may all be replaced (not done yet, app work).
