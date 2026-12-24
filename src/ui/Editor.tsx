@@ -435,6 +435,8 @@ type Props = {
   /** The editor's own state (tool, slide, sheet), debounced 500 ms. App keeps it opaque in the draft. */
   onUi?: (ui: EditorUi) => void;
   initialUi?: EditorUi;
+  /** Just made from the person's photos: the picture is there at once, its intro plays when they ask for it. */
+  fromPhotos?: boolean;
 };
 
 /** The 8 px under the picture plus the 8 px above the stage (.v2-fit): editor-v2.css adds the same 16 back in --a-floor. */
@@ -446,7 +448,7 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
     : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
-export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
+export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
   // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
   useScrollLock();
   // Every change of a post begun with photos goes through `settle`; any other post is not touched by it.
@@ -723,10 +725,11 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
   // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
   const placesNew = () => (clearSlotState(), setSel(null));
   const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
-  /** The buttons' toasts stay off them: above the half sheet; with the full sheet, over its first photos. */
+  /** What the two buttons say, when it is not an Undo line. At half sheet on the sheet's own status line: a toast would cover the chips or the card. With the full sheet a toast over its first photos; on a computer the usual toast. */
   const swpToast = (message: string) => {
-    const top = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
-    toast(message, 4000, !top ? undefined : top > window.innerHeight / 3 ? { bottom: `${window.innerHeight - top + 8}px` } : { top: `${top + 56}px` });
+    const sheet = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
+    if (sheet > window.innerHeight / 3) return say(message);
+    toast(message, 4000, sheet ? { top: `${sheet + 56}px` } : undefined);
   };
   const swp = useAgain(d, set, typedWords, hist.startOver, {
     moved: () => (placesNew(), offerUndo(s.swp.movedAround)),
@@ -1103,7 +1106,15 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     clearTimeout(hintTimer.current);
     hintTimer.current = window.setTimeout(() => setHint(null), 3200);
   };
-  useEffect(() => () => (clearTimeout(rt.current), clearTimeout(hintTimer.current)), []);
+  /** A message on the sheet's status line that needs the whole line: the header's other buttons step aside, as they do for Undo. */
+  const [said, setSaid] = useState<string | null>(null);
+  const saidTimer = useRef(0);
+  const say = (text: string) => {
+    setSaid(text);
+    clearTimeout(saidTimer.current);
+    saidTimer.current = window.setTimeout(() => setSaid(null), 4000);
+  };
+  useEffect(() => () => (clearTimeout(rt.current), clearTimeout(hintTimer.current), clearTimeout(saidTimer.current)), []);
   /** One replay, 400 ms after the last change (C); a newer change cancels the one waiting. Reduced motion shows the settled frame instead. */
   const queueReplay = (from: number, before?: () => void) => {
     clearTimeout(rt.current);
@@ -2271,6 +2282,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
               className="preview-canvas"
               vtName={`card-${d.tpl.id}`}
               holdIntro
+              opensAtRest={fromPhotos}
               maxDpr={1.5}
               replayKey={d.tpl.id + ':' + d.type.motion + ':' + replay.k}
               replayFrom={replay.from}
@@ -2822,7 +2834,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
     return () => (on.forEach((f) => f()), ro.disconnect());
   }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
-  const statusText = undo ? undo.label : (hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
+  const statusText = undo ? undo.label : (said ?? hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
   const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
   const head = (
     <div
@@ -2853,12 +2865,12 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           {s.undo}
         </button>
       )}
-      {!howOpen && !undo && tool === 'photos' && detent === 'half' && !kb && (
+      {!howOpen && !undo && !said && tool === 'photos' && detent === 'half' && !kb && (
         <button className="a-all" onPointerDown={stop} onClick={() => (haptic(), setDetent('full'))}>
           {t2.allPhotosOpen}
         </button>
       )}
-      {narrow && carousel && !kb && !howOpen && !undo && (
+      {narrow && carousel && !kb && !howOpen && !undo && !said && (
         <button className="a-all a-whole" onPointerDown={stop} aria-pressed={whole} aria-label={s.wholeStrip} onClick={() => (haptic(), setWhole((w) => !w))}>
           ↔
         </button>
@@ -2868,7 +2880,7 @@ export function Editor({ d, set: setRaw, s, lang, onBack, onExport, reviewKey, s
           ✕
         </button>
       )}
-      {!kb && !howOpen && !undo && (
+      {!kb && !howOpen && !undo && !said && (
         <button className="a-exp a-q" onPointerDown={stop} aria-label={t2.how} title={t2.how} aria-pressed={howOpen} onClick={() => (haptic(), setCoach(false), setHowOpen(true))}>
           ?
         </button>

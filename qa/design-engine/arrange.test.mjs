@@ -241,8 +241,17 @@ const MANY = forAny(DESIGNS).filter((t) => !isSingle(t));
 test('T3: how many designs hold 1 to 20 photos, and never more than two spots a photo', () => {
   const list = MANY;
   const fits = Array.from({ length: 20 }, (_, k) => list.map((t) => [t, seqFor(t, k + 1)]).filter(([t, seq]) => seq && (assert.ok(spotsOf(t, seq).length <= 2 * (k + 1), t.id), true)).length);
-  // 3 and 4 photos: 4 and 7 while only the last pages could go; now any page may (pages.ts), so one more fits each.
-  assert.deepEqual(fits, [0, 3, 5, 8, 8, 9, 9, 9, 9, 9, 7, 7, 6, 6, 6, 6, 4, 4, 3, 3]);
+  // 3 photos: 4 while only the last pages could go; now any page may (pages.ts). 4 photos: only designs that show each once (D-119).
+  assert.deepEqual(fits, [0, 3, 5, 6, 8, 9, 9, 9, 9, 9, 7, 7, 6, 6, 6, 6, 4, 4, 3, 3]);
+});
+test('4 photos: no design shows one twice, so Two days in Udaipur and Just one photo are not offered (D-119)', () => {
+  const photos = Array.from({ length: 4 }, (_, i) => shot(i));
+  const { first, all } = ranked(forAny(DESIGNS), photos);
+  assert.equal(all.length, 6);
+  for (const r of [first, ...all]) {
+    assert.ok(!['d-two-days-udaipur', 'd-just-one-photo'].includes(r.tpl.id), r.tpl.id);
+    assert.equal(new Set(r.made.order).size, r.made.order.length, `${r.tpl.id} ${r.made.order}`);
+  }
 });
 /** The live single posts, as the app gets them: `single(n)` holds n photos. */
 const SINGLES = forAny(DESIGNS).filter(isSingle);
