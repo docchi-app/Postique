@@ -22,9 +22,9 @@ const S = 1.5;
 const PAD = 4;
 /** The blur, in units, and the longest side of the small copy it is done on. */
 const BLUR = 9;
-const SMALL = 112;
+const SMALL = 176;
 /** Units per pixel of the small picture the fog is made on: it holds nothing sharp. */
-const COARSE = 3;
+const COARSE = 2;
 /** How soft a wiped edge is, in units to each side. */
 const EDGE = 2.6;
 /** The map of how far each place is from a wiped edge: units per step, and as far as it looks. */
@@ -379,6 +379,7 @@ function layerOf(f: Fog, at: Placed, heads: Head[], w: number, h: number): HTMLC
   // The fogged photo, made small: nothing in it is sharp.
   const small = canvas(all[2] / COARSE, all[3] / COARSE);
   const q = small.getContext('2d')!;
+  q.imageSmoothingQuality = 'high';
   q.setTransform(small.width / all[2], 0, 0, small.height / all[3], (PAD * small.width) / all[2], (PAD * small.height) / all[3]);
   // A larger copy under it: the photo may end at the box, the layer does not.
   q.drawImage(blurry, at.x - PAD * 2, at.y - PAD * 2, at.w + PAD * 4, at.h + PAD * 4);
@@ -397,6 +398,7 @@ function layerOf(f: Fog, at: Placed, heads: Head[], w: number, h: number): HTMLC
   q.globalAlpha = Math.min(1, k * 0.72);
   q.drawImage(veil, ...all);
   const m = f.clear?.length || f.drips?.length ? fieldOf(f.clear ?? [], heads, w, h) : undefined;
+  g.imageSmoothingQuality = 'high';
   g.drawImage(small, 0, 0, c.width, c.height);
   // One drop a pixel of the layer.
   g.fillStyle = g.createPattern(tex.drops, 'repeat')!;
