@@ -6,11 +6,14 @@ Brief: `brand-kit-brief.md` (design, motion and words are the owner's). Mockup: 
 **Overrides the brief:** gradients and light in the opening, a foil edge in the loaders, the opening's moves, the blank Swipe slab and its 40x50 size, the lockup scaled up 1.36 in the opening.
 **Still as in the brief:** mark, wordmark, lockup proportions, captions and their timing, flat icon, no spinners, dots, shimmer or sparkles, plain error without a caption, first frame = launch frame.
 
-### Opening: a foil card in the light (1.30 s, plus 0.03 s to clear)
+### Opening, two designs to choose from (question 5)
+The mockup has a switch, Hologram / Dot and flash. Same launch frame, same hand-over, same length.
+
+### Opening 1, Hologram: a foil card in the light (1.30 s, plus 0.03 s to clear)
 | ms | What happens |
 |---|---|
 | 0-100 | Launch frame, flat |
-| 100-620 | One light edge crosses corner to corner. Where it has passed, a 4:5 card and foil exist: mark first, name last. Chip grows 250-430 |
+| 100-620 | One light edge crosses the card, starting as a long bright line already at the mark's corner. Where it has passed, a 4:5 card and foil exist: mark first, name last. Chip grows 250-430 |
 | 100-960 | The card turns away and back. Colour follows the angle; 4:5 frames engraved around the bowl light up outward; tiny 4:5 cells in the letters flash one by one |
 | 900-980 | Foil calms to flat bone |
 | 980-1300 | Mark shrinks into the p, chip lands as the dot of the i, name takes its place on Home while Home fades in |
@@ -19,12 +22,26 @@ First screen late: the card waits, still, and answers to a finger (mockup: also 
 How: one 2D canvas. Colour is worked out on small buffers (two of 55x68 points, one of 50x50), stretched, then cut by masks made once. No WebGL, no library. If early frames are slow, the canvas redraws itself at lower resolution.
 The hand-over needs the new logo on Home (question 2). With the old logo there, end on a plain fade.
 
+### Opening 2, Dot and flash (1.30 s, plus 0.03 s to clear)
+| ms | What happens |
+|---|---|
+| 0-100 | Launch frame, flat |
+| 100-560 | Mark rises and grows to 1.8 (name 178 px wide), the room dims (mark to 42%), the name comes up at 30% with no dot on its i |
+| 180-680 | The 4:5 dot falls from above the screen, speeding up, passes behind the P (seen through its bowl) and shrinks to the size of the dot of the i. A short streak behind it follows its real speed |
+| 680 | It stops dead. The i and its neighbours give 3 px and ease back; no bounce. One flash: the dot is a hard white tile, up to 1.9 times its size, for two or three frames; the letters near it go white, falling off with distance. Gone in about 0.15 s |
+| 680-920 | The name, then the P, stay lit, nearest first |
+| 980-1300 | The same hand-over to Home |
+
+Why: the name waits unlit, so the missing dot is noticed and the small flash has something to light. The mark shows **no chip** here: the launch frame has none, and one dot is one accent. No light on the background: tried, it read as a round glow. Light only on letterforms.
+Overrides the no-glow rule for the flash only. The whole picture is worked out from the time, so there cannot be a second flash. Reduced motion: the finished logo, still, then a fade; no flash. "Hold it and turn it" is for the hologram only.
+How: one 2D canvas behind the page's own mark; letters are filled with one radial gradient centred on the dot.
+
 ### Loaders: three ideas
 1. **Deal.** The person's real slides are dealt, lifted, stacked and tucked. Each wait has its own action, so the picture says what is happening.
 2. **Foil press.** A blank slide, and the opening's light edge prints it. Close to the opening, but says the same thing for every wait and starts blank again.
 3. **Contact sheet.** A wall of tiny frames, one lit at a time. Calm, but reads as a grid placeholder and tells nothing.
 
-Picked 1, with a thin foil edge from the opening so it is one family.
+Picked 1, with a thin foil edge from the opening so it is one family. The edge belongs to the middle card: it lights when the card arrives and is gone before it leaves. Captions change one after the other, never on top of each other (old out 0.12 s, new in 0.22 s).
 
 | State | Picture | End beat |
 |---|---|---|
@@ -45,7 +62,9 @@ In the app: list pictures come from template definitions already in the app; ope
 | Each of the four loaders | 16.7 / 16.8 ms | 16.7 / 16.8 ms |
 
 Passed: launch frame = first frame and the frame at 80 ms, 0 different pixels at 1x, 2x, 2.625x, 3x; no sideways scroll or page errors at 320, 390, 1280; no outside requests; widest caption 235 of 286 px at 320; reduced motion; a failed list, open, export and save each show the plain error and no caption.
-Not checked: a real phone, tilt on a phone, 60 s waits by eye, the opening in the orange setting. The round 1 tables below cover the icon, line and captions; their loader and "gradients none" lines no longer hold.
+Round 2b, both openings: first frame and 80 ms frame = launch frame, 0 different pixels at 2x, 2.625x, 3x; at 1x at most 40 pixels differ by 1 step of 255, all on the drawn phone's rounded corners. Replay and switching at 0.3, 0.7 and 1.1 s, slow Home, orange, reduced motion, 320 / 390 / 1280, and failing all four waits: pass, no page errors.
+Fixed on the way: Home's logo stayed hidden after the opening ended.
+Not checked: a real phone, tilt on a phone, 60 s waits by eye, drawing time of Dot and flash on a slow phone. The round 1 tables below cover the icon, line and captions; their loader and "gradients none" lines no longer hold.
 
 ## Audit
 - Vite + React 19 web app, and the same app in Capacitor on Android (minSdk 24). No iOS project. No web manifest.
@@ -144,3 +163,4 @@ Page at 320, 390 and 1280 wide: no sideways scroll, no page errors, no outside r
 2. The logo on Home and the notification icon still show the old P, and are outside the brief's scope. Change them too? Recommended: yes, both.
 3. May the build replace or delete the files listed above? Recommended: yes.
 4. Hindi. Recommended: today's Hindi words, no caption, until the owner writes Hindi captions.
+5. Which opening, Hologram or Dot and flash? Recommended: Dot and flash. It is about the logo itself and is quieter on every start; the hologram is richer but says less about the name.
