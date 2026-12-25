@@ -27,6 +27,11 @@ import bothKept from './both-kept.json';
 import newKeysB from './new-keys-b.json';
 import twoCitiesB from './two-cities-b.json';
 import oneLongSentenceB from './one-long-sentence-b.json';
+import oneLongSentenceC from './one-long-sentence-c.json';
+import herHandsB from './her-hands-b.json';
+import since1987B from './since-1987-b.json';
+import twoCitiesC from './two-cities-c.json';
+import decemberKeptB from './december-kept-b.json';
 import outAllDay from './out-all-day.json';
 import tillTheLights from './till-the-lights.json';
 import whatWeAte from './what-we-ate.json';
@@ -45,6 +50,8 @@ export const LIVE: unknown[] = [
   justOnePhoto, dabba, newKeys, twoCities, windowSeat, oneLongSentence, holdMyHand, since1987,
   // The five with a fault put right (the last two: made for few photos). The ones without "-b" stay for their drafts and are offered nowhere (src/templates/retired.ts).
   newKeysB, twoCitiesB, oneLongSentenceB, windowSeatB, holdMyHandB,
+  // Lighter copies (D-128): bigger photos, fewer words. The ones they took the place of stay for their drafts.
+  oneLongSentenceC, herHandsB, since1987B, twoCitiesC, decemberKeptB,
   // Single posts: the first four hold 1 photo, the others 2. Not on Home: they open from the person's own photos.
   rightHere, lookAgain, roundAgain, roundAgainB, thisAndThis, openBook, bothKept,
   // Out all day (December 2026): the first design with a photo behind the whole post.

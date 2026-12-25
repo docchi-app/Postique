@@ -37,7 +37,7 @@ const run = () =>
     const listed = async (tplId) => (await db.listDrafts()).filter((r) => r.tplId === tplId);
 
     const list = DESIGNS.filter((t) => t.design.plain);
-    check(`designs with plain words: ${list.length}, want 20 (5 of them single posts)`, list.length === 20);
+    check(`designs with plain words: ${list.length}, want 24 (5 of them single posts)`, list.length === 24);
     for (const t of list) {
       const d = t.id;
       const json = (await import(`/src/templates/designs/${d.slice(2)}.json`)).default;

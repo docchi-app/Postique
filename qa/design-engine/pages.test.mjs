@@ -11,6 +11,8 @@ const { forAny } = await server.ssrLoadModule('/src/engine/design/rank.ts');
 const { DESIGNS, OFFERED, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
 const { defaultSeq } = await server.ssrLoadModule('/src/engine/seq.ts');
 const LIST = forAny(OFFERED);
+/** By name, designs that left Home too: saved posts still open in them. */
+const named = (id) => forAny(DESIGNS).find((t) => t.id === id);
 const COUNTS = Array.from({ length: 18 }, (_, i) => i + 3);
 /** The pages by their number in the design, 1 the first after the cover. */
 const nums = (seq) => seq.map((b) => b.v + 1);
@@ -52,14 +54,14 @@ test('P3: pages that belong together are never split', () => {
     }
   }
   assert.ok(marked > 50, `${marked}`);
-  const has = (id, m, want) => pageSets(LIST.find((t) => t.id === id), m).some((s) => nums(s).join() === want);
+  const has = (id, m, want) => pageSets(named(id), m).some((s) => nums(s).join() === want);
   assert.ok(!has('d-one-long-sentence-b', 3, '1,2') && has('d-one-long-sentence-b', 4, '1,2,3'), 'no idea / which to leave out');
   assert.ok(!has('d-her-hands', 4, '1,2,3,5'), 'glad I did not, without what was nearly skipped');
   // Two pages that need each other come and go together.
-  for (const m of COUNTS) for (const seq of pageSets(LIST.find((t) => t.id === 'd-sea-line'), m)) assert.equal(nums(seq).includes(1), nums(seq).includes(2), `sea-line ${m} ${nums(seq)}`);
+  for (const m of COUNTS) for (const seq of pageSets(named('d-sea-line'), m)) assert.equal(nums(seq).includes(1), nums(seq).includes(2), `sea-line ${m} ${nums(seq)}`);
   assert.ok(has('d-sea-line', 6, '1,2,3'), 'the pair itself');
-  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-window-seat-b'), 3).map((s) => nums(s).join()), ['4'], 'no dark strip: no idea why, alone');
-  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-one-long-sentence-b'), 3).map((s) => nums(s).join()), ['1', '4'], 'no slide of words only');
+  assert.deepEqual(pageSets(named('d-window-seat-b'), 3).map((s) => nums(s).join()), ['4'], 'no dark strip: no idea why, alone');
+  assert.deepEqual(pageSets(named('d-one-long-sentence-b'), 3).map((s) => nums(s).join()), ['1', '4'], 'no slide of words only');
 });
 test('P4: the same photos give the same pages', () => {
   for (const t of LIST) for (const m of [3, 4, 7]) {
@@ -88,6 +90,6 @@ test('P6: a photo for every spot: no page goes', () => {
   }
 });
 test('no set at all: december for few, a single post for another number', () => {
-  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-december-kept'), 5), []);
+  for (const id of ['d-december-kept', 'd-december-kept-b']) assert.deepEqual(pageSets(named(id), 5), [], id);
   assert.deepEqual(LIST.flatMap((t) => pageSets(t, 0)), []);
 });

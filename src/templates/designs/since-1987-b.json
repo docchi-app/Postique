@@ -14,9 +14,9 @@
       "parts": [
         {
           "kind": "photo",
-          "x": 32,
+          "x": 24,
           "y": 32,
-          "w": 328,
+          "w": 336,
           "h": 278,
           "frame": "thin"
         },
@@ -82,9 +82,9 @@
             "hinglish": "Shuruaat",
             "hindi": "शुरुआत"
           },
-          "x": 30,
+          "x": 24,
           "y": 406,
-          "w": 312,
+          "w": 318,
           "size": 88,
           "face": "serif",
           "col": "#F6C445"
@@ -383,8 +383,8 @@
           },
           "x": 259,
           "y": 248,
-          "w": 152,
-          "size": 88,
+          "w": 158,
+          "size": 84,
           "face": "serif",
           "col": "#F6C445",
           "align": "center",
