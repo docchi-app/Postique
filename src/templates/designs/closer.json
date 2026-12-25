@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "id": "d-closer",
+ "name": "Closer",
+ "nameHi": "Closer",
+ "about": "friends",
+ "paper": "#3A1210",
+ "fibres": false,
+ "ink": "#F3E3D0",
+ "accent": "#F3E3D0",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 105,
+     "y": 150,
+     "w": 150,
+     "h": 150
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -20,
+     "y": 76,
+     "w": 268,
+     "h": 298
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -90,
+     "y": 84,
+     "w": 342,
+     "h": 282
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -26,
+     "y": 0,
+     "w": 386,
+     "h": 450
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "shore-walk",
+  "shore-hands",
+  "shore-blanket",
+  "shore-hug",
+  "beach-walk-hands",
+  "sand-feet",
+  "hands-walk",
+  "couple-fingers"
+ ]
+}

@@ -25,7 +25,7 @@ const BAD = {
 const STUDIO = {
   base: /^$/,
   'small-photos': /^Small photos/,
-  'small-title': /^Small title/,
+  wordy: /^Wordy/,
   'even-photos': /^Even photos/,
   'left-edges': /^Left edges/,
   'uneven-gaps': /^Uneven gaps/,

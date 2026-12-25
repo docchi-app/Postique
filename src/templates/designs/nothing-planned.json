@@ -1,0 +1,165 @@
+{
+ "schema": 1,
+ "id": "d-nothing-planned",
+ "name": "Nothing planned",
+ "about": "friends",
+ "paper": "#E6E6E2",
+ "fibres": true,
+ "ink": "#2A2D30",
+ "accent": "#5C7480",
+ "keepTop": true,
+ "pulledClear": true,
+ "nameHi": "Nothing planned",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "nothing",
+      "hinglish": "nothing",
+      "hindi": "nothing"
+     },
+     "x": 26,
+     "y": 64,
+     "w": 200,
+     "size": 34,
+     "face": "serif",
+     "min": 20,
+     "loose": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       5
+      ],
+      [
+       0,
+       -3
+      ],
+      [
+       2,
+       7
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       3,
+       -5
+      ],
+      [
+       1,
+       4
+      ]
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "title2",
+     "text": {
+      "en": "planned",
+      "hinglish": "planned",
+      "hindi": "planned"
+     },
+     "x": 196,
+     "y": 418,
+     "w": 140,
+     "size": 34,
+     "face": "serif",
+     "min": 20,
+     "loose": [
+      [
+       0,
+       2
+      ],
+      [
+       1,
+       -6
+      ],
+      [
+       2,
+       4
+      ],
+      [
+       0,
+       -2
+      ],
+      [
+       2,
+       8
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 120,
+     "y": 150,
+     "w": 264,
+     "h": 150,
+     "lone": [
+      120,
+      360
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 120,
+     "y": 64,
+     "w": 272,
+     "h": 190,
+     "lone": [
+      120,
+      336
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 64,
+     "y": 190,
+     "w": 180,
+     "h": 226
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -40,
+     "y": 0,
+     "w": 400,
+     "h": 450,
+     "slice": true,
+     "fy": 0.1
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "call-her-sofa",
+  "train-mist",
+  "call-her-phone",
+  "call-her-look"
+ ]
+}

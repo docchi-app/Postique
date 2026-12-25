@@ -477,9 +477,11 @@ async function studio(d: New, batch: Design[] = []) {
   const areas = parts.flat().filter(big).map((p) => p.w * Math.max(0, Math.min(450, p.y + p.h) - Math.max(0, p.y)));
   const ratio = Math.max(...areas) / Math.min(...areas);
   if (areas.length > 1 && ratio < 4) fail.push(`Even photos: the largest photo is ${two(ratio)} times the smallest in area (at least 4).`);
-  const top = Math.max(0, ...ink.map((e) => e.w.size));
-  const wide = Math.max(0, ...ink.filter((e) => e.w.size >= top * 0.9 || /^(title|big)/.test(e.w.key)).map((e) => (e.b.x1 - e.b.x0) / 360));
-  if (wide < 0.7) fail.push(`Small title: the widest title fills ${pc(wide)} of the slide's width (at least 70%).`);
+  // Few words (D-127): photos carry the design; a slide or a whole design may have none.
+  const lettered = d.slides.map((_, i) => ink.filter((e) => e.i === i).reduce((sum, e) => sum + (e.b.x1 - e.b.x0) * (e.b.y1 - e.b.y0), 0) / (360 * 450));
+  lettered.forEach((v, i) => v > 0.12 && fail.push(`Wordy: the words take ${pc(v)} of slide ${i + 1} (at most 12%).`));
+  const withWords = lettered.filter((v) => v > 0).length;
+  if (d.slides.length > 3 && withWords > (d.slides.length * 2) / 3) fail.push(`Wordy: ${withWords} of ${d.slides.length} slides have words (at most two in three).`);
   const white = (x: Design) => x.slides.some((s) => expand(s.parts).some((p) => p.kind === 'photo' && isWhite(p)));
   const others = batch.filter((o) => o.id !== d.id && white(o));
   if (white(d) && others.length >= 2) fail.push(`White edges: white-edged prints here and in ${others.length} others of the batch (${others.map((o) => o.id).join(', ')}); at most 2 designs.`);

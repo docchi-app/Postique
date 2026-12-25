@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "id": "d-still-up",
+ "name": "Still up",
+ "nameHi": "Still up",
+ "about": "friends",
+ "paper": "#0C0E14",
+ "fibres": false,
+ "ink": "#F4E9D2",
+ "accent": "#F4E9D2",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Still up",
+      "hinglish": "Still up",
+      "hindi": "Still up"
+     },
+     "x": 26,
+     "y": 60,
+     "w": 316,
+     "size": 44,
+     "face": "serif",
+     "italic": true
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": -50,
+     "y": 96,
+     "w": 460,
+     "h": 460,
+     "fy": 0.6
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 110,
+     "y": 66,
+     "w": 330,
+     "h": 330
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 104,
+     "y": 24,
+     "w": 206,
+     "h": 206
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": -90,
+     "y": 130,
+     "w": 480,
+     "h": 480
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "good morning",
+      "hinglish": "good morning",
+      "hindi": "good morning"
+     },
+     "x": 338,
+     "y": 424,
+     "w": 280,
+     "size": 30,
+     "face": "serif",
+     "italic": true,
+     "align": "right",
+     "lines": 1,
+     "lead": 0.9,
+     "up": true
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "sunset-silhouette",
+  "night-city-neon",
+  "sparkler",
+  "friends-sunset-backs",
+  "shore-picnic",
+  "popcorn-movie",
+  "diya-diwali",
+  "golden-field"
+ ]
+}

@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "d-bad-small-title",
- "name": "small-title",
- "nameHi": "small-title",
+ "id": "d-bad-wordy",
+ "name": "wordy",
+ "nameHi": "wordy",
  "paper": "#F4EFE4",
  "ink": "#1C1A17",
  "accent": "#B3402A",
@@ -27,7 +27,7 @@
      },
      "x": 24,
      "y": 402,
-     "size": 44,
+     "size": 66,
      "w": 330,
      "face": "sans",
      "lines": 1
@@ -68,21 +68,21 @@
      "x": 24,
      "y": 60,
      "w": 250,
-     "h": 260
+     "h": 230
     },
     {
      "kind": "word",
      "key": "close",
      "text": {
-      "en": "Home by dark",
-      "hinglish": "Home by dark"
+      "en": "Home by dark\nwith wet shoes",
+      "hinglish": "Home by dark\nwith wet shoes"
      },
      "x": 24,
-     "y": 392,
-     "size": 34,
-     "w": 300,
+     "y": 362,
+     "size": 54,
+     "w": 330,
      "face": "serif",
-     "lines": 1
+     "lines": 2
     }
    ]
   }

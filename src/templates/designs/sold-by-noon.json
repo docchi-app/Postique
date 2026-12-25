@@ -1,0 +1,221 @@
+{
+ "schema": 1,
+ "id": "d-sold-by-noon",
+ "name": "Sold by noon",
+ "about": "shop",
+ "paper": "#24405A",
+ "ink": "#F4E3C6",
+ "accent": "#F4E3C6",
+ "fibres": false,
+ "keepTop": true,
+ "pulledClear": true,
+ "nameHi": "Sold by noon",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 410,
+     "h": 384,
+     "lone": [
+      0,
+      360
+     ],
+     "fy": 0
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Sold by noon",
+      "hinglish": "Sold by noon",
+      "hindi": "Sold by noon"
+     },
+     "x": 22,
+     "y": 428,
+     "w": 320,
+     "size": 34,
+     "face": "sans",
+     "lines": 1,
+     "min": 20,
+     "up": true,
+     "lead": 0.88,
+     "weight": 800
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 62,
+     "y": 0,
+     "w": 348,
+     "h": 390,
+     "lone": [
+      62,
+      360
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "hour",
+     "text": {
+      "en": "6:10",
+      "hinglish": "6:10",
+      "hindi": "6:10"
+     },
+     "x": 62,
+     "y": 424,
+     "w": 276,
+     "size": 22,
+     "face": "sans",
+     "weight": 600
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 62,
+     "y": 0,
+     "w": 348,
+     "h": 390,
+     "lone": [
+      62,
+      360
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "hour",
+     "text": {
+      "en": "9:15",
+      "hinglish": "9:15",
+      "hindi": "9:15"
+     },
+     "x": 62,
+     "y": 48,
+     "w": 276,
+     "size": 22,
+     "face": "sans",
+     "weight": 600
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 62,
+     "y": 68,
+     "w": 348,
+     "h": 382,
+     "lone": [
+      62,
+      360
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 110,
+     "y": 68,
+     "w": 300,
+     "h": 322,
+     "lone": [
+      110,
+      360
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 62,
+     "y": 0,
+     "w": 298,
+     "h": 300
+    },
+    {
+     "kind": "word",
+     "key": "price",
+     "text": {
+      "en": "₹2,400",
+      "hinglish": "₹2,400",
+      "hindi": "₹2,400"
+     },
+     "x": 62,
+     "y": 358,
+     "w": 276,
+     "size": 44,
+     "face": "sans",
+     "weight": 800
+    },
+    {
+     "kind": "word",
+     "key": "order",
+     "text": {
+      "en": "message to order",
+      "hinglish": "message to order",
+      "hindi": "message to order"
+     },
+     "x": 62,
+     "y": 388,
+     "w": 270,
+     "size": 18,
+     "face": "sans",
+     "lines": 1,
+     "weight": 500,
+     "lead": 1.3
+    }
+   ]
+  }
+ ],
+ "added": [
+  {
+   "text": {
+    "en": "11:05",
+    "hinglish": "11:05",
+    "hindi": "11:05"
+   }
+  },
+  {
+   "text": {
+    "en": "11:20",
+    "hinglish": "11:20",
+    "hindi": "11:20"
+   }
+  },
+  {
+   "text": {
+    "en": "11:45",
+    "hinglish": "11:45",
+    "hindi": "11:45"
+   }
+  }
+ ],
+ "samples": [
+  "carver-grinder",
+  "carver-bench",
+  "old-bench",
+  "carver-paints",
+  "carver-hands",
+  "carver-brush",
+  "tool-wall"
+ ]
+}

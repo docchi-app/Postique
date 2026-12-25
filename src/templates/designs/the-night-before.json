@@ -1,0 +1,117 @@
+{
+ "schema": 1,
+ "id": "d-the-night-before",
+ "name": "The night before",
+ "nameHi": "The night before",
+ "about": "wedding",
+ "paper": "#0F3D31",
+ "fibres": false,
+ "ink": "#FBEFD2",
+ "accent": "#F2C14E",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 56,
+     "y": 20,
+     "w": 344,
+     "h": 430,
+     "top": "round",
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "The night before",
+      "hinglish": "The night before",
+      "hindi": "The night before"
+     },
+     "x": 76,
+     "y": 426,
+     "w": 268,
+     "size": 30,
+     "lines": 1,
+     "lead": 1,
+     "face": "poster"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 100,
+     "y": 0,
+     "w": 306,
+     "h": 450,
+     "slice": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 70,
+     "y": 96,
+     "w": 140,
+     "h": 354,
+     "top": "round"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 234,
+     "y": 0,
+     "w": 166,
+     "h": 450,
+     "slice": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 64,
+     "y": 0,
+     "w": 256,
+     "h": 450,
+     "slice": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": -40,
+     "y": 0,
+     "w": 400,
+     "h": 450
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "mehndi-face",
+  "marigold-strings",
+  "mehndi-diya",
+  "bangle-help",
+  "mehndi-palms",
+  "mehndi-circle",
+  "bride-bangles",
+  "haldi-palms",
+  "haldi-hands",
+  "bride-feet"
+ ]
+}
