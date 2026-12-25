@@ -143,6 +143,7 @@ echo "== draft nudge =="
 cold
 cdp '__pqTestNotify.clearLedger()' > /dev/null
 cdp '__pqTestNotify.clearDrafts()' --await > /dev/null
+# A notification calls the template by its short name (NOTIF_NAME in src/ui/homeSplit.ts): "Album", not "Album pages" as on Home.
 A=$(cdp '__pqTestNotify.seedDraft({tpl:"w5-album",have:5,total:8})' --await | tr -d '"')
 note "seeded draft A=$A (3 photos left)"
 home_key
@@ -168,15 +169,15 @@ else
   pt=$(jq -r '.publicTitle // ""' <<< "$item"); pb=$(jq -r '.publicBody // ""' <<< "$item")
   t=$(jq -r '.title // ""' <<< "$item"); b=$(jq -r '.body // ""' <<< "$item")
   if [ -n "$pt" ] && [ -n "$pb" ]; then ok "the item carries a public title and body"; else fail "public title/body missing in the item: $item"; fi
-  if grep -qi 'Album pages' <<< "$pt $pb"; then fail "the public text names the template: $pt / $pb"; else ok "public text does not name the template"; fi
+  if grep -qi 'Album' <<< "$pt $pb"; then fail "the public text names the template: $pt / $pb"; else ok "public text does not name the template"; fi
   if grep -qE '[0-9]|photo' <<< "$pt $pb"; then fail "the public text carries a count or a photo word: $pt / $pb"; else ok "public text carries no count"; fi
   if [ "$pt" != "$t" ] && [ "$pb" != "$b" ]; then ok "public title and body differ from the private ones"; else fail "public text equals the private text: title '$t' / '$pt', body '$b' / '$pb'"; fi
 fi
-rec=$(wait_shade 90 'Album pages') && ok "a draft notification was posted" || { fail "no draft notification in 90 s"; echo "$rec" > "$OUT/shade-missing.txt"; adb logcat -d > "$OUT/logcat.txt"; exit 1; }
+rec=$(wait_shade 90 '[Yy]our Album( |$|\))') && ok "a draft notification was posted" || { fail "no draft notification in 90 s"; echo "$rec" > "$OUT/shade-missing.txt"; adb logcat -d > "$OUT/logcat.txt"; exit 1; }
 echo "$rec" > "$OUT/shade-draft.txt"
 grep -q 'channel=draft_reminders' <<< "$rec" && ok "channel Draft reminders" || fail "not on the draft_reminders channel"
 grep -qE 'vis=PRIVATE|visibility=PRIVATE|vis=0' <<< "$rec" && ok "lock-screen visibility PRIVATE" || fail "visibility is not PRIVATE"
-grep -q 'Album pages' <<< "$rec" && ok "title names the template (Album pages)" || fail "title lacks the template name"
+grep -qE '[Yy]our Album( |$|\))' <<< "$rec" && ok "title names the template (Album)" || fail "title lacks the template name"
 grep -qE '3 (more )?photos?' <<< "$rec" && ok "body says 3 photos are left" || fail "body lacks the photo count"
 # The lock screen shows the public version. The dump prints it as a nested Notification without its text, so this checks that it exists; its words
 # (generic, no template, no count) come from src/notify/copy.ts, which qa/notify-copy.mjs checks.
@@ -207,7 +208,7 @@ echo "$lockui" > "$OUT/lock-public.xml"
 adb exec-out screencap -p > "$OUT/lock-public.png"
 if grep -q 'Your draft is still buffering' <<< "$lockui"; then ok "lock screen shows the public title"; else fail "lock screen does not show the public title (see lock-public.png / lock-public.xml)"; fi
 if grep -q 'Tap to pick it back up' <<< "$lockui"; then ok "lock screen shows the public text"; else fail "lock screen does not show the public text"; fi
-if grep -q 'Album pages' <<< "$lockui"; then fail "lock screen shows the template name"; else ok "lock screen does not show the template name"; fi
+if grep -q 'Album' <<< "$lockui"; then fail "lock screen shows the template name"; else ok "lock screen does not show the template name"; fi
 adb shell wm size reset > /dev/null 2>&1
 sleep 2
 # Back to an unlocked phone for the tap scenarios below: no PIN, no keyguard, shade closed.
@@ -227,7 +228,7 @@ if grep -qE 'exactAllowReason=(permission|policy_permission)' "$OUT/alarm.txt"; 
 
 echo "== tap, app killed =="
 adb shell am kill "$PKG"; sleep 2
-if tap_until 'Album pages' killed "draft opened $A" 40; then ok "tap with the app killed opened draft $A"; else fail "tap (app killed) did not open draft $A (opened: $(last_opened))"; fi
+if tap_until '[Yy]our Album( |$)' killed "draft opened $A" 40; then ok "tap with the app killed opened draft $A"; else fail "tap (app killed) did not open draft $A (opened: $(last_opened))"; fi
 adb exec-out screencap -p > "$OUT/after-tap-killed.png"
 
 echo "== tap, app in the background =="
