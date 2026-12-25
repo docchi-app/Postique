@@ -22,7 +22,7 @@ const ph = (k, o = {}) => ({ shape: 0.75, faces: [], light: 'fine', colour: [0, 
 const soft = { sharp: 10, soft: true };
 const shot = (k, o = {}) => { const r = ph(k, o); return { r, img: { el: {}, w: 100 * r.shape, h: 100, info: { ow: 1000 * r.shape, oh: 1000, state: 'done', refine: 'done', kind: r.faces.length ? 'face' : 'none', faces: r.faces, focus: null } } }; };
 const size = (list, kinds) => list.filter((f) => kinds.includes(f.kind)).reduce((n, f) => n + f.slots.length, 0);
-const each = (go) => { assert.equal(DESIGNS.length, 27); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
+const each = (go) => { assert.equal(DESIGNS.length, 37); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
 
 /** The photos slide by slide, as a person sees them. */
 const read = (t, seq, order) => viewOf(t, seq).map((s) => order[s]);

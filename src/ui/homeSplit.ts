@@ -52,6 +52,15 @@ const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profil
 export const NAMED: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['d-till-the-lights', 'One evening, from day to dark', { isNew: true }],
+      ['d-what-we-ate', 'Everything you ate, edge to edge', { isNew: true }],
+      ['d-the-night-before', 'Mehndi, marigolds, the night before', { isNew: true }],
+      ['d-roll-3', 'Your photos like a roll of film', { isNew: true }],
+      ['d-everyone-stayed', 'One party, on tilted prints', { isNew: true }],
+      ['d-in-the-car', 'A road trip and the talk in the car', { isNew: true }],
+      ['d-still-up', 'A night out, sunset to sunrise', { isNew: true }],
+      ['d-nothing-planned', 'A slow day, small and quiet', { isNew: true }],
+      ['d-closer', 'Small photos that keep coming nearer', { isNew: true }],
       ['d-out-all-day', 'One long day, over one wide view', { isNew: true }],
       ['d-just-one-photo', 'One group photo, the long way round', { isNew: true }],
       ['d-dabba', 'A week of lunches, one tin at a time', { isNew: true }],
@@ -111,6 +120,7 @@ export const NAMED: Record<Side, HomeCard[]> = {
   ).flatMap(card),
   creator: (
     [
+      ['d-sold-by-noon', 'A day in your shop, by the clock', { isNew: true }],
       ['d-six-yards', 'Your sarees, like a lookbook', { isNew: true }],
       ['d-since-1987', 'Your craft, and the years in it', { isNew: true }],
       WRAPPED12,
@@ -151,6 +161,16 @@ export const NOTIF_NAME: Record<string, string> = {
   'd-two-days-udaipur': 'Udaipur trip',
   'd-six-yards': 'Six yards',
   'd-out-all-day': 'Out all day',
+  'd-till-the-lights': 'Evening post',
+  'd-what-we-ate': 'Food post',
+  'd-the-night-before': 'Mehndi post',
+  'd-roll-3': 'Film roll',
+  'd-everyone-stayed': 'Party post',
+  'd-in-the-car': 'Road trip',
+  'd-still-up': 'Night out',
+  'd-nothing-planned': 'Slow day',
+  'd-closer': 'Closer',
+  'd-sold-by-noon': 'Shop post',
   'd-just-one-photo': 'One photo',
   'd-dabba': 'Dabba',
   'd-new-keys': 'New keys',

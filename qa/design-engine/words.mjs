@@ -13,7 +13,7 @@ import { chromium, makeChecker, URL_ } from '../drafts-lib.mjs';
 const { st, check } = makeChecker();
 const rest = process.argv.slice(2);
 const dir = new URL('../../src/templates/designs/', import.meta.url);
-const ids = ['didi-ki-shaadi', 'two-days-udaipur', 'december-kept', 'sea-line', 'her-hands', 'six-yards'];
+const ids = rest.length ? rest.map((x) => x.replace(/^d-/, '')) : ['didi-ki-shaadi', 'two-days-udaipur', 'december-kept', 'sea-line', 'her-hands', 'six-yards'];
 const json = Object.fromEntries(ids.map((f) => JSON.parse(readFileSync(new URL(`${f}.json`, dir), 'utf8'))).map((d) => [d.id, d]));
 
 /** Page side of `list`, for one design. */
@@ -30,6 +30,7 @@ async function measure([id, lang]) {
     type: { ...DEFAULT_TYPE, pack: t.typeDefault ?? 'original' },
     photos: Array.from({ length: Math.max(1, S.seqSlots(t, full)) }, (_, i) => sampleImg(smp[i % smp.length] ?? 'portrait', 'full')),
   };
+  await t.ready?.(input.text); // its own letters: until they are in, a word is not drawn
   const pages = S.slidesOf(t, full, input.text);
   const H = slideView(t, 0).h;
   const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -177,7 +178,9 @@ async function list() {
         if (!good && process.env.SHOTS) writeFileSync(`${process.env.SHOTS}/${id}-${j.key}-${j.side}.png`, Buffer.from(j.shot.split(',')[1], 'base64'));
         if (!good) (cut++, console.log(`FAIL ${id} join ${j.key} ${j.side}: saved slides changed ${j.changed}, strip slides changed ${j.off}, strip against saved ${JSON.stringify(j.seam)}, box ${j.box.x.toFixed(0)}..${(j.box.x + j.box.w).toFixed(0)}, ink ${j.ink?.x0}..${j.ink?.x1}`));
       }
-      check(`${id}: ${joins.length} moves against a join stay on their slide`, !cut && joins.length > 0, cut ? `${cut} bad` : '');
+      // A design may have no word between its first and last slide (D-127): nothing to push then.
+      const between = json[id].slides.slice(1, -1).some((x) => x.parts.some((p) => p.kind === 'word'));
+      check(`${id}: ${joins.length} moves against a join stay on their slide`, !cut && joins.length > 0 === between, cut ? `${cut} bad` : '');
       await page.close();
     }
   }

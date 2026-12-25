@@ -1,0 +1,177 @@
+{
+ "schema": 1,
+ "id": "d-roll-3",
+ "name": "Roll 3",
+ "about": "trip",
+ "paper": "#0B0A0A",
+ "ink": "#F3E9DC",
+ "accent": "#FFA04A",
+ "fibres": false,
+ "keepTop": true,
+ "pulledClear": true,
+ "nameHi": "Roll 3",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -76,
+     "y": 0,
+     "w": 486,
+     "h": 450,
+     "lone": [
+      -76,
+      360
+     ],
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "roll 3",
+      "hinglish": "roll 3",
+      "hindi": "roll 3"
+     },
+     "x": 338,
+     "y": 424,
+     "w": 200,
+     "size": 22,
+     "face": "mono",
+     "col": "#FFA04A",
+     "weight": 500,
+     "align": "right"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 62,
+     "y": 76,
+     "w": 348,
+     "h": 274,
+     "lone": [
+      62,
+      360
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "date",
+     "text": {
+      "en": "24 3 12",
+      "hinglish": "24 3 12",
+      "hindi": "24 3 12"
+     },
+     "x": 62,
+     "y": 376,
+     "w": 200,
+     "size": 17,
+     "face": "mono",
+     "col": "#FFA04A",
+     "weight": 500,
+     "align": "left"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 62,
+     "y": 22,
+     "w": 348,
+     "h": 406,
+     "lone": [
+      62,
+      360
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 62,
+     "y": 22,
+     "w": 128,
+     "h": 240
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 202,
+     "y": 22,
+     "w": 208,
+     "h": 406,
+     "lone": [
+      202,
+      360
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 62,
+     "y": 22,
+     "w": 276,
+     "h": 406,
+     "light": [
+      "#FFC38A",
+      "#FF7A3A"
+     ],
+     "tint": [
+      "#FF7A2A",
+      0.12
+     ]
+    }
+   ]
+  }
+ ],
+ "added": [
+  {
+   "text": {
+    "en": "24 3 20",
+    "hinglish": "24 3 20",
+    "hindi": "24 3 20"
+   }
+  },
+  {
+   "text": {
+    "en": "24 3 22",
+    "hinglish": "24 3 22",
+    "hindi": "24 3 22"
+   }
+  },
+  {
+   "text": {
+    "en": "24 3 23",
+    "hinglish": "24 3 23",
+    "hindi": "24 3 23"
+   }
+  }
+ ],
+ "samples": [
+  "holi-colour",
+  "autorickshaw",
+  "delhi-lane",
+  "palm-sky",
+  "ladakh-tall",
+  "goa-beach-wide",
+  "spiti-valley",
+  "monsoon-rain",
+  "kerala-backwater",
+  "gokarna-coast"
+ ]
+}

@@ -1,0 +1,156 @@
+{
+ "schema": 1,
+ "id": "d-what-we-ate",
+ "name": "What we ate",
+ "nameHi": "What we ate",
+ "about": "food",
+ "paper": "#FFFFFF",
+ "fibres": false,
+ "ink": "#1B1512",
+ "accent": "#C4401F",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 290
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 294,
+     "w": 150,
+     "h": 156
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 154,
+     "y": 294,
+     "w": 206,
+     "h": 156
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 4,
+     "y": 0,
+     "w": 356,
+     "h": 290
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 4,
+     "y": 294,
+     "w": 176,
+     "h": 156
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 184,
+     "y": 294,
+     "w": 176,
+     "h": 156
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 4,
+     "y": 0,
+     "w": 356,
+     "h": 450
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 4,
+     "y": 0,
+     "w": 196,
+     "h": 282
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 204,
+     "y": 0,
+     "w": 156,
+     "h": 282
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 4,
+     "y": 286,
+     "w": 150,
+     "h": 164
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 158,
+     "y": 286,
+     "w": 202,
+     "h": 164
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 4,
+     "y": 0,
+     "w": 356,
+     "h": 282,
+     "fy": 0.8
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 4,
+     "y": 286,
+     "w": 356,
+     "h": 164
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "maggi-hills",
+  "chai-hand",
+  "dough-hands",
+  "dosa-breakfast",
+  "bowl-kaju",
+  "bowl-masala",
+  "chaat",
+  "bowl-two-curries",
+  "bowl-red-curry",
+  "bowl-aloo-gobi",
+  "biryani",
+  "kulhad-chai",
+  "cafe-window",
+  "bowl-fry-rice"
+ ]
+}

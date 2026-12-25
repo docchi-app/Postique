@@ -1,0 +1,189 @@
+{
+ "schema": 1,
+ "id": "d-in-the-car",
+ "name": "In the car",
+ "nameHi": "In the car",
+ "about": "trip",
+ "paper": "#CDD6D9",
+ "fibres": false,
+ "ink": "#1B2935",
+ "accent": "#7E430F",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 64,
+     "y": 92,
+     "w": 336,
+     "h": 358
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "In the car",
+      "hinglish": "Car mein",
+      "hindi": "Car mein"
+     },
+     "x": 64,
+     "y": 62,
+     "w": 280,
+     "size": 34,
+     "lines": 1,
+     "min": 28,
+     "face": "sans",
+     "weight": 600
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 64,
+     "y": 0,
+     "w": 336,
+     "h": 364
+    },
+    {
+     "kind": "word",
+     "key": "one",
+     "text": {
+      "en": "window up or down?",
+      "hinglish": "window upar ya neeche?",
+      "hindi": "window upar ya neeche?"
+     },
+     "x": 64,
+     "y": 396,
+     "w": 272,
+     "size": 18,
+     "face": "sans",
+     "weight": 700,
+     "lines": 1
+    },
+    {
+     "kind": "word",
+     "key": "two",
+     "text": {
+      "en": "down",
+      "hinglish": "neeche",
+      "hindi": "neeche"
+     },
+     "x": 64,
+     "y": 422,
+     "w": 272,
+     "size": 18,
+     "face": "sans",
+     "weight": 400,
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 64,
+     "y": 92,
+     "w": 296,
+     "h": 358
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 400,
+     "h": 450
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 64,
+     "y": 0,
+     "w": 296,
+     "h": 364
+    },
+    {
+     "kind": "word",
+     "key": "here",
+     "text": {
+      "en": "we're here",
+      "hinglish": "aa gaye",
+      "hindi": "aa gaye"
+     },
+     "x": 64,
+     "y": 396,
+     "w": 272,
+     "size": 18,
+     "face": "sans",
+     "weight": 700,
+     "lines": 1
+    },
+    {
+     "kind": "word",
+     "key": "already",
+     "text": {
+      "en": "already?",
+      "hinglish": "itni jaldi?",
+      "hindi": "itni jaldi?"
+     },
+     "x": 64,
+     "y": 422,
+     "w": 272,
+     "size": 18,
+     "face": "sans",
+     "weight": 400,
+     "lines": 1
+    }
+   ]
+  }
+ ],
+ "added": [
+  {
+   "text": {
+    "en": "are you asleep?",
+    "hinglish": "so gaya kya?",
+    "hindi": "so gaya kya?"
+   }
+  },
+  {
+   "text": {
+    "en": "was that our turn?",
+    "hinglish": "yahi mudna tha na?",
+    "hindi": "yahi mudna tha na?"
+   }
+  },
+  {
+   "text": {
+    "en": "who has the charger?",
+    "hinglish": "charger kiske paas hai?",
+    "hindi": "charger kiske paas hai?"
+   }
+  }
+ ],
+ "samples": [
+  "road-trip-feet",
+  "monsoon-rain",
+  "himachal-road",
+  "friends-roadtrip",
+  "vintage-then",
+  "spiti-valley",
+  "sunset-tall",
+  "goa-beach-wide"
+ ]
+}

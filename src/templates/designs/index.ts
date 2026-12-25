@@ -28,6 +28,16 @@ import newKeysB from './new-keys-b.json';
 import twoCitiesB from './two-cities-b.json';
 import oneLongSentenceB from './one-long-sentence-b.json';
 import outAllDay from './out-all-day.json';
+import tillTheLights from './till-the-lights.json';
+import whatWeAte from './what-we-ate.json';
+import theNightBefore from './the-night-before.json';
+import roll3 from './roll-3.json';
+import everyoneStayed from './everyone-stayed.json';
+import inTheCar from './in-the-car.json';
+import stillUp from './still-up.json';
+import nothingPlanned from './nothing-planned.json';
+import closer from './closer.json';
+import soldByNoon from './sold-by-noon.json';
 
 /** The designs the app has, as they are in their JSON files. Home lists the carousels in src/ui/homeSplit.ts. */
 export const LIVE: unknown[] = [
@@ -39,6 +49,9 @@ export const LIVE: unknown[] = [
   rightHere, lookAgain, roundAgain, roundAgainB, thisAndThis, openBook, bothKept,
   // Out all day (December 2026): the first design with a photo behind the whole post.
   outAllDay,
+  // Batch 2 (December 2026, D-127): photos first, few words or none.
+  tillTheLights, whatWeAte, theNightBefore, roll3, everyoneStayed,
+  inTheCar, stillUp, nothingPlanned, closer, soldByNoon,
 ];
 
 export const DESIGNS = compileLive(LIVE);

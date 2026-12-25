@@ -305,7 +305,10 @@ const TOOLS: Tool[] = ['photos', 'words', 'look', 'colour', 'type'];
 /** A Reel has the Music tool, second (Photos · Music · Look · Words · Colour · Type). */
 const REEL_TOOLS: Tool[] = ['photos', 'music', 'look', 'words', 'colour', 'type'];
 /** A Personal design's tools. Colour is left out when the design offers only one. */
-const ownTools = (tpl: Draft['tpl']): Tool[] => (tpl.beat ? REEL_TOOLS : TOOLS).filter((t) => t !== 'colour' || tpl.accents.length > 1);
+const wordy = (tpl: Draft['tpl']) => tpl.fields.length > 0;
+/** The tools of a template. A design without a single word (D-127) has no Words and no Type. */
+const ownTools = (tpl: Draft['tpl']): Tool[] =>
+  (tpl.beat ? REEL_TOOLS : TOOLS).filter((t) => (t !== 'colour' || tpl.accents.length > 1) && ((t !== 'words' && t !== 'type') || wordy(tpl)));
 
 /** Editor strings (English | Hindi). */
 export const V2S = {
@@ -343,6 +346,7 @@ export const V2S = {
     howBest: 'Works best with',
     howGeneric: ['Add your photos: tap Photos, then Add.', 'Tap a word on the card to type your own.', 'Try a look, then Preview to save.'],
     coachA: 'Tap a photo or a word on the card to change it.',
+    coachPhoto: 'Tap a photo on the card to change it.',
     more: 'More room',
     less: 'Less room',
     allPhotosOpen: 'All photos',
@@ -395,6 +399,7 @@ export const V2S = {
     howBest: 'इनके लिए सबसे अच्छा',
     howGeneric: ['फ़ोटो जोड़ने के लिए फ़ोटो खोलें, फिर जोड़ें।', 'अपने शब्द लिखने के लिए कार्ड पर शब्द पर टैप करें।', 'एक लुक चुनें, फिर प्रीव्यू में सेव करें।'],
     coachA: 'कार्ड पर फ़ोटो या शब्द पर टैप करके बदलें।',
+    coachPhoto: 'कार्ड पर फ़ोटो पर टैप करके बदलें।',
     more: 'ज़्यादा जगह',
     less: 'कम जगह',
     allPhotosOpen: 'सभी फ़ोटो',
@@ -2955,7 +2960,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     return () => (on.forEach((f) => f()), ro.disconnect());
   }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
-  const statusText = undo ? undo.label : (said ?? hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
+  const statusText = undo ? undo.label : (said ?? hint ?? (coach && coachOk && !narrow ? (wordy(d.tpl) ? t2.coachA : t2.coachPhoto) : null));
   const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledCounted}/${counted}` : toolLabel(tool);
   const head = (
     <div
@@ -3034,7 +3039,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (Math.abs(dy) >= 2) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: ease });
   }, [open, detent, desktop, kb, howOpen]);
   // The how-to card: today's guide for this template (or three generic lines), in the sheet so the picture stays in view.
-  const howSteps = guide ? guide.steps.map((x) => x[lang === 'hi' ? 1 : 0]) : t2.howGeneric;
+  const howSteps = guide ? guide.steps.map((x) => x[lang === 'hi' ? 1 : 0]) : t2.howGeneric.filter((_, i) => i !== 1 || wordy(d.tpl));
   const howBody = (
     <div className="how">
       {guide && (

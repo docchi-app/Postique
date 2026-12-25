@@ -97,6 +97,8 @@ async function run(path) {
     } else check('a single post cannot add or remove', (await add.getAttribute('aria-disabled')) === 'true');
 
     // Drag the photo under a point of the live slide; does the picture change?
+    // A cover held at its top (`fy: 0`) has room upwards only.
+    const way = design.slides[0].parts.find((p) => p.kind === 'photo')?.fy === 0 ? -7 : 7;
     const drag = async (slide, fx, fy) => {
       await page.locator(`.v2 [aria-label="Go to slide ${slide} of ${await count()}"]`).first().click();
       const before = await pic();
@@ -120,7 +122,7 @@ async function run(path) {
       await page.screenshot({ path: `${shots}/${file}-tap${slide}.png` });
       await touch('touchStart');
       await page.waitForTimeout(500);
-      for (let i = 1; i <= 8; i++) await touch('touchMove', i * 7, i * 7);
+      for (let i = 1; i <= 8; i++) await touch('touchMove', i * way, i * way);
       await touch('touchEnd');
       const after = await pic();
       await page.screenshot({ path: `${shots}/${file}-drag${slide}.png` });
@@ -132,28 +134,33 @@ async function run(path) {
     // Only where slide 3 has a blurred ground under that point.
     if (!single && design.slides[2].parts.some((p) => p.kind === 'photo' && p.frame === 'full' && (p.blur || p.same !== undefined))) check('drag on a blurred photo', await drag(3, 0.17, 0.3));
 
-    await page.getByRole('button', { name: /^Words$/ }).or(page.getByRole('tab', { name: /^Words$/ })).first().click();
-    await page.waitForTimeout(500);
-    const input = page.locator('input:not([type=file]):not([type=range]), textarea').first();
-    const word0 = await pic();
-    await input.fill('एक नई शाम');
-    await input.blur();
-    const typed = await pic();
-    await input.fill('चाँदनी रात में छत पर बैठे हम सब दोस्त पुराने गीत गाते रहे और सुबह तक बातें चलती रहीं');
-    await input.blur();
-    check('long Hindi is drawn', (await pic()) !== typed);
-    await page.screenshot({ path: `${shots}/${file}-hindi.png` });
-    await input.fill('एक नई शाम');
-    await input.blur();
-    await page.waitForTimeout(300);
-    check('words edit', typed !== word0);
-    const lang = await page.evaluate(async ([single]) => {
-      const { setOf } = await import('/src/ui/seqEdit.ts');
-      const field = { key: 'title' };
-      const tpl = { seq: { head: single ? [] : [{ fields: [field] }], body: [{ fields: [field] }] } };
-      return setOf({ tpl, seq: [{ id: 'b1', v: 0 }], text: { [single ? 'b1.title' : 'title']: 'शाम' } }, false);
-    }, [single]);
-    check('Hindi is noticed', lang === 'hindi', lang);
+    if (!design.slides.some((x) => x.parts.some((p) => p.kind === 'word'))) {
+      const tools = await page.locator('.v2-bar .v2-tool').allInnerTexts();
+      check('no word in it: no Words and no Type tool', tools.length >= 2 && !tools.some((t) => /Words|Type/.test(t)), tools.join(', '));
+    } else {
+      await page.getByRole('button', { name: /^Words$/ }).or(page.getByRole('tab', { name: /^Words$/ })).first().click();
+      await page.waitForTimeout(500);
+      const input = page.locator('input:not([type=file]):not([type=range]), textarea').first();
+      const word0 = await pic();
+      await input.fill('एक नई शाम');
+      await input.blur();
+      const typed = await pic();
+      await input.fill('चाँदनी रात में छत पर बैठे हम सब दोस्त पुराने गीत गाते रहे और सुबह तक बातें चलती रहीं');
+      await input.blur();
+      check('long Hindi is drawn', (await pic()) !== typed);
+      await page.screenshot({ path: `${shots}/${file}-hindi.png` });
+      await input.fill('एक नई शाम');
+      await input.blur();
+      await page.waitForTimeout(300);
+      check('words edit', typed !== word0);
+      const lang = await page.evaluate(async ([single]) => {
+        const { setOf } = await import('/src/ui/seqEdit.ts');
+        const field = { key: 'title' };
+        const tpl = { seq: { head: single ? [] : [{ fields: [field] }], body: [{ fields: [field] }] } };
+        return setOf({ tpl, seq: [{ id: 'b1', v: 0 }], text: { [single ? 'b1.title' : 'title']: 'शाम' } }, false);
+      }, [single]);
+      check('Hindi is noticed', lang === 'hindi', lang);
+    }
 
     // Leave, come back after a reload, open the saved draft.
     await page.locator(`.v2 [aria-label="Go to slide 1 of ${await count()}"]`).first().click();

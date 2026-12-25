@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "id": "d-till-the-lights",
+ "name": "Till the lights came on",
+ "nameHi": "Till the lights came on",
+ "about": "trip",
+ "paper": "#F1E9DD",
+ "fibres": false,
+ "ink": "#26172E",
+ "accent": "#B4492F",
+ "keepTop": true,
+ "pulledClear": true,
+ "ground": {
+  "kind": "fade",
+  "cols": [
+   "#E4EBEC",
+   "#F6E3C8",
+   "#F6C79A",
+   "#EEA184",
+   "#CF8A97",
+   "#A97BA0",
+   "#3A2C55"
+  ]
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 150,
+     "w": 336,
+     "h": 300
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Till the lights came on",
+      "hinglish": "Till the lights came on",
+      "hindi": "Till the lights came on"
+     },
+     "x": 24,
+     "y": 62,
+     "w": 312,
+     "size": 32,
+     "lines": 2,
+     "lead": 0.86,
+     "face": "poster"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -24,
+     "y": 110,
+     "w": 196,
+     "h": 340
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 172,
+     "y": 220,
+     "w": 212,
+     "h": 230,
+     "lone": [
+      172,
+      336
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 64,
+     "w": 438,
+     "h": 386,
+     "lone": [
+      24,
+      336
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 102,
+     "y": 200,
+     "w": 234,
+     "h": 250
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -24,
+     "y": 0,
+     "w": 384,
+     "h": 450,
+     "slice": true,
+     "lone": [
+      -24,
+      360
+     ]
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "gokarna-coast",
+  "goa-beach-wide",
+  "friends-three",
+  "mumbai-seaface",
+  "friends-citylights",
+  "concert-crowd",
+  "silhouette-window",
+  "monsoon-rain",
+  "delhi-lane",
+  "holi-colour"
+ ]
+}

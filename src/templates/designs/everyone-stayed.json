@@ -1,0 +1,149 @@
+{
+ "schema": 1,
+ "id": "d-everyone-stayed",
+ "name": "Everyone stayed",
+ "nameHi": "Everyone stayed",
+ "about": "friends",
+ "paper": "#1B2024",
+ "fibres": false,
+ "ink": "#FFFFFF",
+ "accent": "#F2C14E",
+ "keepTop": true,
+ "pulledClear": true,
+ "ground": {
+  "kind": "fade",
+  "cols": [
+   "#4A3222",
+   "#4A3222"
+  ]
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 26,
+     "y": 96,
+     "w": 364,
+     "h": 262,
+     "rot": -0.035
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Everyone stayed",
+      "hinglish": "Everyone stayed",
+      "hindi": "Everyone stayed"
+     },
+     "x": 26,
+     "y": 58,
+     "w": 322,
+     "size": 34,
+     "lines": 1,
+     "lead": 0.9,
+     "face": "sans",
+     "weight": 800
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 50,
+     "y": 190,
+     "w": 290,
+     "h": 206,
+     "rot": 0.03
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 92,
+     "w": 360,
+     "h": 266
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 36,
+     "y": 74,
+     "w": 340,
+     "h": 244,
+     "rot": -0.03
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 48,
+     "y": 50,
+     "w": 226,
+     "h": 160,
+     "rot": 0.045
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 76,
+     "y": 206,
+     "w": 300,
+     "h": 212,
+     "rot": -0.03
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 36,
+     "y": 66,
+     "w": 340,
+     "h": 246,
+     "rot": 0.025
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 40,
+     "y": 160,
+     "w": 300,
+     "h": 206,
+     "rot": -0.03
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "selfie-best",
+  "selfie-pout",
+  "selfie-table",
+  "selfie-thumb",
+  "selfie-blink",
+  "selfie-shout",
+  "selfie-wave",
+  "selfie-notready",
+  "friends-dhaba"
+ ]
+}
