@@ -52,6 +52,7 @@ const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profil
 export const NAMED: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['d-out-all-day', 'One long day, over one wide view', { isNew: true }],
       ['d-just-one-photo', 'One group photo, the long way round', { isNew: true }],
       ['d-dabba', 'A week of lunches, one tin at a time', { isNew: true }],
       ['d-new-keys', 'Your new home, room by room', { isNew: true }],
@@ -147,6 +148,7 @@ export const NOTIF_NAME: Record<string, string> = {
   'd-her-hands': 'Her hands',
   'd-two-days-udaipur': 'Udaipur trip',
   'd-six-yards': 'Six yards',
+  'd-out-all-day': 'Out all day',
   'd-just-one-photo': 'One photo',
   'd-dabba': 'Dabba',
   'd-new-keys': 'New keys',

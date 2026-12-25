@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "id": "d-ground-fade",
+ "name": "ground-fade",
+ "nameHi": "ground-fade",
+ "paper": "#ECE8DF",
+ "ink": "#2B2723",
+ "accent": "#A8452E",
+ "keepTop": true,
+ "ground": {
+  "kind": "fade",
+  "cols": [
+   "#F2C879",
+   "#D9694A",
+   "#2A2140"
+  ]
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 40,
+     "y": 150,
+     "w": 280,
+     "h": 300
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "till the light went",
+      "hinglish": "till the light went",
+      "hindi": "till the light went"
+     },
+     "x": 180,
+     "y": 90,
+     "w": 300,
+     "size": 34,
+     "face": "serif",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 40,
+     "w": 300,
+     "h": 330
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 60,
+     "y": 60,
+     "w": 260,
+     "h": 260
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "home by nine",
+      "hinglish": "home by nine",
+      "hindi": "home by nine"
+     },
+     "x": 190,
+     "y": 390,
+     "w": 280,
+     "size": 26,
+     "face": "serif",
+     "align": "center",
+     "col": "#fff"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "dupatta-turned",
+  "friends-dhaba",
+  "hands-linked",
+  "friends-beach-backs",
+  "chai-hand",
+  "bangles-hands",
+  "sand-feet"
+ ]
+}

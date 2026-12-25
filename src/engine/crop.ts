@@ -1,5 +1,6 @@
 import { SLIDE_W, type CropBias, type CropPick, type Face, type Img, type Pan, type PhotoInfo } from './types';
 import { findPlace, type Near } from './design/place';
+import { figuresIn, wholeAt } from './design/whole';
 
 export const MAX_PAN_ZOOM = 4;
 /** Below 1 only in a design whose own zoom was taken back to keep a face whole; `cover()` never lets a gap show. */
@@ -367,20 +368,28 @@ function solveJoin(cfg: Cfg, g: Room): Spot {
 /** Answers for designs, kept: the look for one takes a few milliseconds and a preview asks every frame. */
 const known = new WeakMap<object, Map<string, Spot>>();
 /** A design's photo: `near` knows what lies on it, so faces are kept clear of that too, both ways (design/place.ts). */
-function solveNear(cfg: Cfg, g: Room, near: Near, s: DOMMatrix, x: number, y: number): Spot {
+function solveNear(cfg: Cfg, g: Room, near: Near, s: DOMMatrix, x: number, y: number, img: Img): Spot {
   const at = { fx: 0, fy: 0 };
   solve(cfg, g.dw, g.dh, g.w, g.h, g.fy, at, g.fx, near.top);
   const r = (v: number) => Math.round(v * 100) / 100;
   const o = { dx: r((g.w - g.dw) * at.fx), dy: r((g.h - g.dh) * at.fy) };
   const spot = (dx: number, dy: number, z: number, own: boolean): Spot => ({ cx: (g.w / 2 - dx) / (g.dw * z), cy: (g.h / 2 - dy) / (g.dh * z), z, own });
   // Both lists come from one answer of the finder, so either names it.
-  const list = cfg.faces ?? cfg.maybe;
+  const cols = near.whole ? figuresIn(img, !cfg.faces) : null;
+  const list = cfg.faces ?? cfg.maybe ?? cols;
   if (!list) return spot(o.dx, o.dy, 1, false);
   const f = { a: s.a, b: s.b, c: s.c, d: s.d, e: r(s.a * x + s.c * y + s.e), f: r(s.b * x + s.d * y + s.f - near.lift), w: r(g.w), h: r(g.h), dw: r(g.dw), dh: r(g.dh) };
-  const key = [cfg.bias, JSON.stringify(near.cut), cfg.maybe?.length, o.dx, o.dy, r(f.b * 10), f.e, f.f, f.w, f.h, f.dw, near.wide, ...[...near.over, ...near.words].flatMap((q) => [r(q.x), r(q.y), r(q.hw), r(q.hh)])].join();
+  const key = [cfg.bias, JSON.stringify(near.cut), near.whole, cfg.maybe?.length, o.dx, o.dy, r(f.b * 10), f.e, f.f, f.w, f.h, f.dw, near.wide, ...[...near.over, ...near.words].flatMap((q) => [r(q.x), r(q.y), r(q.hw), r(q.hh)])].join();
   let mine = known.get(list);
   if (!mine) known.set(list, (mine = new Map()));
   let hit = mine.get(key);
+  if (!hit && (cols || (near.whole && cfg.faces))) {
+    // A slice only moves sideways: its height is the slide's, and a closer crop would cut more.
+    const at0 = -o.dx / g.dw;
+    const to = wholeAt(cfg.faces ?? [], cfg.maybe ?? [], cols, g.w / g.dw, at0, g.joins.map((j) => j / g.w));
+    if (mine.size > 40) mine.clear();
+    mine.set(key, (hit = spot(to === null ? o.dx : r(-to * g.dw), o.dy, 1, to !== null)));
+  }
   if (!hit) {
     const { place, moved } = findPlace(cfg.faces ?? [], f, near, o, cfg.bias === 'auto', cfg.maybe ?? []);
     if (mine.size > 40) mine.clear();
@@ -404,7 +413,7 @@ export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, 
   const info = img.info;
   // The person's own place wins: no moving clear of a join.
   if (img.pan) return null;
-  if (strip.ctx !== ctx || !info || info.state === 'pending' || !(info.faces.length || (near && info.maybe?.length))) return null;
+  if (strip.ctx !== ctx || !info || info.state === 'pending' || !(info.faces.length || (near && (near.whole || info.maybe?.length)))) return null;
   const s = strip.inv!.multiply(m);
   if (!(s.a > 0.5)) return null;
   const round = (v: number) => Math.round(v * 1000) / 1000;
@@ -426,7 +435,7 @@ export function joinCrop(ctx: CanvasRenderingContext2D, img: Img, m: DOMMatrix, 
   const g: Room = { w, h, dw, dh, fx, fy, to: Math.min(w, to === undefined ? w : to - x), inset, joins, k };
   const cfg = cfgOf(img);
   const e = cropLive.on ? easeState(info, cfg) : null;
-  const best = (c: Cfg) => (near ? solveNear(c, g, near, s, x, y) : solveJoin(c, g));
+  const best = (c: Cfg) => (near ? solveNear(c, g, near, s, x, y, img) : solveJoin(c, g));
   const end = best(cfg);
   const p = e ? easeOut((cropLive.now - e.t0) / EASE_MS) : 1;
   if (p >= 1) return end.own ? { ...end, size: end.z } : null;

@@ -1,5 +1,6 @@
 import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
+import { countedSpots } from '../ui/seqEdit';
 import * as db from './db';
 import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
@@ -182,8 +183,8 @@ class Saver {
       status,
       bytes: files.reduce((n, f) => n + f.size, 0) + json.length * 2,
       photoIds: [...files.map((f) => photoIdOf(f)!), ...keptPhotoIds(id)],
-      have: draft.raw.filter((r) => r?.src).length,
-      total: visibleSlots(draft),
+      have: draft.raw.filter((r, i) => r?.src && (!draft.tpl.seq?.ground || i < countedSpots(draft))).length,
+      total: draft.seq ? countedSpots(draft) : visibleSlots(draft),
     };
   }
 

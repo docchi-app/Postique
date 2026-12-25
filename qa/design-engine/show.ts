@@ -1,11 +1,12 @@
 /* The page behind show.mjs: draws a design, or an old template, as one long strip. */
 import { compileDesign } from '../../src/engine/design/compile';
 import { expand, layLoose, layWord } from '../../src/engine/design/parts';
+import { groundFit } from '../../src/engine/design/ground';
 import type { Design, WordPart } from '../../src/engine/design/types';
 import { fontsReady } from '../../src/engine/fonts';
 import { renderFrame } from '../../src/engine/render';
 import { renderSlide } from '../../src/engine/design/slide';
-import { defaultSeq, seqOfLength, seqPages, seqText, samplesOf } from '../../src/engine/seq';
+import { defaultSeq, groundAt, seqOfLength, seqPages, seqText, samplesOf } from '../../src/engine/seq';
 import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import type { Img, PhotoInfo, SeqSlide, Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
@@ -15,9 +16,11 @@ import { cuts } from './cuts.ts';
 import { drags } from './drag.ts';
 import { paper } from './paper.ts';
 import { facePhotos, findAll } from './faces';
-import { judge } from './faults';
+import { judge, wouldFail } from './faults';
 
 export type Set = 'en' | 'hindi' | 'plain' | 'faces';
+/** Samples whose people stand far apart and off the middle: where the middle between them is (share of the width), so a plain photo has all of them in it. */
+const BOTH: Record<string, number> = { 'shore-hands': 0.665 };
 /** A sample made to look like an ordinary phone photo: upright 3:4 or wide 4:3, off-centre, flat, a little yellow, noisy. No crop help comes with it (`plainFound` runs the finder). */
 function plain(id: string, i: number): Img {
   const src = sampleImg(id, 'full');
@@ -30,7 +33,8 @@ function plain(id: string, i: number): Img {
   // A wide photo from a tall sample keeps its top: nobody frames a photo without the heads.
   const tall = src.h > src.w && w > h;
   const at = (room: number, k: number) => -Math.max(0, Math.min(room, room * k + (i % 3 - 1) * 40));
-  g.drawImage(src.el, at(src.w * s - w, f.x), tall ? 0 : at(src.h * s - h, f.y), src.w * s, src.h * s);
+  const left = BOTH[id] === undefined ? at(src.w * s - w, f.x) : -Math.max(0, Math.min(src.w * s - w, src.w * s * BOTH[id] - w / 2));
+  g.drawImage(src.el, left, tall ? 0 : at(src.h * s - h, f.y), src.w * s, src.h * s);
   const px = g.getImageData(0, 0, w, h);
   const day = i % 4 === 3 ? 0.72 : 1;
   let r = 7 + i * 131;
@@ -62,7 +66,16 @@ async function plainFound(ids: string[]): Promise<Img[]> {
   return list;
 }
 
+/** A plain ground photo is as small as an ordinary phone photo: the app never picks one like that (`groundFit`), so the drawn ground shows, as it does there. */
+async function plainPhotos(t: Template, seq: SeqSlide[], ids: string[]): Promise<Img[]> {
+  const at = groundAt(t, seq);
+  const list = await plainFound(ids);
+  return at >= 0 && !groundFit(list[at]) ? list.filter((_, i) => i !== at) : list;
+}
+
 export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = defaultSeq(t.seq!), photos?: Img[], bare = false) {
+  // The design's own faces, before anything is drawn.
+  await t.ready?.({});
   const ids = samplesOf(t, seq);
   await Promise.all(ids.map((s) => loadSample(s, 'full', true)));
   const n = seqPages(t.seq!, seq);
@@ -71,7 +84,7 @@ export async function draw(t: Template, set: Set, k: number, seq: SeqSlide[] = d
   const text = set === 'hindi' ? { ...seqText(t, seq, 'en'), ...seqText(t, seq, 'hindi') } : seqText(t, seq, 'en');
   if (bare) for (const key of Object.keys(text)) text[key as keyof typeof text] = ' ' as never;
   const inputOf = (ph: Img[]) => ({ template: t, photos: ph, text, accent: t.accents[0], watermark: false, type: DEFAULT_TYPE, seq });
-  const ph = photos ?? (set === 'faces' ? await facePhotos(ids.length, (p) => inputOf(p) as never) : set === 'plain' ? await plainFound(ids) : ids.map((s) => sampleImg(s, 'full')));
+  const ph = photos ?? (set === 'faces' ? await facePhotos(ids.length, (p) => inputOf(p) as never) : set === 'plain' ? await plainPhotos(t, seq, ids) : ids.map((s) => sampleImg(s, 'full')));
   const input = inputOf(ph);
   await t.ready?.(text);
   renderFrame(c, input as never, 9);
@@ -141,13 +154,29 @@ const api = {
   },
   find: findAll,
   judge,
+  wouldFail,
+  /** The covers side by side, each 110 px wide, as they stand in a profile grid. */
+  async covers(list: Design[]) {
+    const [W, H, gap, cols] = [110, 137.5, 3, 3];
+    const sheet = document.createElement('canvas');
+    [sheet.width, sheet.height] = [cols * (W + gap) + gap, Math.ceil(list.length / cols) * (H + gap) + gap];
+    const g = sheet.getContext('2d')!;
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, sheet.width, sheet.height);
+    g.imageSmoothingQuality = 'high';
+    for (const [i, d] of list.entries()) {
+      const { c } = await draw(compileDesign(d), 'en', 1);
+      g.drawImage(c, 0, 0, 360, 450, gap + (i % cols) * (W + gap), gap + Math.floor(i / cols) * (H + gap), W, H);
+    }
+    return jpg(sheet, 0.95);
+  },
   cuts: (d: Design) => cuts(d),
   drags: (d: Design) => drags(d),
   paper,
   /** Every slide drawn alone (as it is saved), against the same slide in the strip: the number of differing pixels. */
-  async alone(d: Design, set: Set = 'en') {
+  async alone(d: Design, set: Set = 'en', bodies?: number) {
     const t = compileDesign(d);
-    const { c, n, input } = await draw(t, set, 1);
+    const { c, n, input } = await draw(t, set, 1, bodies ? seqOfLength(t.seq!, bodies) : undefined);
     const one = document.createElement('canvas');
     [one.width, one.height] = [360, 450];
     return Array.from({ length: n }, (_, i) => {

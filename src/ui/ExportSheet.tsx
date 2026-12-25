@@ -7,6 +7,7 @@ import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipe
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { toast } from '../platform/toast';
+import { groundAt } from '../engine/seq';
 import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, PhotoGone, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
@@ -22,7 +23,7 @@ import { Still } from '../brand/stills';
 import { slideView, STILL_TIME } from '../engine/render';
 import { SLIDE_H, TILE_H, TILE_W } from '../engine/types';
 import { picker, visibleSlots, type Draft } from './Editor';
-import { savedDraft } from './seqEdit';
+import { countedSpots, savedDraft } from './seqEdit';
 import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
 import { draftInput } from './draftInput';
@@ -167,9 +168,11 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
    * photo never gets a sample: it is filled with a soft blur of the nearest photo the person added (see neutral.ts).
    * Cancel stops it after the photo being made; the copies made so far are freed.
    */
-  async function prepare(side: number, report: (p: number) => void, signal: AbortSignal): Promise<Img[]> {
+  async function prepare(base: number, report: (p: number) => void, signal: AbortSignal): Promise<Img[]> {
     const used = visibleSlots(sv);
-    const filled = Array.from({ length: used }, (_, i) => !!sv.raw[i]);
+    const back = sv.seq ? groundAt(sv.tpl, sv.seq) : -1;
+    const side = sideOf(base, back < 0 ? used : back);
+    const filled = Array.from({ length: used }, (_, i) => i !== back && !!sv.raw[i]);
     // A photo repeated by `savedDraft` is prepared once: both spots draw the same copy.
     const made = new Map<string, Img>();
     const ids = new Map<Img, number>();
@@ -192,7 +195,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       }
       // The person's crop pick travels with the photo, so the file is cropped like the preview.
       const pick = withCrop(i, sv.crop?.[k]);
-      const best = await forExport(pick, zoomedSide(pick, side));
+      // The photo behind the whole post is stretched over all slides: it keeps every pixel this kind of file can hold.
+      const best = await forExport(pick, k === back ? base : zoomedSide(pick, side));
       const out = applyFilter(best, d.filter, d.strength);
       // The unfiltered copy is no longer needed: release its memory now.
       if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
@@ -259,8 +263,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       if (ac.signal.aborted) throw new CancelledError();
       await sv.tpl.ready?.(draftInput(sv).text);
       await settleFaces(sv.raw);
-      const used = visibleSlots(sv);
-      const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p), ac.signal);
+      const photos = await prepare(VIDEO_SIDE, (p) => setSilent(0.15 * p), ac.signal);
       let o: Exported;
       try {
         if (ac.signal.aborted) throw new CancelledError();
@@ -341,7 +344,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         // Slides first (4096 px photos), then the video (2560 px photos), so only one set is in memory.
         const slidesShare = makeVideo ? 0.3 : 1;
         if (makeSlides) {
-          const photos = await prepare(sideOf(IMAGE_SIDE, used), (p) => setTarget(slidesShare * 0.3 * p), ac.signal);
+          const photos = await prepare(IMAGE_SIDE, (p) => setTarget(slidesShare * 0.3 * p), ac.signal);
           try {
             await new Promise((r) => setTimeout(r, 60));
             res = await exportImages({ ...base, photos }, (p) => setTarget(slidesShare * (0.3 + 0.7 * p)), ac.signal);
@@ -352,7 +355,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         }
         if (makeVideo) {
           const from = makeSlides ? slidesShare : 0;
-          const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p), ac.signal);
+          const photos = await prepare(VIDEO_SIDE, (p) => setTarget(from + (1 - from) * 0.08 * p), ac.signal);
           try {
             if (ac.signal.aborted) throw new CancelledError();
             res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)), slow)];
@@ -363,7 +366,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
           took('video', 'swipe video');
         }
       } else {
-        const side = sideOf(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
+        const side = kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE;
         const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p), ac.signal);
         const input = { ...base, photos };
         if (kind === 'video') {
@@ -417,12 +420,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         .filter((v, i, all) => v.soft && i < visibleSlots(sv) && (sv === d || all.findIndex((w, j) => w.soft && sv.raw[j] === sv.raw[i]) === i)).length,
     [d, sv],
   );
-  const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
+  // An empty ground is no gap: the design draws its own.
+  const spots = Array.from({ length: d.seq ? countedSpots(d) : visibleSlots(d) }, (_, i) => i);
+  const emptySpots = spots.filter((i) => !d.raw[i]).length;
   // A design with its own pages leaves the empty ones out and fills any other empty spot with a photo again (savedDraft).
   const spotsOut = d.raw.length - sv.raw.length;
   const pagesOut = d.seq && sv.seq ? d.seq.length - sv.seq.length : 0;
   // With no photo of their own in any visible spot there is nothing to make a file from.
-  const noPhotos = emptySpots === visibleSlots(d);
+  const noPhotos = emptySpots === spots.length;
 
   const label = swipe ? (makeVideo && makeSlides ? s.makingBoth : makeVideo ? s.makingSwipe : s.makingSlides) : kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
 

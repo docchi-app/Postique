@@ -1,0 +1,115 @@
+{
+ "schema": 1,
+ "id": "d-ground-photo",
+ "name": "ground-photo",
+ "nameHi": "ground-photo",
+ "paper": "#ECE8DF",
+ "ink": "#2B2723",
+ "accent": "#A8452E",
+ "keepTop": true,
+ "ground": {
+  "kind": "photo",
+  "sample": "friends-citylights",
+  "fy": 0.45,
+  "else": {
+   "kind": "fade",
+   "cols": [
+    "#26323A",
+    "#3A4A4E",
+    "#1E262B"
+   ]
+  },
+  "shade": "top"
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 70,
+     "y": 130,
+     "w": 220,
+     "h": 270,
+     "rot": -0.03
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "the hill above town",
+      "hinglish": "the hill above town",
+      "hindi": "the hill above town"
+     },
+     "x": 180,
+     "y": 70,
+     "w": 300,
+     "size": 40,
+     "face": "serif",
+     "align": "center",
+     "col": "#FFFFFF"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 40,
+     "y": 70,
+     "w": 190,
+     "h": 240,
+     "rot": 0.03
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 190,
+     "y": 230,
+     "w": 150,
+     "h": 180,
+     "rot": -0.05
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 60,
+     "y": 150,
+     "w": 240,
+     "h": 250,
+     "rot": 0.02
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "one more hour",
+      "hinglish": "one more hour",
+      "hindi": "one more hour"
+     },
+     "x": 180,
+     "y": 80,
+     "w": 300,
+     "size": 32,
+     "face": "serif",
+     "align": "center",
+     "col": "#FFFFFF"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "dupatta-turned",
+  "friends-dhaba",
+  "hands-linked",
+  "friends-two-now",
+  "friends-roadtrip",
+  "sand-feet",
+  "bangles-hands"
+ ]
+}

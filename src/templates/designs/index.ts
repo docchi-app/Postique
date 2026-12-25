@@ -25,6 +25,7 @@ import bothKept from './both-kept.json';
 import newKeysB from './new-keys-b.json';
 import twoCitiesB from './two-cities-b.json';
 import oneLongSentenceB from './one-long-sentence-b.json';
+import outAllDay from './out-all-day.json';
 
 /** The designs the app has, as they are in their JSON files. Home lists the carousels in src/ui/homeSplit.ts. */
 export const LIVE: unknown[] = [
@@ -34,6 +35,8 @@ export const LIVE: unknown[] = [
   newKeysB, twoCitiesB, oneLongSentenceB,
   // Single posts: the first four hold 1 photo, the others 2. Not on Home: they open from the person's own photos.
   rightHere, lookAgain, roundAgain, roundAgainB, thisAndThis, openBook, bothKept,
+  // Out all day (December 2026): the first design with a photo behind the whole post.
+  outAllDay,
 ];
 
 export const DESIGNS = compileLive(LIVE);
