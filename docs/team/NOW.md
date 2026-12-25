@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-25 13:45 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
+Updated 2026-12-25 14:14 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
@@ -10,14 +10,14 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 2. Brand kit, 8d1f9e94 (native API 5: older APKs get no web updates, the owner installs the new one).
 3. The three fixed carousels in place of the old ones, e514fcbf. Android run 51725711589 green.
 4. **Out all day** (`d-out-all-day`, was proof A), 261869f6. With it: the person's background photo no longer drops out after "Another design" twice. Android run 51731110113 all green.
-5. **Window seat and Hold my hand for few photos** (new ids, the old ones retired; old drafts keep theirs), 45d4b1da. Pages green on the 2nd try: `creator-check` went over its own 120 s limit with every check passed; if it happens again make the check faster, don't lift the limit. Android run 51749479947: only `ota` red ("AC2 no rollback line": the rollback itself worked, its log line was missing); re-run once, its result is not read yet.
+5. **Window seat and Hold my hand for few photos** (new ids, the old ones retired; old drafts keep theirs), 45d4b1da. Pages green on the 2nd try: `creator-check` went over its own 120 s limit with every check passed; if it happens again make the check faster, don't lift the limit. Android run 51749479947: only `ota` red ("AC2 no rollback line": the rollback itself worked, its log line was missing); re-run once and passed: the whole run is green.
 - Birthday, Tips and Product carousel **stay** (owner, 25 Dec). Proofs B, C, D, E, F were not chosen: pictures only, on their branches (`feat/proof-b/c/d/f`, `feat/design-fog`).
 - Out all day, known and small: at 3 slides only the cover photo is left; two photos touch at a join at 8 and 10 slides; a title can cover the body of somebody low on the left; a slice may move by ~3 % of the photo when the same draft opens its photos at another size (nobody gets cut). Figures are looked for on the editor's 1280 px copy, kept per photo.
 
 ## Running: next things, in this order (owner: "start with next things what's in the list")
 Owner, 25 Dec: "No add text for now, just turning text. Yes put them. Start the designs also in parallel" (D-126).
 - **Turning words:** built on `feat/turn-words` (features/turn-words.md), being checked; the owner sees it, then main.
-- **Batch 2, 12 designs:** features/batch2-ideas.md; four designers on `feat/batch2-a..d`; then one look over all, pictures to the owner, only kept ones go live.
+- **Batch 2, 12 designs:** drawn and corrected once, on `feat/batch2-a..d`, none live. Numbered pictures went to the owner 25 Dec: 1 the-night-before, 2 what-we-ate, 3 sold-by-noon, 4 still-up, 5 everyone-stayed, 6 in-the-car, 7 roll-3, 8 nothing-planned, 9 till-the-lights, 10 closer, 11 this-one, 12 all-three (lead's advice: drop 11 and 12). **Waiting for Keep / Change / Drop.** Then: the auto-rickshaw photo stays in one design only, merge the kept ones, `judge --batch --against` over all of them, release.
 - **3b. Carousel faults:** weak with 3 photos (D-110: more designs shrink to 3 or 4; window-seat and hold-my-hand done; Window seat at 4 or 5 photos: the two on the "FIRST" slide stay small); two-days-udaipur and just-one-photo repeat at 4; Photo on photo cuts a face at the far right; prints over faces; long Hindi captions end in "…"; Hindi native read; slow scroll on Home; real phone pass.
 - Session nesting: lead 17 is at depth 7 of 8. A lead it creates (depth 8) can't create sessions of its own; so the next lead is best started by the owner.
 - **4. Reels, later:** features/engines.md; notes on da/reels-engine and study/music-engine.
