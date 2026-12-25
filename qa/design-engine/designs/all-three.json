@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "d-all-three",
+ "name": "All three",
+ "nameHi": "All three",
+ "about": "family",
+ "paper": "#DDE7E4",
+ "fibres": false,
+ "ink": "#143F3A",
+ "accent": "#143F3A",
+ "keepTop": true,
+ "slides": [
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 0, "y": 0, "w": 116, "h": 276},
+   {"kind": "photo", "frame": "thin", "x": 122, "y": 36, "w": 116, "h": 276},
+   {"kind": "photo", "frame": "thin", "x": 244, "y": 72, "w": 116, "h": 276},
+   {"kind": "word", "key": "title", "text": {"en": "ALL THREE", "hinglish": "ALL THREE", "hindi": "ALL THREE"}, "x": 22, "y": 430, "w": 316, "size": 88, "face": "narrow", "ink": [78, 4], "lines": 2}
+  ]}
+ ],
+ "samples": ["saree-wind", "saree-walk", "saree-back"]
+}

@@ -1,0 +1,41 @@
+{
+ "schema": 1,
+ "id": "d-still-up",
+ "name": "Still up",
+ "nameHi": "Still up",
+ "about": "friends",
+ "paper": "#0C0E14",
+ "fibres": false,
+ "ink": "#F4E9D2",
+ "accent": "#F4E9D2",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {"parts": [
+   {"kind": "word", "key": "title", "text": {"en": "Still up", "hinglish": "Still up", "hindi": "Still up"}, "x": 22, "y": 126, "w": 316, "size": 112, "face": "serif", "italic": true},
+   {"kind": "photo", "frame": "circle", "x": -50, "y": 180, "w": 460, "h": 460, "fy": 0.6}
+  ]},
+  {"parts": [
+   {"kind": "word", "key": "s1", "text": {"en": "nobody said\ngoodnight", "hinglish": "nobody said\ngoodnight", "hindi": "nobody said\ngoodnight"}, "x": 26, "y": 52, "w": 200, "size": 26, "face": "serif", "italic": true, "lines": 2, "lead": 1.05},
+   {"kind": "photo", "frame": "circle", "x": 156, "y": 84, "w": 276, "h": 276}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "circle", "x": 96, "y": 30, "w": 190, "h": 190},
+   {"kind": "word", "key": "s2", "text": {"en": "past three", "hinglish": "past three", "hindi": "past three"}, "x": 26, "y": 424, "w": 170, "size": 26, "face": "serif", "italic": true}
+  ]},
+  {"parts": [
+   {"kind": "word", "key": "s3", "text": {"en": "almost light", "hinglish": "almost light", "hindi": "almost light"}, "x": 26, "y": 60, "w": 240, "size": 26, "face": "serif", "italic": true},
+   {"kind": "photo", "frame": "circle", "x": -90, "y": 170, "w": 480, "h": 480}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "shade": "foot"},
+   {"kind": "word", "key": "close", "text": {"en": "good\nmorning", "hinglish": "good\nmorning", "hindi": "good\nmorning"}, "x": 338, "y": 424, "w": 280, "size": 64, "face": "serif", "italic": true, "align": "right", "lines": 2, "lead": 0.9, "up": true}
+  ]}
+ ],
+ "added": [
+  {"text": {"en": "one more song", "hinglish": "ek aur gaana", "hindi": "one more song"}},
+  {"text": {"en": "who made tea", "hinglish": "chai kisne banayi", "hindi": "who made tea"}},
+  {"text": {"en": "two, maybe three", "hinglish": "do, shayad teen", "hindi": "two, maybe three"}}
+ ],
+ "samples": ["friends-three", "night-city-neon", "sparkler", "sunset-silhouette", "shore-picnic", "popcorn-movie", "diya-diwali"]
+}
