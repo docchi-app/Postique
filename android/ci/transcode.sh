@@ -137,6 +137,8 @@ SLOW_TOLERANCE=1 CDP="http://127.0.0.1:$PORT" CASES=wav-128-10 OUT="$SYNC" node 
 
 # ---- the same, saved to the gallery and read from the phone's side (B5 + B8): the pulled file is what the owner would have ----
 echo "== B5: saved to the gallery, pulled from the phone =="
+# qa/audio-sync.mjs writes the song. Without it every case below would send an empty song and "lose its music": a fault of this test, not of the app.
+[ -s "$SYNC/song-128.wav" ] || { fail "no test song ($SYNC/song-128.wav): qa/audio-sync.mjs did not get that far, the cases with music cannot run"; exit 1; }
 song=$(base64 -w0 "$SYNC/song-128.wav")
 adb shell "run-as $PKG sh -c 'find cache/out -type f 2>/dev/null'" | tr -d '\r' > "$OUT/cache-before.txt"
 printf '{"fileB64":"%s","start":4.5,"seconds":10,"bpm":128,"save":true}' "$song" > "$OUT/args-save.json"
@@ -172,9 +174,10 @@ SYNC30="$OUT/sync30"
 start_sampler
 # 30 s of 1080x1920 frames on a software emulator took 491-572 s in green runs: the default 600 s answer limit is too tight (runs 231-233), allow 25 min
 SLOW_TOLERANCE=1 CALL_TIMEOUT_S=1500 CDP="http://127.0.0.1:$PORT" CASES=wav-128-30 OUT="$SYNC30" node "$ROOT/qa/audio-sync.mjs" 2>&1 | tee "$OUT/audio-sync-30s.txt"
+sync30=${PIPESTATUS[0]} # read at once: the next command overwrites it
 peak=$(stop_sampler)
 note "30 s Reel: app + WebView memory peak ${peak} MB (dumpsys meminfo PSS; this WebView does not report the page's JS heap)"
-[ "${PIPESTATUS[0]}" = 0 ] && ok "30 s Reel: in sync, AAC-LC, within 15 MB" || fail "30 s Reel failed (see audio-sync-30s.txt)"
+[ "$sync30" = 0 ] && ok "30 s Reel: in sync, AAC-LC, within 15 MB" || fail "30 s Reel failed (see audio-sync-30s.txt)"
 jq -c '.cases[0] | {mb, exportS, peakHeapMB, encoder, audioPath, frames}' "$SYNC30/results.json" 2> /dev/null | tee "$OUT/reel30.json"
 note "30 s Reel: $(jq -r '"\(.exportS|floor) s to export, peak JS heap +\(.peakHeapMB|floor) MB, \(.mb) MB file"' "$OUT/reel30.json" 2> /dev/null)"
 [ "$(jq -r '.frames' "$OUT/reel30.json")" = 900 ] && ok "30 s Reel: 900 frames" || fail "30 s Reel: frames $(jq -r '.frames' "$OUT/reel30.json")"
