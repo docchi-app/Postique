@@ -1,0 +1,215 @@
+{
+ "schema": 1,
+ "id": "d-what-we-ate",
+ "name": "What we ate",
+ "nameHi": "What we ate",
+ "about": "food",
+ "paper": "#FFFFFF",
+ "fibres": false,
+ "ink": "#1B1512",
+ "accent": "#C4401F",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 190,
+     "h": 216
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 194,
+     "y": 0,
+     "w": 238,
+     "h": 216
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "What we\nate",
+      "hinglish": "Kitna\nkhaya",
+      "hindi": "What we\nate"
+     },
+     "x": 22,
+     "y": 318,
+     "w": 316,
+     "size": 96,
+     "lines": 2,
+     "lead": 1,
+     "face": "narrow"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 76,
+     "y": 0,
+     "w": 200,
+     "h": 140
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 220,
+     "w": 276,
+     "h": 230
+    },
+    {
+     "kind": "word",
+     "key": "how",
+     "text": {
+      "en": "mostly with\nour hands",
+      "hinglish": "zyada tar\nhaath se",
+      "hindi": "mostly with\nour hands"
+     },
+     "x": 96,
+     "y": 172,
+     "w": 170,
+     "size": 30,
+     "lines": 2,
+     "lead": 1.15,
+     "face": "narrow"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -80,
+     "y": 0,
+     "w": 400,
+     "h": 450,
+     "slice": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -36,
+     "y": 0,
+     "w": 216,
+     "h": 282
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -36,
+     "y": 286,
+     "w": 166,
+     "h": 164
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 134,
+     "y": 286,
+     "w": 300,
+     "h": 164,
+     "lone": [
+      134,
+      356
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "again",
+     "text": {
+      "en": "second\nhelping,\nobviously",
+      "hinglish": "phir se\nliya",
+      "hindi": "second\nhelping,\nobviously"
+     },
+     "x": 200,
+     "y": 196,
+     "w": 116,
+     "size": 34,
+     "lines": 3,
+     "lead": 1.12,
+     "face": "narrow"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -36,
+     "y": 0,
+     "w": 396,
+     "h": 282
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "and then chai",
+      "hinglish": "aur phir chai",
+      "hindi": "and then chai"
+     },
+     "x": 96,
+     "y": 400,
+     "w": 240,
+     "size": 60,
+     "lines": 1,
+     "face": "narrow"
+    }
+   ]
+  }
+ ],
+ "added": [
+  {
+   "text": {
+    "en": "one more\nplate",
+    "hinglish": "ek aur\nplate",
+    "hindi": "one more\nplate"
+   }
+  },
+  {
+   "text": {
+    "en": "saved you\na bite",
+    "hinglish": "tere liye\nbachaya",
+    "hindi": "saved you\na bite"
+   }
+  },
+  {
+   "text": {
+    "en": "no room\nfor more",
+    "hinglish": "ab jagah\nnahi",
+    "hindi": "no room\nfor more"
+   }
+  }
+ ],
+ "samples": [
+  "maggi-hills",
+  "chai-hand",
+  "dough-hands",
+  "dosa-breakfast",
+  "chaat",
+  "bowl-two-curries",
+  "bowl-aloo-gobi",
+  "mithai",
+  "kulhad-chai",
+  "bowl-fry-rice",
+  "bowl-kaju",
+  "bowl-red-curry",
+  "biryani",
+  "bowl-masala",
+  "cafe-window"
+ ]
+}

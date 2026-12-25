@@ -1,0 +1,49 @@
+{
+ "schema": 1,
+ "id": "d-this-one",
+ "name": "This one",
+ "nameHi": "This one",
+ "about": "any",
+ "paper": "#14161F",
+ "fibres": false,
+ "ink": "#FFF3E0",
+ "accent": "#FFF3E0",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "out of all of them, this one",
+      "hinglish": "itni saari mein se, bas yeh",
+      "hindi": "out of all of them, this one"
+     },
+     "x": 180,
+     "y": 418,
+     "w": 308,
+     "size": 44,
+     "min": 18,
+     "lines": 1,
+     "face": "finger",
+     "align": "center",
+     "rot": -0.03
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "friends-roadtrip"
+ ]
+}

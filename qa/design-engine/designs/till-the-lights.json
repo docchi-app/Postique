@@ -1,0 +1,206 @@
+{
+ "schema": 1,
+ "id": "d-till-the-lights",
+ "name": "Till the lights came on",
+ "nameHi": "Till the lights came on",
+ "about": "any",
+ "paper": "#F1E9DD",
+ "fibres": false,
+ "ink": "#26172E",
+ "accent": "#B4492F",
+ "keepTop": true,
+ "pulledClear": true,
+ "ground": {
+  "kind": "fade",
+  "cols": [
+   "#E4EBEC",
+   "#F6E3C8",
+   "#F6C79A",
+   "#EEA184",
+   "#CF8A97",
+   "#A97BA0",
+   "#3A2C55"
+  ]
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 248,
+     "w": 298,
+     "h": 202
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Till the\nlights\ncame on",
+      "hinglish": "Batti\njalne\ntak",
+      "hindi": "Till the\nlights\ncame on"
+     },
+     "x": 24,
+     "y": 90,
+     "w": 272,
+     "size": 80,
+     "lines": 3,
+     "lead": 0.86,
+     "face": "poster"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -62,
+     "y": 216,
+     "w": 232,
+     "h": 234
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 170,
+     "y": 250,
+     "w": 374,
+     "h": 200,
+     "lone": [
+      170,
+      360
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "first",
+     "text": {
+      "en": "only came\nfor an hour",
+      "hinglish": "bas ek ghante\nke liye aaye the",
+      "hindi": "only came\nfor an hour"
+     },
+     "x": 24,
+     "y": 66,
+     "w": 300,
+     "size": 40,
+     "lines": 2,
+     "lead": 1.05,
+     "face": "poster"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 184,
+     "y": 50,
+     "w": 298,
+     "h": 400,
+     "lone": [
+      184,
+      360
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "sky",
+     "text": {
+      "en": "stayed\nfor\nthe sky",
+      "hinglish": "aasman\nke liye\nruke",
+      "hindi": "stayed\nfor\nthe sky"
+     },
+     "x": 24,
+     "y": 66,
+     "w": 146,
+     "size": 40,
+     "lines": 3,
+     "lead": 1.05,
+     "face": "poster"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 122,
+     "y": 270,
+     "w": 176,
+     "h": 180
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -62,
+     "y": 0,
+     "w": 422,
+     "h": 450,
+     "slice": true,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "and then\nthey did",
+      "hinglish": "aur phir\njal gayi",
+      "hindi": "and then\nthey did"
+     },
+     "x": 24,
+     "y": 424,
+     "w": 312,
+     "size": 64,
+     "lines": 2,
+     "up": true,
+     "lead": 0.92,
+     "face": "poster",
+     "col": "#FFF1DA"
+    }
+   ]
+  }
+ ],
+ "added": [
+  {
+   "text": {
+    "en": "one more\nround",
+    "hinglish": "ek aur\nround",
+    "hindi": "one more\nround"
+   }
+  },
+  {
+   "text": {
+    "en": "got cold,\nstayed anyway",
+    "hinglish": "thand lagi,\nphir bhi ruke",
+    "hindi": "got cold,\nstayed anyway"
+   }
+  },
+  {
+   "text": {
+    "en": "nobody asked\nthe time",
+    "hinglish": "time kisi ne\nnahi poocha",
+    "hindi": "nobody asked\nthe time"
+   }
+  }
+ ],
+ "samples": [
+  "selfie-table",
+  "road-trip-feet",
+  "friends-three",
+  "night-city-neon",
+  "sparkler",
+  "concert-crowd",
+  "mumbai-seaface",
+  "friends-citylights",
+  "silhouette-window",
+  "cake-candles"
+ ]
+}
