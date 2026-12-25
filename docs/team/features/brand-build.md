@@ -35,7 +35,7 @@ Each on its own branch from `main`; the lead joins them on `feat/brand`. Touch o
 ### Contract between the Android launch frame (A) and the opening (C)
 The launch frame is centred on the whole screen; the web page starts below the status bar. Without help the mark jumps.
 - A adds a small JavaScript object `PQLaunch` to the WebView before the page loads: `dy()` = how many CSS px the screen's middle sits below the page's middle (negative = above), known before the first paint; `painted()` = the page has drawn its first frame.
-- The native launch frame stays until `painted()` is called, at most 3 s. It then goes in one cut, no fade, and A fires the window event `pq-launch-gone`.
+- The native launch frame stays until `painted()` is called, at most 10 s. It then goes in one cut, no fade, and A fires the window event `pq-launch-gone`.
 - C draws the same mark, same size, same place as static HTML/CSS in `index.html` (shifted by `dy()`), calls `painted()` after that frame is really on screen, and starts the opening at `pq-launch-gone`, or after 300 ms without it.
 - No `PQLaunch` (website, or an older installed app): shift 0, start after the first frame.
 

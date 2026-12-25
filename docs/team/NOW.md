@@ -1,25 +1,20 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-25 06:30 IST (on branch docs/now-night; not on main yet). Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS (took over from #16 session_01DKV8rhxfrK7jH3MgXDxxad, full; it forwards late messages).
+Updated 2026-12-25 11:05 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
 Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch (D-050). Engine 1 trend scout: features/trend-scout.md.
 
-## Night plan, 25 Dec (owner 00:24: "Think and complete this all till morning I will check everything then")
-- May go live tonight once review and checks pass: leftover bugs, hide Reels + music + Hindi switch, brand kit (with the new APK link ready), weak old carousels hidden (D-123).
-- Not live before the owner sees it: new designs (proof of 6) and anything else new. Have them ready as pictures.
-- Join order: bugs → hide → brand kit → audit. Each: join, Review DA, fixes, one CI run, look at pictures, push, check the live site.
-- Lead 17 stays until morning: the owner set auto-compact at 220K in it (00:36), so no handover to a new lead tonight. Morning message: one, short, with pictures and what is not finished.
+## Live since 25 Dec morning (all the owner's yes, in this order)
+1. Hide Reels, music, Hindi switch, weak carousels + the Cancel fix.
+2. Brand kit, 8d1f9e94 (native API 5: older APKs get no web updates, the owner installs the new one).
+3. The three fixed carousels in place of the old ones, e514fcbf. Android run 51725711589 green.
+4. **Out all day** (`d-out-all-day`, was proof A), 261869f6. With it: the person's background photo no longer drops out after "Another design" twice. Android run 51731110113: look at the result.
+- Birthday, Tips and Product carousel **stay** (owner, 25 Dec). Proofs B, C, D, E, F were not chosen: pictures only, on their branches (`feat/proof-b/c/d/f`, `feat/design-fog`).
+- Out all day, known and small: at 3 slides only the cover photo is left; two photos touch at a join at 8 and 10 slides; a title can cover the body of somebody low on the left; a slice may move by ~3 % of the photo when the same draft opens its photos at another size (nobody gets cut). Figures are looked for on the editor's 1280 px copy, kept per photo.
 
-## Running (25 Dec), order D-122. Older detail: archive/now-2026-12-25.md
-- **1. Leftover bugs: LIVE** as 522fea3 (review `da/left-review`). Android 51657273440: green but `video`, which hit its 25 min limit on a slow runner after its checks passed (run shows cancelled; the next push runs it again). Later, on main before too: Undo dead after an app switch within 5 s of a delete; clock set back loses the last words on reload; "make room" + reload loses words; typing p95 170-200 ms at CPU 4x; red before too: creator-share B1, music-song label, editor-v2 `.v2-tool` nth(4).
-- **2. Hide Reels, music, Hindi switch + weak carousels + Cancel fix: READY, NOT LIVE.** `feat/hide-release` @ 82a3a06 (fast-forward of main 99e0c35, transcode script fix joined, transcode run 51692608670 green). The push to main was refused by the permission check of the session: needs the owner's OK. nativeApi 4: goes ALONE, before the brand kit; its own full Android run is the one on main. Reds that main has too: nativesave (4 checks out of date), seq-saved note text, trending (needs a QA build).
-- **3. Brand kit: READY, NOT LIVE.** `feat/brand-final` @ 1ae08b1, full Android run 51694453687 green, all 16 jobs. Its APK (artifact 17812581137, native API 5) has the same signing certificate as the last main APK; it can be tried before the release: a missing v5 channel is ignored (src/platform/ota.ts:171). Launch pictures looked at: icon, mark and hand-over right on 34. The old cold-start freeze showed once in `sharein` on the emulator (51692709634); the script now saves the main thread's stack when it happens. On API 24 and 28 the page stays black: known, WebView too old (later: a plain "update Android System WebView" screen).
-  - Release steps: after 2 is live and its run is done, merge main into this branch (head without the skip-ci words), push to main (the "Web update for the Android app" step fails, expected: no v5 yet) → when that run is done start pages.yml by hand with `ota_flag=none` once → `ota/dev/v5/manifest.json` must answer 200 → no other push in between. Installed APKs (v4) get nothing new after it: the owner installs the new APK.
-- **4. Carousels** (features/design-thinking-spec.md): `feat/design-next` @ 07eeebd joins the engine work. Six proofs, pictures only, shown from 8 up: **D** 8 (main picture only) `feat/proof-d` @ 36b660e, **A** 8.5 `feat/proof-a` @ ff14b04, **C** 8 `feat/proof-c`, **F** 8 `feat/proof-f` @ 0f6fe67, **E** 8 `feat/design-fog` @ bf8b93d, **B** 8 `feat/proof-b` @ 9978a9d (plain set: slides 5 and 6 broken). Judges: `da/proof-judge-3`, `-4`, `-5` (faults to fix before release are listed there; no polish before the owner has chosen). Licences right for all, the three newest included.
-  - Before any of it goes to main: review the sw.js change of design-type; bundle Unbounded and Space Mono in the APK; bad and saved on the 3 fixed carousels; wait for the owner's yes.
-  - The machine judge fails all 16 good carousels, so its rules are too tight: a report only, the eye decides. To change: side margin 22-30; pace fails only at 3 slides within 1.5x; caption size only for captions; face on a join. Left: join rule, cover in a grid of 8.
-- Ask the owner in the morning: Birthday, Tips and Catalogue (only ones of their kind) stay until replaced?; the 3 fixed carousels (carousel-audit/fixes-2.jpg on feat/carousel-fixes).
+## Running: next things, in this order (owner: "start with next things what's in the list")
+Asked, no answer yet: turning (tilting) a word and "Add text" (own text box) before the 12 new designs? Today a word can be dragged any way inside a small margin, resized, set wider, aligned; not turned; no own box.
 - **3b. Carousel faults:** weak with 3 photos (D-110: more designs shrink to 3 or 4; window-seat and hold-my-hand worst); two-days-udaipur and just-one-photo repeat at 4; the judge's lookalike rule compares photo boxes only; Photo on photo cuts a face at the far right; prints over faces; long Hindi captions end in "…"; Hindi native read; slow scroll on Home; real phone pass. Then batch 2 with the engine, the owner approves each batch of about 12.
 - Session nesting: lead 17 is at depth 7 of 8. A lead it creates (depth 8) can't create sessions of its own; so the next lead is best started by the owner.
 - **4. Reels, later:** features/engines.md; notes on da/reels-engine and study/music-engine.
