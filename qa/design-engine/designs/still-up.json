@@ -24,7 +24,7 @@
    {"kind": "word", "key": "s2", "text": {"en": "past three", "hinglish": "past three", "hindi": "past three"}, "x": 26, "y": 424, "w": 170, "size": 26, "face": "serif", "italic": true}
   ]},
   {"parts": [
-   {"kind": "word", "key": "s3", "text": {"en": "almost light", "hinglish": "almost light", "hindi": "almost light"}, "x": 26, "y": 60, "w": 240, "size": 26, "face": "serif", "italic": true},
+   {"kind": "word", "key": "s3", "text": {"en": "what time is it?", "hinglish": "what time is it?", "hindi": "what time is it?"}, "x": 26, "y": 60, "w": 240, "size": 26, "face": "serif", "italic": true},
    {"kind": "photo", "frame": "circle", "x": -90, "y": 170, "w": 480, "h": 480}
   ]},
   {"parts": [
@@ -34,8 +34,8 @@
  ],
  "added": [
   {"text": {"en": "one more song", "hinglish": "ek aur gaana", "hindi": "one more song"}},
-  {"text": {"en": "who made tea", "hinglish": "chai kisne banayi", "hindi": "who made tea"}},
-  {"text": {"en": "two, maybe three", "hinglish": "do, shayad teen", "hindi": "two, maybe three"}}
+  {"text": {"en": "who made tea?", "hinglish": "chai kisne banayi?", "hindi": "who made tea?"}},
+  {"text": {"en": "almost light", "hinglish": "bas subah hone wali hai", "hindi": "almost light"}}
  ],
- "samples": ["friends-three", "night-city-neon", "sparkler", "sunset-silhouette", "shore-picnic", "popcorn-movie", "diya-diwali"]
+ "samples": ["sunset-silhouette", "night-city-neon", "sparkler", "friends-sunset-backs", "shore-picnic", "popcorn-movie", "diya-diwali", "golden-field"]
 }

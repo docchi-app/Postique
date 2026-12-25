@@ -12,16 +12,16 @@
  "pulledClear": true,
  "slides": [
   {"parts": [
-   {"kind": "word", "key": "title", "text": {"en": "Closer", "hinglish": "Closer", "hindi": "Closer"}, "x": 22, "y": 96, "w": 316, "size": 84, "face": "display", "weight": 700, "ink": [66, 6], "lines": 2},
-   {"kind": "photo", "frame": "thin", "x": 22, "y": 268, "w": 156, "h": 156}
+   {"kind": "word", "key": "title", "text": {"en": "Closer", "hinglish": "Closer", "hindi": "Closer"}, "x": 22, "y": 90, "w": 284, "size": 84, "face": "display", "weight": 700, "ink": [66, 6], "lines": 2},
+   {"kind": "photo", "frame": "thin", "x": 22, "y": 284, "w": 140, "h": 140}
   ]},
   {"parts": [
-   {"kind": "word", "key": "who", "text": {"en": "is that you?", "hinglish": "is that you?", "hindi": "is that you?"}, "x": 22, "y": 364, "w": 205, "size": 24, "face": "display", "weight": 700},
-   {"kind": "photo", "frame": "thin", "x": -40, "y": 122, "w": 272, "h": 200}
+   {"kind": "word", "key": "who", "text": {"en": "is that you?", "hinglish": "is that you?", "hindi": "is that you?"}, "x": 26, "y": 431, "w": 240, "size": 20, "face": "display", "weight": 700},
+   {"kind": "photo", "frame": "thin", "x": -64, "y": 106, "w": 268, "h": 300}
   ]},
   {"parts": [
-   {"kind": "word", "key": "yes", "text": {"en": "it is you", "hinglish": "it is you", "hindi": "it is you"}, "x": 26, "y": 56, "w": 200, "size": 18, "face": "display", "weight": 700},
-   {"kind": "photo", "frame": "thin", "x": -112, "y": 72, "w": 432, "h": 290}
+   {"kind": "word", "key": "yes", "text": {"en": "it is you", "hinglish": "it is you", "hindi": "it is you"}, "x": 26, "y": 66, "w": 240, "size": 20, "face": "display", "weight": 700},
+   {"kind": "photo", "frame": "thin", "x": -90, "y": 84, "w": 342, "h": 236}
   ]},
   {"parts": [
    {"kind": "photo", "frame": "thin", "x": -26, "y": 0, "w": 386, "h": 400},
@@ -33,5 +33,5 @@
   {"text": {"en": "almost", "hinglish": "bas, pahunch gaye", "hindi": "almost"}},
   {"text": {"en": "stay there", "hinglish": "wahin rukna", "hindi": "stay there"}}
  ],
- "samples": ["shore-walk", "shore-hands", "shore-blanket", "shore-hug", "dume-cliffs", "beach-walk-hands", "sunset-tall"]
+ "samples": ["shore-walk", "shore-hands", "shore-blanket", "shore-hug", "beach-walk-hands", "sand-feet", "hands-walk", "couple-fingers"]
 }

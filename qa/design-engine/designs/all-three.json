@@ -4,18 +4,18 @@
  "name": "All three",
  "nameHi": "All three",
  "about": "family",
- "paper": "#DDE7E4",
+ "paper": "#12332F",
  "fibres": false,
- "ink": "#143F3A",
- "accent": "#143F3A",
+ "ink": "#F3DDA8",
+ "accent": "#F3DDA8",
  "keepTop": true,
  "slides": [
   {"parts": [
-   {"kind": "photo", "frame": "thin", "x": 0, "y": 0, "w": 116, "h": 276},
-   {"kind": "photo", "frame": "thin", "x": 122, "y": 36, "w": 116, "h": 276},
-   {"kind": "photo", "frame": "thin", "x": 244, "y": 72, "w": 116, "h": 276},
-   {"kind": "word", "key": "title", "text": {"en": "ALL THREE", "hinglish": "ALL THREE", "hindi": "ALL THREE"}, "x": 22, "y": 430, "w": 316, "size": 88, "face": "narrow", "ink": [78, 4], "lines": 2}
+   {"kind": "photo", "frame": "thin", "x": 86, "y": 0, "w": 274, "h": 364},
+   {"kind": "photo", "frame": "thin", "x": 0, "y": 0, "w": 80, "h": 164},
+   {"kind": "photo", "frame": "thin", "x": 0, "y": 170, "w": 80, "h": 280},
+   {"kind": "word", "key": "title", "text": {"en": "ALL THREE", "hinglish": "ALL THREE", "hindi": "ALL THREE"}, "x": 86, "y": 438, "w": 262, "size": 94, "face": "narrow", "ink": [70, 4], "lines": 1}
   ]}
  ],
- "samples": ["saree-wind", "saree-walk", "saree-back"]
+ "samples": ["saree-back", "saree-silk", "dupatta-turned"]
 }
