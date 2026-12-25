@@ -33,8 +33,8 @@ import outAllDay from './out-all-day.json';
 export const LIVE: unknown[] = [
   didiKiShaadi, twoDaysUdaipur, decemberKept, seaLine, herHands, sixYards,
   justOnePhoto, dabba, newKeys, twoCities, windowSeat, oneLongSentence, holdMyHand, since1987,
-  // The three with a fault put right. The ones without "-b" stay for their drafts and are offered nowhere (src/templates/retired.ts).
-  newKeysB, twoCitiesB, oneLongSentenceB,
+  // The five with a fault put right (the last two: made for few photos). The ones without "-b" stay for their drafts and are offered nowhere (src/templates/retired.ts).
+  newKeysB, twoCitiesB, oneLongSentenceB, windowSeatB, holdMyHandB,
   // Single posts: the first four hold 1 photo, the others 2. Not on Home: they open from the person's own photos.
   rightHere, lookAgain, roundAgain, roundAgainB, thisAndThis, openBook, bothKept,
   // Out all day (December 2026): the first design with a photo behind the whole post.
@@ -49,9 +49,4 @@ export const OFFERED = DESIGNS.filter((t) => !RETIRED.has(t.id));
  * Designs waiting for the owner's yes: in no list of the app, so not on Home, not in Trending and not in "new template" notices.
  * To switch one on, move it into LIVE and follow "Switch on" in docs/team/features/photo-singles-handoff.md.
  */
-export const WAITING: unknown[] = [
-  // For few photos: the one wide photo keeps its height, and the closing words stand at the foot, off the face.
-  windowSeatB,
-  // For few photos: larger prints, whole on their own slide, inside closed outlines.
-  holdMyHandB,
-];
+export const WAITING: unknown[] = [];
