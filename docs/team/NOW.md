@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-25 16:24 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
+Updated 2026-12-25 18:57 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
@@ -17,7 +17,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Running: next things, in this order (owner: "start with next things what's in the list")
 Owner, 25 Dec: "No add text for now, just turning text. Yes put them. Start the designs also in parallel" (D-126).
-- **Batch 2, 12 designs:** drawn and corrected once, on `feat/batch2-a..d`, none live. Numbered pictures went to the owner 25 Dec: 1 the-night-before, 2 what-we-ate, 3 sold-by-noon, 4 still-up, 5 everyone-stayed, 6 in-the-car, 7 roll-3, 8 nothing-planned, 9 till-the-lights, 10 closer, 11 this-one, 12 all-three (lead's advice: drop 11 and 12). Phone mockups sent too. **Waiting for Keep / Change / Drop.** Then: the auto-rickshaw photo stays in one design only, merge the kept ones, `judge --batch --against` over all of them, release.
+- **Batch 2, 12 designs:** drawn and corrected once, on `feat/batch2-a..d`, none live. Numbered pictures went to the owner 25 Dec: 1 the-night-before, 2 what-we-ate, 3 sold-by-noon, 4 still-up, 5 everyone-stayed, 6 in-the-car, 7 roll-3, 8 nothing-planned, 9 till-the-lights, 10 closer, 11 this-one, 12 all-three (lead's advice: drop 11 and 12). Owner on the mockups: the text takes too much space (D-127). So 1 to 10 were redrawn: words on 15 of 51 slides (was 48), 2 and 10 have none; before/after pictures and new mockups sent. The branches still hold the old wordy versions; the new JSONs are only in lead 17's scratchpad (`lt/json`). **Waiting for Keep / Change / Drop.** Then: new JSONs onto the branches, check a design with no words in the app (Words sheet, adding slides), change the judge's 70 % title rule, merge the kept ones, `judge --batch --against` over all of them, release.
 - **3b. Carousel faults:** weak with 3 photos (D-110: more designs shrink to 3 or 4; window-seat and hold-my-hand done; Window seat at 4 or 5 photos: the two on the "FIRST" slide stay small); two-days-udaipur and just-one-photo repeat at 4; Photo on photo cuts a face at the far right; prints over faces; long Hindi captions end in "…"; Hindi native read; slow scroll on Home; real phone pass.
 - Session nesting: lead 17 is at depth 7 of 8. A lead it creates (depth 8) can't create sessions of its own; so the next lead is best started by the owner.
 - **4. Reels, later:** features/engines.md; notes on da/reels-engine and study/music-engine.

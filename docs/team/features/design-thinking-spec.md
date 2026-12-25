@@ -6,7 +6,7 @@ Status: lead's decisions below win over the text after them. Design DA runs besi
 - L2 Q1 yes: the person's own scenery photo runs behind when it is good enough, else the design's own drawn ground. The owner sees it in the proof.
 - L3 Q2 changed: Rozha One was picked for its Hindi. Without that need, slice D draws 6 to 8 free (OFL) Latin display faces plus Anton and Unbounded, which the app already has, on real cover words, and picks at most 3 with clearly different voices (for example: high-contrast poster serif, narrow heavy, painted or cut). Each loads only when a design uses it.
 - L4 The three rough proofs are not good enough. What I see: every photo is a small white-edged print at about the same size, titles are small and polite, the middle is flat, nothing surprises. The proof set must fix this:
-  - Scale: in every post at least one photo fills 60% of a slide or more, and one title fills 70% of the slide's width or more. Largest and smallest photo differ at least 4 times in area.
+  - Scale: in every post at least one photo fills 60% of a slide or more, and words stay small and few, or absent (D-127 replaced the 70% title rule). Largest and smallest photo differ at least 4 times in area.
   - White-edged prints in at most 2 of the 6. Others use bleeds, cut shapes, windows, halves over a join, photos standing on or behind things.
   - The object is drawn well enough to be recognised without the title, with one light and real thickness, or it is left out. No clip art.
   - Every join carries something, and at least one join in the post holds a real surprise (a photo finished on the next slide, the thread entering a frame).

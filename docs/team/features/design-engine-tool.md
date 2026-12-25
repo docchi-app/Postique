@@ -54,7 +54,7 @@ No Hindi words in a design: no Hindi check (D-124). Fields `ground`, `thread`, `
 | Fault | Limit |
 |---|---|
 | Small photos | one photo fills 60% of a slide or more |
-| Small title | one title (key `title`/`big`, or near the largest size) fills 70% of the slide's width |
+| Small title | one title (key `title`/`big`, or near the largest size) fills 70% of the slide's width (**out of date since D-127**: to be changed in the judge before batch 2 is judged) |
 | Even photos | largest ≥ 4× smallest in area (2 photos or more) |
 | White edges | at most 2 designs of the set have white-edged prints; give the others with `--batch other.json` |
 | Left edges | words and straight photos: 0 px apart, or 12 or more |

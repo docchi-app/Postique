@@ -35,4 +35,5 @@ Later: monthly trends (features/trend-scout.md) → engine → judge → owner �
 Counts seen there: 8 to 24 photos over 5 to 15 slides.
 
 ## Rules
+**Few words (D-127).** Start with no words, then add only what the photos can't say. Most slides carry none; a whole design may have none. A title is one small line, never a block that takes the photo's room.
 Samples show people, never animals. Hindi and long words fit. Everyday phone photos must still look good. A colour change alone is never a new design. Runs in Canvas 2D on the phone; no new paid service. Template quality process in START.md.
