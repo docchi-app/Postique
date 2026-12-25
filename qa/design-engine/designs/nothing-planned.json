@@ -17,7 +17,7 @@
    {"kind": "photo", "frame": "thin", "x": 214, "y": 206, "w": 170, "h": 96, "lone": [214, 360]}
   ]},
   {"parts": [
-   {"kind": "photo", "frame": "thin", "x": 300, "y": 64, "w": 168, "h": 112, "lone": [306, 360]},
+   {"kind": "photo", "frame": "thin", "x": 176, "y": 64, "w": 216, "h": 150, "lone": [128, 336]},
    {"kind": "word", "key": "line", "text": {"en": "no alarm", "hinglish": "no alarm", "hindi": "no alarm"}, "x": 64, "y": 330, "w": 220, "size": 26, "face": "serif", "loose": [[0, 0], [1, 3], [1, -2]]}
   ]},
   {"parts": [

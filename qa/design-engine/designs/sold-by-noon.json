@@ -13,26 +13,26 @@
  "nameHi": "Sold by noon",
  "slides": [
   {"parts": [
-   {"kind": "photo", "frame": "thin", "x": 0, "y": 0, "w": 410, "h": 290, "lone": [0, 360], "fy": 0},
-   {"kind": "word", "key": "title", "text": {"en": "Sold\nby noon", "hinglish": "Sold\nby noon", "hindi": "Sold\nby noon"}, "plain": {"en": "Sold\nby noon", "hinglish": "Sold\nby noon", "hindi": "Sold\nby noon"}, "x": 22, "y": 422, "w": 320, "size": 76, "face": "sans", "lines": 2, "min": 34, "up": true, "lead": 0.9, "weight": 800}
+   {"kind": "photo", "frame": "thin", "x": 0, "y": 0, "w": 410, "h": 308, "lone": [0, 360], "fy": 0},
+   {"kind": "word", "key": "title", "text": {"en": "Sold\nby noon", "hinglish": "Sold\nby noon", "hindi": "Sold\nby noon"}, "plain": {"en": "Sold\nby noon", "hinglish": "Sold\nby noon", "hindi": "Sold\nby noon"}, "x": 22, "y": 424, "w": 320, "size": 66, "face": "sans", "lines": 2, "min": 34, "up": true, "lead": 0.88, "weight": 800}
   ]},
   {"parts": [
-   {"kind": "word", "key": "hour", "text": {"en": "6:10", "hinglish": "6:10", "hindi": "6:10"}, "plain": {"en": "6:10", "hinglish": "6:10", "hindi": "6:10"}, "x": 62, "y": 150, "w": 276, "size": 130, "face": "sans", "weight": 800},
-   {"kind": "word", "key": "line", "text": {"en": "the bench is cold", "hinglish": "the bench is cold", "hindi": "the bench is cold"}, "plain": {"en": "before anyone is up", "hinglish": "before anyone is up", "hindi": "before anyone is up"}, "x": 336, "y": 218, "w": 270, "size": 18, "face": "sans", "weight": 500, "align": "right"},
-   {"kind": "photo", "frame": "thin", "x": 62, "y": 230, "w": 348, "h": 220, "lone": [62, 360]}
+   {"kind": "word", "key": "hour", "text": {"en": "6:10", "hinglish": "6:10", "hindi": "6:10"}, "plain": {"en": "6:10", "hinglish": "6:10", "hindi": "6:10"}, "x": 62, "y": 122, "w": 276, "size": 130, "face": "sans", "weight": 800},
+   {"kind": "photo", "frame": "thin", "x": 110, "y": 160, "w": 300, "h": 290, "lone": [110, 360]}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 110, "y": 0, "w": 300, "h": 186, "lone": [110, 360]},
+   {"kind": "word", "key": "hour", "text": {"en": "7:30", "hinglish": "7:30", "hindi": "7:30"}, "plain": {"en": "7:30", "hinglish": "7:30", "hindi": "7:30"}, "x": 62, "y": 318, "w": 276, "size": 130, "face": "sans", "weight": 800},
+   {"kind": "word", "key": "line", "text": {"en": "everything in its place", "hinglish": "everything in its place", "hindi": "everything in its place"}, "plain": {"en": "slowly, by hand", "hinglish": "slowly, by hand", "hindi": "slowly, by hand"}, "x": 62, "y": 358, "w": 270, "size": 18, "face": "sans", "weight": 500}
   ]},
   {"parts": [
    {"kind": "photo", "frame": "thin", "x": 62, "y": 0, "w": 348, "h": 334, "lone": [62, 360]},
-   {"kind": "word", "key": "hour", "text": {"en": "7:30", "hinglish": "7:30", "hindi": "7:30"}, "plain": {"en": "7:30", "hinglish": "7:30", "hindi": "7:30"}, "x": 62, "y": 428, "w": 276, "size": 108, "face": "sans", "weight": 800}
+   {"kind": "word", "key": "hour", "text": {"en": "9:15", "hinglish": "9:15", "hindi": "9:15"}, "plain": {"en": "9:15", "hinglish": "9:15", "hindi": "9:15"}, "x": 62, "y": 428, "w": 276, "size": 108, "face": "sans", "weight": 800}
   ]},
   {"parts": [
-   {"kind": "word", "key": "hour", "text": {"en": "9:15", "hinglish": "9:15", "hindi": "9:15"}, "plain": {"en": "9:15", "hinglish": "9:15", "hindi": "9:15"}, "x": 62, "y": 150, "w": 276, "size": 130, "face": "sans", "weight": 800},
+   {"kind": "word", "key": "hour", "text": {"en": "10:40", "hinglish": "10:40", "hindi": "10:40"}, "plain": {"en": "10:40", "hinglish": "10:40", "hindi": "10:40"}, "x": 62, "y": 150, "w": 276, "size": 130, "face": "sans", "weight": 800},
    {"kind": "photo", "frame": "thin", "x": 230, "y": 218, "w": 180, "h": 156, "lone": [230, 360]},
-   {"kind": "word", "key": "line", "text": {"en": "last cut,\nthen sanding", "hinglish": "last cut,\nthen sanding", "hindi": "last cut,\nthen sanding"}, "plain": {"en": "slowly,\nby hand", "hinglish": "slowly,\nby hand", "hindi": "slowly,\nby hand"}, "x": 218, "y": 350, "w": 140, "size": 18, "face": "sans", "lines": 2, "weight": 500, "align": "right", "lead": 1.25}
-  ]},
-  {"parts": [
-   {"kind": "word", "key": "hour", "text": {"en": "10:40", "hinglish": "10:40", "hindi": "10:40"}, "plain": {"en": "10:40", "hinglish": "10:40", "hindi": "10:40"}, "x": 62, "y": 100, "w": 276, "size": 100, "face": "sans", "weight": 800},
-   {"kind": "photo", "frame": "thin", "x": 62, "y": 114, "w": 348, "h": 336, "lone": [62, 360]}
+   {"kind": "word", "key": "line", "text": {"en": "and then\nthe next one", "hinglish": "and then\nthe next one", "hindi": "and then\nthe next one"}, "plain": {"en": "and then\none more", "hinglish": "and then\none more", "hindi": "and then\none more"}, "x": 218, "y": 350, "w": 140, "size": 18, "face": "sans", "lines": 2, "weight": 500, "align": "right", "lead": 1.25}
   ]},
   {"parts": [
    {"kind": "photo", "frame": "thin", "x": 62, "y": 0, "w": 298, "h": 196},
@@ -45,5 +45,5 @@
   {"text": {"en": "11:20", "hinglish": "11:20", "hindi": "11:20"}},
   {"text": {"en": "11:45", "hinglish": "11:45", "hindi": "11:45"}}
  ],
- "samples": ["carver-grinder", "old-bench", "carver-bench", "carver-hands", "carver-paints", "carver-brush", "tool-wall"]
+ "samples": ["carver-grinder", "carver-bench", "old-bench", "carver-paints", "carver-hands", "carver-brush", "tool-wall"]
 }
