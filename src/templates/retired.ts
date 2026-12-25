@@ -1,8 +1,12 @@
 /*
  * Templates no longer offered (carousel audit, docs/team/research/carousel-audit.md). Every place that offers a template leaves these out.
  * They stay in TEMPLATES and keep their Home and notification names, so old drafts open, show, edit and save as before.
+ * The three "d-" ones have a fixed copy that took their place (REPLACED).
  */
-export const RETIRED: ReadonlySet<string> = new Set(['w5-tone', 'w5-by-hand', 'w0-dump', 'w1-trip', 'w1-besties', 'w0-wrapped', 'dumpgrid', 'monthrecap']);
+export const RETIRED: ReadonlySet<string> = new Set(['w5-tone', 'w5-by-hand', 'w0-dump', 'w1-trip', 'w1-besties', 'w0-wrapped', 'dumpgrid', 'monthrecap', 'd-new-keys', 'd-two-cities', 'd-one-long-sentence']);
+
+/** A fixed copy and the design it took the place of: to the person it is the same carousel, so it is not announced as new. */
+export const REPLACED: Readonly<Record<string, string>> = { 'd-new-keys-b': 'd-new-keys', 'd-two-cities-b': 'd-two-cities', 'd-one-long-sentence-b': 'd-one-long-sentence' };
 
 /** Looks no longer offered, of a template that stays (Scrapbook keeps its 1-slide look). A draft saved with one keeps it and its chip. */
 export const RETIRED_LOOKS: ReadonlySet<string> = new Set(['sb-3']);

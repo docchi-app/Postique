@@ -9,7 +9,7 @@ import { lineOf, type Line } from '../engine/design/line';
 import { forAny, seqFor } from '../engine/design/rank';
 import { slotMap } from '../engine/seq';
 import type { Img } from '../engine/types';
-import { DESIGNS } from '../templates/designs';
+import { OFFERED } from '../templates/designs';
 import * as db from '../drafts/db';
 import { newId } from '../drafts/store';
 import { saver } from '../drafts/queue';
@@ -90,7 +90,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const photos = on ? photosOf(d) : [];
   const free = on && photos.length ? freeOf(d.tpl, d.seq!, photos.length, d.held ?? [], nowOf(d, photos)) : null;
   const again: 'on' | 'placed' | 'none' | 'hidden' = m < 2 || !free ? 'hidden' : !free.slots.length || !free.photos.length ? 'placed' : none && samePlaces(none, d) ? 'none' : 'on';
-  const another = on && forAny(DESIGNS).some((t) => t.id !== d.tpl.id && !!seqFor(t, m));
+  const another = on && forAny(OFFERED).some((t) => t.id !== d.tpl.id && !!seqFor(t, m));
 
   /** One job at a time. `ok()`: the draft is still the one the job was asked for. */
   const run = async (kind: AgainJob, work: (at: Draft, ok: () => boolean) => Promise<void>) => {
