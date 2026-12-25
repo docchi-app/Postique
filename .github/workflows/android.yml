@@ -154,6 +154,8 @@ jobs:
           git fetch origin main:refs/remotes/origin/main || true
           node scripts/native-api.mjs
       - run: npm ci
+      # What a start does when the page is loaded twice or the website answers late (the emulator job below meets these only by luck).
+      - run: node --test scripts/ota-start.test.mjs
       - run: npm run build
       # AC11: the website carries no updater (the app's update module and the plugin are in the app build only).
       - name: No updater code in the website build

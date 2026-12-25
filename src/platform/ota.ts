@@ -12,7 +12,7 @@
  *
  * Everything here sits in its own try/catch and starts before React, so a bundle whose screens fail to render can still fetch a fixed one.
  */
-import { nativeInfo, type NativeInfo } from './nativeInfo';
+import { coldStartDone, nativeInfo, type NativeInfo } from './nativeInfo';
 import { SITE_BASE } from './site';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { S } from './measure';
@@ -39,6 +39,8 @@ const CHANNEL = 'dev';
 const MAX_ZIP = 60 * 1024 * 1024;
 /** Home has this long to appear before the update check starts anyway (a bundle whose screens fail to render must still be able to fetch a fix). */
 const HOME_WAIT_MS = 12000;
+/** The pause before the second and last try when the website did not answer. */
+const RETRY_MS = 5000;
 const LOG_KEY = 'postique.ota.log';
 const BAD_KEY = 'postique.ota.bad';
 const PENDING_KEY = 'postique.ota.pending';
@@ -82,6 +84,9 @@ function log(msg: string) {
 }
 
 const infoReady = nativeInfo();
+
+/** The bundle inside the APK. The plugin gives it the id 'builtin'; its version is the app's own ("0.1.0+<sha>"). */
+const isBuiltin = (b: { id: string; version: string }) => b.id === 'builtin' || b.version === 'builtin';
 
 // ---- Ready signal ---------------------------------------------------------------------------------------------------------------------
 let readyDone = false;
@@ -158,7 +163,7 @@ function validManifest(m: unknown): m is Manifest {
   );
 }
 
-type Fetched = { m: Manifest } | { why: string };
+type Fetched = { m: Manifest } | { why: string; /** No answer at all: worth another try. */ again?: boolean };
 
 /** Reads and checks the manifest. `why` says what went wrong (for the log). */
 async function fetchManifest(i: NativeInfo, ms: number): Promise<Fetched> {
@@ -173,7 +178,7 @@ async function fetchManifest(i: NativeInfo, ms: number): Promise<Fetched> {
     const m: unknown = await res.json();
     return validManifest(m) ? { m } : { why: 'manifest is not valid; ignored' };
   } catch (e) {
-    return { why: `manifest not reachable (${msgOf(e)}); staying on ${MY_SHA}` };
+    return { why: `manifest not reachable (${msgOf(e)}); staying on ${MY_SHA}`, again: true };
   } finally {
     clearTimeout(timer);
   }
@@ -190,7 +195,7 @@ async function noteSwitch(m: Manifest) {
     const { bundles } = await CapacitorUpdater.list();
     for (const b of bundles) if (b.status === 'pending') await CapacitorUpdater.delete({ id: b.id }).catch(() => {});
   } else save(SWITCH_KEY, null);
-  if (m.reset && (await CapacitorUpdater.current()).bundle.version !== 'builtin' && !load<boolean>(RESET_KEY, false)) {
+  if (m.reset && !isBuiltin((await CapacitorUpdater.current()).bundle) && !load<boolean>(RESET_KEY, false)) {
     log('manifest says reset: back to the built-in bundle at the next cold start');
     save(RESET_KEY, true);
   }
@@ -198,7 +203,13 @@ async function noteSwitch(m: Manifest) {
 
 async function check(i: NativeInfo) {
   const manifestUrl = `${i.otaBase}${CHANNEL}/v${i.nativeApi}/manifest.json`;
-  const r = await fetchManifest(i, 10000);
+  let r = await fetchManifest(i, 10000);
+  if ('why' in r && r.again) {
+    // Asked once per start, so one slow answer (a phone still busy opening Home, a weak network) would cost the whole start: ask once more.
+    log(r.why);
+    await new Promise((ok) => window.setTimeout(ok, RETRY_MS));
+    r = await fetchManifest(i, 20000);
+  }
   if ('why' in r) return log(r.why);
   const m = r.m;
   save(SEEN_KEY, m.sha);
@@ -266,12 +277,18 @@ async function applyAtColdStart(i: NativeInfo) {
     if ('m' in r) await noteSwitch(r.m);
   }
   if (load<boolean>(RESET_KEY, false)) {
-    save(RESET_KEY, null);
-    if ((await CapacitorUpdater.current()).bundle.version !== 'builtin') {
+    // The wish is forgotten only once the built-in bundle really runs: a page that is replaced half way must not lose an emergency reset.
+    if (!isBuiltin((await CapacitorUpdater.current()).bundle)) {
       log('cold start: reset to the built-in bundle');
-      await CapacitorUpdater.reset();
-      return;
+      coldStartDone();
+      try {
+        await CapacitorUpdater.reset();
+        return;
+      } catch (e) {
+        return log(`reset failed (${msgOf(e)}); tried again at the next cold start`);
+      }
     }
+    save(RESET_KEY, null);
   }
   if (load<string | null>(SWITCH_KEY, null)) return log(`cold start: updates are switched off (${load<string>(SWITCH_KEY, '')}); not switching bundles`);
   const bad = load<string[]>(BAD_KEY, []);
@@ -282,6 +299,7 @@ async function applyAtColdStart(i: NativeInfo) {
     .sort((a, b) => b.downloaded.localeCompare(a.downloaded))[0];
   if (!staged) return;
   log(`cold start: switching to ${staged.version}`);
+  coldStartDone();
   try {
     await CapacitorUpdater.set({ id: staged.id });
   } catch (e) {
@@ -295,7 +313,11 @@ export async function startOta() {
   try {
     const i = await infoReady;
     log(`start: running ${MY_SHA}, native API ${i.nativeApi}${i.coldStart ? ' (cold start)' : ''}`);
-    if (i.coldStart) await applyAtColdStart(i);
+    try {
+      if (i.coldStart) await applyAtColdStart(i);
+    } finally {
+      coldStartDone();
+    }
     // A plugin call that never answers must not keep the update check from running.
     await Promise.race([reconcile(), new Promise((r) => window.setTimeout(r, 8000))]);
     log('startup bookkeeping done');
@@ -323,7 +345,7 @@ export async function otaState(): Promise<OtaState> {
   const u = load<{ sha: string; from: string } | null>(UPDATED_KEY, null);
   return {
     running: MY_SHA,
-    plugin: cur.version === 'builtin' ? `builtin+${MY_SHA}` : cur.version,
+    plugin: isBuiltin(cur) ? `builtin+${MY_SHA}` : cur.version,
     nativeApi: i.nativeApi,
     pending: next?.version ?? '',
     updated: u && u.sha === MY_SHA ? `Updated to ${u.sha} (from ${u.from})` : '',
@@ -340,7 +362,7 @@ export async function resetToBuiltin() {
   save(PENDING_KEY, null);
   // Stay on the built-in bundle: the newest bundle the website offers, and the one just left, are not fetched again (a newer one is).
   save(RESET_KEY, null);
-  const onBuiltin = (await CapacitorUpdater.current()).bundle.version === 'builtin';
+  const onBuiltin = isBuiltin((await CapacitorUpdater.current()).bundle);
   const skip = [load<string>(SEEN_KEY, ''), onBuiltin ? '' : MY_SHA].filter(Boolean);
   save(BAD_KEY, [...new Set([...load<string[]>(BAD_KEY, []), ...skip])].slice(-20));
   await CapacitorUpdater.reset();
