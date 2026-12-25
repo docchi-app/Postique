@@ -9,6 +9,8 @@ import { launch, makeChecker } from './drafts-lib.mjs';
 const URL_ = process.env.URL || 'http://localhost:5199/';
 const { st, check } = makeChecker();
 const L = await launch({});
+// A phone from before the fixed copies (retired.ts, REPLACED): it has seen every card but those, one old design aside.
+await L.page.addInitScript(() => window.localStorage.getItem('pq.seen.v1') ?? window.localStorage.setItem('pq.seen.v1', JSON.stringify(['d-two-cities', 'd-one-long-sentence'])));
 await L.page.goto(URL_);
 await L.page.waitForSelector('.grid .card');
 
@@ -19,6 +21,7 @@ const r = await L.page.evaluate(async () => {
   const offered = {
     home: [...h.SPLIT.personal, ...h.SPLIT.creator].map((c) => c.t.id),
     newNotices: seen.HOME_IDS,
+    fromPhotos: (await import('/src/templates/designs/index.ts')).OFFERED.map((t) => t.id),
     reels: beats.beatCards().map((c) => c.t.id),
   };
   const drafts = [];
@@ -40,10 +43,11 @@ const r = await L.page.evaluate(async () => {
       drafts.push({ id, ok: false, err: String(e) });
     }
   }
-  return { ids: [...RETIRED], offered, drafts };
+  return { ids: [...RETIRED], offered, drafts, unseen: seen.unseenIds().filter((id) => /^d-(new-keys|two-cities|one-long-sentence)/.test(id)) };
 });
 
 for (const [surface, ids] of Object.entries(r.offered)) check(`${surface}: no retired template`, !ids.some((i) => r.ids.includes(i)));
+check('fixed copies: only the one whose old design was never seen counts as new', r.unseen.join() === 'd-new-keys-b', r.unseen.join());
 const intake = [...fs.readFileSync(new URL('../src/creator/Intake.tsx', import.meta.url), 'utf8').matchAll(/tplId: '([^']+)'/g)].map((m) => m[1]);
 check('intake: no retired template', intake.length > 1 && !intake.some((i) => r.ids.includes(i)), intake.join(', '));
 const shown = await L.page.locator('[data-tid]').evaluateAll((els) => els.map((e) => e.dataset.tid));
