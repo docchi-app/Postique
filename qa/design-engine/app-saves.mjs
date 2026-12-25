@@ -291,7 +291,18 @@ async function run(d) {
 
     // The app saves only the person's own photos, so the design's example photos go in as files, in their order.
     step = 'photos';
-    if (n > 1) await page.locator('input[type=file][multiple]').first().setInputFiles(sent());
+    // The photo behind the whole post is the last of them, and has its own place: with the slides' photos it would ask for one slide more.
+    const behind = d.ground?.kind === 'photo' ? sent().at(-1) : null;
+    if (n > 1) await page.locator('input[type=file][multiple]').first().setInputFiles(behind ? sent().slice(0, -1) : sent());
+    if (behind) {
+      await found(photos.length - 1);
+      const tile = page.locator('button[aria-label="Background"]:visible').first();
+      const asked = page.waitForEvent('filechooser');
+      await tile.click();
+      await (await asked).setFiles(behind);
+      await page.waitForTimeout(1200);
+      if (await page.locator('.h-actions:visible').getByRole('button', { name: 'Remove', exact: true }).count()) await tile.click();
+    }
     const answers = await found(photos.length);
     line(answers.length > 0 && answers.every((a) => a.faces), `${d.id}: the face finder answered about ${answers.length} of ${photos.length} photos, ${answers.reduce((s, a) => s + (a.faces?.length ?? 0), 0)} faces`);
     step = 'first save';

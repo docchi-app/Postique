@@ -39,6 +39,8 @@ const PHOTO_SCALE = { S: 0.8, M: 0.9, L: 1 } as const;
 /* ------------------------------------------------------------------ fit memo (layout once per input change) */
 
 const fits = new Map<string, FitResult>();
+// words fitted before their font arrived must be fitted again
+if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', () => fits.clear());
 function fitMemo(ctx: CanvasRenderingContext2D, s: string, w: number, h: number, lines: number, max: number, min: number, lh: number, font: (px: number) => string, track: number): FitResult {
   const key = `${font(max)}|${s}|${w}|${h}|${lines}|${max}|${min}|${lh}`;
   let r = fits.get(key);

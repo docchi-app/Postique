@@ -54,7 +54,17 @@
     "d-window-seat",
     "d-one-long-sentence",
     "d-hold-my-hand",
-    "d-since-1987"
+    "d-since-1987",
+    "d-new-keys-b",
+    "d-two-cities-b",
+    "d-one-long-sentence-b",
+    "d-out-all-day"
   ],
-  "notes": {}
+  "notes": {
+    "w3-wrapped12-reel": "hidden, D-122",
+    "w3-ekdor": "hidden, D-122",
+    "w2-beatdump": "hidden, D-122",
+    "flashcut": "hidden, D-122",
+    "countdown": "hidden, D-122"
+  }
 }

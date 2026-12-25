@@ -1948,5 +1948,96 @@
       "y": 0.55
     },
     "alt": "Mother and two children from behind, walking to a new house"
-  }
+  },
+ {
+  "id": "dume-cliffs",
+  "photoPath": "photo-1635120331908-f738ebf955b2",
+  "page": "https://unsplash.com/photos/1pkXE0wcIAA",
+  "photographer": "Andre Frueh",
+  "handle": "@andrefrueh",
+  "license": "Unsplash License",
+  "fetched": "2026-12-24",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.5,
+   "y": 0.55
+  },
+  "alt": "Low cliffs and scrub on the left, open sea on the right, under a wide clear evening sky",
+  "side": 4320
+ },
+ {
+  "id": "shore-hands",
+  "photoPath": "photo-1606697006338-1d0a10b52ecd",
+  "page": "https://unsplash.com/photos/man-in-blue-long-sleeve-shirt-and-brown-shorts-walking-on-beach-shore-during-daytime-yneAy8qJl7w",
+  "photographer": "Katrina Berban",
+  "handle": "@kattrinnaaaaa",
+  "license": "Unsplash License",
+  "fetched": "2026-12-24",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.72,
+   "y": 0.4
+  },
+  "alt": "A man and a woman holding hands at arm's length on a beach in golden light"
+ },
+ {
+  "id": "shore-hug",
+  "photoPath": "photo-1530047139082-5435ca3c4614",
+  "page": "https://unsplash.com/photos/woman-hugging-other-woman-while-smiling-at-beach-0-uzdU3gUYw",
+  "photographer": "Omar Lopez",
+  "handle": "@omarlopez1",
+  "license": "Unsplash License",
+  "fetched": "2026-12-24",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.53,
+   "y": 0.4
+  },
+  "alt": "Two friends hugging and smiling on a sunny beach, the low sun behind them"
+ },
+ {
+  "id": "shore-blanket",
+  "photoPath": "photo-1608574847808-ec15e3117af5",
+  "page": "https://unsplash.com/photos/man-in-black-jacket-sitting-beside-man-in-orange-jacket-0xpe1lKjYXw",
+  "photographer": "Omar Lopez",
+  "handle": "@omarlopez1",
+  "license": "Unsplash License",
+  "fetched": "2026-12-24",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.73,
+   "y": 0.45
+  },
+  "alt": "Friends under blankets on the sand, one of them taking a photo"
+ },
+ {
+  "id": "shore-walk",
+  "photoPath": "photo-1635120375378-ac39da8db5b3",
+  "page": "https://unsplash.com/photos/two-people-walking-on-a-beach-next-to-the-ocean-FUgXzcrdFCY",
+  "photographer": "Andre Frueh",
+  "handle": "@andrefrueh",
+  "license": "Unsplash License",
+  "fetched": "2026-12-24",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.62,
+   "y": 0.6
+  },
+  "alt": "Two small figures walking on a beach under red cliffs, seen from above"
+ },
+ {
+  "id": "shore-picnic",
+  "photoPath": "photo-1560982535-53d62646d312",
+  "page": "https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis",
+  "photographer": "Roberto Nickson",
+  "handle": "@rpnickson",
+  "license": "Unsplash License",
+  "fetched": "2026-12-24",
+  "fallback": "beach",
+  "focus": {
+   "x": 0.5,
+   "y": 0.7
+  },
+  "alt": "Two people's legs on a picnic blanket on a cliff above the sea at sunset"
+ }
 ]

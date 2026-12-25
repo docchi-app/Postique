@@ -7,6 +7,7 @@
  *   - the Announcement (countdown) editor; a template without a beat plan (its Look panel is unchanged).
  *   node qa/reels-shots.mjs OUT      (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 // drafts-lib reads URL when it loads, so the default is set first.
 process.env.URL ||= 'http://localhost:5173';

@@ -4,6 +4,7 @@
  *   node qa/creator-a.mjs            SIZE=360x640 LANG=hi to run at the small phone / in Hindi (shots with SHOTS=dir)
  * Real Chromium, mobile emulation, fixtures = the sample photos in public/samples/full (a 3000x2000 JPEG is made in the page for the 2048 px / `ow` check).
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
 import * as U from './drafts-ui.mjs';
@@ -34,6 +35,7 @@ async function page(flag = '1', lang = LANG) {
       sessionStorage.setItem('__seeded', '1');
       localStorage.setItem('postique.dev.creator', f);
       localStorage.setItem('postique.lang', l);
+      localStorage.setItem('postique.dev.music', '1'); // the song card is off by default (D-122)
     }
   }, [flag, lang]);
   const pg = await ctx.newPage();

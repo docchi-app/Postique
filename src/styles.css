@@ -256,26 +256,17 @@ button:disabled {
 }
 .brand {
   display: flex;
-  align-items: baseline;
-  gap: 2px;
+  min-width: 0;
 }
+/* The wordmark: bone letters, the dot on the i in the brand's lime (src/brand/mark.ts). */
 .logo {
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-style: italic;
-  font-size: 30px;
-  letter-spacing: -0.5px;
+  display: block;
+  width: 118px;
+  height: 23.8px;
+  fill: #f2efe8;
 }
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: breathe 3s var(--ease-in-out) infinite;
-}
-@keyframes breathe {
-  50% {
-    transform: scale(1.35);
-  }
+.logo rect {
+  fill: #d7ff3d;
 }
 /* Two 44 px buttons (the hit area), the visible capsule is the 36 px ::before and the pill 30 px, as before. */
 .lang {
@@ -503,6 +494,11 @@ button:disabled {
     transform var(--med) var(--ease-out),
     box-shadow var(--med) var(--ease-out);
 }
+.card .live {
+  /* brand kit: the shimmer in the list is a plain ink-2 tile */
+  background: #1c1c1c;
+  animation: none;
+}
 .card:active .live {
   transform: scale(0.97);
 }
@@ -511,8 +507,7 @@ button:disabled {
   inset: 0;
   z-index: 2;
   border-radius: var(--radius);
-  background: linear-gradient(100deg, var(--surface) 30%, #222226 50%, var(--surface) 70%) 0 0 / 300% 100%;
-  animation: shimmer 1.4s linear infinite;
+  background: #1c1c1c;
   pointer-events: none;
 }
 .card-badge {

@@ -3,6 +3,7 @@
  * A draft begun with photos (T10 without the buttons): held slots and picking order, Undo and Redo across designs, saving and reopening.
  * About half a minute, starts its own server:  node qa/design-engine/swp-draft.mjs
  */
+import '../shell-on.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { chromium, makeChecker, photos } from '../drafts-lib.mjs';
@@ -89,6 +90,9 @@ try {
   await page.waitForTimeout(700);
   const sw = page.locator('.chip:visible', { hasText: '⇄' }).first();
   await sw.click();
+  await page.waitForTimeout(300);
+  // The other photo of the two is chosen in the row.
+  await page.locator('.h-thumb:not(.on):not(.spare):visible').first().click();
   await page.waitForTimeout(500);
   const w = await state();
   const diff = w.raw.flatMap((x, i) => (x !== r.raw[i] ? [i] : []));

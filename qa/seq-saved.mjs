@@ -5,6 +5,7 @@
  *
  *   node qa/seq-saved.mjs [SHEET_DIR]     (needs `npm run dev` on :5173, or URL=...; SHEET_DIR: one JPEG per template with 5 photos)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -158,7 +159,7 @@ await page.evaluate(() => (localStorage.clear(), localStorage.setItem('postique.
 await page.reload();
 await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^Long view$/ }) }).first().click();
 await page.waitForSelector('.editor.v2');
-await page.locator('input[type=file][multiple]').setInputFiles(names.slice(0, 3).map((n) => 'public/samples/full/' + n));
+await page.locator('input[type=file][multiple]:not([data-start-photos])').setInputFiles(names.slice(0, 3).map((n) => 'public/samples/full/' + n));
 await page.waitForTimeout(2500);
 const slides = await page.locator('.a-row .nums .pchip').count();
 await page.locator('.v2-top .v2-preview').click();

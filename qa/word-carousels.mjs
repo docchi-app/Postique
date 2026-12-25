@@ -5,6 +5,7 @@
  *   URL=http://localhost:5199/ node qa/word-carousels.mjs "White room" "Long view" ...   (SHOTS=<dir>: pictures of each step)
  *   W=412 HI=1: the app in Hindi, give the Hindi names. Also: Put back, and the places after reopening.
  */
+import './shell-on.mjs';
 import { differs, save, snap } from './photo-pan/outputs.mjs';
 import { photos, launch, makeChecker, openCard, readDb, URL_ } from './drafts-lib.mjs';
 import { openDraftCard } from './drafts-ui.mjs';

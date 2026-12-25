@@ -148,3 +148,9 @@ Files are re-encoded to WebP (and a JPEG fallback) at two sizes; the before/afte
 | `home-bedroom.e2046e` (thumb/, full/) | https://unsplash.com/photos/50Zg6CXXlTg | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-porch.4de247` (thumb/, full/) | https://unsplash.com/photos/4YFgX1I4zGo | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
 | `home-arrive.4cc3b8` (thumb/, full/) | https://unsplash.com/photos/family-walking-toward-house-with-balloons-NjklSmqlXlA | Fotografías inmobiliarias (@fotosinmobiliarias) | Unsplash License | 2026-12-23 |
+| `dume-cliffs.7b1465` (thumb/, full/) | https://unsplash.com/photos/1pkXE0wcIAA | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
+| `shore-hands.8e695c` (thumb/, full/) | https://unsplash.com/photos/man-in-blue-long-sleeve-shirt-and-brown-shorts-walking-on-beach-shore-during-daytime-yneAy8qJl7w | Katrina Berban (@kattrinnaaaaa) | Unsplash License | 2026-12-24 |
+| `shore-hug.51cbec` (thumb/, full/) | https://unsplash.com/photos/woman-hugging-other-woman-while-smiling-at-beach-0-uzdU3gUYw | Omar Lopez (@omarlopez1) | Unsplash License | 2026-12-24 |
+| `shore-blanket.78a3e5` (thumb/, full/) | https://unsplash.com/photos/man-in-black-jacket-sitting-beside-man-in-orange-jacket-0xpe1lKjYXw | Omar Lopez (@omarlopez1) | Unsplash License | 2026-12-24 |
+| `shore-walk.258424` (thumb/, full/) | https://unsplash.com/photos/two-people-walking-on-a-beach-next-to-the-ocean-FUgXzcrdFCY | Andre Frueh (@andrefrueh) | Unsplash License | 2026-12-24 |
+| `shore-picnic.2f45a0` (thumb/, full/) | https://unsplash.com/photos/two-person-sitting-on-blue-mat-beside-beach-roLsntkQbis | Roberto Nickson (@rpnickson) | Unsplash License | 2026-12-24 |

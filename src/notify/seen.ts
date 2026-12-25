@@ -5,6 +5,8 @@
  * "Unseen" = templates on Home now that are not in the list; templates that are hidden or retired never count.
  */
 import { useSyncExternalStore } from 'react';
+import { afterOpening } from '../brand/opening';
+import { REPLACED } from '../templates/retired';
 import { SPLIT } from '../ui/homeSplit';
 
 export const SEEN_KEY = 'pq.seen.v1';
@@ -49,6 +51,8 @@ export function getSeen(): Set<string> {
   }
   if (Array.isArray(list)) {
     seen = new Set(list.filter((x): x is string => typeof x === 'string'));
+    // A fixed copy of a carousel the person has already seen is not a new design to them.
+    for (const [id, was] of Object.entries(REPLACED)) if (seen.has(was)) seen.add(id);
   } else {
     // First run: the baseline. Everything that is on Home now is already "seen".
     seen = new Set(HOME_IDS);
@@ -123,8 +127,11 @@ export function observeSeen(el: Element, id: string): () => void {
     },
     { threshold: [0, 0.5] },
   );
-  io.observe(el);
+  // A card under the opening has not been on screen yet.
+  let live = true;
+  afterOpening(() => live && io!.observe(el));
   return () => {
+    live = false;
     const t = timers.get(el);
     if (t) clearTimeout(t);
     timers.delete(el);

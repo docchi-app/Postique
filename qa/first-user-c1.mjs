@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* First-user fixes, Creator (first-user-b / b3). Needs a fresh vite dev server (URL, default http://127.0.0.1:5199). */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');

@@ -8,9 +8,9 @@ after(() => server.close());
 const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
 const { LOOK, pageSets, pickPages } = await server.ssrLoadModule('/src/engine/design/pages.ts');
 const { forAny } = await server.ssrLoadModule('/src/engine/design/rank.ts');
-const { DESIGNS, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
+const { DESIGNS, OFFERED, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
 const { defaultSeq } = await server.ssrLoadModule('/src/engine/seq.ts');
-const LIST = forAny(DESIGNS);
+const LIST = forAny(OFFERED);
 const COUNTS = Array.from({ length: 18 }, (_, i) => i + 3);
 /** The pages by their number in the design, 1 the first after the cover. */
 const nums = (seq) => seq.map((b) => b.v + 1);
@@ -53,13 +53,13 @@ test('P3: pages that belong together are never split', () => {
   }
   assert.ok(marked > 50, `${marked}`);
   const has = (id, m, want) => pageSets(LIST.find((t) => t.id === id), m).some((s) => nums(s).join() === want);
-  assert.ok(!has('d-one-long-sentence', 3, '1,2') && has('d-one-long-sentence', 4, '1,2,3'), 'no idea / which to leave out');
+  assert.ok(!has('d-one-long-sentence-b', 3, '1,2') && has('d-one-long-sentence-b', 4, '1,2,3'), 'no idea / which to leave out');
   assert.ok(!has('d-her-hands', 4, '1,2,3,5'), 'glad I did not, without what was nearly skipped');
   // Two pages that need each other come and go together.
   for (const m of COUNTS) for (const seq of pageSets(LIST.find((t) => t.id === 'd-sea-line'), m)) assert.equal(nums(seq).includes(1), nums(seq).includes(2), `sea-line ${m} ${nums(seq)}`);
   assert.ok(has('d-sea-line', 6, '1,2,3'), 'the pair itself');
   assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-window-seat'), 3).map((s) => nums(s).join()), ['4'], 'no dark strip: no idea why, alone');
-  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-one-long-sentence'), 3).map((s) => nums(s).join()), ['1', '4'], 'no slide of words only');
+  assert.deepEqual(pageSets(LIST.find((t) => t.id === 'd-one-long-sentence-b'), 3).map((s) => nums(s).join()), ['1', '4'], 'no slide of words only');
 });
 test('P4: the same photos give the same pages', () => {
   for (const t of LIST) for (const m of [3, 4, 7]) {

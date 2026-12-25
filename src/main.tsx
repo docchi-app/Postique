@@ -5,6 +5,8 @@ import './styles.css';
 import { isNative } from './platform';
 import { startSampling } from './platform/measure';
 import { creatorR1 } from './ui/shellFlags';
+import { startOpening } from './brand/opening';
+import { fontCss } from './engine/fonts';
 
 if (isNative) {
   startSampling();
@@ -20,10 +22,16 @@ if (isNative) {
   if (__PQ_TEST__) void import('./platform/testHook');
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// The opening plays over the app while it starts (src/brand/opening.ts); nothing below waits for it.
+startOpening();
+
+// Words on the page wait for the font stylesheet, so they do not jump from one font to another, but not longer than this: a font host that hangs must not keep the app away.
+void Promise.race([fontCss(), new Promise((r) => setTimeout(r, 600))]).then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );
 
 // Offline and repeat visits: a small service worker (public/sw.js) keeps the app and the sample thumbnails.

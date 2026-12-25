@@ -7,6 +7,7 @@
  *
  *   node qa/datecopy.mjs            (needs `npm run dev` on :5173, or URL=...)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

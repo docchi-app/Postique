@@ -5,6 +5,7 @@
  *     and the picked layout is in view.
  *  2. With no sheet open the preview is as big as the room between the header and the chips allows, and in the middle of it (4 px).
  */
+import './shell-on.mjs';
 import { chromium, makeChecker, photos } from './drafts-lib.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:5199/';

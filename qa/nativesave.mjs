@@ -9,6 +9,7 @@
  *
  * Not covered here (needs a phone or emulator, see android/ci/save.sh): MediaStore, the real share sheet, permissions.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -115,7 +116,7 @@ async function session(lang, sim, run) {
   await page.locator('.grid .card').nth(2).click();
   await page.waitForSelector('.editor.v2 .a-sheet');
   await page.waitForTimeout(500);
-  await page.locator('input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
+  await page.locator('input[type=file][multiple]').first().setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
   await page.waitForTimeout(1200);
   // Editor v2: no Save button in the editor. Preview (header pill) > "Save to phone" opens the Save sheet.
   await page.locator('.v2-top .v2-preview').click();
@@ -154,10 +155,20 @@ await session('en', { saveDelay: 700 }, async (page, ui) => {
   await button(page, 1).click();
   await page.waitForTimeout(500);
   const text = await page.locator('.sheet .making').innerText();
-  check('progress shown while saving ("Saving…" and a percentage)', /Saving…/.test(text) && /\d+%/.test(text), text.replace(/\s+/g, ' '));
+  // The approved save loader has no percentage: progress is the slides going into the sleeve, so it must be on screen and moving.
+  const pose = () => page.evaluate(() => [...document.querySelectorAll('.sheet .bl-sk.save .bl-tk')].map((e) => getComputedStyle(e).transform + ' ' + getComputedStyle(e).opacity).join('|'));
+  const visible = await page.locator('.sheet .bl-sk.save').isVisible();
+  // The three slides can all be resting for about 0.3 s, so look over half a second.
+  const poses = [await pose()];
+  for (let i = 0; i < 4; i++) {
+    await page.waitForTimeout(130);
+    poses.push(await pose());
+  }
+  check('progress shown while saving ("Saving…" and the save loader, moving)', /Saving…/.test(text) && visible && !poses.includes('') && new Set(poses).size > 1, text.replace(/\s+/g, ' '));
   check('the buttons give way to the bar', (await page.locator('.sheet .row').count()) === 0);
   await ui.shot('saving-en');
   await page.waitForSelector('.sheet .row', { timeout: 30000 });
+  check('...and the save loader is gone after the save', (await page.locator('.sheet .bl-sk.save').count()) === 0);
   const g = await page.evaluate(() => window.__gallery);
   const type = (x) => (/\.jpg$/.test(x.name) ? 'image/jpeg' : /\.mp4$/.test(x.name) ? 'video/mp4' : '?');
   check(`all ${files} file(s) reached the gallery, each with the right type`, g.length === files && g.every((x) => x.mime === type(x)), g.map((x) => `${x.name} ${x.mime}`).join(', '));

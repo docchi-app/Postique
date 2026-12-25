@@ -7,6 +7,7 @@
  *
  *   node qa/wave0-taps.mjs      (env URL, default http://localhost:5173; the dev server serving qa/harness.html)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

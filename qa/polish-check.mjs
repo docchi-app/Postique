@@ -7,6 +7,7 @@
  *   - the "Sample photos" pill is fully inside the picture
  *   node qa/polish-check.mjs      (env URL = website build, default http://localhost:4173)
  */
+import './shell-on.mjs';
 import { launch, makeChecker } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 

@@ -2,7 +2,7 @@
  * A person's photos in, the designs that suit them out, best first. Faces and ranking are worked out in workers; a small part of the
  * reading (two tiny canvases a photo) is done on the page, one photo at a time. Nothing in the live app calls this yet.
  */
-import { DESIGNS } from '../../templates/designs';
+import { OFFERED } from '../../templates/designs';
 import type { Img, PhotoInfo, SeqSlide, Template } from '../types';
 import { dataOk, refineFaces, warmFinder } from '../focus';
 import { againSteps, type Again } from './again';
@@ -175,7 +175,7 @@ const FACES_MS = 3000;
 const shotOf = (img: Img, r: Reading, info: PhotoInfo | undefined): Shot => ({ img: { ...img, info }, r: !r.faces && known(info) ? { ...r, faces: info!.faces } : r });
 
 /** `photos` as `loadFiles` gives them: null is a file that did not open. */
-export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(DESIGNS), few = BEST): Choosing {
+export function chooseDesigns(photos: (Img | null)[], from: Template[] = forAny(OFFERED), few = BEST): Choosing {
   let off = false;
   let stop = () => {};
   const took = { read: 0, first: 0, rank: 0, worker: false, late: 0, again: 0 };

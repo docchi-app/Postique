@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { App } from '@capacitor/app';
+import { covered } from '../brand/arrive';
+import { skipOpening } from '../brand/opening';
 
 /**
  * Back, one level at a time. Anything that opens on top of a screen (Save sheet, dialogs, expanded panels) registers a
@@ -10,8 +12,9 @@ let changed: (opened: boolean) => void = () => {};
 /** Entries that are a whole page (Settings), not something open on top of one. */
 const pages = new WeakSet<() => void>();
 
-/** Closes the newest open overlay. False when there is none. */
+/** Closes the newest open overlay. False when there is none, or while a template still opens and nothing in the editor was tapped yet: its tools are under the cover then, and Back means leave. */
 export function closeTopOverlay(): boolean {
+  if (covered()) return false;
   const top = stack.at(-1);
   top?.();
   return !!top;
@@ -66,7 +69,8 @@ export function guardOverlays(atHome: () => boolean, state: () => object) {
   let opened = false;
   // After the whole commit: one overlay often replaces another in the same one.
   changed = (o) => {
-    opened ||= o;
+    // Asked now, not in the timer: the editor's own sheet does not count when the person leaves in the same moment.
+    opened ||= o && atHome();
     if (queued) return;
     queued = true;
     setTimeout(() => {
@@ -95,11 +99,11 @@ export function guardOverlays(atHome: () => boolean, state: () => object) {
 
 /**
  * The Android back button (the website build gets an inert stand-in for the plugin, see capacitor-app-web.ts).
- * An overlay closes first, then `leave` (true if it handled it); on Home the app goes to the background like any Android app.
+ * The opening is cut short like a tap does (a second press leaves the app as always). Then: an overlay closes first, then `leave` (true if it handled it); on Home the app goes to the background like any Android app.
  */
 export function listenNativeBack(leave: () => boolean): () => void {
   const handle = App.addListener('backButton', () => {
-    if (!closeTopOverlay() && !leave()) void App.minimizeApp();
+    if (!skipOpening() && !closeTopOverlay() && !leave()) void App.minimizeApp();
   });
   return () => void handle.then((h) => h.remove());
 }

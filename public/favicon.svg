@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#0B0B0C"/>
-  <text x="29" y="47" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="42" fill="#F5F5F5">P</text>
-  <circle cx="47" cy="44" r="5" fill="#D7FF3D"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#050505"/><path fill="#F2EFE8" fill-rule="evenodd" d="M352 272H602L672 342V628A44 44 0 0 1 628 672H432V752H352Z M432 352V592H592V352Z"/></svg>

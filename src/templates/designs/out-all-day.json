@@ -1,0 +1,42 @@
+{
+ "schema": 1,
+ "id": "d-out-all-day",
+ "name": "Out all day",
+ "nameHi": "Out all day",
+ "about": "trip",
+ "paper": "#E7D3BC",
+ "fibres": false,
+ "ink": "#33202A",
+ "accent": "#A8452E",
+ "keepTop": true,
+ "pulledClear": true,
+ "ground": {"kind": "photo", "sample": "dume-cliffs", "fy": 0.565, "inks": ["#33202A", "#FBF1DF"], "else": {"kind": "bands", "bands": [{"y": 0, "h": 450, "col": "#F3DEC6", "paper": true}, {"y": 236, "h": 214, "col": "#EFC69C", "paper": true}, {"y": 304, "h": 146, "col": "#4F7088", "paper": true}]}},
+ "slides": [
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "slice": true, "x": 0, "y": 0, "w": 560, "h": 450, "shade": "foot", "light": ["#E6F0F6", "#FFF6EA"]},
+   {"kind": "word", "key": "title", "text": {"en": "Out\nall day", "hinglish": "Out\nall day", "hindi": "Out\nall day"}, "x": 18, "y": 424, "w": 324, "size": 122, "lines": 2, "up": true, "lead": 0.84, "face": "poster", "col": "#FBF1DF"}
+  ]},
+  {"parts": [
+   {"kind": "word", "key": "where", "text": {"en": "nobody\nsaid\nwhere", "hinglish": "nobody\nsaid\nwhere", "hindi": "nobody\nsaid\nwhere"}, "x": 226, "y": 60, "w": 120, "size": 26, "lines": 3, "lead": 1.1, "face": "poster"}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "slice": true, "x": -12, "y": 0, "w": 336, "h": 450, "light": ["#CFE0EC", "#FFE4C4"]}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "slice": true, "x": 318, "y": 0, "w": 84, "h": 450, "light": ["#CFE0EC", "#FFE4C4"]},
+   {"kind": "word", "key": "hungry", "text": {"en": "4:40,\nstill not hungry", "hinglish": "4:40,\nstill not hungry", "hindi": "4:40,\nstill not hungry"}, "x": 24, "y": 60, "w": 200, "size": 26, "lines": 2, "lead": 1.1, "face": "poster"}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "slice": true, "x": 152, "y": 0, "w": 248, "h": 450, "light": ["#CFE0EC", "#FFE4C4"]}
+  ]},
+  {"parts": [
+   {"kind": "word", "key": "close", "text": {"en": "we left\naround seven", "hinglish": "we left\naround seven", "hindi": "we left\naround seven"}, "x": 64, "y": 424, "w": 272, "size": 40, "lines": 2, "up": true, "lead": 1, "face": "poster", "col": "#FBF1DF"}
+  ]}
+ ],
+ "added": [
+  {"text": {"en": "5:20,\nshoes still off", "hinglish": "5:20,\nshoes still off", "hindi": "5:20,\nshoes still off"}},
+  {"text": {"en": "one last photo,\ntwelve times", "hinglish": "one last photo,\ntwelve times", "hindi": "one last photo,\ntwelve times"}},
+  {"text": {"en": "nobody wants\nto drive", "hinglish": "nobody wants\nto drive", "hindi": "nobody wants\nto drive"}}
+ ],
+ "samples": ["shore-hands", "shore-hug", "shore-walk", "shore-blanket", "friends-two-now", "sand-feet", "shore-picnic", "friends-sunset-backs"]
+}

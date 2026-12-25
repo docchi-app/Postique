@@ -11,6 +11,7 @@
  *
  *   npm run build && npm run preview -- --port 4173 ;  node qa/sheet-band.mjs      (env URL, default http://localhost:4173)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

@@ -1,0 +1,6 @@
+const L=require('./lib.cjs');(async()=>{const {b,p}=await L.open('http://localhost:4602/',{cpu:4});const out=[];
+const l=p.locator('[data-tid="d-just-one-photo"]').first();
+for(const ms of process.argv[2].split(',').map(Number)){if(!await l.count())return console.log(out.join(" "),"LOST after",ms,p.url(),await p.evaluate(()=>[document.body.innerText.slice(0,60),!!document.querySelector(".editor"),!!document.querySelector(".arv")]+""));await l.scrollIntoViewIfNeeded();await p.waitForTimeout(400);await l.tap();await p.waitForTimeout(ms);await p.evaluate(()=>history.back());await p.waitForTimeout(1500);for(let k=0;k<4&&await p.evaluate(()=>!!document.querySelector('.editor'));k++){await p.evaluate(()=>history.back());await p.waitForTimeout(900)}
+out.push(ms+':'+await p.evaluate(()=>[!document.querySelector('.editor'),!document.querySelector('.arv'),![...document.querySelectorAll('.card canvas')].some(c=>c.style.visibility),!!document.querySelector('[data-tid]')].every(Boolean)))}
+await l.scrollIntoViewIfNeeded();await l.dblclick();await p.waitForTimeout(3000);out.push('dbl:'+await p.evaluate(()=>document.querySelectorAll('.editor').length+'/'+document.querySelectorAll('.arv').length));
+console.log(out.join(' '),'errs',p.errs.join());await b.close()})().catch(e=>console.log("FAIL",e.message.slice(0,110)))

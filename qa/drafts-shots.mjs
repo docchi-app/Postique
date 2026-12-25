@@ -5,6 +5,7 @@
  * Drafts in the list screens are seeded straight into the database (qa/drafts-lib.mjs); the "Saved as draft" toast, the editor note,
  * the restore progress and the failure dialog come from the real flows.
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { addPhotos, clearDb, home, launch, openCard, photos, readDb, seed, tmpProfile } from './drafts-lib.mjs';

@@ -4,6 +4,7 @@
  *   npx vite --port 5199 ; URL=http://localhost:5199 node qa/word-slides.mjs 360|412 hands|undo|ten|locked   (SHOTS=<dir outside the repo>)
  * 412 runs in Hindi. The parts can run side by side, 3 at most.
  */
+import './shell-on.mjs';
 import { addPhotos, launch, makeChecker, openCard, readDb, URL_ } from './drafts-lib.mjs';
 import { openDraftCard } from './drafts-ui.mjs';
 

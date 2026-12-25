@@ -14,6 +14,8 @@
  *   swipe-<template>.webm   the live preview swiped through the slides of a carousel
  *   post-<template>.jpg   each wave-1 hero slide as a feed post (generic feed UI, no app logos) in the same phone frame
  */
+import './shell-on.mjs';
+import { openOld } from './drafts-lib.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -53,6 +55,9 @@ async function newPage(ph, video) {
 }
 const settle = (page, ms = 1200) => page.waitForTimeout(ms);
 const cardNamed = (page, name) => page.locator('.card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first();
+// Templates Home no longer offers open from an old draft of them.
+const OLD = { Trip: 'w1-trip', Besties: 'w1-besties', 'Scrapbook page': 'w1-scrapbook' };
+const openShown = (page, name) => (OLD[name] ? openOld(page, OLD[name]) : cardNamed(page, name).click());
 async function openHome(page) {
   await page.goto(url + '/');
   await page.evaluate(() => (localStorage.clear(), localStorage.setItem('postique.guide.skip', '1'), localStorage.setItem('postique.lang', 'en')));
@@ -184,7 +189,7 @@ async function frame(png, ph, name, kb = 420) {
   for (const [name, short, side, looks] of EDITORS) {
     await page.click(`.split button:nth-of-type(${side === 'personal' ? 1 : 2})`);
     await settle(page, 1200);
-    await cardNamed(page, name).click();
+    await openShown(page, name);
     await page.waitForSelector('.home', { state: 'detached' });
     await settle(page, 3200);
     await frame(await page.screenshot(), PHONE, `editor-${short}.jpg`);
@@ -228,7 +233,7 @@ async function frame(png, ph, name, kb = 420) {
   await scroll(0);
   await page.click('.split button:nth-of-type(1)');
   await settle(page, 1200);
-  await cardNamed(page, 'Besties').click();
+  await cardNamed(page, 'Birthday').click();
   await settle(page, 3000);
   await page.locator('.v2-top .v2-back').click();
   await settle(page, 1500);
@@ -244,7 +249,7 @@ async function frame(png, ph, name, kb = 420) {
 for (const [name, short] of [['Trip', 'trip'], ['Besties', 'besties']]) {
   const { ctx, page } = await newPage(PHONE, true);
   await openHome(page);
-  await cardNamed(page, name).click();
+  await openShown(page, name);
   await page.waitForSelector('.home', { state: 'detached' });
   await settle(page, 2500);
   const box = await page.locator('.editor.v2 .v2-prev canvas').first().boundingBox();

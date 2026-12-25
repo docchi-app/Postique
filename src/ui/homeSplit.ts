@@ -12,6 +12,8 @@ import { pagesOf, isCarousel, isPuzzle, type Template } from '../engine/types';
 import { STRINGS, type Strings } from '../i18n';
 import { photoRange } from '../engine/seq';
 import { TEMPLATES } from '../templates';
+import { RETIRED, RETIRED_LOOKS } from '../templates/retired';
+import { reelTemplates } from './shellFlags';
 
 export type Side = 'personal' | 'creator';
 
@@ -46,15 +48,20 @@ const WRAPPED12: Row = ['w3-wrapped12', 'Your year, one plate a month', { isNew:
 const festive = (best: string): Row => ['w1-festive', best, { isNew: true }];
 const PUZZLE: Row = ['puzzle', 'A big picture on your profile', { name: ['Profile puzzle', 'प्रोफ़ाइल पज़ल'] }];
 
-export const SPLIT: Record<Side, HomeCard[]> = {
+/** Every card ever on Home, retired ones and hidden Reels included: for the names of old drafts. To offer a template, read SPLIT. */
+export const NAMED: Record<Side, HomeCard[]> = {
   personal: (
     [
+      ['d-out-all-day', 'One long day, over one wide view', { isNew: true }],
       ['d-just-one-photo', 'One group photo, the long way round', { isNew: true }],
       ['d-dabba', 'A week of lunches, one tin at a time', { isNew: true }],
       ['d-new-keys', 'Your new home, room by room', { isNew: true }],
+      ['d-new-keys-b', 'Your new home, room by room', { isNew: true }],
       ['d-two-cities', 'For the two of you, far apart', { isNew: true }],
+      ['d-two-cities-b', 'For the two of you, far apart', { isNew: true }],
       ['d-window-seat', 'A train journey, seen from your seat', { isNew: true }],
       ['d-one-long-sentence', 'Moving in, told in one breath', { isNew: true }],
+      ['d-one-long-sentence-b', 'Moving in, told in one breath', { isNew: true }],
       ['d-hold-my-hand', 'Someone small, growing up', { isNew: true }],
       ['d-since-1987', 'Your craft or shop, and its years', { isNew: true }],
       ['d-didi-ki-shaadi', 'Every ceremony, on taped prints', { isNew: true }],
@@ -121,6 +128,13 @@ export const SPLIT: Record<Side, HomeCard[]> = {
   ).flatMap(card),
 };
 
+const offered = (l: HomeCard[]) => l.filter((c) => !RETIRED.has(c.t.id) && (reelTemplates() || c.kind !== 'reel'));
+/** The cards Home offers: no retired template, and no Reel while they are hidden (D-122). */
+export const SPLIT: Record<Side, HomeCard[]> = { personal: offered(NAMED.personal), creator: offered(NAMED.creator) };
+
+/** A template's card, offered or hidden. */
+export const cardOf = (id: string): HomeCard | undefined => NAMED.personal.find((c) => c.t.id === id) ?? NAMED.creator.find((c) => c.t.id === id);
+
 /**
  * What a notification calls each template in a sentence ("Your <name> is still buffering"): a short name of at most 12 characters (the longest
  * title has to fit in 40), or "post" when the name does not read as a thing ("Besties", "You & me", "Then / now"). Every card on Home needs an entry:
@@ -134,12 +148,16 @@ export const NOTIF_NAME: Record<string, string> = {
   'd-her-hands': 'Her hands',
   'd-two-days-udaipur': 'Udaipur trip',
   'd-six-yards': 'Six yards',
+  'd-out-all-day': 'Out all day',
   'd-just-one-photo': 'One photo',
   'd-dabba': 'Dabba',
   'd-new-keys': 'New keys',
+  'd-new-keys-b': 'New keys',
   'd-two-cities': 'Two cities',
+  'd-two-cities-b': 'Two cities',
   'd-window-seat': 'Window seat',
   'd-one-long-sentence': 'One sentence',
+  'd-one-long-sentence-b': 'One sentence',
   'd-hold-my-hand': 'Hold my hand',
   'd-since-1987': 'Since 1987',
   'w5-album': 'Album',
@@ -185,13 +203,7 @@ export const NOTIF_NAME: Record<string, string> = {
 };
 
 /** A card's name on Home (English), by template id. */
-export const homeNameOf = (id: string): string => {
-  for (const side of [SPLIT.personal, SPLIT.creator]) {
-    const c = side.find((x) => x.t.id === id);
-    if (c) return c.name[0];
-  }
-  return byId.get(id)?.name ?? id;
-};
+export const homeNameOf = (id: string): string => cardOf(id)?.name[0] ?? byId.get(id)?.name ?? id;
 
 /** What a notification calls this template (see NOTIF_NAME); an id with no entry falls back to "post". */
 export const notifNameOf = (id: string): string => NOTIF_NAME[id] ?? 'post';
@@ -201,7 +213,8 @@ const uniq = (a: number[]) => [...new Set(a)].sort((x, y) => x - y);
 /** What a card says about its size, in the app's language: the carousel badge and the subline. Counts come from the template. */
 export function cardLine(c: HomeCard, s: Strings): { badge?: string; sub: string } {
   const t = c.t;
-  const ls = t.layouts?.length ? t.layouts : undefined;
+  const offeredLooks = t.layouts?.filter((l) => !RETIRED_LOOKS.has(l.id));
+  const ls = offeredLooks?.length ? offeredLooks : undefined;
   const photos = uniq(ls ? ls.map(layoutSlots) : [t.slots]);
   if (t.seq) {
     // A variable-slide carousel says its range, from its own data: "3–10 slides", "6–23 photos".

@@ -10,6 +10,7 @@ import { toast } from '../platform/toast';
 import { haptic } from '../ui/motion';
 import { useScrollLock } from '../ui/useScrollLock';
 import { useToastHold } from '../ui/useToastHold';
+import { reelTemplates } from '../ui/shellFlags';
 import { renderFrame, STILL_TIME } from '../engine/render';
 import { isCarousel, SLIDE_W, type Img } from '../engine/types';
 import { templateOf } from '../drafts/codec';
@@ -25,6 +26,7 @@ import { dStrings, type DStrings } from './strings-d';
 import type { JobId, Kit } from './contract';
 import { shareKit } from './share/kit';
 import { freshText, headlineKeyIn, postLang } from './share/headline';
+import { skipOpening } from '../brand/opening';
 import { createPersonalDraft, MAX_PHOTOS, readPending, type Shared } from './share/intake';
 import { CreatorShare } from './share/CreatorShare';
 import { loadDraft } from './share/render';
@@ -41,10 +43,12 @@ const CREATOR_CARDS: { job: JobId; title: 'jobNewin' | 'jobOffer' | 'jobRestock'
   { job: 'cr-restock', title: 'jobRestock', sub: 'jobRestockSub' },
 ];
 const PERSONAL_CARDS: { tplId: string; sub: 'dumpSub' | 'dumpReelSub' | 'tripSub' }[] = [
-  { tplId: 'w0-dump', sub: 'dumpSub' },
+  { tplId: 'w5-album', sub: 'dumpSub' },
   { tplId: 'w2-beatdump', sub: 'dumpReelSub' },
-  { tplId: 'w1-trip', sub: 'tripSub' },
+  { tplId: 'd-two-days-udaipur', sub: 'tripSub' },
 ];
+/** No Reel is offered while they are hidden (D-122). */
+const personalCards = () => PERSONAL_CARDS.filter((c) => reelTemplates() || !templateOf(c.tplId)?.beat);
 
 type Card = { key: string; tplId: string; job?: JobId; text?: Record<string, string>; title: string; sub: string; pick: () => Promise<string> };
 
@@ -256,6 +260,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
   useEffect(() => {
     if (!idle || !batch) return;
     let live = true;
+    skipOpening();
     void (async () => {
       const out: Shared[] = [];
       for (const f of batch.files.slice(0, MAX_PHOTOS)) {
@@ -331,7 +336,7 @@ export function ShareIntake({ lang, onOpenDraft, idle = true }: { lang: string; 
           };
           return [{ key: job, tplId, job, text, title: t[title], sub: t[sub], pick: run(job, create) }];
         })
-      : PERSONAL_CARDS.flatMap(({ tplId, sub }) => (templateOf(tplId) ? [{ key: tplId, tplId, title: templateName(tplId, hi), sub: t[sub], pick: run(tplId, () => createPersonalDraft(tplId, photos)) }] : []));
+      : personalCards().flatMap(({ tplId, sub }) => (templateOf(tplId) ? [{ key: tplId, tplId, title: templateName(tplId, hi), sub: t[sub], pick: run(tplId, () => createPersonalDraft(tplId, photos)) }] : []));
 
   return (
     <>

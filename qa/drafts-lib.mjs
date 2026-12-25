@@ -3,6 +3,7 @@
  * Reads and writes the drafts database directly (IndexedDB "postique-drafts": stores `drafts` and `photos`) so states such as
  * "10 drafts", "Saved ✓" or "a draft from a newer app" can be seeded without driving the whole UI.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -190,3 +191,12 @@ export const clearDb = (page) =>
         r.onsuccess = r.onerror = r.onblocked = () => res(true);
       }),
   );
+
+/** A template Home no longer offers (templates/retired.ts) opens the way an old draft of it does: from Home's drafts. */
+export async function openOld(page, tplId) {
+  await seed(page, [{ id: 'old-' + tplId, tplId, updatedAgo: 0 }]);
+  await page.reload();
+  await page.locator('.dr .dc:not(.broken) .dc-open').first().click();
+  await page.waitForSelector('.editor.v2 .a-sheet');
+  await page.waitForTimeout(1200);
+}

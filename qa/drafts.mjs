@@ -14,6 +14,7 @@
  * Why Math.random is seeded in AC1: film grain is drawn from it once per page load, so two page loads never match byte for byte even
  * with no drafts involved (a baseline of "open the template, reload, open it again" differs by up to 5/255 in 68k pixels).
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
@@ -121,7 +122,7 @@ await section('AC1', async () => {
   // Each scenario builds a post, records what is on screen, goes Back; then the profile is closed (a cold start) and every draft is opened.
   const specs = [
     {
-      id: 'a', name: 'Photo dump', label: 'variable-slide carousel (8 photos, +slide, -slide so 3 are spare, words, crop Top, filter Film)',
+      id: 'a', name: 'Album pages', label: 'variable-slide carousel (8 photos, +slide, -slide so 3 are spare, words, crop Top, filter Film)',
       build: async (p) => {
         await U.addPhotosFrom(p, 8, 0);
         await U.addBtn(p).click();
@@ -133,7 +134,7 @@ await section('AC1', async () => {
         await U.setCrop(p, 2, 'Top');
         await U.pickFilter(p, 'Film');
       },
-      expect: async (p, sum) => sum.chips.length === 4 && /^3 spare/.test(sum.spare.badge) && sum.look.filter === 'Film' && sum.words.some((w) => w === 'title=QA trip title 2026'),
+      expect: async (p, sum) => sum.chips.length === 7 && /^3 spare/.test(sum.spare.badge) && sum.look.filter === 'Film' && sum.words.some((w) => w === 'title=QA trip title 2026'),
     },
     {
       id: 'b1', name: 'Photo dump story', label: 'story with a layout choice (2nd layout)',
@@ -176,7 +177,7 @@ await section('AC1', async () => {
       expect: async (p, sum) => sum.sheet === 'full' && sum.look.filter === 'Soft',
     },
     {
-      id: 'e', name: 'Trip', label: 'sample photos only (a word edit, no user photos)',
+      id: 'e', name: 'Birthday', label: 'sample photos only (a word edit, no user photos)',
       build: async (p) => {
         await editFirstWord(p, 'only my words');
       },
@@ -273,7 +274,7 @@ await section('AC2', async () => {
   await U.goHome(page, URL_);
   const toastsNow = async () => (await U.toasts(page)).join('|');
   // 1. nothing touched
-  await openTpl(page, 'Trip');
+  await openTpl(page, 'Birthday');
   await U.pause(page, 1500);
   await U.backToHome(page);
   let db = await readDb(page);
@@ -281,7 +282,7 @@ await section('AC2', async () => {
   check('AC2 ... no "Continue editing" row, no "Saved as draft" toast', (await U.cards(page)) === 0 && !/Saved as draft/.test(await toastsNow()));
 
   // 2. only tools, detents, slides, Preview, "the same value again"
-  await openTpl(page, 'Photo dump');
+  await openTpl(page, 'Album pages');
   for (const n of [2, 3, 4, 5, 1]) await U.useTool(page, n);
   const more = page.locator('.a-head .a-exp:not(.a-q)');
   await more.click();
@@ -312,17 +313,17 @@ await section('AC2', async () => {
   check('AC2 ... and Back leaves with no toast and no card', (await U.cards(page)) === 0 && !/Saved as draft/.test(await toastsNow()));
 
   // Android back, same: nothing kept
-  await openTpl(page, 'Trip');
+  await openTpl(page, 'Birthday');
   for (let i = 0; i < 4 && !(await homeUp(page)); i++) await nativeBack(page);
   await U.pause(page, 500);
   db = await readDb(page);
   check('AC2 Android back from an untouched editor: Home, no draft', (await homeUp(page)) && db.drafts.length === 0);
 
   // 3. one real edit
-  await openTpl(page, 'Trip');
+  await openTpl(page, 'Birthday');
   const k = await editFirstWord(page, 'my first real edit');
   const rec = await waitFor(async () => (await readDb(page)).drafts[0], 5000, 300);
-  check('AC2 one real edit (a word): a draft record exists within 5 s', !!rec && rec.tplId === 'w1-trip' && JSON.parse(rec.json).text[k] === 'my first real edit', rec ? `${rec.tplId}, status ${rec.status}` : 'none');
+  check('AC2 one real edit (a word): a draft record exists within 5 s', !!rec && rec.tplId === 'w1-birthday' && JSON.parse(rec.json).text[k] === 'my first real edit', rec ? `${rec.tplId}, status ${rec.status}` : 'none');
   await U.backToHome(page);
   check('AC2 ... and it is on Home as a card', (await U.cards(page)) === 1);
   noErr(L, 'AC2');
@@ -395,7 +396,7 @@ await section('AC3', async () => {
     const { page } = L;
     if (k > 1) await verify(`AC3 kill #${k - 1}`, L, { open: 1, titleRe: /^it\d-[ABC]$/ });
     else await U.goHome(page, URL_);
-    await openTpl(page, 'Photo dump');
+    await openTpl(page, 'Album pages');
     await U.addPhotosFrom(page, 6, k * 3);
     await U.setWord(page, 'title', `it${k}-A`);
     const okA = await waitFor(async () => (await readDb(page)).drafts.some((d) => JSON.parse(d.json).text?.title === `it${k}-A`), 6000, 250);
@@ -437,7 +438,7 @@ await section('AC3', async () => {
   };
   const B = await launch({ dir: dir2, init: brk });
   await U.goHome(B.page, URL_);
-  await openTpl(B.page, 'Photo dump');
+  await openTpl(B.page, 'Album pages');
   await U.addPhotosFrom(B.page, 4, 40);
   await U.setWord(B.page, 'title', 'brk-A');
   await waitFor(async () => (await readDb(B.page)).drafts.some((d) => JSON.parse(d.json).text?.title === 'brk-A'), 6000, 250);
@@ -525,7 +526,7 @@ await section('AC5', async () => {
     const { page } = L;
     await U.goHome(page, URL_);
     check(`AC5i [${label}] Home loads, no drafts row, no errors`, (await homeUp(page)) && (await U.cards(page)) === 0 && L.errors.length === 0, L.errors.join('|').slice(0, 150));
-    await openTpl(page, 'Trip');
+    await openTpl(page, 'Birthday');
     await editFirstWord(page, 'private window');
     const err = await waitFor(() => page.locator('.v2-sig.err').count(), 6000, 250);
     check(`AC5i [${label}] the editor shows "Not saved" (.v2-sig.err)`, !!err);
@@ -601,7 +602,7 @@ await section('AC5', async () => {
     ]);
     await page.reload();
     await page.waitForSelector('.dr .dc');
-    await openTpl(page, 'Photo dump');
+    await openTpl(page, 'Album pages');
     await page.evaluate(() => (window.__qaQuota = true));
     if (how === 'photos') await U.addPhotosFrom(page, 3, 60);
     else await editFirstWord(page, 'no room');
@@ -636,7 +637,7 @@ await section('AC5', async () => {
     check(`AC5ii [${label}] after the delete the retry succeeds on its own (indicator turns to Saved, within 9 s, no further edit)`, !!saved, saved ? 'Saved' : stillErr ? 'indicator still says "Not saved"' : 'no indicator');
     // whatever happened, the next edit must save
     await editFirstWord(page, 'now there is room');
-    const rec = await waitFor(async () => (await readDb(page)).drafts.some((d) => d.tplId === 'w0-dump'), 6000, 250);
+    const rec = await waitFor(async () => (await readDb(page)).drafts.some((d) => d.tplId === 'w5-album'), 6000, 250);
     check(`AC5ii [${label}] the next edit saves the post (record in the database)`, !!rec);
     noErr(L, `AC5ii [${label}]`);
     await L.close();
@@ -650,7 +651,7 @@ await section('MISC1', async () => {
   const dlgUp = () => page.locator('[role=dialog].note').count();
   await U.goHome(page, URL_);
   // back arrow = silent save + toast
-  await openTpl(page, 'Trip');
+  await openTpl(page, 'Birthday');
   await editFirstWord(page, 'back arrow test');
   await closeTools(page);
   await page.locator('.v2-top .v2-back').click();
@@ -728,7 +729,7 @@ await section('MISC1', async () => {
   const S = await launch({});
   const sp = S.page;
   await U.goHome(sp, URL_);
-  await openTpl(sp, 'Trip');
+  await openTpl(sp, 'Birthday');
   await U.addPhotosFrom(sp, 5, 70);
   const k = await editFirstWord(sp, 'to be exported');
   await sp.locator('.v2-top .v2-preview').click();
@@ -837,7 +838,7 @@ await section('MISC2', async () => {
   const ten = (n, extra = () => ({})) => Array.from({ length: n }, (_, i) => ({ id: 'c' + (i + 1), tplId: i % 2 ? 'w1-trip' : 'w0-dump', updatedAgo: (i + 1) * 10, photoIds: ['x'], ...extra(i + 1) }));
   // A: 10 unfinished -> picker; Delete & continue
   await reset(ten(10));
-  await openTpl(page, 'Photo dump');
+  await openTpl(page, 'Album pages');
   await editFirstWord(page, 'cap A');
   const picker = await waitFor(() => page.locator('.cap-list').count(), 6000, 200);
   const radios = await page.locator('.cap-list button[role=radio]').count();
@@ -851,7 +852,7 @@ await section('MISC2', async () => {
   await U.backToHome(page);
   // B: Don't save this one
   await reset(ten(10));
-  await openTpl(page, 'Photo dump');
+  await openTpl(page, 'Album pages');
   await editFirstWord(page, 'cap B');
   await waitFor(() => page.locator('.cap-list').count(), 6000, 200);
   await page.locator('.note.cap .secondary', { hasText: "Don't save this one" }).click();
@@ -870,7 +871,7 @@ await section('MISC2', async () => {
   check('MISC ... Discard leaves to Home; the 10 drafts are untouched, no toast', (await homeUp(page)) && (await ids()).join() === ten(10).map((x) => x.id).sort().join() && !(await U.toasts(page)).some((x) => /Saved as draft/.test(x)));
   // C: oldest Saved ✓ goes quietly
   await reset(ten(10, (i) => (i === 9 || i === 8 ? { status: 'saved' } : {})));
-  await openTpl(page, 'Photo dump');
+  await openTpl(page, 'Album pages');
   await editFirstWord(page, 'cap C');
   const t3 = await U.waitToast(page, /Oldest saved draft removed to make room/, 6000);
   await U.pause(page, 2500);
@@ -880,7 +881,7 @@ await section('MISC2', async () => {
 
   // D: the size cap (about 400 MB) uses the same picker, with the size wording
   await reset([1, 2, 3, 4].map((i) => ({ id: 'z' + i, tplId: i % 2 ? 'w1-trip' : 'w0-dump', bytes: 101 * 1048576, updatedAgo: i * 10, photoIds: ['x'] })));
-  await openTpl(page, 'Photo dump');
+  await openTpl(page, 'Album pages');
   await editFirstWord(page, 'cap D');
   const pickerD = await waitFor(() => page.locator('.cap-list').count(), 6000, 200);
   const bodyD = await page.locator('.note.cap p').first().innerText().catch(() => '');
@@ -888,7 +889,7 @@ await section('MISC2', async () => {
 
   // open draft -> edit -> back keeps ONE record (id reused, photos not duplicated)
   await reset(null);
-  await openTpl(page, 'Photo dump');
+  await openTpl(page, 'Album pages');
   await U.addPhotosFrom(page, 3, 80);
   const key = await editFirstWord(page, 'v1');
   await U.backToHome(page);

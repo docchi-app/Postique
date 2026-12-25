@@ -21,6 +21,7 @@
  * Exit code 1 when any check says FAIL.
  */
 // The fake clock and the expected times below are in one fixed time zone, so a run anywhere gives the same answer (Chromium inherits this).
+import './shell-on.mjs';
 process.env.TZ = 'Asia/Kolkata';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -109,7 +110,7 @@ const openTpl = async (page, name) => {
  * A draft made the way a person makes one: open a card, (add photos), change the first word, Back. Ends on Home after the "Saved as draft" toast.
  * Returns when Home is showing (ms since then are what the soft-ask timing is measured from).
  */
-async function makeDraft(page, { tpl = 'Trip', photos = 0, word = 'Notify QA' } = {}) {
+async function makeDraft(page, { tpl = 'Birthday', photos = 0, word = 'Notify QA' } = {}) {
   await openTpl(page, tpl);
   if (photos) await U.addPhotosFrom(page, photos);
   await U.setWord(page, await U.firstWordKey(page), word);
@@ -195,7 +196,7 @@ await section('ASK', async () => {
   check('ASK ... and nothing asked of Android yet', (await calls(page, 'requestPermission')).length === 0);
 
   // The first draft, with a photo, made through the real UI.
-  const { toast, homeAt } = await makeDraft(page, { tpl: 'Trip', photos: 3, word: 'Weekend away' });
+  const { toast, homeAt } = await makeDraft(page, { tpl: 'Birthday', photos: 3, word: 'Weekend away' });
   check('ASK the draft saves with the "Saved as draft" toast and one record', toast && (await draftCount(page)) === 1);
   const shown = await waitFor(() => sheetUp(page), 8000, 50);
   const dt = Date.now() - homeAt;
@@ -215,7 +216,7 @@ await section('ASK', async () => {
   await page.goto(app.url);
   await page.waitForSelector('.grid .card');
   check('ASK the sheet does not come back after a reload', await noSheetFor(page, 5200));
-  await anotherDraft(page, 'ASK draft 2', 'Birthday');
+  await anotherDraft(page, 'ASK draft 2', 'Trip ticket');
   check('ASK ... nor after the 2nd saved draft', await noSheetFor(page, 5200));
   noErr(L, 'ASK');
   await L.close();
@@ -241,15 +242,15 @@ await section('ASK', async () => {
   check('NOTNOW "Not now" closes the sheet and asks Android nothing', !(await sheetUp(np)) && (await calls(np, 'requestPermission')).length === 0);
   const pf = await prefsOf(np);
   check('NOTNOW ... both switches stay off', !pf?.draft && !pf?.newDesigns, JSON.stringify(pf));
-  await anotherDraft(np, 'NOTNOW draft 2', 'Birthday');
+  await anotherDraft(np, 'NOTNOW draft 2', 'Trip ticket');
   check('NOTNOW draft 2: no sheet', await noSheetFor(np, 5200));
-  await makeDraft(np, { tpl: 'Scrapbook page' });
+  await makeDraft(np, { tpl: 'Festive card' });
   check('NOTNOW draft 3: the sheet shows again', await waitFor(() => sheetUp(np), 8000, 50));
   await np.locator('.ns-sheet button', { hasText: 'Not now' }).click();
   await np.waitForTimeout(500);
-  await anotherDraft(np, 'NOTNOW draft 4', 'Photo dump');
+  await anotherDraft(np, 'NOTNOW draft 4', 'Album pages');
   check('NOTNOW draft 4: never again', await noSheetFor(np, 5200));
-  await anotherDraft(np, 'NOTNOW draft 5', 'Besties');
+  await anotherDraft(np, 'NOTNOW draft 5', 'You & me');
   check('NOTNOW draft 5: never again', await noSheetFor(np, 5200));
   await np.goto(app.url);
   await np.waitForSelector('.grid .card');
@@ -270,17 +271,17 @@ await section('ASKB', async () => {
   let rq = await calls(page, 'requestPermission');
   check('ASKB Android\'s prompt was shown and refused once', rq.length === 1 && (await phone(page)).os.denied === 1);
   check('ASKB ... the switches stay off and the sheet closes', !(await sheetUp(page)) && !(await prefsOf(page))?.draft);
-  await anotherDraft(page, 'ASKB draft 2', 'Birthday');
+  await anotherDraft(page, 'ASKB draft 2', 'Trip ticket');
   check('ASKB draft 2: no sheet', await noSheetFor(page, 5200));
-  await makeDraft(page, { tpl: 'Scrapbook page' });
+  await makeDraft(page, { tpl: 'Festive card' });
   check('ASKB draft 3: the sheet shows once more', await waitFor(() => sheetUp(page), 8000, 50));
   await page.locator('.ns-sheet button', { hasText: 'Turn on' }).click();
   await page.waitForTimeout(700);
   rq = await calls(page, 'requestPermission');
   check('ASKB Android refused a second time (2 prompts in all, none after)', rq.length === 2 && (await phone(page)).os.canPrompt === false, `prompts=${rq.length}`);
-  await anotherDraft(page, 'ASKB draft 4', 'Photo dump');
+  await anotherDraft(page, 'ASKB draft 4', 'Album pages');
   check('ASKB draft 4: never asked again', await noSheetFor(page, 5200));
-  await anotherDraft(page, 'ASKB draft 5', 'Besties');
+  await anotherDraft(page, 'ASKB draft 5', 'You & me');
   check('ASKB draft 5: never asked again', await noSheetFor(page, 5200));
   check('ASKB ... Android was not asked a third time', (await calls(page, 'requestPermission')).length === 2);
 
@@ -464,7 +465,7 @@ await section('LEAVE', async () => {
     ['switches on but Android has notifications off', { enabled: false }],
   ];
   for (const [label, o] of quiet) {
-    const Q = await readyApp({ ...o, drafts: draftsSeed, unseen: ['dumpgrid'] });
+    const Q = await readyApp({ ...o, drafts: draftsSeed, unseen: ['puzzle'] });
     await leaveApp(Q.page);
     await Q.page.waitForTimeout(1500);
     check(`LEAVE no schedule call when ${label}`, (await scheduleCalls(Q.page)).length === 0, `${(await scheduleCalls(Q.page)).length} calls`);
@@ -474,12 +475,12 @@ await section('LEAVE', async () => {
     await Q.close();
   }
   // Only the draft switch on: no 'new' item even with an unseen design; only 'new' on: no draft item.
-  let D = await readyApp({ drafts: draftsSeed, unseen: ['dumpgrid'], prefs: { draft: true, newDesigns: false, resetAt: 0 } });
+  let D = await readyApp({ drafts: draftsSeed, unseen: ['puzzle'], prefs: { draft: true, newDesigns: false, resetAt: 0 } });
   await leaveApp(D.page);
   await waitSchedule(D.page);
   check("LEAVE only 'Draft reminders' on: just the draft item", (await scheduleCalls(D.page))[0]?.options.items.map((i) => i.kind).join() === 'draft');
   await D.close();
-  D = await readyApp({ drafts: draftsSeed, unseen: ['dumpgrid'], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
+  D = await readyApp({ drafts: draftsSeed, unseen: ['puzzle'], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
   await leaveApp(D.page);
   await waitSchedule(D.page);
   check("LEAVE only 'New designs' on: just the 'new' item", (await scheduleCalls(D.page))[0]?.options.items.map((i) => i.kind).join() === 'new');
@@ -618,7 +619,10 @@ await section('NEW', async () => {
   const staticNew = (() => {
     // The "New" chips that are always on (isNew in src/ui/homeSplit.ts): rows with isNew: true, and the festive card.
     const src = fs.readFileSync(path.join(root, 'src/ui/homeSplit.ts'), 'utf8');
-    return [...new Set([...src.matchAll(/\['([\w-]+)',[^\n]*isNew: true/g)].map((m) => m[1]).concat(/festive\('/.test(src) ? ['w1-festive'] : []))].sort();
+    // Rows of a design Home no longer offers (templates/retired.ts) keep their flag but have no card, so no chip.
+    const retired = fs.readFileSync(path.join(root, 'src/templates/retired.ts'), 'utf8').match(/RETIRED: [^\n]*new Set\(\[([^\]]*)\]/)[1];
+    const gone = new Set([...retired.matchAll(/'([\w-]+)'/g)].map((m) => m[1]));
+    return [...new Set([...src.matchAll(/\['([\w-]+)',[^\n]*isNew: true/g)].map((m) => m[1]).concat(/festive\('/.test(src) ? ['w1-festive'] : []))].filter((id) => !gone.has(id)).sort();
   })();
   const chipsOn = (page) => page.locator('.grid .card:has(.card-new)').evaluateAll((els) => els.map((e) => e.getAttribute('data-tid')).sort());
   const idsOf = (page) => page.locator('.grid .card').evaluateAll((els) => els.map((e) => e.getAttribute('data-tid')));
@@ -648,19 +652,19 @@ await section('NEW', async () => {
 
   // One id taken out: its card shows the chip; seeing it for a second clears it.
   await page.evaluate(() => localStorage.setItem('postique.homeSide', 'personal'));
-  await page.evaluate(() => localStorage.setItem('pq.seen.v1', JSON.stringify(JSON.parse(localStorage.getItem('pq.seen.v1')).filter((x) => x !== 'dumpgrid'))));
+  await page.evaluate(() => localStorage.setItem('pq.seen.v1', JSON.stringify(JSON.parse(localStorage.getItem('pq.seen.v1')).filter((x) => x !== 'puzzle'))));
   await page.reload();
   await page.waitForSelector('.grid .card');
   await page.waitForTimeout(800);
-  const dg = page.locator('.grid .card[data-tid="dumpgrid"]');
-  check('NEW with "dumpgrid" unseen: that card shows the New chip', (await dg.locator('.card-new').count()) === 1);
-  check('NEW ... and it is not marked seen while off screen', !(await seenOf(page)).includes('dumpgrid'));
+  const dg = page.locator('.grid .card[data-tid="puzzle"]');
+  check('NEW with "puzzle" unseen: that card shows the New chip', (await dg.locator('.card-new').count()) === 1);
+  check('NEW ... and it is not marked seen while off screen', !(await seenOf(page)).includes('puzzle'));
   await dg.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.waitForTimeout(500);
-  check('NEW ... half a second on screen is not enough', (await dg.locator('.card-new').count()) === 1 && !(await seenOf(page)).includes('dumpgrid'));
+  check('NEW ... half a second on screen is not enough', (await dg.locator('.card-new').count()) === 1 && !(await seenOf(page)).includes('puzzle'));
   await page.waitForTimeout(1200);
   check('NEW ... after a second on screen: the chip is gone', (await dg.locator('.card-new').count()) === 0);
-  check('NEW ... and "dumpgrid" is in pq.seen.v1', (await seenOf(page)).includes('dumpgrid'));
+  check('NEW ... and "puzzle" is in pq.seen.v1', (await seenOf(page)).includes('puzzle'));
   noErr(L, 'NEW seen');
   await L.close();
 
@@ -674,17 +678,17 @@ await section('NEW', async () => {
     return r ? { top: Math.round(r.top), bottom: Math.round(r.bottom), mid: Math.round((r.top + r.bottom) / 2), vh: innerHeight } : null;
   }, id);
   const sideNow = () => page.locator('.split button.on').innerText().then((t) => t.replace(/\d+/g, '').trim());
-  // Same side (dumpgrid is last on Personal).
+  // Same side (puzzle is last on Personal).
   await page.evaluate(() => localStorage.setItem('postique.homeSide', 'personal'));
-  await unsee(['dumpgrid']);
+  await unsee(['puzzle']);
   await page.reload();
   await page.waitForSelector('.grid .card');
   await page.waitForTimeout(800);
-  await fireTap(page, { v: 1, id: 'n-1', kind: 'new', ids: ['dumpgrid'] });
+  await fireTap(page, { v: 1, id: 'n-1', kind: 'new', ids: ['puzzle'] });
   await page.waitForTimeout(1800);
-  let v = await inView('dumpgrid');
+  let v = await inView('puzzle');
   check('NEW tap (same side): Home stays on Personal and scrolls the card into view', (await sideNow()) === 'Personal' && v && v.top >= 0 && v.bottom <= v.vh, JSON.stringify(v));
-  check('NEW ... it is marked seen and the chip is gone', (await seenOf(page)).includes('dumpgrid') && (await page.locator('.grid .card[data-tid="dumpgrid"] .card-new').count()) === 0);
+  check('NEW ... it is marked seen and the chip is gone', (await seenOf(page)).includes('puzzle') && (await page.locator('.grid .card[data-tid="puzzle"] .card-new').count()) === 0);
   // Other side: "catalogue" is on Creator only; Home is on Personal.
   await unsee(['catalogue']);
   await page.evaluate(() => localStorage.setItem('postique.homeSide', 'personal'));
@@ -703,15 +707,15 @@ await section('NEW', async () => {
   await page.waitForTimeout(800);
   check('NEW a tap with no ids: Home, no error', (await page.locator('.grid .card').count()) > 0);
   noErr(L, 'NEW tap');
-  // Cold start: the tap arrives before the listener.
-  await unsee(['dumpgrid']);
+  // Cold start: the tap arrives before the listener. ("birthday" is on Personal only; puzzle is on both sides, so Home could stay on Creator.)
+  await unsee(['birthday']);
   await page.evaluate(() => localStorage.setItem('postique.homeSide', 'creator'));
-  await retainTap(page, { v: 1, id: 'n-cold', kind: 'new', ids: ['dumpgrid'] });
+  await retainTap(page, { v: 1, id: 'n-cold', kind: 'new', ids: ['birthday'] });
   await page.reload();
   await page.waitForSelector('.grid .card');
   await page.waitForTimeout(2200);
-  v = await inView('dumpgrid');
-  check('NEW cold start with a retained tap: Personal, scrolled to the card, seen', (await sideNow()) === 'Personal' && v && v.top >= 0 && v.bottom <= v.vh && (await seenOf(page)).includes('dumpgrid'), `${await sideNow()} ${JSON.stringify(v)}`);
+  v = await inView('birthday');
+  check('NEW cold start with a retained tap: Personal, scrolled to the card, seen', (await sideNow()) === 'Personal' && v && v.top >= 0 && v.bottom <= v.vh && (await seenOf(page)).includes('birthday'), `${await sideNow()} ${JSON.stringify(v)}`);
   await L.close();
 
   // What leaving plans for new designs.
@@ -724,22 +728,22 @@ await section('NEW', async () => {
     await W.close();
     return { items, n: s.length, callAt: s[0]?.at };
   };
-  let r = await newItem({ at: new Date(2026, 11, 16, 12, 0, 0), unseen: ['dumpgrid'], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
-  const n1 = C.newCopy(['Photo dump grid']);
+  let r = await newItem({ at: new Date(2026, 11, 16, 12, 0, 0), unseen: ['puzzle'], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
+  const n1 = C.newCopy(['Profile puzzle']);
   let ni = r.items.find((i) => i.kind === 'new');
   check("NEW leaving with one unseen design: schedule has a 'new' item", !!ni && r.items.length === 1, JSON.stringify(r.items.map((i) => i.kind)));
-  check("NEW ... title 'Your feed is about to get a glow-up', body names the card as Home does", ni?.title === 'Your feed is about to get a glow-up' && ni?.title === n1.title && ni?.body === n1.body && ni?.body === 'Photo dump grid just dropped. Tap to try it with your photos.', `${ni?.title} / ${ni?.body}`);
-  check("NEW ... carries the ids and the plain lock-screen version", JSON.stringify(ni?.ids) === '["dumpgrid"]' && ni?.publicTitle === C.PUBLIC_NEW.title && ni?.publicBody === C.PUBLIC_NEW.body, `${ni?.publicTitle} / ${ni?.publicBody}`);
+  check("NEW ... title 'Your feed is about to get a glow-up', body names the card as Home does", ni?.title === 'Your feed is about to get a glow-up' && ni?.title === n1.title && ni?.body === n1.body && ni?.body === 'Profile puzzle just dropped. Tap to try it with your photos.', `${ni?.title} / ${ni?.body}`);
+  check("NEW ... carries the ids and the plain lock-screen version", JSON.stringify(ni?.ids) === '["puzzle"]' && ni?.publicTitle === C.PUBLIC_NEW.title && ni?.publicBody === C.PUBLIC_NEW.body, `${ni?.publicTitle} / ${ni?.publicBody}`);
   const hh = ni ? new Date(ni.at).getHours() : -1;
   check('NEW ... due inside 10:00-20:00, after leaving (clock 12:00)', !!ni && hh >= 10 && hh < 20 && ni.at > (r.callAt ?? 0), ni ? new Date(ni.at).toString().slice(0, 24) : '');
-  r = await newItem({ at: new Date(2026, 11, 16, 12, 0, 0), unseen: ['dumpgrid', 'catalogue'], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
+  r = await newItem({ at: new Date(2026, 11, 16, 12, 0, 0), unseen: ['puzzle', 'catalogue'], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
   ni = r.items.find((i) => i.kind === 'new');
-  check("NEW two unseen designs: '2 new designs just dropped' / '<first card> and more. Tap to see them.'", ni?.title === '2 new designs just dropped' && /^Photo dump grid and more\. Tap to see them\.$/.test(ni?.body ?? ''), `${ni?.title} / ${ni?.body}`);
+  check("NEW two unseen designs: '2 new designs just dropped' / '<first card> and more. Tap to see them.'", ni?.title === '2 new designs just dropped' && /^Profile puzzle and more\. Tap to see them\.$/.test(ni?.body ?? ''), `${ni?.title} / ${ni?.body}`);
   r = await newItem({ unseen: [], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
   check("NEW everything seen: no 'new' item (nothing to announce)", !r.items.some((i) => i.kind === 'new'), JSON.stringify(r.items.map((i) => i.kind)));
   // A design seen on screen before leaving is not announced.
-  const W = await readyApp({ unseen: ['dumpgrid'], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
-  await W.page.evaluate(() => document.querySelector('.grid .card[data-tid="dumpgrid"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const W = await readyApp({ unseen: ['puzzle'], prefs: { draft: false, newDesigns: true, resetAt: 0 } });
+  await W.page.evaluate(() => document.querySelector('.grid .card[data-tid="puzzle"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
   await W.page.waitForTimeout(1700);
   await leaveApp(W.page);
   await W.page.waitForTimeout(1500);
@@ -747,7 +751,7 @@ await section('NEW', async () => {
   check("NEW scrolled to the new card for a second, then leaving: no 'new' item", s.length >= 1 && !(s.at(-1).options.items ?? []).some((i) => i.kind === 'new'), JSON.stringify((s.at(-1)?.options.items ?? []).map((i) => i.kind)));
   await W.close();
   // Draft wins: with a draft planned for today, new designs move to another day.
-  r = await newItem({ at: new Date(2026, 11, 16, 12, 0, 0), drafts: draftsSeed, unseen: ['dumpgrid'] });
+  r = await newItem({ at: new Date(2026, 11, 16, 12, 0, 0), drafts: draftsSeed, unseen: ['puzzle'] });
   const dn = r.items.find((i) => i.kind === 'draft');
   const nn = r.items.find((i) => i.kind === 'new');
   const day = (ms) => new Date(ms).toDateString();

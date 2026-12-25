@@ -16,6 +16,7 @@
  *
  *   node qa/back.mjs      (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { seed } from './drafts-lib.mjs';
 const require = createRequire(import.meta.url);
@@ -106,7 +107,7 @@ async function fresh() {
 }
 // The checks run on these templates, found by name so new templates added at the top of Home do not change what is tested.
 // Home is Personal | Creator (wave 1): a card on the other side is reached with that side's tab first.
-const CARDS = { 0: 'Photo dump grid', 1: 'Month recap', 2: 'Besties', 6: 'Then / now' };
+const CARDS = { 0: 'Album pages', 1: 'Trip ticket', 2: 'Birthday wish', 6: 'Then / now' };
 async function openCard(n, keepTools = false) {
   const card = page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: new RegExp('^' + CARDS[n].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) });
   if (!(await has(card))) {
@@ -249,14 +250,14 @@ check('native Discard goes Home', (await homeUp()) && !(await editorUp()));
 // 8. An export: back does nothing while files are made; saving them counts as saved (no prompt on leaving).
 await openCard(2);
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-await page.locator('input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
+await page.locator('.editor input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
 await pause(1200);
 await openSheet();
 await page.locator('.sheet .primary.wide').click();
 await pause(300);
-check('export is running', await has(page.locator('.making')));
+check('export is running', await has(page.locator('.making, .bl-mk')));
 await webBack();
-check('web back during an export does nothing', (await sheetUp()) && (await editorUp()) && (await has(page.locator('.making, .result'))));
+check('web back during an export does nothing', (await sheetUp()) && (await editorUp()) && (await has(page.locator('.making, .bl-mk, .result'))));
 await nativeBack();
 check('native back during an export does nothing', (await sheetUp()) && (await editorUp()));
 await page.waitForSelector('.result', { timeout: 90000 });

@@ -2,10 +2,12 @@ import { withCrop, zoomedSide } from '../engine/crop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recordSave } from '../usage/queue';
 import { settleFaces } from '../engine/focus';
+import { fontsForSave } from '../engine/fonts';
 import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, swipeSeconds, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { toast } from '../platform/toast';
+import { groundAt } from '../engine/seq';
 import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, PhotoGone, VIDEO_SIDE } from '../engine/photo';
 import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
@@ -16,8 +18,12 @@ import type { Img } from '../engine/types';
 import { isCarousel, isPuzzle } from '../engine/types';
 import { layoutOf } from '../engine/layout';
 import type { Strings } from '../i18n';
+import { BrandLoader, SHUT_MS, useWait } from '../brand/loaders';
+import { Still } from '../brand/stills';
+import { slideView, STILL_TIME } from '../engine/render';
+import { SLIDE_H, TILE_H, TILE_W } from '../engine/types';
 import { picker, visibleSlots, type Draft } from './Editor';
-import { savedDraft } from './seqEdit';
+import { countedSpots, savedDraft } from './seqEdit';
 import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
 import { draftInput } from './draftInput';
@@ -138,7 +144,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   const [closing, setClosing] = useState(false);
   // Saving to the gallery or preparing a share takes a moment for a video: the buttons give way to a progress bar.
   const [busy, setBusy] = useState<{ kind: 'save' | 'share'; p: number } | null>(null);
-  const shownBusy = useEased(busy?.p ?? 0, 10);
+  const busyKind = useRef<'save' | 'share'>('save');
+  if (busy) busyKind.current = busy.kind;
+  const [busyFailed, setBusyFailed] = useState(false);
+  // The loaders (brand kit): nothing before 0.4 s, at least 0.3 s once shown, gone at once on a failure or Cancel.
+  const making = useWait(state === 'making', state === 'error' || state === 'idle');
+  const saving = useWait(!!busy, busyFailed, SHUT_MS);
+  /** The file is ready but the loader has not had its 0.3 s yet. */
+  const held = state === 'ready' && making.shown;
   const urls = useMemo(() => outs.map((o) => URL.createObjectURL(o.blob)), [outs]);
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
 
@@ -153,16 +166,23 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   /**
    * Rebuilds every photo the layout uses from its original file, one at a time to keep memory low. A spot with no
    * photo never gets a sample: it is filled with a soft blur of the nearest photo the person added (see neutral.ts).
+   * Cancel stops it after the photo being made; the copies made so far are freed.
    */
-  async function prepare(side: number, report: (p: number) => void): Promise<Img[]> {
+  async function prepare(base: number, report: (p: number) => void, signal: AbortSignal): Promise<Img[]> {
     const used = visibleSlots(sv);
-    const filled = Array.from({ length: used }, (_, i) => !!sv.raw[i]);
+    const back = sv.seq ? groundAt(sv.tpl, sv.seq) : -1;
+    const side = sideOf(base, back < 0 ? used : back);
+    const filled = Array.from({ length: used }, (_, i) => i !== back && !!sv.raw[i]);
     // A photo repeated by `savedDraft` is prepared once: both spots draw the same copy.
     const made = new Map<string, Img>();
     const ids = new Map<Img, number>();
     const photos: Img[] = new Array(used);
     let done = 0;
     for (let k = 0; k < used; k++) {
+      if (signal.aborted) {
+        release(photos.filter(Boolean));
+        throw new CancelledError();
+      }
       const i = sv.raw[k];
       if (!i) continue;
       if (!ids.has(i)) ids.set(i, ids.size);
@@ -175,7 +195,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       }
       // The person's crop pick travels with the photo, so the file is cropped like the preview.
       const pick = withCrop(i, sv.crop?.[k]);
-      const best = await forExport(pick, zoomedSide(pick, side));
+      // The photo behind the whole post is stretched over all slides: it keeps every pixel this kind of file can hold.
+      const best = await forExport(pick, k === back ? base : zoomedSide(pick, side));
       const out = applyFilter(best, d.filter, d.strength);
       // The unfiltered copy is no longer needed: release its memory now.
       if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
@@ -199,13 +220,18 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     if (busy) return;
     // The progress bar is for the app (a video takes a moment to copy). The website's downloads start at once.
     const track = (p: number) => isNative && setBusy({ kind: 'save', p });
+    setBusyFailed(false);
     track(0);
     let r: Awaited<ReturnType<typeof downloadAll>>;
     try {
       r = await downloadAll(outs, track);
+    } catch (e) {
+      setBusyFailed(true);
+      throw e;
     } finally {
       setBusy(null);
     }
+    if (r !== 'saved') setBusyFailed(true);
     if (r !== 'saved') return toast(r === 'denied' ? s.saveDenied : s.saveFailed);
     if (isNative) {
       haptic();
@@ -233,11 +259,11 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     const ac = new AbortController();
     abort.current = ac;
     try {
-      await ensurePack(d.type.pack);
+      await Promise.all([fontsForSave(Object.values(draftInput(sv).text).join(''), ac.signal), ensurePack(d.type.pack)]);
+      if (ac.signal.aborted) throw new CancelledError();
       await sv.tpl.ready?.(draftInput(sv).text);
       await settleFaces(sv.raw);
-      const used = visibleSlots(sv);
-      const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setSilent(0.15 * p));
+      const photos = await prepare(VIDEO_SIDE, (p) => setSilent(0.15 * p), ac.signal);
       let o: Exported;
       try {
         if (ac.signal.aborted) throw new CancelledError();
@@ -262,13 +288,18 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
   async function share() {
     if (busy) return;
     const track = (p: number) => isNative && setBusy({ kind: 'share', p });
+    setBusyFailed(false);
     track(0);
     let r: Awaited<ReturnType<typeof shareOrDownload>>;
     try {
       r = await shareOrDownload(outs, track);
+    } catch (e) {
+      setBusyFailed(true);
+      throw e;
     } finally {
       setBusy(null);
     }
+    if (r === 'failed' || r === 'cancelled') setBusyFailed(true);
     if (r === 'failed') return toast(s.shareFailed);
     // A dismissed share sheet is not a save: the discard prompt stays.
     if (r !== 'cancelled') saved();
@@ -296,8 +327,9 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     const slow = { signal: ac.signal, onSlow: () => setSlowAt((s) => s ?? performance.now()) };
     try {
       const used = visibleSlots(sv);
-      // The chosen type style's fonts must be in before anything is drawn for the file.
-      await ensurePack(d.type.pack);
+      // The app's fonts and the chosen type style's must be in before anything is drawn for the file.
+      await Promise.all([fontsForSave(Object.values(draftInput(sv).text).join(''), ac.signal), ensurePack(d.type.pack)]);
+      if (ac.signal.aborted) throw new CancelledError();
       await sv.tpl.ready?.(draftInput(sv).text);
       await settleFaces(sv.raw);
       const base = { ...draftInput(sv), watermark: d.watermark, reel: reelOf(d, mctx.beat) };
@@ -312,15 +344,18 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         // Slides first (4096 px photos), then the video (2560 px photos), so only one set is in memory.
         const slidesShare = makeVideo ? 0.3 : 1;
         if (makeSlides) {
-          const photos = await prepare(sideOf(IMAGE_SIDE, used), (p) => setTarget(slidesShare * 0.3 * p));
-          await new Promise((r) => setTimeout(r, 60));
-          res = await exportImages({ ...base, photos }, (p) => setTarget(slidesShare * (0.3 + 0.7 * p)));
-          release(photos);
+          const photos = await prepare(IMAGE_SIDE, (p) => setTarget(slidesShare * 0.3 * p), ac.signal);
+          try {
+            await new Promise((r) => setTimeout(r, 60));
+            res = await exportImages({ ...base, photos }, (p) => setTarget(slidesShare * (0.3 + 0.7 * p)), ac.signal);
+          } finally {
+            release(photos);
+          }
           took('image', `${pages} slides`);
         }
         if (makeVideo) {
           const from = makeSlides ? slidesShare : 0;
-          const photos = await prepare(sideOf(VIDEO_SIDE, used), (p) => setTarget(from + (1 - from) * 0.08 * p));
+          const photos = await prepare(VIDEO_SIDE, (p) => setTarget(from + (1 - from) * 0.08 * p), ac.signal);
           try {
             if (ac.signal.aborted) throw new CancelledError();
             res = [...res, await exportSwipeVideo({ ...base, photos }, (p) => setTarget(from + (1 - from) * (0.08 + 0.92 * p)), slow)];
@@ -331,8 +366,8 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
           took('video', 'swipe video');
         }
       } else {
-        const side = sideOf(kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE, used);
-        const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p));
+        const side = kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE;
+        const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p), ac.signal);
         const input = { ...base, photos };
         if (kind === 'video') {
           // The song: its bytes from the library or from My songs; a song that is gone saves the Reel silent (and the result says so).
@@ -353,12 +388,14 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       setTarget(1);
       // Let the bar finish before showing the result.
       await new Promise((r) => setTimeout(r, 380));
+      // Cancel pressed while the last file was being finished: it is still a cancel, not a result.
+      if (ac.signal.aborted) throw new CancelledError();
       setOuts(res);
       setDidSave(false);
       setState('ready');
       haptic();
     } catch (e) {
-      // Cancel (slow path only): back to the start, no error; the files made so far are already deleted.
+      // Cancel: back to the start, no error; the files made so far are already deleted.
       if (e instanceof CancelledError) setState('idle');
       else {
         console.error(e);
@@ -383,29 +420,58 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         .filter((v, i, all) => v.soft && i < visibleSlots(sv) && (sv === d || all.findIndex((w, j) => w.soft && sv.raw[j] === sv.raw[i]) === i)).length,
     [d, sv],
   );
-  const emptySpots = Array.from({ length: visibleSlots(d) }, (_, i) => i).filter((i) => !d.raw[i]).length;
+  // An empty ground is no gap: the design draws its own.
+  const spots = Array.from({ length: d.seq ? countedSpots(d) : visibleSlots(d) }, (_, i) => i);
+  const emptySpots = spots.filter((i) => !d.raw[i]).length;
   // A design with its own pages leaves the empty ones out and fills any other empty spot with a photo again (savedDraft).
   const spotsOut = d.raw.length - sv.raw.length;
   const pagesOut = d.seq && sv.seq ? d.seq.length - sv.seq.length : 0;
   // With no photo of their own in any visible spot there is nothing to make a file from.
-  const noPhotos = emptySpots === visibleSlots(d);
+  const noPhotos = emptySpots === spots.length;
 
   const label = swipe ? (makeVideo && makeSlides ? s.makingBoth : makeVideo ? s.makingSwipe : s.makingSlides) : kind === 'video' ? s.making : puzzle ? s.makingTiles : carousel ? s.makingSlides : s.makingImg;
+
+  // What the loaders show: the slides (or puzzle tiles) being made, else the one picture.
+  const stillInput = () => {
+    const filled = sv.raw.map((r) => !!r);
+    const light = isLightInput({ template: d.tpl, photos: [], text: sv.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: sv.seq });
+    return { ...draftInput(sv), watermark: d.watermark, photos: Array.from({ length: visibleSlots(sv) }, (_, i) => sv.raw[i] ?? neutralImg(sv.raw[nearestFilled(i, filled)] ?? null, light, d.accent)) };
+  };
+  /** The slides are being made now (not a video). */
+  const slidesShare = swipe && makeVideo ? 0.3 : 1;
+  const onSlides = swipe ? makeSlides && (!makeVideo || target < slidesShare) : kind === 'image';
+  const slideCount = swipe || (kind === 'image' && carousel) ? pages : 1;
+  const stills = () => {
+    if (puzzle) {
+      const cols = d.tpl.puzzle?.cols ?? 3;
+      const total = cols * (layoutOf(d.tpl, d.grid?.layout)?.rows ?? 3);
+      return Array.from({ length: total }, (_, i) => {
+        const pos = total - i - 1;
+        return <Still key={i} input={stillInput} t={STILL_TIME} view={{ x: (pos % cols) * TILE_W, y: Math.floor(pos / cols) * TILE_H, w: TILE_W, h: TILE_H }} ratio={TILE_H / TILE_W} delay={i * 30} />;
+      });
+    }
+    const ratio = ((d.tpl.seq?.slideH ?? SLIDE_H) / SLIDE_H) * 1.25;
+    const many = onSlides && slideCount > 1;
+    return Array.from({ length: many ? slideCount : 1 }, (_, i) => <Still key={many ? i : 'one'} input={stillInput} t={STILL_TIME} view={carousel ? slideView(d.tpl, i) : undefined} ratio={ratio} delay={i * 30} />);
+  };
+  const makingSlidesList = making.shown ? stills() : [];
+  const slideAt = Math.max(0, Math.min(makingSlidesList.length - 1, Math.floor(((target / slidesShare - 0.3) / 0.7) * makingSlidesList.length)));
+  const finished = () => outs.map((o, i) => (o.type.startsWith('image') ? <img key={i} src={urls[i]} alt="" /> : <Still key={i} input={stillInput} t={STILL_TIME} view={carousel ? slideView(d.tpl, 0) : undefined} ratio={1.25} delay={0} />));
 
   return (
     <div className={'sheet-wrap' + (closing ? ' out' : '')} onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="sheet" role="dialog" aria-label={s.exportTitle} onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2>{state === 'ready' ? s.ready : s.exportTitle}</h2>
-          {state !== 'making' && (
+          <h2>{state === 'ready' && !held ? s.ready : s.exportTitle}</h2>
+          {state !== 'making' && !held && (
             <button className="ghost" onClick={close} aria-label={s.close}>
               ✕
             </button>
           )}
         </div>
 
-        <div className="sheet-body" key={state === 'error' ? 'idle' : state}>
+        <div className="sheet-body" key={state === 'error' ? 'idle' : held ? 'making' : state}>
           {noPhotos && state !== 'making' ? (
             <div className="need-photos">
               <p className="need-title">{s.addFirst}</p>
@@ -513,9 +579,13 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                 </button>
               )}
             </>
-          ) : state === 'making' ? (
+          ) : state === 'making' || held ? (
             <>
-              <Progress label={label} value={shown} />
+              <div className="bl-mk making">
+                {making.shown && (
+                  <BrandLoader state="export" label={label} since={making.since} slides={makingSlidesList} current={slideAt} line2={!onSlides ? `${Math.round(shown * 100)}%` : makingSlidesList.length > 1 ? s.slideNo(slideAt + 1, makingSlidesList.length) : ''} />
+                )}
+              </div>
               {/* A video save can be cancelled from its first moment (every path honours the signal); the "takes a little longer" note is the slow path's. */}
               {(swipe ? makeVideo : kind === 'video') && (
                 <div className="slow-path">
@@ -550,8 +620,11 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
                   ),
                 )}
               </div>
-              {busy ? (
-                <Progress label={busy.kind === 'save' ? s.saving : s.preparing} value={shownBusy} />
+              {busy || saving.shown ? (
+                /* The buttons go at once, as in the mockup; the loader itself comes 0.4 s later. */
+                <div className="bl-mk making">
+                  {saving.shown && <BrandLoader state="save" label={busyKind.current === 'save' ? s.saving : s.preparing} since={saving.since} slides={finished()} shut={saving.closing} />}
+                </div>
               ) : (
                 <>
                   <div className="row">

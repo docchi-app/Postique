@@ -7,6 +7,7 @@
  *   page.evaluate(() => (window.__pqStubMode = { ... }))  knobs: see MODE below
  *   log                                                  [{ ev: 'open' | 'stage' | 'run' | 'cancel' | 'close', ... }] in order
  */
+import './shell-on.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

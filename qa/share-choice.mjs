@@ -4,6 +4,7 @@
  * target that can be a clip; a button that will give the other one says so. Needs a vite dev server (URL=http://127.0.0.1:5199).
  * OUT=dir (outside the repo) writes shots.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

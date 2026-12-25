@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* R1 fix-2 S3.4 shots: Personal story editor + Creator restock/newin, View pills, both sizes, EN + HI. node qa/r1f2-view-shots.mjs OUT */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import { launch, openCreator, url } from './b1/open.mjs';
 const OUT = process.argv[2] || 'qa-shots/r1f2-view';

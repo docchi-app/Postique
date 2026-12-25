@@ -12,6 +12,7 @@
  *
  *   node qa/music-export.mjs      (env URL, default http://localhost:5173; OUT keeps the MP4s; CHROME_CHANNEL=chrome for installed Chrome)
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';

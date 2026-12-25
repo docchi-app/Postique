@@ -9,6 +9,7 @@
  * before/after sheet next to the template it replaces. JPEG, each ≤400 kB. Also prints any default copy that had
  * to shrink (must be none). Needs the dev server (URL=http://localhost:5173) serving qa/harness.html.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);

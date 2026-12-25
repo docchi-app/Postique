@@ -5,6 +5,7 @@
  *   npm run build && npm run preview     (URL=http://localhost:4173; the dev server has a StrictMode photo bug that stops cards opening)
  *   node qa/wave3-ui.mjs OUT [templateName]   (default name: "2026 in twelve frames")
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);

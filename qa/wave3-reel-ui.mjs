@@ -6,6 +6,7 @@
  *
  *   URL=http://localhost:4173 node qa/wave3-reel-ui.mjs OUTDIR
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const require = createRequire(import.meta.url);

@@ -4,6 +4,7 @@
  * Flag default on (nothing in localStorage): bar, song card beside the photo button, "Reels with music" = the beat templates.
  * localStorage['postique.dev.music'] = '0': W1's flag-off Home. (qa/feed.mjs p95 and qa/same.mjs are run separately, see the report.)
  */
+import './shell-on.mjs';
 import { boot, makeChecker, URL_ } from './music-common.mjs';
 import { launch } from './drafts-lib.mjs';
 
@@ -15,8 +16,8 @@ const CFGS = [
 
 for (const cfg of CFGS) {
   const tag = `${cfg.w}x${cfg.h} ${cfg.lang}`;
-  // default on: NO override in storage
-  const b = await launch({ ...cfg });
+  // Off by default since D-122: both switches on.
+  const b = await launch({ ...cfg, init: () => { try { localStorage.setItem('postique.dev.music', '1'); localStorage.setItem('postique.dev.reels', '1'); } catch { /* about:blank */ } } });
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { FIX } = await import('./music-common.mjs');

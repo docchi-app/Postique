@@ -3,6 +3,7 @@
  * The last fixes of basic editing, one part per fix. Against the dev server (npx vite --port 5199):
  *   node qa/word-fixes.mjs photo|undo|back|pull|tools|cancel [360|412]      (env URL, SHOTS=<dir outside the repo>)
  */
+import './shell-on.mjs';
 import { chromium, makeChecker, photos } from './drafts-lib.mjs';
 
 const { st, check } = makeChecker();

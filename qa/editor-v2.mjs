@@ -3,6 +3,8 @@
  * Editor v2 (direction A) geometry: AC1 (preview floor, never covered), AC2 (detents, drag, flick, close threshold, back), AC4 (keyboard at 360x640).
  * Run against a built site: npm run build && npm run preview -- --port 4173, then  node qa/editor-v2.mjs   (env URL, default http://localhost:4173)
  */
+import './shell-on.mjs';
+import { openOld } from './drafts-lib.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;
@@ -32,6 +34,11 @@ async function open(w, h, card, lang = 'en') {
   await page.waitForSelector('.grid .card');
   await page.waitForTimeout(900);
   // A number is the card's place in Home (names are in the page language).
+  if (card === 'Wrapped') {
+    await openOld(page, 'w0-wrapped'); // no longer offered: opens from an old draft of it
+    await page.waitForTimeout(300);
+    return { ctx, page };
+  }
   const c = typeof card === 'number' ? page.locator('.grid .card').nth(card) : page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: card }) }).first();
   await c.scrollIntoViewIfNeeded();
   await c.click();

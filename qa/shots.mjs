@@ -8,6 +8,7 @@
  * --samples uses the real sample photos (public/samples) instead of the drawn scenes.
  * --real=DIR uses real photos from DIR (see PHOTOS below) instead of the drawn samples.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

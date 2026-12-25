@@ -1,4 +1,5 @@
 // Words states (screens 27-32): list at half + full, keyboard up. node qa/b1/words.mjs OUT
+import '../shell-on.mjs';
 import fs from 'node:fs';
 import { launch, openCreator } from './open.mjs';
 const OUT = process.argv[2] || 'qa-shots/b1-r2/words';

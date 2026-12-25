@@ -2,4 +2,6 @@
 <resources>
     <!-- The app's dark background: window, splash and WebView, so nothing flashes white. -->
     <color name="postique_bg">#0B0B0C</color>
+    <!-- The brand's ink: the launch frame and the first frame of the opening (INK0 in src/brand/mark.ts). -->
+    <color name="brand_ink0">#050505</color>
 </resources>

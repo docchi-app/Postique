@@ -8,8 +8,9 @@ import { freeOf } from '../engine/design/again';
 import { lineOf, type Line } from '../engine/design/line';
 import { forAny, seqFor } from '../engine/design/rank';
 import { slotMap } from '../engine/seq';
+import { countedSpots } from './seqEdit';
 import type { Img } from '../engine/types';
-import { DESIGNS } from '../templates/designs';
+import { OFFERED } from '../templates/designs';
 import * as db from '../drafts/db';
 import { newId } from '../drafts/store';
 import { saver } from '../drafts/queue';
@@ -17,7 +18,7 @@ import { filesOf, photoIdOf } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
-import { goesAlong, openChoice, photosOf, replaceChoice } from './fromPhotos';
+import { goesAlong, groundAlong, leftAlong, openChoice, photosFor, photosOf, replaceChoice } from './fromPhotos';
 
 type Told = { moved(): void; first(): void; design(c: Choice, wrapped: boolean): void; copied(c: Choice): void; failed(): void; full(): void };
 export type AgainJob = 'again' | 'another' | 'check';
@@ -25,7 +26,7 @@ export type AgainJob = 'again' | 'another' | 'check';
 /** The photo in each slot, as numbers into `photos`. An empty slot counts as holding a waiting photo, or else the one its place would get. */
 function nowOf(d: Draft, photos: Img[]): number[] {
   const at = new Map(photos.map((p, i) => [p.src, i]));
-  const now = d.raw.map((im) => (im?.src ? (at.get(im.src) ?? -1) : -1));
+  const now = d.raw.slice(0, countedSpots(d)).map((im) => (im?.src ? (at.get(im.src) ?? -1) : -1));
   const wait = photos.map((_, i) => i).filter((i) => !now.includes(i));
   slotMap(d.tpl, d.seq!).reading.forEach((s, v) => { if (now[s] < 0) now[s] = wait.shift() ?? v % photos.length; });
   return now;
@@ -77,8 +78,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   now.current = d;
   const stop = useRef<(() => void) | null>(null);
   const alive = useRef(true);
-  /** The designs for one pick, the one that was on screen first. */
-  const ring = useRef<{ pick: File[]; job: Choosing; list: Choice[] } | null>(null);
+  /** The designs for one pick, the one that was on screen first. `files`: the photos the numbers of `list` count. */
+  const ring = useRef<{ pick: File[]; files: File[]; job: Choosing; list: Choice[] } | null>(null);
   const [none, setNone] = useState<Draft | null>(null);
   useEffect(() => {
     alive.current = true;
@@ -90,7 +91,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const photos = on ? photosOf(d) : [];
   const free = on && photos.length ? freeOf(d.tpl, d.seq!, photos.length, d.held ?? [], nowOf(d, photos)) : null;
   const again: 'on' | 'placed' | 'none' | 'hidden' = m < 2 || !free ? 'hidden' : !free.slots.length || !free.photos.length ? 'placed' : none && samePlaces(none, d) ? 'none' : 'on';
-  const another = on && forAny(DESIGNS).some((t) => t.id !== d.tpl.id && !!seqFor(t, m));
+  const another = on && forAny(OFFERED).some((t) => t.id !== d.tpl.id && !!seqFor(t, m));
 
   /** One job at a time. `ok()`: the draft is still the one the job was asked for. */
   const run = async (kind: AgainJob, work: (at: Draft, ok: () => boolean) => Promise<void>) => {
@@ -138,23 +139,27 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   });
 
   const other = () => another && run('another', async (at, ok) => {
-    const ph = photosOf(at);
     let r = ring.current;
-    if (!r || String(r.pick.length) !== String(at.pick!.length) || r.pick.some((f, i) => f !== at.pick![i])) {
+    let have = r && photosFor(r.files, at);
+    if (!r || !have || String(r.pick.length) !== String(at.pick!.length) || r.pick.some((f, i) => f !== at.pick![i])) {
+      const ph = photosOf(at);
       const job = chooseDesigns(ph);
       stop.current = job.cancel;
       const all = await job.list;
       if (!ok()) return;
       const here = all.filter((c) => c.design.id === at.tpl.id);
-      r = ring.current = { pick: at.pick!, job, list: [...here, ...all.filter((c) => !here.includes(c))] };
+      r = ring.current = { pick: at.pick!, files: ph.map((p) => p.src!), job, list: [...here, ...all.filter((c) => !here.includes(c))] };
+      have = { photos: ph, left: [] };
     }
     const i = r.list.findIndex((c) => c.design.id === at.tpl.id);
     const c = r.list[(i + 1) % r.list.length];
     if (!c || c.design.id === at.tpl.id) return told.failed();
+    const { photos: ph, left } = have;
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
-    if (!at.held?.length && !words) {
-      set((x) => replaceChoice(x, ph, c, memory));
+    // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.
+    if (!at.held?.some((h) => h < countedSpots(at)) && !words) {
+      set((x) => leftAlong(x, replaceChoice(x, ph, c, memory), left));
       return told.design(c, i === r.list.length - 1);
     }
     const copy = await keepCopy(at);
@@ -162,7 +167,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!copy) throw new Error('The first draft was not saved');
     // Edited meanwhile, or left: the open post goes on with its edit, and the copy without it goes. Opening the new design here would lose the edit.
     if (!ok()) return copy.undo();
-    const made = { ...openChoice(ph, c, memory), ...goesAlong(at) };
+    const made = leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), left);
     fresh();
     set(() => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } }));
     told.copied(c);
@@ -174,7 +179,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     stop.current = job.cancel;
     const c = await job.first;
     if (!ok()) return;
-    if (!c || c.order.length !== at.raw.length) return told.failed();
+    if (!c || c.order.length !== countedSpots(at)) return told.failed();
     // Still no answer: the line stays.
     if (job.took.late) return;
     ring.current = null;

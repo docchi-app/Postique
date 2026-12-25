@@ -19,5 +19,9 @@
   "d-open-book": [{"spots":[[21,19,312,206],[52,254,118,152]],"words":["note","page"]}],
   "d-both-kept": [{"spots":[[45,40,272,160],[43,231,272,160]],"words":["head","one","sum","two"]}],
   "d-round-again": [{"spots":[[68,95,224,260]],"words":["foot","left","right","top"]}],
-  "d-round-again-b": [{"spots":[[74,233,212,200]],"words":["and","big","close","open"]}]
+  "d-round-again-b": [{"spots":[[74,233,212,200]],"words":["and","big","close","open"]}],
+  "d-new-keys-b": [{"spots":[[26,44,196,140],[222,44,112,184],[26,184,126,134]],"words":["later","sub","title"]},{"spots":[[26,92,384,226]],"words":["dine","dine2"]},{"spots":[[50,30,254,288]],"words":["bed","bed2"]},{"spots":[[60,132,360,186]],"words":["porch","porch2"]},{"spots":[[60,0,300,318]],"words":["end","end2"]}],
+  "d-two-cities-b": [{"spots":[[0,0,360,176],[0,274,360,176]],"words":["mine","mytime","theirs","theirtime"]},{"spots":[[0,0,360,225],[290,225,400,225]],"words":["they"]},{"spots":[[240,0,400,225]],"words":["me"]},{"spots":[[300,225,420,225]],"words":["they"]},{"spots":[[204,0,156,225]],"words":["me"]},{"spots":[[0,52,360,296]],"words":["end"]}],
+  "d-one-long-sentence-b": [{"spots":[[0,108,360,214]],"words":["title","title2"]},{"spots":[[190,262,350,188]],"words":["words"]},{"spots":[],"words":["words"]},{"spots":[[56,86,360,276]],"words":["words","words2"]},{"spots":[[0,0,360,450]],"words":["words"]},{"spots":[[0,108,360,214]],"words":["last","last2"]}],
+  "d-out-all-day": [{"spots":[[0,0,560,450]],"words":["title"],"ground":true},{"spots":[],"words":["where"]},{"spots":[[-12,0,336,450]],"words":[]},{"spots":[[318,0,84,450]],"words":["hungry"]},{"spots":[[152,0,248,450]],"words":[]},{"spots":[],"words":["close"]}]
 }

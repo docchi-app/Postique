@@ -1,0 +1,212 @@
+{
+ "schema": 1,
+ "id": "t-ink",
+ "name": "t-ink",
+ "nameHi": "t-ink",
+ "paper": "#B9B2A2",
+ "ink": "#1C1A18",
+ "accent": "#A3271F",
+ "keepTop": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": -30,
+     "y": -18,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": 0.008
+    },
+    {
+     "kind": "photo",
+     "x": 147,
+     "y": -18,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": -0.006,
+     "same": 0
+    },
+    {
+     "kind": "photo",
+     "x": 324,
+     "y": -18,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": 0.01,
+     "same": 0
+    },
+    {
+     "kind": "photo",
+     "x": -30,
+     "y": 205,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": -0.008,
+     "same": 0
+    },
+    {
+     "kind": "photo",
+     "x": 147,
+     "y": 205,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": 0.006,
+     "same": 0
+    },
+    {
+     "kind": "photo",
+     "x": 324,
+     "y": 205,
+     "w": 176,
+     "h": 222,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ],
+     "rot": -0.01,
+     "same": 0
+    },
+    {
+     "kind": "sheet",
+     "x": -10,
+     "y": 196,
+     "w": 362,
+     "h": 94,
+     "col": "#F3E9CF",
+     "paper": true,
+     "over": true,
+     "shadow": true,
+     "rot": -0.04
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "HOUSE FULL",
+      "hinglish": "HOUSE FULL",
+      "hindi": "HOUSE FULL"
+     },
+     "x": 172,
+     "y": 268,
+     "w": 310,
+     "size": 70,
+     "face": "sans",
+     "weight": 800,
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 150,
+     "y": 20,
+     "w": 420,
+     "h": 410,
+     "frame": "thin",
+     "ink": [
+      "#A3271F",
+      "#E9DFC8"
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 230,
+     "y": 20,
+     "w": 150,
+     "h": 190,
+     "frame": "thin",
+     "ink": [
+      "#17305A",
+      "#E9DFC8"
+     ]
+    },
+    {
+     "kind": "photo",
+     "x": 230,
+     "y": 214,
+     "w": 150,
+     "h": 190,
+     "frame": "thin",
+     "ink": [
+      "#17305A",
+      "#E9DFC8"
+     ],
+     "same": 0
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 20,
+     "y": 20,
+     "w": 320,
+     "h": 410,
+     "frame": "thin",
+     "tint": [
+      "#C98A5A",
+      0.45
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "frame": "full",
+     "ink": [
+      "#17305A",
+      "#E9DFC8"
+     ]
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "friends-three",
+  "friends-dhaba",
+  "friends-two-now",
+  "friends-roadtrip",
+  "friends-three",
+  "friends-citylights"
+ ]
+}

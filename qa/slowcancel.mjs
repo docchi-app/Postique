@@ -4,6 +4,7 @@
  * stand-in for the transcoder, qa/slowstub.mjs), at the S24's size (360x780 @3x) and 390x844: shots of the sheet mid VP8 stage and mid transcode, Cancel
  * checked to be on screen, 44 px high, tappable; a tap goes back to the start with no error.   node qa/slowcancel.mjs OUT   (env URL, default http://localhost:5173)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 process.env.URL ||= 'http://localhost:5173';
 const base = process.env.URL;
@@ -31,7 +32,11 @@ for (const [w, h, dpr] of [[360, 780, 3], [390, 844, 2]]) {
   await openCard(page, 'Flash-cut');
   await addPhotos(page, 5);
   await page.locator('.v2-tool').nth(1).tap();
-  await page.locator('.mu-tile').first().tap();
+  // the song sheet, as in olddraft.mjs: hear one, then Use
+  await page.locator('.a-sheet button', { hasText: 'Add music' }).tap();
+  await page.locator('.ms-sheet .ms-hit').first().tap();
+  await sleep(2000);
+  await page.locator('.ms-sheet button', { hasText: /^Use$/ }).first().tap();
   await page.waitForSelector('.mu-track', { timeout: 20000 });
   await sleep(1500);
   await page.locator('.v2-preview').tap();
@@ -44,11 +49,18 @@ for (const [w, h, dpr] of [[360, 780, 3], [390, 844, 2]]) {
   // the first moment of the save (photos and song still being prepared): Cancel is already there
   await page.locator('.slow-path .link').waitFor({ timeout: 3000 });
   if (OUT) await page.screenshot({ path: `${OUT}/${tag}-start.png` });
-  check(`${tag}: Cancel is there from the first moment (${await page.locator('.making-row .num').innerText()})`, true);
+  // the percentage is the loader's second line; the loader comes a moment after the tap, so it is waited for, and a missing one fails
+  const line = page.locator('.sheet .making .bl-line2');
+  await line.filter({ hasText: /^\d+%$/ }).waitFor({ timeout: 3000 });
+  const pct = async () => {
+    const m = (await line.innerText()).match(/^(\d+)%$/);
+    if (!m) throw new Error(`no percentage in the loader: ${await line.innerText()}`);
+    return +m[1];
+  };
+  check(`${tag}: Cancel is there from the first moment (${await pct()}%)`, await page.locator('.slow-path .link').isVisible());
   // mid VP8 stage: the note and Cancel must be there as soon as the slow path starts
   const cancel = page.locator('.slow-path .link');
   await cancel.waitFor({ timeout: 15000 });
-  const pct = async () => +(await page.locator('.making-row .num').innerText()).replace('%', '');
   const box = async () => {
     const b = await cancel.boundingBox();
     const vp = page.viewportSize();

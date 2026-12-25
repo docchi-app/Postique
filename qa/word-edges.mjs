@@ -5,6 +5,7 @@
  *   npx vite --port 5199 ; URL=http://localhost:5199 node qa/word-edges.mjs 360|412 album|story [grow]     (SHOTS=<dir outside the repo>)
  * 412 runs in Hindi.
  */
+import './shell-on.mjs';
 import { launch, makeChecker, openCard, URL_ } from './drafts-lib.mjs';
 
 const { st, check } = makeChecker();

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { loadSamples, onSamples, sampleImgs, samplesLoaded } from '../engine/samples';
 import { defaultGrid } from '../engine/layout';
 import type { Template } from '../engine/types';
@@ -8,6 +9,8 @@ import { VersionLabel } from '../platform/MeasurePanel';
 import { Credits } from './Credits';
 import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
+import { BrandLoader, useWait } from '../brand/loaders';
+import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { isScrolling } from './scrolling';
 import { warmPapers } from '../templates/wave5/strip-b';
 import { haptic, reducedMotion, transition } from './motion';
@@ -23,14 +26,16 @@ import { beatCards } from '../music/ui/beatCards';
 import '../music/music.css';
 import './start-photos.css';
 import { creatorR1 } from './shellFlags';
+import { afterOpening, openingAimed, openingOn } from '../brand/opening';
+import { WM_DOT, WM_PATH, WM_VIEWBOX } from '../brand/mark';
 import { SetupCard } from '../creator/SetupCard';
 import { CreatorFeed, creatorCount } from '../creator/CreatorFeed';
 import { STRINGS_A } from '../creator/strings-a';
 import { useCreatorSetup } from '../creator/useSetup';
 import { kitInitial } from '../creator/kitActions';
 
-/** Cards rise in on the first visit only; coming back from the editor should feel instant. */
-let firstVisit = true;
+/** Cards rise in on the first visit only (the opening brings them up itself); coming back from the editor should feel instant. */
+let firstVisit = !openingOn();
 
 type Props = {
   s: Strings;
@@ -78,6 +83,22 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
   const pick = useCallback((t: Template) => pickRef.current(t), []);
   // Trending (src/usage): send queued save counts now that Home is up, and read the daily ranking. A failure just means no chips.
   const [trending, setTrending] = useState<ReadonlySet<string>>(() => new Set(trendingNow()));
+  // The list wait: cards draw once the fonts are in. Past 0.4 s, one loader for the whole list.
+  const [drawn, setDrawn] = useState(fontsLoaded);
+  useEffect(() => {
+    // At once: on a slow phone the loader's timer is overdue by now and would put the loader over cards that have just been drawn.
+    if (!drawn) void Promise.all([fontsReady(), openingAimed()]).then(() => flushSync(() => setDrawn(true)));
+  }, [drawn]);
+  // Counted from when the list can be seen: under the opening the loader would come up as Home rises, over the tabs, on a slow phone.
+  const [covered, setCovered] = useState(openingOn);
+  useEffect(() => {
+    let live = true;
+    if (covered) afterOpening(() => live && setCovered(false));
+    return () => void (live = false);
+  }, [covered]);
+  const listWait = useWait(!drawn && !covered);
+  const waited = useRef(false);
+  if (listWait.shown) waited.current = true;
   // The papers of the carousels further down are painted in small steps while the page is still.
   useEffect(() => warmPapers(isScrolling), []);
   useEffect(() => {
@@ -139,8 +160,10 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
     <div className={'home' + (intro ? ' intro' : '') + (music ? ' tabbed' : '')} hidden={hidden}>
       <header className="top" ref={topRef}>
         <div className="brand">
-          <span className="logo">Postique</span>
-          <span className="dot" />
+          <svg className="logo" viewBox={WM_VIEWBOX} role="img" aria-label="Postique">
+            <path d={WM_PATH} />
+            <rect x={WM_DOT.x} y={WM_DOT.y} width={WM_DOT.w} height={WM_DOT.h} />
+          </svg>
         </div>
         <div className="tr">
           {cr && kit && (
@@ -210,8 +233,22 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
           <div className="sechead">
             <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
           </div>
-          <div className="grid" key={side}>
+          <div
+            className={'grid' + (listWait.shown ? ' bl-wait' : '')}
+            key={side}
+            ref={(el) => {
+              // Once, as the loader leaves: the cards fade in.
+              if (!el || listWait.shown || !waited.current) return;
+              waited.current = false;
+              el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+            }}
+          >
             {renderCards(SPLIT[side])}
+            {listWait.shown && (
+              <div className="bl-list">
+                <BrandLoader state="gallery" label={s.loadingTemplates} since={listWait.since} />
+              </div>
+            )}
           </div>
         </>
       )}

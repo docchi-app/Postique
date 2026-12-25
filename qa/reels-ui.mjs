@@ -11,6 +11,7 @@
  *   - the tiles' one rAF runs while the sheet is open and not at all once it is closed.
  *   node qa/reels-ui.mjs [OUT]      (env URL, default http://localhost:5173; OUT keeps the screenshots)
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 // drafts-lib reads URL when it loads, so the default is set first.
 process.env.URL ||= 'http://localhost:5173';

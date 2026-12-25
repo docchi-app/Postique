@@ -1,0 +1,138 @@
+{
+ "schema": 1,
+ "id": "d-ground-windows",
+ "name": "ground-windows",
+ "nameHi": "ground-windows",
+ "paper": "#ECE8DF",
+ "ink": "#2B2723",
+ "accent": "#A8452E",
+ "keepTop": true,
+ "ground": {
+  "kind": "photo",
+  "sample": "kerala-backwater",
+  "fy": 0.6,
+  "else": {
+   "kind": "bands",
+   "bands": [
+    {
+     "y": 0,
+     "h": 330,
+     "col": "#C9D3C4"
+    },
+    {
+     "y": 330,
+     "h": 8,
+     "col": "#F3EFE4"
+    },
+    {
+     "y": 338,
+     "h": 112,
+     "col": "#8A5A3C"
+    }
+   ]
+  }
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper",
+     "paper": true,
+     "holes": [
+      {
+       "x": 40,
+       "y": 120,
+       "w": 280,
+       "h": 290,
+       "shape": "arch"
+      }
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "one long river",
+      "hinglish": "one long river",
+      "hindi": "one long river"
+     },
+     "x": 180,
+     "y": 80,
+     "w": 300,
+     "size": 38,
+     "face": "serif",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 60,
+     "y": 90,
+     "w": 240,
+     "h": 270
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "paper",
+     "paper": true,
+     "holes": [
+      {
+       "x": 30,
+       "y": 40,
+       "w": 140,
+       "h": 260
+      },
+      {
+       "x": 190,
+       "y": 100,
+       "w": 140,
+       "h": 140,
+       "shape": "round"
+      }
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "still flowing",
+      "hinglish": "still flowing",
+      "hindi": "still flowing"
+     },
+     "x": 180,
+     "y": 380,
+     "w": 300,
+     "size": 30,
+     "face": "serif",
+     "align": "center"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "dupatta-turned",
+  "friends-dhaba",
+  "hands-linked",
+  "friends-beach-backs",
+  "chai-hand",
+  "bangles-hands",
+  "sand-feet"
+ ]
+}

@@ -19,21 +19,23 @@ import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
 import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type CropPick, type Img, type Pan, type SeqSlide, type Template } from '../engine/types';
 import { inputPages, STILL_TIME } from '../engine/render';
-import { type CountWarn, countWarnings, defaultSeq, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
-import { addSlide, canAdd, canRemove, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
+import { type CountWarn, countWarnings, defaultSeq, groundAt, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
+import { addSlide, canAdd, canRemove, countedSpots, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
 import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, slidesOfKey, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
+import { RETIRED_LOOKS, RETIRED_LOOK_WORDS } from '../templates/retired';
 import { holdDraw, LiveCanvas } from './LiveCanvas';
 import { makeWordStore, WordBox, WordHandles, type Handle, type WordDrag, type WordPinch, type HandFingers } from './WordBox';
 import { rowSide, WordTools } from './WordTools';
 import { Preview } from './Preview';
 import { useFiltered } from './useFiltered';
 import { useScrollLock } from './useScrollLock';
-import { haptic, reducedMotion } from './motion';
+import { haptic, reducedMotion, settled } from './motion';
+import { arriving } from '../brand/arrive';
 import { toast } from '../platform/toast';
 import { sameEdit } from '../engine/placed';
 import { useAgain } from './useAgain';
@@ -69,7 +71,7 @@ import { openLookSub } from '../creator/panels/look';
 import { isOptional, isShown, ItemChips, PhraseChips, ShowToggle, TextOptions } from '../creator/panels/words';
 import { crItems, docOf, onePhotoSet, shownItems, ownPhotosOnly, setCrItem, useCrItem, wordHidden, wordItems } from '../creator/panels/model';
 import { creatorR1 } from './shellFlags';
-import { creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
+import { creatorToolIds, creatorTools, crHint, hasVideo, wordsMeter } from '../creator/tools';
 import { motionPlan } from '../engine/export';
 import { strengthOf } from '../engine/trans/auto';
 import { kitStore } from '../creator/kitStore';
@@ -82,6 +84,21 @@ import { loadCreatorFonts } from '../creator/fonts';
 /** A dragged photo has no named crop: no choice shows as picked. */
 const pickOf = (c: CropPick | undefined) => (c === undefined ? 'auto' : typeof c === 'string' ? c : ('' as CropBias));
 const freshCrop = (d: Draft): CropBias => (d.creator?.job === 'cr-love' ? 'top' : 'auto');
+
+/** Runs `go` when the phone is idle and the way into the editor is over (mounting the panels under it held the picture up for a second on a slow phone). Returns the cancel. */
+function whenIdle(go: () => void, timeout: number, fallback: number) {
+  const w = window as unknown as { requestIdleCallback?: (f: () => void, o: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+  let off = false;
+  let id = 0;
+  void settled().then(() => {
+    if (!off) id = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout }) : window.setTimeout(go, fallback);
+  });
+  return () => {
+    off = true;
+    if (w.cancelIdleCallback) w.cancelIdleCallback(id);
+    else clearTimeout(id);
+  };
+}
 
 const remembered = new Set<string>();
 function rememberCreatorPhotos(files: File[]) {
@@ -158,7 +175,7 @@ export function newDraft(tpl: Template): Draft {
   return {
     tpl,
     seq: tpl.seq ? defaultSeq(tpl.seq) : undefined,
-    raw: Array(tpl.slots).fill(null),
+    raw: Array(tpl.slots + (tpl.seq?.ground ? 1 : 0)).fill(null),
     filter: 'original',
     strength: 70,
     text: Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])),
@@ -166,7 +183,7 @@ export function newDraft(tpl: Template): Draft {
     watermark: true,
     grid: defaultGrid(tpl),
     type: { ...DEFAULT_TYPE, pack: tpl.typeDefault ?? 'original' },
-    crop: Array(tpl.slots).fill('auto'),
+    crop: Array(tpl.slots + (tpl.seq?.ground ? 1 : 0)).fill('auto'),
     reel: tpl.beat ? { ...DEFAULT_REEL, ...pendingReel(tpl.id) } : undefined,
   };
 }
@@ -448,6 +465,45 @@ const packFace = (p: (typeof PACKS)[number]): CSSProperties =>
     : { fontFamily: `"${chipFamily(p.id)}", Anton, "Anek Devanagari", sans-serif`, fontWeight: p.chip.weight, fontStyle: p.chip.italic ? 'italic' : 'normal' };
 export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'half' | 'full' };
 
+/**
+ * The editor's header and tools while a tapped template still opens (src/brand/arrive.tsx): only the arrow works, the rest shows what is coming.
+ * `d` is missing for a draft that is still being read: then a Creator post shows no tools yet.
+ */
+export function OpeningShell({ tpl, d, s, lang, onBack }: { tpl: Draft['tpl']; d?: Draft; s: Strings; lang: Lang; onBack: () => void }) {
+  const t2 = V2S[lang];
+  const name = (lang === 'hi' ? tpl.nameHi : tpl.name).replace(/ \((post|Reel)\)$/, '');
+  const tools = d?.creator ? creatorToolIds(d) : tpl.id.startsWith('cr-') ? [] : ownTools(tpl);
+  return (
+    <>
+      <div className="arv-top">
+        <button className="arv-back" onClick={onBack} aria-label={s.back}>
+          ←
+        </button>
+        {/* As in the editor's header: the line under the name and the buttons beside it keep their room, so the name does not move when it takes over. */}
+        <span className="arv-name">
+          <b className={name.length > 18 ? 'long' : undefined}>{name}</b>
+        </span>
+        <span className="arv-hist" />
+        <span className="arv-how" />
+        <span className="arv-replay" />
+        <span className="arv-pill" aria-hidden>
+          {(d && creatorR1() && ctaFor(d, lang === 'hi')?.label) || t2.preview}
+        </span>
+      </div>
+      <div className="arv-tools" aria-hidden>
+        {tools.map((t, i) => (
+          <span key={t} className={i ? undefined : 'on'}>
+            <i>
+              <Ico n={t} />
+            </i>
+            {t2.tool[t]}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, reviewKey, saveStatus = 'idle', saveError, onFreeSpace, onUi, initialUi }: Props) {
   const wordId = useId();
   // The editor is a pinned full-screen layer: the page under it (Home) is not drawn, and nothing may scroll it back in.
@@ -504,6 +560,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const carousel = isCarousel(d.tpl);
   const puzzle = isPuzzle(d.tpl);
   const layout = layoutOf(d.tpl, d.grid?.layout);
+  /** The look this draft was opened with: offered here even when it is retired. */
+  const openedLook = useRef(d.grid?.layout);
+  const lookOffered = (id: string) => !RETIRED_LOOKS.has(id) || id === openedLook.current;
+  const looks = d.tpl.layouts?.filter((l) => lookOffered(l.id));
   const pages = carousel ? inputPages({ template: d.tpl, grid: d.grid, seq: d.seq, text: d.text }) : 1;
   const shown = visibleSlots(d);
   const [profile, setProfile] = useState(false);
@@ -628,11 +688,15 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   );
   const softSlots = verdicts.flatMap((v, i) => (v.soft && i < shown ? [i] : []));
   const filledShown = d.raw.slice(0, shown).filter(Boolean).length;
+  /** The optional photo behind the whole post is not counted: "6 of 6" is every photo the slides show. */
+  const back = d.seq ? groundAt(d.tpl, d.seq) : -1;
+  const counted = back < 0 ? shown : back;
+  const filledCounted = back < 0 ? filledShown : d.raw.slice(0, back).filter(Boolean).length;
   // Photos in slots the layout does not show are kept, in case the user switches back.
   const cap = d.grid?.auto ? d.tpl.slots : shown;
   // A post of many slides holds many photos at once: each is kept a little smaller. `n` is the number of photo spots the post will have.
   const sideFor = (n: number) => (d.seq || d.tpl.slots > 10 ? (n >= 12 ? 1280 : n >= 6 ? 1536 : PREVIEW_SIDE) : d.tpl.slots >= 6 ? 1536 : PREVIEW_SIDE);
-  const pickSide = sideFor(d.raw.length);
+  const pickSide = sideFor(countedSpots(d));
 
   // ── Variable-slide carousels: add / remove a slide, and the one-step undo.
   const seqOn = !!d.tpl.seq && !!d.seq;
@@ -647,7 +711,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const cur = pgs[slide]?.[0];
   const onBody = cur?.kind === 'body';
   // Photo spots in the order the person reads the post (cover, pages, end): the Photos tab and a multi-pick follow it.
-  const order = useMemo(() => (seqOn ? slotMap(d.tpl, d.seq!).reading : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown]);
+  const order = useMemo(() => (seqOn ? [...slotMap(d.tpl, d.seq!).reading, ...(back < 0 ? [] : [back])] : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown, back]);
   /** Which word set new slides take: Hinglish while the post is on it, Hindi when the cover is in Devanagari, else English. */
   const wordSet = (x: Draft) => setOf(x, copySetOf(x.tpl, x.text, layoutOf(x.tpl, x.grid?.layout), x.seq) === 'hinglish');
   // Anything keyed by photo spot (busy shimmers, the soft-photo note) means something else once slides come or go.
@@ -783,8 +847,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const made = grow(d).raw.length - d.raw.length;
     set(grow);
     if (made === 1) {
-      slotRef.current = d.raw.length;
-      setWant(d.raw.length);
+      slotRef.current = countedSpots(d);
+      setWant(countedSpots(d));
       oneRef.current?.click();
     } else if (made > 1) multiRef.current?.click();
   };
@@ -828,7 +892,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     setLoadError(false);
     try {
       // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
-      const imgs = await loadFiles(list, sideFor(at.raw.length));
+      const imgs = await loadFiles(list, sideFor(countedSpots(at)));
       if (imgs.some((i) => !i)) setLoadError(true);
       // Words may have been typed since the slides came: they go before the step that adds slides and photos.
       if (added.length) hist.gather(pick, (x, before) => ({ ...added.reduce(removeSlide, x), spare: before.spare }));
@@ -944,7 +1008,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
 
   // The cover or the end slide says a number that the post no longer has ("Your cover says 3; you have 4 tips").
   // The words' shape only changes with the template, the slides or the text, not with every keystroke elsewhere.
-  const fields = useMemo(() => fieldsOf(d), [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fields = useMemo(() => {
+    const gone = RETIRED_LOOK_WORDS[d.tpl.id];
+    return gone && !lookOffered(gone.look) ? fieldsOf(d).filter((f) => !gone.keys.includes(f.key)) : fieldsOf(d);
+  }, [d.tpl, d.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   const copySet = useMemo(() => copySetOf(d.tpl, d.text, layout, d.seq), [d.tpl, d.text, layout, d.seq]);
   const warns = useMemo(() => (seqOn ? countWarnings(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
   const countWarnText = (w: CountWarn) => {
@@ -996,7 +1063,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const first = !!musicFirst && d.reel?.music === musicFirst && !initialUi;
     musicFirst = null;
     if (first) return 'music';
-    if (d.creator && creatorR1()) return initialUi?.tool && ['words', 'look', 'music'].includes(initialUi.tool) ? (initialUi.tool as Tool) : 'items';
+    if (d.creator && creatorR1()) return initialUi?.tool && ['words', 'look', ...(hasVideo(d) ? ['music'] : [])].includes(initialUi.tool) ? (initialUi.tool as Tool) : 'items';
     return ownTools(d.tpl).includes(initialUi?.tool as Tool) ? (initialUi!.tool as Tool) : 'photos';
   });
   const [open, setOpen] = useState(initialUi?.detent !== 'closed');
@@ -1254,9 +1321,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // The filter thumbnails are made while the phone is idle after the photos arrive, so Look opens with them ready.
   useEffect(() => {
     if (userCount === 0) return;
-    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
-    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setWarm(true), { timeout: 1500 }) : window.setTimeout(() => setWarm(true), 600);
-    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+    return whenIdle(() => setWarm(true), 1500, 600);
   }, [userCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const toolTab = (t: Tool): Tab => (t === 'photos' || t === 'items' ? 'photos' : t === 'words' || t === 'type' ? 'text' : t === 'colour' ? 'colour' : 'filter');
   // A draft opens on the tool it was left on: its panel's tab goes with it (else the Photos marks and drags stay on under Words).
@@ -1307,9 +1372,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // The photo grid is made while the phone is idle, so Photos can go from strip to grid without mounting it.
   useEffect(() => {
     if (!open || tool !== 'photos' || gridReady) return;
-    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
-    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setGridReady(true), { timeout: 1200 }) : window.setTimeout(() => setGridReady(true), 500);
-    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+    return whenIdle(() => setGridReady(true), 1200, 500);
   }, [open, tool, gridReady]);
   // A Creator post skips boxes it does not show (unused by this post, or switched off): focusing one would close the keyboard bar.
   const wordKeys = useMemo(
@@ -1875,7 +1938,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const was = laid.current;
     const now = { top: fit.offsetTop, w: el.offsetWidth };
     laid.current = now;
-    const still = !was || !was.w || !now.w || kb || reducedMotion();
+    // Nor under a cover that is about to land on the picture: it needs the picture's real place.
+    const still = !was || !was.w || !now.w || kb || reducedMotion() || arriving();
     el.style.transformOrigin = 'top center';
     if (!still && (was.top !== now.top || was.w !== now.w)) {
       const m = new DOMMatrix(getComputedStyle(el).transform);
@@ -1895,10 +1959,13 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   }, [coach]);
 
   // ── The panels, as pieces: the classic editor and every v2 direction put the same controls in different places.
-  const layoutBody = d.grid && d.tpl.layouts ? (
+  // One look left and no options of its own: nothing to choose, so no Layout panel.
+  const gridOpts = d.tpl.gridOptions;
+  const layoutChoice = !!looks && (looks.length > 1 || (gridOpts?.spacing ?? true) || (gridOpts?.corners ?? true) || (gridOpts?.bg ?? true));
+  const layoutBody = d.grid && looks && layoutChoice ? (
               <>
                 <div className="layouts">
-                  {d.tpl.layouts.map((l, i) => (
+                  {looks.map((l, i) => (
                     <button
                       key={l.id}
                       className={'layout' + (d.grid!.layout === l.id ? ' on' : '')}
@@ -1919,7 +1986,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 </div>
                 {(d.tpl.gridOptions?.spacing ?? true) && (
                   <Seg
-                    label={d.tpl.layouts[0].kind === 'scatter' ? s.border : s.spacing}
+                    label={looks[0].kind === 'scatter' ? s.border : s.spacing}
                     value={d.grid.spacing}
                     options={[
                       { id: 'none', label: s.none },
@@ -2438,7 +2505,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           <Ico n="plus" />
           <span>{t2.add}</span>
           {/* The header's own two numbers (and the tray's spots), not the most the design could ever take. */}
-          {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledShown}/${shown}`}</em>}
+          {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledCounted}/${counted}`}</em>}
         </button>
         {(() => {
           const imgs = slotImages(d, tiers, samples);
@@ -2448,7 +2515,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
             <div className="h-slot" key={i}>
               <button
                 className={'h-thumb' + (sel === i ? ' on' : '') + (busy.includes(i) ? ' loading' : '')}
-                aria-label={s.photoCount(pos + 1, shown)}
+                aria-label={i === back ? s.background : s.photoCount(pos + 1, counted)}
                 onClick={() => {
                   haptic();
                   if (!d.raw[i]) {
@@ -2614,7 +2681,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const subLabel = (x: Sub) => (x === 'reel' ? REEL_STRINGS[lang === 'hi' ? 'hi' : 'en'].tab : x === 'layout' ? s.tabLayout : x === 'filter' ? s.tabFilter : x === 'colour' ? s.tabColour : t2.tool.type);
   const subBody = (x: Sub) => (x === 'reel' ? reelBlock : x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
   // Half detent: a Look tool with more than one part (layouts; a Reel's length and transitions) gets a row of sub tabs.
-  const lookSubs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : d.tpl.layouts ? ['layout', 'filter'] : [];
+  const lookSubs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : layoutBody ? ['layout', 'filter'] : [];
   const lookHalf = (shown: Sub) => [
     lookSubs.length > 0 && (
       <div className="hrow subs" role="tablist" key="subs">
@@ -2839,7 +2906,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   }, [open, desktop, tool, detent, howOpen, sub, lang]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const statusText = undo ? undo.label : (said ?? hint ?? (coach && coachOk && !narrow ? t2.coachA : null));
-  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledShown}/${shown}` : toolLabel(tool);
+  const sheetTitle = howOpen ? t2.how : tool === 'items' ? `${toolLabel(onePhotoSet(d) ? 'photos' : 'items')} · ${shownItems(d, crAll, crCur).length}` : tool === 'photos' && !(narrow && detent === 'half') ? `${toolLabel('photos')} · ${filledCounted}/${counted}` : toolLabel(tool);
   const head = (
     <div
       className="a-head"
@@ -2978,7 +3045,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
               <div className={'pg-tile' + (sel === i ? ' on' : '')} key={i}>
                 <button
                   className={'pg-btn' + (busy.includes(i) ? ' loading' : '')}
-                  aria-label={s.photoCount(pos + 1, shown)}
+                  aria-label={i === back ? s.background : s.photoCount(pos + 1, counted)}
                   aria-pressed={sel === i}
                   onClick={() => {
                     haptic();
@@ -3024,7 +3091,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   }, [carousel, slide, pages, narrow, rowHidden]);
   const photoActions =
     sel !== null && d.raw[sel] ? (
-          <div className="pg-actions" role="group" aria-label={s.photoCount(selPos + 1, shown)}>
+          <div className="pg-actions" role="group" aria-label={sel === back ? s.background : s.photoCount(selPos + 1, counted)}>
             {cropOpen ? (
               <div className="hrow">
                 <button className="chip ico" aria-label={t2.back} onClick={() => setCropOpen(false)}>
@@ -3310,7 +3377,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           {/* "(post)" and "(Reel)" only tell Home's two cards apart: in the header they take the name's room. */}
           <span className={'title-name' + (name.replace(/ \((post|Reel)\)$/, '').length > 18 ? ' long' : '')}>{name.replace(/ \((post|Reel)\)$/, '')}</span>
           <span className="v2-sub">
-            <b aria-live="polite">{s.photoCount(filledShown, mustFill(d, shown, filledShown))}</b>
+            <b aria-live="polite">{s.photoCount(filledCounted, mustFill(d, counted, filledCounted))}</b>
             {saveSignal}
           </span>
         </span>

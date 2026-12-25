@@ -11,6 +11,7 @@
  * ONLY=bento,classic, PRESETS=story (default; Status bands are inside the Story ones) or story,reels, TEXTS=default,en,hi, LIST=1 to print every remaining hit.
  * Reels is best effort: its hits are listed but never fail the run unless PRESETS includes reels and STRICT=1.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;

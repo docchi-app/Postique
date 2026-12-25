@@ -1,6 +1,8 @@
 package app.postique;
 
+import android.os.Build;
 import android.os.Bundle;
+import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -13,8 +15,13 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         restored = savedInstanceState != null;
+        SplashScreen splash = SplashScreen.installSplashScreen(this);
+        // Android 12+ would animate its launch screen away. It goes in one cut: LaunchPlugin's copy of the same picture is already under it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splash.setOnExitAnimationListener((view) -> view.remove());
+        LaunchPlugin.holdSplash(this);
         // Plugins written in this app are registered before the bridge starts.
         registerPlugin(GallerySaverPlugin.class);
+        registerPlugin(LaunchPlugin.class);
         registerPlugin(NativeInfoPlugin.class);
         registerPlugin(NotifyPlugin.class);
         registerPlugin(ShareKitPlugin.class);

@@ -5,6 +5,7 @@
  * The Latin families the Creator templates use (Instrument Serif, Inter Tight, Caveat) are already in the app.
  */
 import { loadFace, type Shipped } from '../engine/faces';
+import { fontCss } from '../engine/fonts';
 
 type Face = [family: Shipped, weight: number];
 const FACES: Face[] = [['Tiro Devanagari Hindi', 400], ['Mukta', 400], ['Mukta', 500], ['Mukta', 600], ['Mukta', 700], ['Kalam', 400], ['Kalam', 700]];
@@ -13,18 +14,19 @@ const LATIN_OWN = ['400 30px "Instrument Serif"', 'italic 400 30px "Instrument S
 
 let ready: Promise<boolean> | null = null;
 
-/** Loads the Creator fonts once. Resolves true when all are in, false after 6 s or on an error (the post draws with the fallback face; call again later to retry). */
+/** Loads the Creator fonts once. Resolves true when all are in, false 6 s after the font stylesheet is over or on an error (the post draws with the fallback face; call again later to retry). */
 export function loadCreatorFonts(): Promise<boolean> {
   if (ready) return ready;
   if (typeof FontFace === 'undefined' || !document.fonts) return (ready = Promise.resolve(false));
   let timer = 0;
   // The Latin families the templates use are the app's own (Google CSS in index.html): ask for them too, so "ready" means every face of a Creator post is in.
-  const own = LATIN_OWN.map((f) => document.fonts.load(f).catch(() => []));
+  const own = LATIN_OWN.map((f) => fontCss().then(() => document.fonts.load(f)).catch(() => []));
   const all = Promise.all([
     ...own,
     ...FACES.flatMap(([family, weight]) => [loadFace(family, weight, 'deva'), loadFace(family, weight, 'latin')]),
   ]).then(() => true);
-  const slow = new Promise<boolean>((r) => (timer = window.setTimeout(() => r(false), 6000)));
+  // The 6 s start when the stylesheet is over: a slow font host must not end the wait before the faces are even known.
+  const slow = fontCss().then(() => new Promise<boolean>((r) => (timer = window.setTimeout(() => r(false), 6000))));
   ready = Promise.race([all, slow])
     .catch(() => false)
     .then((ok) => {

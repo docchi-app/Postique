@@ -1,8 +1,10 @@
 import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
+import { countedSpots } from '../ui/seqEdit';
 import * as db from './db';
 import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
+import { fontsPending } from '../engine/fonts';
 import { draftsChanged } from './bus';
 import { dropLast, putLast } from './last';
 
@@ -57,6 +59,8 @@ class Saver {
   private drainP: Promise<void> | null = null;
   private copies = new WeakMap<File, Promise<void>>();
   private queued = new WeakSet<File>();
+  /** Drafts whose picture was made before the fonts were in. */
+  private again = new WeakSet<Job>();
   private clock = 0;
   /** What this page left in localStorage: draft id → its time. */
   private left = new Map<string, number>();
@@ -179,8 +183,8 @@ class Saver {
       status,
       bytes: files.reduce((n, f) => n + f.size, 0) + json.length * 2,
       photoIds: [...files.map((f) => photoIdOf(f)!), ...keptPhotoIds(id)],
-      have: draft.raw.filter((r) => r?.src).length,
-      total: visibleSlots(draft),
+      have: draft.raw.filter((r, i) => r?.src && (!draft.tpl.seq?.ground || i < countedSpots(draft))).length,
+      total: draft.seq ? countedSpots(draft) : visibleSlots(draft),
     };
   }
 
@@ -309,6 +313,12 @@ class Saver {
   private async snap(j: Job) {
     if (!j.snapDue || j.dirty || !this.jobs.has(j.id)) return;
     j.snapDue = false;
+    // Not a wait: this is the lane every draft is written in, and Home would have no picture for as long. The picture is made again once the fonts are in.
+    const late = fontsPending();
+    if (late && !this.again.has(j)) {
+      this.again.add(j);
+      void late.then(() => (this.again.delete(j), (j.snapDue ||= !j.dirty), this.snapAll()));
+    }
     try {
       const b = await snapshot(j.draft);
       if (b && this.jobs.has(j.id) && !j.dirty) {

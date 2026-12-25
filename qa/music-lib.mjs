@@ -4,6 +4,7 @@
  * The network under /music/v1/ is mocked from the committed music/v1 folder (counted, can be cut or changed), so nothing leaves the machine.
  * Reads the library and the player through window.__pqMusic (on with localStorage['postique.dev.hooks'] = '1').
  */
+import './shell-on.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

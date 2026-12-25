@@ -2,6 +2,7 @@ import { renderFrame, STILL_TIME, type RenderInput } from '../render';
 import { defaultSeq } from '../seq';
 import { SLIDE_W } from '../types';
 import { overhang } from './compile';
+import { alone } from './ground';
 
 /** Room left of a slide while it is drawn alone, and the most on its right. With both at 2× that is 5760×2700, under iOS's 16.7 million pixel limit. */
 const ROOM = 300;
@@ -24,7 +25,12 @@ export function renderSlide(c: HTMLCanvasElement, input: RenderInput, i: number)
   wide.height = c.height;
   // No memory for it: a few edge pixels off is better than an empty picture.
   if (!wide.getContext('2d')) return plain();
-  renderFrame(wide, input, STILL_TIME, { x: i * SLIDE_W - side / k, w: wide.width / k });
+  alone.x = i * SLIDE_W;
+  try {
+    renderFrame(wide, input, STILL_TIME, { x: i * SLIDE_W - side / k, w: wide.width / k });
+  } finally {
+    alone.x = undefined;
+  }
   const g = c.getContext('2d');
   g?.setTransform(1, 0, 0, 1, 0, 0);
   g?.clearRect(0, 0, c.width, c.height);

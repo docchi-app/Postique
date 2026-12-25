@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Strings } from '../i18n';
-import { SPLIT } from '../ui/homeSplit';
+import { cardOf } from '../ui/homeSplit';
 import * as db from './db';
 import { bus, draftsChanged } from './bus';
 import { saver } from './queue';
@@ -122,13 +122,27 @@ async function load(): Promise<void> {
   return loading;
 }
 // While no list is on screen (editing) a save does not reload the drafts; the next screen that shows them does.
-bus.addEventListener('change', (e) => (subs.size || (e as CustomEvent<boolean>).detail) && void load());
+bus.addEventListener('change', (e) => {
+  early = false;
+  if (subs.size || (e as CustomEvent<boolean>).detail) void load();
+});
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 const snapshot = () => listing;
 
+/** The list is read, or being read, for the first screen that shows it: that screen does not read it again. */
+let early = false;
+/** Reads the list before any screen asks for it (the opening, at a cold start). Resolves with the number of drafts. */
+export function readDraftsEarly(): Promise<number> {
+  early = true;
+  return load().then(() => listing.items.length);
+}
+
 export function useDrafts() {
   const l = useSyncExternalStore(subscribe, snapshot);
-  useEffect(() => void load(), []);
+  useEffect(() => {
+    if (early) early = false;
+    else void load();
+  }, []);
   const usage = useMemo(() => ({ count: l.items.length, bytes: l.items.reduce((n, i) => n + i.bytes, 0) }), [l.items]);
   return { items: l.items, usage };
 }
@@ -143,10 +157,8 @@ export function deleteWithUndo(ids: string[], s: Strings, message?: string) {
 export function templateName(tplId: string, hi: boolean, plain?: boolean) {
   const own = plain ? templateOf(tplId) : undefined;
   if (own) return hi ? plainOf(own).nameHi : plainOf(own).name;
-  for (const side of [SPLIT.personal, SPLIT.creator]) {
-    const c = side.find((x) => x.t.id === tplId);
-    if (c) return c.name[hi ? 1 : 0];
-  }
+  const c = cardOf(tplId);
+  if (c) return c.name[hi ? 1 : 0];
   const t = templateOf(tplId);
   return t ? (hi ? t.nameHi : t.name) : tplId;
 }

@@ -73,9 +73,11 @@ export const TILE_OUT_H = 1440 * IMG_SCALE;
 /**
  * A story becomes one 4K image. A carousel becomes one 2160×2700 image per slide. A puzzle becomes
  * one 2160×2880 image per tile, listed in posting order: post 1 is the bottom-right tile, because
- * the last post lands top-left on a profile.
+ * the last post lands top-left on a profile. `signal`: Cancel stops a carousel after the slide being made (CancelledError).
  */
-export async function exportImages(input: RenderInput, onProgress: (p: number) => void = () => {}): Promise<Exported[]> {
+export async function exportImages(input: RenderInput, onProgress: (p: number) => void = () => {}, signal?: AbortSignal): Promise<Exported[]> {
+  // Every way of saving comes through here: a design's own faces are in, or no file is made.
+  await input.template.ready?.(input.text);
   const base = `postique-${slug(input.template.name)}`;
   if (isPuzzle(input.template)) {
     const cols = input.template.puzzle?.cols ?? 3;
@@ -115,6 +117,7 @@ export async function exportImages(input: RenderInput, onProgress: (p: number) =
   const pad = input.template.seq ? 2 : 1;
   try {
     for (let i = 0; i < pages; i++) {
+      if (signal?.aborted) throw new CancelledError();
       renderSlide(c, input, i);
       out.push({ blob: await toJpeg(c), name: `${base}-${String(i + 1).padStart(pad, '0')}.jpg`, type: 'image/jpeg' });
       onProgress((i + 1) / pages);
@@ -971,6 +974,8 @@ async function recordRealtime(
 /** Records the template playing in real time. Takes as long as the video itself. */
 /** `music`: a song, where to start and its volume; the Reel is saved with that section as sound (`Exported.audio` says what the file really holds). */
 export async function exportVideo(input: RenderInput, onProgress: (p: number) => void, music?: Music, opts?: SaveOpts): Promise<Exported> {
+  // Every way of saving comes through here: a design's own faces are in, or no file is made.
+  await input.template.ready?.(input.text);
   const c = document.createElement('canvas');
   c.width = OUT_W;
   c.height = OUT_H;

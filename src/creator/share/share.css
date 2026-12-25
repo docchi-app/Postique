@@ -7,6 +7,10 @@
   flex-direction: column;
   gap: 0;
 }
+/* never squashed when the body overflows (it moved the sheet by part of a pixel when the content's height changed) */
+.shd .grabber {
+  flex: none;
+}
 .shd .sheet-head {
   margin-bottom: 12px;
   flex: none;

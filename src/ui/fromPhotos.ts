@@ -6,6 +6,7 @@ import { seqText } from '../engine/seq';
 import type { Choice } from '../engine/design/choose';
 import type { Img } from '../engine/types';
 import { newDraft, type Draft } from './Editor';
+import { countedSpots } from './seqEdit';
 
 /** What of a `Choice` a draft needs. `order` and `unused` are numbers into the photos given beside it. */
 export type Chosen = Pick<Choice, 'design' | 'seq' | 'order' | 'unused'>;
@@ -15,7 +16,8 @@ export type Memory = Pick<Draft, 'line' | 'again'>;
 /** The photos of a draft in picking order, spares included, each once: what `chooseDesigns` is asked with, and what its numbers then mean. */
 export function photosOf(d: Draft): Img[] {
   const by = new Map<File, Img>();
-  for (const im of [...d.raw, ...(d.spare ?? []).map((s) => s.img)]) if (im?.src && !by.has(im.src)) by.set(im.src, im);
+  // The photo behind the whole post was picked for that: it takes no part in the slides.
+  for (const im of [...d.raw.slice(0, countedSpots(d)), ...(d.spare ?? []).map((s) => s.img)]) if (im?.src && !by.has(im.src)) by.set(im.src, im);
   // A cut and the covered lines belong to the spot the photo was in.
   const plain = (im: Img): Img => (im.cut === undefined && !im.covers ? im : (({ cut: _, covers: __, ...rest }) => rest)(im));
   return (d.pick ?? []).flatMap((f) => by.get(f) ?? []).map(plain);
@@ -30,8 +32,8 @@ export function openChoice(photos: (Img | null)[], c: Chosen, memory: Memory = {
   return {
     ...base,
     ...(c.design.seq ? { seq: c.seq, text: seqText(c.design, c.seq, 'en') } : {}),
-    raw: c.order.map((i) => photos[i] ?? null),
-    crop: c.order.map(() => 'auto' as const),
+    raw: [...c.order.map((i) => photos[i] ?? null), ...(c.design.seq?.ground ? [null] : [])],
+    crop: [...c.order.map(() => 'auto' as const), ...(c.design.seq?.ground ? ['auto' as const] : [])],
     spare: spares(photos, c.unused),
     pick: photos.flatMap((im, i) => (im?.src && inIt.has(i) ? [im.src] : [])),
     line: memory.line,
@@ -42,6 +44,37 @@ export function openChoice(photos: (Img | null)[], c: Chosen, memory: Memory = {
 /** What of a post goes along to another design, in the same draft or in a new one. */
 export const goesAlong = (d: Draft): Partial<Draft> => ({ filter: d.filter, strength: d.strength, watermark: d.watermark, ...(d.reel ? { reel: d.reel } : {}) });
 
+/** `made` (another design) with the photo behind the post `d`: in its own place there, else waiting with the unused ones. */
+export function groundAlong(d: Draft, made: Draft): Draft {
+  const n = countedSpots(d);
+  const img = d.raw[n];
+  if (!img) return made;
+  const crop = d.crop[n] ?? 'auto';
+  const to = countedSpots(made);
+  return to < made.raw.length ? { ...made, raw: [...made.raw.slice(0, to), img], crop: [...made.crop.slice(0, to), crop], held: [to] } : { ...made, spare: [...(made.spare ?? []), { img, crop }] };
+}
+
+/**
+ * The photos of `d` in the order a list of choices was made with (`files`), which its numbers count. `left`: the ones the list does not know,
+ * a photo that was behind the post then and waits with the unused ones now. Null: a photo of the list is no longer among them, so the list is stale.
+ */
+export function photosFor(files: File[], d: Draft): { photos: Img[]; left: File[] } | null {
+  const by = new Map(photosOf(d).map((p) => [p.src!, p]));
+  if (files.some((f) => !by.has(f))) return null;
+  return { photos: files.map((f) => by.get(f)!), left: [...by.keys()].filter((f) => !files.includes(f)) };
+}
+
+/** `made` with the waiting photos `left` of `d`: the first behind the post when that place is there and empty, the others still waiting. None is lost. */
+export function leftAlong(d: Draft, made: Draft, left: File[]): Draft {
+  return left.reduce((m, f) => {
+    const sp = d.spare?.find((x) => x.img.src === f);
+    if (!sp) return m;
+    const to = countedSpots(m);
+    const free = to < m.raw.length && !m.raw[to];
+    return free ? { ...m, raw: [...m.raw.slice(0, to), sp.img], crop: [...m.crop.slice(0, to), sp.crop], held: [to] } : { ...m, spare: [...(m.spare ?? []), sp] };
+  }, made);
+}
+
 /**
  * The open draft with this choice in it, for one `set(() => ...)`: that is one Undo step, also when the design changes.
  * Another design: its own words, colour and type style, no holds; the filter, its strength, the watermark and the song stay.
@@ -49,13 +82,15 @@ export const goesAlong = (d: Draft): Partial<Draft> => ({ filter: d.filter, stre
  */
 export function replaceChoice(d: Draft, photos: (Img | null)[], c: Chosen, memory: Memory = {}): Draft {
   const pick = d.pick;
-  if (c.design.id !== d.tpl.id || c.order.length !== d.raw.length)
-    return { ...openChoice(photos, c, memory), ...goesAlong(d), ...(pick ? { pick } : {}) };
+  const n = countedSpots(d);
+  if (c.design.id !== d.tpl.id || c.order.length !== n) {
+    return groundAlong(d, { ...openChoice(photos, c, memory), ...goesAlong(d), ...(pick ? { pick } : {}) });
+  }
   const stays = (s: number) => !!d.held?.includes(s) || (!!d.raw[s]?.src && d.raw[s]!.src === photos[c.order[s]]?.src);
   return {
     ...d,
-    raw: c.order.map((i, s) => (stays(s) ? d.raw[s] : (photos[i] ?? null))),
-    crop: c.order.map((_, s) => (stays(s) ? d.crop[s] : 'auto')),
+    raw: [...c.order.map((i, s) => (stays(s) ? d.raw[s] : (photos[i] ?? null))), ...d.raw.slice(n)],
+    crop: [...c.order.map((_, s) => (stays(s) ? d.crop[s] : 'auto')), ...d.crop.slice(n)],
     spare: spares(photos, c.unused),
     line: memory.line,
     again: memory.again,

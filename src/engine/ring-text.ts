@@ -45,6 +45,8 @@ function straight(ctx: CanvasRenderingContext2D, s: string, o: RingOpts, hi: boo
 /** One warped ring, baked: the square that holds the circle's text, at `k` canvas px per post px. Keyed by everything that changes a pixel of it. */
 type Baked = { cv: HTMLCanvasElement; R: number; size: number; arc: number };
 const baked = new Map<string, Baked>();
+// rings baked before their font arrived must be baked again
+if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', () => baked.clear());
 const BAKED_MAX = 16;
 
 /** Canvas px per post px at the caller's current transform (design units → canvas), in steps of 1/8, at most 1. */

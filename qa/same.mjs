@@ -7,6 +7,7 @@
  *
  * Random grain is seeded, so equal drawings give equal bytes. Exit code 1 if a carousel or puzzle differs.
  */
+import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
 const require = createRequire(import.meta.url);
@@ -177,7 +178,7 @@ async function editorPass(eb) {
           Math.random = () => ((q = (q * 1664525 + 1013904223) % 4294967296) / 4294967296);
         });
         await page.goto(site);
-        await page.evaluate(() => (localStorage.clear(), localStorage.setItem('postique.lang', 'en')));
+        await page.evaluate(() => (localStorage.clear(), localStorage.setItem('postique.lang', 'en'), localStorage.setItem('postique.dev.reels', '1')));
         await page.reload();
         await page.waitForSelector('.grid .card');
         await page.waitForTimeout(1200);

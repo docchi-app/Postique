@@ -21,6 +21,12 @@ on:
       - 'scripts/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Run only this test job (its APK is always built)'
+        type: choice
+        options: [all, launch, background, transcode] # background = notify + sharein
+        default: all
 
 permissions:
   contents: read
@@ -31,6 +37,7 @@ concurrency:
 
 jobs:
   apk:
+    if: inputs.only != 'transcode'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -130,6 +137,7 @@ jobs:
 
   # Things that must stay true for web updates over the air (docs/team/features/ota-updates.md).
   ota-guards:
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -156,6 +164,7 @@ jobs:
   # AC10: web updates on an emulator. The app (commit aaaaaaa) is built to look for updates at a server on this machine instead of GitHub Pages
   # (debug build only: -PotaBase, PQ_OTA_TEST), and bundles with other commit ids are built and served (android/ci/ota.sh says which cases run).
   ota:
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -216,6 +225,7 @@ jobs:
   # bundle, and when a push to main landed while this run was going (a newer commit than this APK's) it downloaded that bundle, which has no test hook, and
   # the next cold start ran it: "window.__pqTestNotify is not defined" in every scenario after the first (the red notify runs on main, 2026-12-16).
   apk-test:
+    if: inputs.only != 'launch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -248,6 +258,7 @@ jobs:
 
   # The frame-by-frame video export, checked with ffprobe: H.264 1080x1920, duration x 30 frames, constant 33.3 ms steps (qa/video.mjs).
   video:
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -285,6 +296,7 @@ jobs:
   # API 34: no storage permission at all. The Android 9 path (permission granted up front, save.sh takes the API as its third argument) is not run:
   # the stock API 28 emulator image has WebView 69, which cannot run the app, and CI cannot update it.
   save:
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     needs: apk-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -327,6 +339,7 @@ jobs:
   # which makes it the natural test bed: VP8 WebM + the song as WAV -> the VideoTranscode plugin (Media3 Transformer) -> H.264 + AAC MP4 -> DCIM/Postique. The files are
   # pulled from the phone and measured with ffprobe / ffmpeg (sync, frame count, constant 33.3 ms steps, AAC-LC 48 kHz); faults and cancel leave nothing in cache/out.
   transcode:
+    if: inputs.only != 'launch' && inputs.only != 'background'
     needs: apk-test
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -366,6 +379,7 @@ jobs:
   # a draft nudge appears (private, with a public version), a tap opens that draft (app killed, in the background, inside another draft; a deleted draft lands
   # on Home), a fresh install plans no "new designs", one unseen template plans exactly one, and the app holds no exact alarm.
   notify:
+    if: inputs.only != 'launch' && inputs.only != 'transcode'
     needs: apk-test
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -405,6 +419,7 @@ jobs:
   # (SEND_MULTIPLE + ClipData), a video; the list survives a process death without a duplicate; installed() and the chooser fallback.
   # Fixtures and the photo checks use Pillow (android/ci/sharein.py), in a virtualenv. No new workflow: this is one more job of this one.
   sharein:
+    if: inputs.only != 'launch' && inputs.only != 'transcode'
     needs: apk-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -444,7 +459,61 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Brand kit A8: a cold start on Android 7, 9, 11 and 14, with 3-button and gesture navigation. Photographs the system's launch screen, the native launch
+  # frame and the page's first frame (PNG), and fails when the mark moves by more than 1 px between them. API 24 to 30 images carry an old WebView that cannot
+  # run the app: there only the launch frame and the static HTML are checked, the opening and Home on API 34.
+  launch:
+    if: inputs.only != 'background' && inputs.only != 'transcode'
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The API 24 google_apis x86_64 image never booted (run 51647558131: adb hung 40 s in), so two others are tried, each a job of its own.
+          - { api: 24, profile: pixel, target: default, arch: x86, ram: 2048M, name: 24-x86 }
+          - { api: 24, profile: pixel, target: default, arch: x86_64, ram: 2048M, name: 24-x86_64 }
+          - { api: 28, profile: pixel, target: google_apis, arch: x86_64, ram: 4096M, name: 28 }
+          - { api: 30, profile: pixel, target: google_apis, arch: x86_64, ram: 4096M, name: 30 }
+          - { api: 34, profile: pixel_6, target: google_apis, arch: x86_64, ram: 4096M, name: 34 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: postique-debug-apk
+          path: apk
+      - name: ffmpeg and Pillow
+        run: |
+          command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          python3 -m venv .pyv && .pyv/bin/pip install -q pillow
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        timeout-minutes: 20 # an emulator that hangs in its boot
+        with:
+          api-level: ${{ matrix.api }}
+          profile: ${{ matrix.profile }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          # Animations stay on: the opening is what is recorded.
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          ram-size: ${{ matrix.ram }}
+          script: PATH="$PWD/.pyv/bin:$PATH" bash android/ci/emu-run.sh android/ci/launch.sh apk/app-debug.apk launch-out ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-api${{ matrix.name }}
+          path: launch-out
+          if-no-files-found: ignore
+          retention-days: 7
+
   smoke:
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -481,6 +550,7 @@ jobs:
 
   # B-041: a swipe that starts on a photo thumbnail or a pill in an editor sheet scrolls on the FIRST swipe (real Android input, `adb shell input swipe`).
   touch:
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30

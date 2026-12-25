@@ -4,6 +4,7 @@
  *   npx vite build && npx vite preview --port 4173 ; npx vite --port 5199
  *   node qa/undo.mjs        (env URL, DEV)
  */
+import './shell-on.mjs';
 import { chromium, URL_, photos } from './drafts-lib.mjs';
 
 const DEV = process.env.DEV || 'http://localhost:5199/';
@@ -50,7 +51,7 @@ const field = () => page.locator('.fields textarea:visible, .fields input[type=t
 await page.goto(URL_);
 await page.evaluate(() => (localStorage.setItem('postique.lang', 'en'), localStorage.setItem('postique.homeSide', 'personal')));
 await page.reload();
-await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^Photo dump$/ }) }).first().click();
+await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^Album pages$/ }) }).first().click();
 await page.waitForSelector('.editor.v2 .a-sheet');
 await pause(900);
 check('nothing to undo or redo at the start', (await undo().isDisabled()) && (await redo().isDisabled()));
@@ -98,8 +99,10 @@ const edits = [
   ['type', type(1)], ['words', words('Four five')], ['delete', remove], ['add', add], ['colour', colour(3)],
   ['filter', filter(3)], ['type', type(2)], ['words', words('Six')], ['colour', colour(0)], ['filter', filter(4)],
 ];
-// The picture is always looked at on slide 1, so it is the draft that is compared, not where the person stood.
+// The picture is always looked at on slide 1 with Photos open, so it is the draft that is compared, not where the person stood:
+// the "!" on a blurry photo is on the canvas under Photos only (Editor.tsx, `marks`).
 const look = async (want) => {
+  if (!(await page.locator('.v2-bar .v2-tool:nth-child(1).on').count())) await tool(1);
   await chip(0);
   return settled(want);
 };

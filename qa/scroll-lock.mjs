@@ -240,7 +240,7 @@ if (A) {
   const { page, ctx } = L;
   const cdp = await ctx.newCDPSession(page);
   await appHome(page, A.url);
-  await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^Trip$/ }) }).first().click();
+  await page.locator('.grid .card', { has: page.locator('.card-name', { hasText: /^Birthday$/ }) }).first().click();
   await page.waitForSelector('.editor.v2 .a-sheet');
   await U.pause(page, 1200);
   await U.addPhotosFrom(page, 3);

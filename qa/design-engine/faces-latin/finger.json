@@ -1,0 +1,114 @@
+{
+ "schema": 1,
+ "id": "d-try-finger",
+ "name": "Try finger",
+ "nameHi": "finger",
+ "about": "any",
+ "paper": "#C3CED2",
+ "ink": "#1D2B38",
+ "accent": "#1D2B38",
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "title",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "still\nraining",
+      "hinglish": "still\nraining",
+      "hindi": "still\nraining"
+     },
+     "x": 24,
+     "y": 150,
+     "w": 312,
+     "size": 150,
+     "face": "finger",
+     "col": "ink",
+     "lines": 2
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 300,
+     "w": 360,
+     "h": 150
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "word",
+     "key": "mid",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "abhi bhi\nbaarish",
+      "hinglish": "abhi bhi\nbaarish",
+      "hindi": "abhi bhi\nbaarish"
+     },
+     "x": 24,
+     "y": 150,
+     "w": 312,
+     "size": 150,
+     "face": "finger",
+     "col": "ink",
+     "lines": 2,
+     "min": 104
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 300,
+     "w": 360,
+     "h": 150
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 250
+    },
+    {
+     "kind": "word",
+     "key": "bye",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "call Papa, 4:40",
+      "hinglish": "call Papa, 4:40",
+      "hindi": "call Papa, 4:40"
+     },
+     "x": 24,
+     "y": 360,
+     "w": 312,
+     "size": 60,
+     "face": "finger",
+     "col": "ink",
+     "lines": 2
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "lake-palace",
+  "lake-gold",
+  "lake-haveli"
+ ]
+}

@@ -3,18 +3,80 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0B0B0C" />
-    <title>Postique — ready-made Reels and Stories</title>
-    <meta name="description" content="Pick a template, add your photos, post. Ready-made Reels, Stories and Status." />
+    <meta name="theme-color" content="#050505" />
+    <title>Postique — photo carousels and Stories</title>
+    <meta name="description" content="Pick a template, add your photos, post. Carousels, Stories and Status." />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icons/icon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The opening's first frame (src/brand/opening.ts plays on from it). Same mark, size and place as the phone's own launch frame; numbers from src/brand/mark.ts. -->
+    <style>
+      #opening{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;overflow:hidden;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+      .op-ink{position:absolute;top:0;right:0;bottom:0;left:0;background:#050505}
+      .op-first{position:absolute;left:50%;top:50%;width:288px;height:288px;margin:-144px 0 0 -144px;margin-top:calc(var(--op-dy, 0px) - 144px);fill:#f2efe8}
+      .op-first rect{fill:#d7ff3d}
+      .op-c0{position:absolute;width:0;height:0}
+      .op-bx{position:absolute;overflow:hidden}
+      .op-wd,.op-mk{position:absolute;display:block;max-width:none;fill:#f2efe8;overflow:visible}
+      .op-one,.op-two,.op-pl,.op-tile{position:absolute;left:0;top:0;transform-origin:0 0}
+      .op-two,.op-tile,.op-tw{opacity:0}
+      .op-fd{position:absolute;left:0;top:0;width:16px;height:20px;transform-origin:0 0;background:#d7ff3d}
+      .op-tile i{position:absolute;left:0;top:0;background:#d7ff3d;transform-origin:0 0}
+      .op-still .op-one{opacity:0}
+      .op-still .op-two{opacity:1}
+      .op-skip #opening{display:none}
+    </style>
+    <script>
+      // Is there an opening? Decided before the mark exists, so it never shows for a moment or moves. Cold start on Home only: not after a reload or Back, nor for a page kept on another screen.
+      // In the app the launch frame knows better (PQLaunch.mode()): its answer decides. `go` = the launch frame is gone, the opening may start.
+      (function () {
+        var root = document.documentElement, L = window.PQLaunch, dy = 0, m;
+        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        var skip = history.state || location.hash.length > 1 || (nav && nav.type !== 'navigate');
+        try { m = L && L.mode && L.mode(); } catch (e) {}
+        if (m === 'play' || m === 'skip') skip = m === 'skip';
+        if (skip) return (root.className += ' op-skip');
+        try { if (L) dy = Number(L.dy()) || 0; } catch (e) {}
+        if (dy) root.style.setProperty('--op-dy', dy + 'px');
+        window.__pqOpening = { dy: dy, go: false };
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="opening" aria-hidden="true"><div class="op-ink"></div><svg class="op-first" viewBox="0 0 1024 1024"><g transform="translate(512 512) scale(.89) translate(-556 -490)"><path fill-rule="evenodd" d="M352 294H602L672 364V650A44 44 0 0 1 628 694H432V774H352Z M432 374V614H592V374Z"/><rect x="-19" y="-34" width="38" height="68" transform="translate(734.8 338.5) rotate(82)"/><rect x="-19" y="-54" width="38" height="108" transform="translate(713.2 252.8) rotate(45)"/><rect x="-19" y="-34" width="38" height="68" transform="translate(627.5 231.2) rotate(8)"/></g></svg></div>
+    <script>
+      (function () {
+        var el = document.getElementById('opening'), L = window.PQLaunch, o = window.__pqOpening;
+        function go() { if (o && !o.go) { o.go = true; if (o.onGo) o.onGo(); } }
+        // The app's code never arrived: do not hide whatever there is.
+        function drop() { if (el.parentNode && !(o && o.taken)) el.parentNode.removeChild(el); }
+        if (o) setTimeout(drop, 10000);
+        else drop();
+        if (o && L) window.addEventListener('pq-launch-gone', go);
+        // For src/platform/launch.ts, which may run after it.
+        if (L) window.addEventListener('pq-launch-gone', function () { window.__pqLaunchGone = true; });
+        requestAnimationFrame(function () {
+          if (!L) return requestAnimationFrame(go);
+          // Only for a launch frame that never says it is gone. One that has mode() always does, on a slow phone late: starting under it would show as a jump.
+          setTimeout(go, L.mode ? 1500 : 300);
+          try { L.painted(); } catch (e) { go(); }
+        });
+      })();
+    </script>
+    <!-- The web fonts come after the first frame: a stylesheet up in the head would hold it back for as long as the font host takes.
+         media="print" until it is in: a stylesheet that is still loading keeps the app's code from running, for ever when the host hangs. src/engine/fonts.ts waits for it. -->
     <link
+      id="webfonts"
+      media="print"
+      fetchpriority="high"
+      onload="this.onload=null;this.media='all'"
+      onerror="this.media='all'"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Anton&family=Instrument+Serif:ital@0;1&family=Caveat:wght@500;700&family=Space+Mono:wght@400;700&family=Inter+Tight:wght@400;500;600;700;800;900&family=Anek+Devanagari:wght@400;500;600;700&family=Unbounded:wght@700;900&display=swap"
       rel="stylesheet"
     />
-  </head>
-  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
