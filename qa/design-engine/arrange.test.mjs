@@ -22,7 +22,7 @@ const ph = (k, o = {}) => ({ shape: 0.75, faces: [], light: 'fine', colour: [0, 
 const soft = { sharp: 10, soft: true };
 const shot = (k, o = {}) => { const r = ph(k, o); return { r, img: { el: {}, w: 100 * r.shape, h: 100, info: { ow: 1000 * r.shape, oh: 1000, state: 'done', refine: 'done', kind: r.faces.length ? 'face' : 'none', faces: r.faces, focus: null } } }; };
 const size = (list, kinds) => list.filter((f) => kinds.includes(f.kind)).reduce((n, f) => n + f.slots.length, 0);
-const each = (go) => { assert.equal(DESIGNS.length, 37); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
+const each = (go) => { assert.equal(DESIGNS.length, 42); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
 
 /** The photos slide by slide, as a person sees them. */
 const read = (t, seq, order) => viewOf(t, seq).map((s) => order[s]);
@@ -58,8 +58,10 @@ test('rule 4: never more face faults of any kind than the own order', () => each
   for (const k of ['cut', 'hid', 'join', 'word']) assert.ok(size(a.left, [k]) <= size(a.was, [k]), `${t.id} ${k}`);
 }));
 test('rule 5: enough photos for the large spots: none is in two of them, and all are used', () => each((t, seq, spots) => {
-  const large = spots.filter((s) => s.large).length;
+  let large = spots.filter((s) => s.large).length;
   if (large < 2 || large >= spots.length) return;
+  // Four small prints between two large photos: with five photos one of the five must show twice beside itself or large. Nobody is offered it with so few, so it is asked at the fewest it is offered for.
+  if (t.id === 'd-december-kept-b') { assert.equal(seqFor(t, large), null); while (!seqFor(t, large)) large++; }
   const a = arrange(t, seq, Array.from({ length: large }, (_, i) => shot(i)));
   assert.equal(size(a.left, ['twice']), 0, t.id);
   assert.equal(new Set(a.order).size, large, t.id);
@@ -73,6 +75,7 @@ test('groups: every photo stays in its group, and spots named by their words kee
   });
   const of = (id) => { const t = DESIGNS.find((d) => d.id === id); return spotsOf(t, defaultSeq(t.seq)).map((s) => s.group); };
   for (const id of ['d-two-cities', 'd-two-cities-b']) assert.deepEqual(of(id), ['her', 'them', 'them', 'her', 'them', 'her', 'them', 'her'], 'slot order: the cover, the end, then the middle slides');
+  assert.deepEqual(of('d-two-cities-c'), ['her', 'them', 'them', 'her', 'them', 'her', 'her', 'them']);
   for (const t of DESIGNS) if (!t.id.startsWith('d-two-cities')) assert.ok(!of(t.id).some(Boolean), t.id);
 });
 test('look-alikes', () => assert.ok(alike(ph(1), ph(1)) && !alike(ph(1), ph(2))));
@@ -121,7 +124,8 @@ test('rank: from photos, only designs marked for any photo', () => {
     if (t.design.about === 'any') { assert.ok(t.seq.max === 1, t.id); continue; }
     assert.ok(!t.design.isPlain && t.design.about !== 'any');
     for (const set of ['en', 'hinglish', 'hindi']) {
-      const [a, b] = [seqText(t, seq, set), seqText(p, seq, set)];
+      // Its own list of slides: `slideList` remembers a list by the list itself, whichever template asked first.
+      const [a, b] = [seqText(t, seq, set), seqText(p, defaultSeq(p.seq), set)];
       assert.deepEqual(Object.keys(a), Object.keys(b));
       assert.notDeepEqual(a, b);
     }
@@ -266,7 +270,7 @@ test('T4: a single post for 1 and 2 photos, a carousel from 3 on', () => {
   assert.ok(one.all.length === 2 && one.all.every((r) => is(r) && r.made.order.join() === '0'));
   assert.deepEqual(two.all.map(is), [true, true, false, false, false]);
   assert.ok(two.first === two.all[0] && two.all.slice(0, 2).every((r) => r.made.order.length === 2));
-  assert.ok(['d-two-cities-b', 'd-window-seat-b'].includes(seven.first.tpl.id), seven.first.tpl.id);
+  assert.ok(['d-two-cities-c', 'd-window-seat-b'].includes(seven.first.tpl.id), seven.first.tpl.id);
   for (const m of [3, 4, 7, 20]) assert.ok(!ranked(list, fine(m)).all.some(is), `${m}`);
   // A soft photo or two alike: no reason to leave the singles.
   assert.ok(is(ranked(list, fine(2, (i) => (i ? {} : soft))).first));

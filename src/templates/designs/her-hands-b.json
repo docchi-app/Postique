@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "id": "d-her-hands-b",
+  "name": "Her hands",
+  "nameHi": "माँ के हाथ",
+  "plainName": {
+    "en": "Look closer",
+    "hi": "ज़रा पास से"
+  },
+  "about": "family",
+  "paper": "#E3C4B1",
+  "ink": "#4B1420",
+  "accent": "#A23A2A",
+  "slides": [
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 450,
+          "col": "paper"
+        },
+        {
+          "kind": "photo",
+          "x": 120,
+          "y": 208,
+          "w": 480,
+          "h": 242,
+          "frame": "thin"
+        },
+        {
+          "kind": "word",
+          "key": "title",
+          "label": [
+            "Title",
+            "टाइटल"
+          ],
+          "text": {
+            "en": "her hands",
+            "hinglish": "maa ke haath",
+            "hindi": "माँ के हाथ"
+          },
+          "plain": {
+            "en": "look closer",
+            "hinglish": "paas se dekho",
+            "hindi": "पास से देखो"
+          },
+          "x": 24,
+          "y": 92,
+          "w": 320,
+          "size": 86,
+          "hindi": 0.72,
+          "min": 60,
+          "lines": 2,
+          "lead": 0.84,
+          "face": "serif"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 450,
+          "col": "paper"
+        },
+        {
+          "kind": "photo",
+          "x": 200,
+          "y": 28,
+          "w": 132,
+          "h": 152,
+          "frame": "thin"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 450,
+          "col": "paper"
+        },
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 450,
+          "frame": "full"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 450,
+          "col": "paper"
+        },
+        {
+          "kind": "word",
+          "key": "note",
+          "label": [
+            "Caption",
+            "कैप्शन"
+          ],
+          "text": {
+            "en": "“I’m not tired.”",
+            "hinglish": "“Main thaki nahi hoon.”",
+            "hindi": "“मैं थकी नहीं हूँ।”"
+          },
+          "plain": {
+            "en": "“Just one more.”",
+            "hinglish": "“Bas ek aur.”",
+            "hindi": "“बस एक और।”"
+          },
+          "x": 26,
+          "y": 66,
+          "w": 308,
+          "size": 40,
+          "min": 28,
+          "lines": 1,
+          "face": "serif",
+          "italic": true
+        },
+        {
+          "kind": "word",
+          "key": "small",
+          "label": [
+            "Small line",
+            "छोटी लाइन"
+          ],
+          "text": {
+            "en": "She was.",
+            "hinglish": "Thaki thi.",
+            "hindi": "थकी थी।"
+          },
+          "plain": {
+            "en": "It never is.",
+            "hinglish": "Ek se kab hua.",
+            "hindi": "एक से कब हुआ।"
+          },
+          "x": 26,
+          "y": 428,
+          "w": 90,
+          "size": 26,
+          "min": 18,
+          "face": "serif"
+        },
+        {
+          "kind": "photo",
+          "x": 120,
+          "y": 108,
+          "w": 240,
+          "h": 342,
+          "frame": "full"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 450,
+          "col": "paper"
+        },
+        {
+          "kind": "photo",
+          "x": 28,
+          "y": 64,
+          "w": 332,
+          "h": 322,
+          "frame": "full"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 450,
+          "col": "paper"
+        },
+        {
+          "kind": "photo",
+          "x": 120,
+          "y": 208,
+          "w": 240,
+          "h": 242,
+          "frame": "full"
+        },
+        {
+          "kind": "word",
+          "key": "close",
+          "label": [
+            "Last words",
+            "आख़िरी शब्द"
+          ],
+          "text": {
+            "en": "call her",
+            "hinglish": "phone karo",
+            "hindi": "फ़ोन करो"
+          },
+          "plain": {
+            "en": "look again",
+            "hinglish": "phir dekho",
+            "hindi": "फिर देखो"
+          },
+          "x": 24,
+          "y": 92,
+          "w": 250,
+          "size": 86,
+          "hindi": 0.72,
+          "min": 60,
+          "lines": 2,
+          "lead": 0.84,
+          "face": "serif"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    "dough-hands",
+    "rangoli-hands",
+    "bangle-help",
+    "baby-grip",
+    "hands-over-hands",
+    "beach-walk-hands"
+  ]
+}

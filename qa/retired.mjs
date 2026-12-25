@@ -43,11 +43,11 @@ const r = await L.page.evaluate(async () => {
       drafts.push({ id, ok: false, err: String(e) });
     }
   }
-  return { ids: [...RETIRED], offered, drafts, unseen: seen.unseenIds().filter((id) => /^d-(new-keys|two-cities|one-long-sentence)/.test(id)) };
+  return { ids: [...RETIRED], offered, drafts, unseen: seen.unseenIds().filter((id) => /^d-(new-keys|two-cities|one-long-sentence|her-hands)/.test(id)) };
 });
 
 for (const [surface, ids] of Object.entries(r.offered)) check(`${surface}: no retired template`, !ids.some((i) => r.ids.includes(i)));
-check('fixed copies: only the one whose old design was never seen counts as new', r.unseen.join() === 'd-new-keys-b', r.unseen.join());
+check('fixed copies: only those whose old design was never seen count as new', r.unseen.join() === 'd-new-keys-b,d-her-hands-b', r.unseen.join());
 const intake = [...fs.readFileSync(new URL('../src/creator/Intake.tsx', import.meta.url), 'utf8').matchAll(/tplId: '([^']+)'/g)].map((m) => m[1]);
 check('intake: no retired template', intake.length > 1 && !intake.some((i) => r.ids.includes(i)), intake.join(', '));
 const shown = await L.page.locator('[data-tid]').evaluateAll((els) => els.map((e) => e.dataset.tid));

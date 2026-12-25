@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "id": "d-december-kept-b",
+  "name": "December",
+  "nameHi": "दिसंबर",
+  "plainName": {
+    "en": "Gallery",
+    "hi": "गैलरी"
+  },
+  "paper": "#EEF0F2",
+  "ink": "#0F1115",
+  "accent": "#1F3BE0",
+  "slides": [
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 150,
+          "y": -30,
+          "w": 262,
+          "h": 222,
+          "col": "#1F3BE0",
+          "rot": 0.03,
+          "paper": true,
+          "shadow": true
+        },
+        {
+          "kind": "sheet",
+          "x": 26,
+          "y": 26,
+          "w": 300,
+          "h": 300,
+          "col": "#FFFFFF",
+          "rot": -0.02,
+          "shadow": true
+        },
+        {
+          "kind": "contact",
+          "x": 38,
+          "y": 38,
+          "w": 276,
+          "h": 276,
+          "cols": 3,
+          "rows": 3,
+          "gap": 6,
+          "rot": -0.02,
+          "bw": true,
+          "colour": [
+            0,
+            5,
+            7
+          ]
+        },
+        {
+          "kind": "word",
+          "key": "title",
+          "label": [
+            "Title",
+            "टाइटल"
+          ],
+          "text": {
+            "en": "December",
+            "hinglish": "December",
+            "hindi": "दिसंबर"
+          },
+          "plain": {
+            "en": "Gallery",
+            "hinglish": "Gallery",
+            "hindi": "गैलरी"
+          },
+          "x": 22,
+          "y": 410,
+          "w": 318,
+          "size": 68,
+          "face": "sans",
+          "weight": 900,
+          "min": 40
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "frame": "print",
+          "x": 112,
+          "y": 46,
+          "w": 230,
+          "h": 340,
+          "rot": 0.025
+        },
+        {
+          "kind": "word",
+          "key": "big",
+          "label": [
+            "Big word",
+            "बड़ा शब्द"
+          ],
+          "text": {
+            "en": "1",
+            "hinglish": "1",
+            "hindi": "1"
+          },
+          "plain": {
+            "en": "1",
+            "hinglish": "1",
+            "hindi": "1"
+          },
+          "x": 22,
+          "y": 412,
+          "w": 110,
+          "size": 190,
+          "face": "sans",
+          "weight": 900,
+          "col": "accent"
+        }
+      ]
+    },
+    {
+      "needs": [
+        1
+      ],
+      "parts": [
+        {
+          "kind": "strip",
+          "x": -46,
+          "y": 52,
+          "w": 452,
+          "h": 170,
+          "n": 4,
+          "dir": "across",
+          "rot": -0.018
+        },
+        {
+          "kind": "word",
+          "key": "big",
+          "label": [
+            "Big word",
+            "बड़ा शब्द"
+          ],
+          "text": {
+            "en": "2",
+            "hinglish": "2",
+            "hindi": "2"
+          },
+          "plain": {
+            "en": "2",
+            "hinglish": "2",
+            "hindi": "2"
+          },
+          "x": 196,
+          "y": 412,
+          "w": 150,
+          "size": 190,
+          "min": 40,
+          "face": "sans",
+          "weight": 900,
+          "col": "accent"
+        }
+      ]
+    },
+    {
+      "needs": [
+        2
+      ],
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": -14,
+          "y": -30,
+          "w": 400,
+          "h": 520,
+          "col": "#1F3BE0",
+          "rot": -0.015,
+          "paper": true,
+          "shadow": true
+        },
+        {
+          "kind": "photo",
+          "frame": "print",
+          "x": 22,
+          "y": 36,
+          "w": 206,
+          "h": 350,
+          "rot": -0.025
+        },
+        {
+          "kind": "word",
+          "key": "big",
+          "label": [
+            "Big word",
+            "बड़ा शब्द"
+          ],
+          "text": {
+            "en": "3",
+            "hinglish": "3",
+            "hindi": "3"
+          },
+          "plain": {
+            "en": "3",
+            "hinglish": "3",
+            "hindi": "3"
+          },
+          "x": 238,
+          "y": 412,
+          "w": 112,
+          "size": 170,
+          "min": 40,
+          "face": "sans",
+          "weight": 900,
+          "col": "#FFFFFF"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "frame": "print",
+          "x": 82,
+          "y": 98,
+          "w": 196,
+          "h": 254,
+          "rot": 0.03
+        },
+        {
+          "kind": "tape",
+          "x": 149,
+          "y": 88,
+          "w": 62,
+          "h": 20,
+          "rot": -0.05
+        }
+      ]
+    },
+    {
+      "needs": [
+        3
+      ],
+      "parts": [
+        {
+          "kind": "photo",
+          "frame": "print",
+          "x": 172,
+          "y": 22,
+          "w": 250,
+          "h": 330,
+          "rot": 0.03
+        },
+        {
+          "kind": "photo",
+          "frame": "print",
+          "x": 24,
+          "y": 250,
+          "w": 188,
+          "h": 152,
+          "rot": -0.04
+        },
+        {
+          "kind": "word",
+          "key": "big",
+          "label": [
+            "Big word",
+            "बड़ा शब्द"
+          ],
+          "text": {
+            "en": "4",
+            "hinglish": "4",
+            "hindi": "4"
+          },
+          "plain": {
+            "en": "4",
+            "hinglish": "4",
+            "hindi": "4"
+          },
+          "x": 22,
+          "y": 196,
+          "w": 150,
+          "size": 200,
+          "face": "sans",
+          "weight": 900,
+          "col": "accent"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "frame": "print",
+          "x": 72,
+          "y": 40,
+          "w": 260,
+          "h": 270,
+          "rot": -0.025
+        },
+        {
+          "kind": "word",
+          "key": "close",
+          "label": [
+            "Last words",
+            "आख़िरी शब्द"
+          ],
+          "text": {
+            "en": "that was it",
+            "hinglish": "bas, itna hi",
+            "hindi": "बस, इतना ही"
+          },
+          "plain": {
+            "en": "that was it",
+            "hinglish": "bas, itna hi",
+            "hindi": "बस, इतना ही"
+          },
+          "x": 24,
+          "y": 406,
+          "w": 320,
+          "size": 60,
+          "face": "sans",
+          "weight": 900,
+          "min": 36
+        }
+      ]
+    }
+  ],
+  "samples": [
+    "friends-three",
+    "chai-hand",
+    "night-city-neon",
+    "thali",
+    "rain-umbrella",
+    "sparkler",
+    "friends-citylights",
+    "cake-candles",
+    "concert-crowd",
+    "coffee-view",
+    "friends-roadtrip",
+    "friends-beach-backs",
+    "friends-sunset-backs",
+    "sand-feet",
+    "concert-crowd",
+    "silhouette-window",
+    "cake-candles",
+    "party-balloons",
+    "sparkler",
+    "road-trip-feet",
+    "biryani"
+  ]
+}
