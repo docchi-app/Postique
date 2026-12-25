@@ -8,7 +8,7 @@ import { studyRecs } from '../../src/engine/luma';
 import { defaultSeq, slideList, slotMap } from '../../src/engine/seq';
 import type { CropPick, Img, SeqSlide } from '../../src/engine/types';
 import type { Draft } from '../../src/creator/draft';
-import { addSlide, removeSlide } from '../../src/ui/seqEdit';
+import { addSlide, removeSlide, countedSpots } from '../../src/ui/seqEdit';
 import { draw } from './show.ts';
 
 type Rec = ReturnType<typeof studyRecs>[number];
@@ -144,7 +144,8 @@ export async function drags(d: Design) {
   let back = 0;
   let [checks, pulled, smaller, trimmed, dragged] = [0, 0, 0, 0, 0];
   const start = await recsOf(base);
-  for (let slot = 0; slot < raw.length; slot++) {
+  // Not the photo behind the whole post: it is as wide as the post, so its size follows the number of slides (ground-editor.mjs drags it).
+  for (let slot = 0; slot < countedSpots(base); slot++) {
     const was = start.filter((r) => r.slot === slot && r.movable).at(-1);
     if (!was) continue;
     dragged++;

@@ -10,7 +10,8 @@ import { defaultSeq, groundAt, seqOfLength, seqPages, seqText, samplesOf } from 
 import { SAMPLES, loadSample, sampleImg } from '../../src/engine/samples';
 import type { Img, PhotoInfo, SeqSlide, Template } from '../../src/engine/types';
 import { DEFAULT_TYPE } from '../../src/engine/typestyle';
-import { loadFile } from '../../src/engine/photo';
+import { loadFile, resize } from '../../src/engine/photo';
+import { figureOf } from '../../src/engine/design/whole';
 import { analyse, refineFaces } from '../../src/engine/focus';
 import { cuts } from './cuts.ts';
 import { drags } from './drag.ts';
@@ -123,7 +124,7 @@ const api = {
     return jpg((await draw(compileDesign(d), set, k)).c, q);
   },
   /** The files behind a design's photo spots, in slide order (one per spot of the design as it opens): the order the app fills them in. */
-  files: (d: Design) => { const t = compileDesign(d); return d.samples.slice(0, samplesOf(t, defaultSeq(t.seq!)).length).map((id) => SAMPLES[id as never as keyof typeof SAMPLES].file); },
+  files: (d: Design) => { const t = compileDesign(d); const all = samplesOf(t, defaultSeq(t.seq!)), g = d.ground?.kind === 'photo' ? 1 : 0; return [...d.samples.slice(0, all.length - g), ...all.slice(all.length - g)].map((id) => SAMPLES[id as never as keyof typeof SAMPLES].file); },
   /** The strip as a canvas, for app-saves.mjs. `own`: the photos read as a person's files, so the app picks the crop (app-saves.mjs hands the face finder the app's own answers); else with the crops set by hand. */
   async strip(d: Design, k: number, own: boolean) {
     const t = compileDesign(d);
@@ -131,6 +132,8 @@ const api = {
     for (let i = 0; photos?.some((p) => p.info!.state === 'pending') && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
     photos?.forEach((p) => refineFaces(p.info!, p));
     for (let i = 0; photos?.some((p) => p.info!.refine !== 'done') && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
+    // The app looks for figures (whole.ts) on the editor's 1280 px preview copy and keeps the answer per photo, so the save goes by it too: the same here.
+    photos?.forEach((p) => figureOf({ ...p, ...resize(p.el, p.w, p.h, 1280) }));
     // A letter from another font file (₹) is asked for by the first drawing, and is there for the second: the app draws again too.
     await draw(t, 'en', 1, undefined, photos);
     await document.fonts.ready;

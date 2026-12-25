@@ -90,6 +90,9 @@ try {
   await page.waitForTimeout(700);
   const sw = page.locator('.chip:visible', { hasText: '⇄' }).first();
   await sw.click();
+  await page.waitForTimeout(300);
+  // The other photo of the two is chosen in the row.
+  await page.locator('.h-thumb:not(.on):not(.spare):visible').first().click();
   await page.waitForTimeout(500);
   const w = await state();
   const diff = w.raw.flatMap((x, i) => (x !== r.raw[i] ? [i] : []));

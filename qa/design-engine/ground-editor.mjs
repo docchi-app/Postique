@@ -168,15 +168,17 @@ try {
   const met = { yes: 0, no: 0 };
   const has = (id) => given.has(id.replace(/^d-/, '') + '.json') || id === 'd-sea-line';
   let wrong = '';
+  // On past the first without one: the photo that waited there goes behind the next design with a place for it.
+  let after = false;
   for (let i = 0; i < 14; i++) {
     const s = await press(1);
     const y = !!(await page.evaluate(() => [...document.querySelectorAll('button[aria-label="Background"]')].length));
     const ok = has(s.tpl) ? y && last(s) === basename(BACK) && !s.raw.slice(0, -1).includes(basename(BACK)) : !y && s.spare.includes(basename(BACK)) && !s.raw.includes(basename(BACK));
     met[has(s.tpl) ? 'yes' : 'no']++;
     if (!ok) { wrong = `${s.tpl} ${J(s.raw)} ${J(s.spare)}`; break; }
-    if (!has(s.tpl)) break;
+    if (met.no && has(s.tpl)) { after = true; break; }
   }
-  check('Another design: the ground goes along, or waits where the design has none', !wrong && met.yes > 0 && met.no > 0, wrong || J(met));
+  check('Another design: the ground goes along, or waits where the design has none', !wrong && after, wrong || J(met));
   await shot('another');
 
   // Only the ground: saved, opened again.
@@ -189,12 +191,16 @@ try {
   check('only the ground: saved and opened again the same', last(o1) === basename(BACK) && o1.raw.slice(0, -1).every((r) => r === '-') && J(o1.raw) === J(o2.raw) && (await seen()) === q1, J(o2.raw));
   await shot('only');
 
-  // A record written before the spot existed.
+  // A record written before the spot existed. Compared once the photos are ready and nothing changes any more.
+  const rested = async () => {
+    await page.waitForTimeout(1000);
+    for (let i = 0, was = ''; i < 12; i++) { const now = await seen(); if (now === was) return; was = now; await page.waitForTimeout(700); }
+  };
   await page.evaluate(() => window.t.open([...document.getElementById('f').files], 'sea-line', {}));
   await page.waitForTimeout(1200);
-  await page.evaluate(() => window.t.reopen()); await page.waitForTimeout(1000);
+  await page.evaluate(() => window.t.reopen()); await rested();
   const b1 = await state(), r1 = await seen();
-  const len = await page.evaluate(() => window.t.early()); await page.waitForTimeout(1000);
+  const len = await page.evaluate(() => window.t.early()); await rested();
   const b2 = await state();
   check('a draft from before: every photo, crop and word as it was, the ground empty', len === b1.raw.length - 1 && J(b1) === J(b2) && last(b2) === '-' && (await seen()) === r1, `${len} stored, ${b2.raw.length} opened`);
 } catch (e) {

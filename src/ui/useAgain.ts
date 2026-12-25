@@ -18,7 +18,7 @@ import { filesOf, photoIdOf } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
-import { goesAlong, groundAlong, openChoice, photosOf, replaceChoice } from './fromPhotos';
+import { goesAlong, groundAlong, leftAlong, openChoice, photosFor, photosOf, replaceChoice } from './fromPhotos';
 
 type Told = { moved(): void; first(): void; design(c: Choice, wrapped: boolean): void; copied(c: Choice): void; failed(): void; full(): void };
 export type AgainJob = 'again' | 'another' | 'check';
@@ -78,8 +78,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   now.current = d;
   const stop = useRef<(() => void) | null>(null);
   const alive = useRef(true);
-  /** The designs for one pick, the one that was on screen first. */
-  const ring = useRef<{ pick: File[]; job: Choosing; list: Choice[] } | null>(null);
+  /** The designs for one pick, the one that was on screen first. `files`: the photos the numbers of `list` count. */
+  const ring = useRef<{ pick: File[]; files: File[]; job: Choosing; list: Choice[] } | null>(null);
   const [none, setNone] = useState<Draft | null>(null);
   useEffect(() => {
     alive.current = true;
@@ -139,24 +139,27 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   });
 
   const other = () => another && run('another', async (at, ok) => {
-    const ph = photosOf(at);
     let r = ring.current;
-    if (!r || String(r.pick.length) !== String(at.pick!.length) || r.pick.some((f, i) => f !== at.pick![i])) {
+    let have = r && photosFor(r.files, at);
+    if (!r || !have || String(r.pick.length) !== String(at.pick!.length) || r.pick.some((f, i) => f !== at.pick![i])) {
+      const ph = photosOf(at);
       const job = chooseDesigns(ph);
       stop.current = job.cancel;
       const all = await job.list;
       if (!ok()) return;
       const here = all.filter((c) => c.design.id === at.tpl.id);
-      r = ring.current = { pick: at.pick!, job, list: [...here, ...all.filter((c) => !here.includes(c))] };
+      r = ring.current = { pick: at.pick!, files: ph.map((p) => p.src!), job, list: [...here, ...all.filter((c) => !here.includes(c))] };
+      have = { photos: ph, left: [] };
     }
     const i = r.list.findIndex((c) => c.design.id === at.tpl.id);
     const c = r.list[(i + 1) % r.list.length];
     if (!c || c.design.id === at.tpl.id) return told.failed();
+    const { photos: ph, left } = have;
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
     // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.
     if (!at.held?.some((h) => h < countedSpots(at)) && !words) {
-      set((x) => replaceChoice(x, ph, c, memory));
+      set((x) => leftAlong(x, replaceChoice(x, ph, c, memory), left));
       return told.design(c, i === r.list.length - 1);
     }
     const copy = await keepCopy(at);
@@ -164,7 +167,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!copy) throw new Error('The first draft was not saved');
     // Edited meanwhile, or left: the open post goes on with its edit, and the copy without it goes. Opening the new design here would lose the edit.
     if (!ok()) return copy.undo();
-    const made = groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) });
+    const made = leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), left);
     fresh();
     set(() => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } }));
     told.copied(c);

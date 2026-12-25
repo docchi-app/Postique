@@ -55,6 +55,27 @@ export function groundAlong(d: Draft, made: Draft): Draft {
 }
 
 /**
+ * The photos of `d` in the order a list of choices was made with (`files`), which its numbers count. `left`: the ones the list does not know,
+ * a photo that was behind the post then and waits with the unused ones now. Null: a photo of the list is no longer among them, so the list is stale.
+ */
+export function photosFor(files: File[], d: Draft): { photos: Img[]; left: File[] } | null {
+  const by = new Map(photosOf(d).map((p) => [p.src!, p]));
+  if (files.some((f) => !by.has(f))) return null;
+  return { photos: files.map((f) => by.get(f)!), left: [...by.keys()].filter((f) => !files.includes(f)) };
+}
+
+/** `made` with the waiting photos `left` of `d`: the first behind the post when that place is there and empty, the others still waiting. None is lost. */
+export function leftAlong(d: Draft, made: Draft, left: File[]): Draft {
+  return left.reduce((m, f) => {
+    const sp = d.spare?.find((x) => x.img.src === f);
+    if (!sp) return m;
+    const to = countedSpots(m);
+    const free = to < m.raw.length && !m.raw[to];
+    return free ? { ...m, raw: [...m.raw.slice(0, to), sp.img], crop: [...m.crop.slice(0, to), sp.crop], held: [to] } : { ...m, spare: [...(m.spare ?? []), sp] };
+  }, made);
+}
+
+/**
  * The open draft with this choice in it, for one `set(() => ...)`: that is one Undo step, also when the design changes.
  * Another design: its own words, colour and type style, no holds; the filter, its strength, the watermark and the song stay.
  * The design already on screen ("Arrange again", "Check again"): only photos move, and held slots keep theirs, whatever `order` says there.
