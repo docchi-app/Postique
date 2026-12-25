@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "id": "d-nothing-planned",
+ "name": "Nothing planned",
+ "about": "any",
+ "paper": "#E6E6E2",
+ "fibres": true,
+ "ink": "#2A2D30",
+ "accent": "#5C7480",
+ "keepTop": true,
+ "pulledClear": true,
+ "nameHi": "Nothing planned",
+ "slides": [
+  {"parts": [
+   {"kind": "word", "key": "title", "text": {"en": "nothing", "hinglish": "nothing", "hindi": "nothing"}, "x": 24, "y": 112, "w": 312, "size": 96, "face": "serif", "min": 40, "loose": [[0, 0], [1, 5], [0, -3], [2, 7], [0, 1], [3, -5], [1, 4]]},
+   {"kind": "word", "key": "title2", "text": {"en": "planned", "hinglish": "planned", "hindi": "planned"}, "x": 24, "y": 420, "w": 312, "size": 96, "face": "serif", "min": 40, "loose": [[0, 2], [1, -6], [2, 4], [0, -2], [2, 8], [1, 0]]},
+   {"kind": "photo", "frame": "thin", "x": 214, "y": 206, "w": 170, "h": 96, "lone": [214, 360]}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 300, "y": 64, "w": 168, "h": 112, "lone": [306, 360]},
+   {"kind": "word", "key": "line", "text": {"en": "no alarm", "hinglish": "no alarm", "hindi": "no alarm"}, "x": 64, "y": 330, "w": 220, "size": 26, "face": "serif", "loose": [[0, 0], [1, 3], [1, -2]]}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 64, "y": 268, "w": 118, "h": 148},
+   {"kind": "word", "key": "line", "text": {"en": "no list", "hinglish": "no list", "hindi": "no list"}, "x": 150, "y": 96, "w": 150, "size": 26, "face": "serif", "loose": [[0, 0], [1, 3], [1, -2]]}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": -40, "y": 0, "w": 400, "h": 450, "slice": true, "shade": "foot", "fy": 0.1},
+   {"kind": "word", "key": "last", "text": {"en": "good day", "hinglish": "good day", "hindi": "good day"}, "x": 24, "y": 414, "w": 300, "size": 54, "face": "serif", "col": "#FFFFFF", "loose": [[0, 0], [1, 4], [1, -3]]}
+  ]}
+ ],
+ "added": [
+  {"text": {"en": "no hurry", "hinglish": "no hurry", "hindi": "no hurry"}},
+  {"text": {"en": "no shoes", "hinglish": "no shoes", "hindi": "no shoes"}},
+  {"text": {"en": "no news", "hinglish": "no news", "hindi": "no news"}}
+ ],
+ "samples": ["call-her-sofa", "train-mist", "call-her-phone", "call-her-look"]
+}
