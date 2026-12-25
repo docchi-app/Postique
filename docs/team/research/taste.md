@@ -7,6 +7,24 @@
 4. Dec · d-sea-line · Keep · no reason given · every photo stands on one horizon line · https://github.com/docchi-app/Postique/blob/design/studio-kit/shots/sea-line.jpg
 5. Dec · d-six-yards · Keep · no reason given · a ruler measures the saree · https://github.com/docchi-app/Postique/blob/design/studio-kit/shots/six-yards.jpg
 6. Dec · d-two-days-udaipur · Keep · no reason given · two days in one town · https://github.com/docchi-app/Postique/blob/design/studio-kit/shots/two-days-udaipur.jpg
+7. 1 · d-just-one-photo · Keep · no reason given · see its design file · D-108
+8. 1 · d-dabba · Keep · no reason given · round bowls cross every join, ends with price and "DM to order" · D-108
+9. 1 · d-new-keys · Keep · no reason given · a thin-line floor plan runs through, each photo is a room · D-108
+10. 1 · d-two-cities · Keep · no reason given · top half your day, bottom half theirs, one at the end · D-108
+11. 1 · d-window-seat · Keep · no reason given · every photo is a train window at one height · D-108
+12. 1 · d-one-long-sentence · Keep · no reason given · huge letters run through the post, photos in the gaps · D-108
+13. 1 · d-hold-my-hand · Keep · no reason given · parent and child, from a stamp-size photo to a full page · D-108
+14. 1 · d-since-1987 · Keep · no reason given · a craftsman's shop told as a painted signboard · D-108
+15. 1 · d-open-today · Not marked, left out · no reason given · the shopkeeper rises from the bottom edge, today's item and price beside · D-108
+16. 1 · d-jharokha · Not marked, left out · no reason given · one person in a carved-window arch, the name large under it · D-108
+17. 1 singles · d-right-here · Keep · no reason given · single post, see its design file · D-111
+18. 1 singles · d-look-again · Keep · no reason given · single post, see its design file · D-111
+19. 1 singles · d-this-and-this · Keep · no reason given · single post, see its design file · D-111
+20. 1 singles · d-open-book · Keep · no reason given · single post, see its design file · D-111
+21. 1 singles · d-both-kept · Keep · no reason given · single post, see its design file · D-111
+22. 1 singles · d-round-again, d-round-again-b · Keep both new versions, weak points fixed first · no reason given · single post, see its design file · D-111
+23. Proofs · d-out-all-day (A) · Keep · "add Out all day" · one day out, one background photo runs through every slide · D-125
+24. Proofs · B, C, D, E, F · Not chosen · no reason given · pictures on feat/proof-b/c/d/f and feat/design-fog · D-125
 
 ## What we know (at most 30 lines; the lead rewrites this after a batch)
 A lesson needs two verdicts, or the owner saying it outright. One drop is not a rule.
