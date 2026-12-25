@@ -26,7 +26,8 @@ Mockup: `mockup.html` beside this file. Paths are from the app root, checked at 
 | Delete | First version ("Remove", in the sheet, not floating over the design) |
 | Undo, redo | First version |
 | "Aa" adds a new text box | Later, slice 5 (question 1) |
-| Duplicate, rotate handle | Later, after adding text exists |
+| Turn (rotate) words | Built 25 Dec: turn-words.md |
+| Duplicate | Later, after adding text exists (adding text: not now, owner 25 Dec) |
 | Format (font, colour) | We have Type and Colour for the whole post; per-word later |
 | Nudge arrows, align to page | Not needed at first: snapping does this |
 | Layer order, flip, justify, vertical align | Left out: easy to break a design |

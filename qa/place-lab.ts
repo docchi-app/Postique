@@ -5,7 +5,7 @@
  */
 import { TEMPLATES } from '../src/templates';
 import { inputSeconds, renderFrame, STILL_TIME, type RenderInput } from '../src/engine/render';
-import { canPlace, isPlaceLocked, PLACE_AREA, placeAt, placedBox, placeStats, readEdit, hasRows, hasSides, linedUp, placedPieces, placeArea, takesPlaces, pulled, resized, rowsOf, sizeNow, sizeRange, widthRange, sameEdit, wordBoxes, withPlace, type Edit, type Placed } from '../src/engine/placed';
+import { canPlace, isPlaceLocked, PLACE_AREA, placeAt, placedBox, placeStats, readEdit, hasRows, hasSides, linedUp, placedPieces, placeArea, takesPlaces, pulled, resized, rowsOf, boundsOf, turnBy, turned, sizeNow, sizeRange, widthRange, sameEdit, wordBoxes, withPlace, type Edit, type Placed } from '../src/engine/placed';
 import { shadeStats, shadesOf } from '../src/engine/shade';
 import { homePieces, withWraps } from '../src/engine/placed';
 import { slideView, type View } from '../src/engine/render';
@@ -320,6 +320,70 @@ function sizes({ shard, of }: { shard: number; of: number }) {
   return { ...seen, fails };
 }
 
+/* ---------- Turned words ---------- */
+
+/** Degrees by which `outputs` and `carousels` also turn the words they moved (env TURN). */
+let spin = 0;
+const spun = (input: RenderInput, key: string, slide?: number): Edit => {
+  const b = wordBoxes(input, slide).find((x) => x.key === key)!;
+  const p = input.edit!.place[input.grid?.layout ?? ''][key];
+  return spin ? withPlace(input, key, turned(b, p, spin))! : input.edit!;
+};
+/** Every field at many angles: the letters lie at that angle, as far from each other as before, where their box says, inside the limits; no other word moves. */
+function turns({ shard, of }: { shard: number; of: number }) {
+  const fails: string[] = [];
+  const seen = { fields: 0, checks: 0 };
+  const list = cases().flatMap((c) => [{ c, v: VARIANTS[0] }, { c, v: VARIANTS[3] }, ...(c.l || c.slide ? [] : [{ c, v: VARIANTS[4] }, { c, v: VARIANTS[8] }])]);
+  list.forEach(({ c, v }, n) => {
+    if (n % of !== shard) return;
+    const input = inputFor(c, v);
+    calls(input, STILL_TIME, viewOf(c));
+    // a sample drawn at its first use (the bottle, with words on it) is not this frame's words
+    for (const b of boxesOf(input, c)) if (!isPlaceLocked(c.t.id, b.key)) calls(moved(input, withPlace(input, b.key, turned(b, undefined, 30)!)), STILL_TIME, viewOf(c));
+    const at = [STILL_TIME, 0.3 * inputSeconds(input)];
+    for (const b of boxesOf(input, c)) {
+      if (isPlaceLocked(c.t.id, b.key)) continue;
+      seen.fields++;
+      const A = placeArea(c.t);
+      const mid = placeAt(b, A.x + A.w / 2 - b.w / 2, A.y + A.h / 2 - b.h / 2);
+      for (const [r, from] of [[30, mid], [-75, mid], [90, undefined], [180, mid], [-135, { x: -999, y: 9999 }], [12, { x: 9999, y: -999 }]] as [number, Placed | undefined][]) {
+        const p = turned(b, from, r)!;
+        const say = (m: string) => fails.push(`${id(c)}.${b.key} [${v.name}] ${r}: ${m}`);
+        const box = placedBox(b, p);
+        const o = boundsOf(box, r);
+        seen.checks++;
+        if (o.x < A.x - 0.6 || o.y < A.y - 0.6 || o.x + o.w > A.x + A.w + 0.6 || o.y + o.h > A.y + A.h + 0.6) say(`outside the limits ${JSON.stringify([o.x, o.y, o.w, o.h].map(Math.round))}`);
+        if (JSON.stringify(placedBox(b, turned(b, p, r))) !== JSON.stringify(box) && Object.entries(placedBox(b, turned(b, p, r))).some(([k, x]) => Math.abs(x - box[k as 'x']) > 0.01)) say('turning to the same angle moves it');
+        const k = box.w / b.w;
+        const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
+        // where a string that is drawn at (x, y) with the words at home must lie now
+        const go = (x: number, y: number) => {
+          const q = turnBy(box.x + k * (x - b.x) - cx, box.y + k * (y - b.y) - cy, r);
+          return { x: cx + q.x, y: cy + q.y };
+        };
+        for (const a of at) {
+          const home = calls(input, a, viewOf(c));
+          const now = calls(moved(input, withPlace(input, b.key, p)), a, viewOf(c));
+          const gone = home.filter((x) => !now.some((y) => same(x, y)));
+          const come = now.filter((x) => !home.some((y) => same(y, x)));
+          if (a === STILL_TIME && !gone.length) say('did not move');
+          const fits = (x: Call, y: Call) => {
+            const q = go(x.x, x.y);
+            return x.s === y.s && Math.abs(y.k - x.k * k) < 0.02 && Math.hypot(q.x - y.x, q.y - y.y) < 1;
+          };
+          const lost = gone.find((x) => !come.some((y) => fits(x, y)));
+          const extra = come.find((y) => !gone.some((x) => fits(x, y)));
+          if (lost || extra) say(`at ${a.toFixed(2)}: ${JSON.stringify((lost ?? extra)!.s)} not where the box says`);
+          const own = norm(input.text[b.key]);
+          const other = gone.find((x) => !own.includes(norm(x.s)) && !norm(x.s).includes(own));
+          if (other) say(`other words moved: ${JSON.stringify(other.s)}`);
+        }
+      }
+    }
+  });
+  return { ...seen, fails };
+}
+
 /* ---------- Files, Home card and drafts ---------- */
 
 const paint = (input: RenderInput, at: number, w = 360, view?: View) => {
@@ -374,6 +438,8 @@ function draftOf(tplId: string, key: string, hindi: boolean, own = false): { d: 
   const to = target(b);
   const raw = input.photos.map((p) => ({ ...p, sample: undefined }));
   const d = { tpl: input.template, raw, filter: 'original', strength: 70, text: input.text, accent: input.accent, watermark: false, grid: input.grid && { ...input.grid, auto: false }, type: input.type, crop: raw.map(() => 'auto'), edit: own ? input.edit : withPlace(input, key, placeAt(b, to.x, to.y)) } as unknown as Draft;
+  d.edit = spun({ ...input, edit: d.edit }, key);
+  input.edit = own ? d.edit : input.edit;
   return { d, input: { ...draftInput(d), photos: raw, watermark: false } };
 }
 
@@ -521,13 +587,15 @@ function sheet() {
   });
   return c.toDataURL('image/jpeg', 0.85).split(',')[1];
 }
-const use = (g: string) => void (group = g);
+const use = (g: string, deg = 0) => void ((group = g), (spin = deg));
 /** Carousels (Accept 4.3, 4.5, 4.6): a slide taken out and added again, no ink on another slide, and every way out agrees. */
-async function carousels() {
+async function carousels({ shard, of }: { shard: number; of: number } = { shard: 0, of: 1 }) {
   const fails: string[] = [];
-  const done = { templates: 0, inks: 0, worst: { strip: 0, image: 0, card: 0 } };
-  for (const t of TEMPLATES.filter((x) => x.seq && takesPlaces(x))) {
+  const done = { templates: 0, inks: 0, silent: 0, worst: { strip: 0, image: 0, card: 0 } };
+  // Creator posts have their own word boxes: creator-lab.mjs and creator-proof.mjs
+  for (const t of TEMPLATES.filter((x) => x.seq && takesPlaces(x) && !x.id.startsWith('cr-')).filter((_, n) => n % of === shard)) {
     done.templates++;
+    console.log(`lab ${t.id}`);
     const base = seqInput(t, t.seq!.max);
     const raw = base.photos.map((p) => ({ ...p, sample: undefined }));
     const draft = (edit?: Edit, text = base.text) => ({ tpl: t, raw, filter: 'original', strength: 70, text, accent: base.accent, watermark: false, type: base.type, seq: base.seq, crop: raw.map(() => 'auto'), spare: [], edit }) as unknown as Draft;
@@ -540,12 +608,16 @@ async function carousels() {
     const free = (inp: RenderInput, i: number) => wordBoxes(inp, i).filter((b) => !isPlaceLocked(t.id, b.key));
     // a slide out and one in again
     const home3 = input(draft());
-    // b3, or the next body slide where the sample has words
-    const sid = ['b3', 'b4', 'b2', 'b5', 'b6'].find((s) => free(home3, slideOf(draft(), s)).some((b) => b.key.startsWith(s + '.')));
+    // b3, or the next body slide where the sample has words (several designs: only b1)
+    const sid = ['b3', 'b4', 'b2', 'b5', 'b6', 'b1'].find((s) => free(home3, slideOf(draft(), s)).some((b) => b.key.startsWith(s + '.')));
     const b3 = sid ? free(home3, slideOf(draft(), sid)).find((b) => b.key.startsWith(sid + '.')) : undefined;
     if (!sid || !b3) {
-      if (!isPlaceLocked(t.id, 'b1.note')) fails.push(`${t.id}: no body word to move`);
-    } else {
+      // some designs have words on the first and last slide only; a body slide with words that may move and no box is a fault
+      const lost = seqFields(t, base.seq!).filter((f) => /^b\d+\./.test(f.key) && base.text[f.key]?.trim() && !isPlaceLocked(t.id, f.key));
+      if (lost.length) fails.push(`${t.id}: no body word to move (${lost.map((f) => f.key).join(' ')})`);
+      else done.silent++;
+    } else if (t.seq!.max > t.seq!.min) {
+      // (a single post has one slide, and it cannot be taken out)
       const k = b3.key;
       const edit = withPlace(home3, k, placeAt(b3, target(b3).x, target(b3).y))!;
       const at = (d: Draft) => {
@@ -554,9 +626,10 @@ async function carousels() {
         return b && { q, r: Object.values(placedBox(b, q)) };
       };
       const was = at(draft(edit))!;
-      const one = addSlide(removeSlide(draft(edit), 'b1'), 'en');
+      const other = sid === 'b1' ? 'b2' : 'b1';
+      const one = addSlide(removeSlide(draft(edit), other), 'en');
       const now = at(one);
-      if (one.seq!.length !== base.seq!.length || !now || JSON.stringify(now.q) !== JSON.stringify(was.q) || now.r.some((v, j) => Math.abs(v - was.r[j]) > 1.5)) fails.push(`${t.id}.${k}: b1 out and in, the words are not where they were ${JSON.stringify([was, now])}`);
+      if (one.seq!.length !== base.seq!.length || !now || JSON.stringify(now.q) !== JSON.stringify(was.q) || now.r.some((v, j) => Math.abs(v - was.r[j]) > 1.5)) fails.push(`${t.id}.${k}: ${other} out and in, the words are not where they were ${JSON.stringify([was, now])}`);
       const gone = removeSlide(draft(edit), sid);
       if (gone.edit?.place['']?.[k]) fails.push(`${t.id}.${k}: the place of a sample slide stayed`);
       const clean = addSlide(gone, 'en');
@@ -571,12 +644,17 @@ async function carousels() {
     const home = input(plain);
     const files = await exportImages(home);
     const pics = async (list: typeof files) => Promise.all(list.map((f) => createImageBitmap(f.blob)));
-    const exact = (s: CanvasImageSource & { width: number; height: number }) => {
-      const g = Object.assign(document.createElement('canvas'), { width: s.width, height: s.height }).getContext('2d')!;
+    const exact = (s: ImageBitmap) => {
+      const g = Object.assign(document.createElement('canvas'), { width: s.width, height: s.height }).getContext('2d', { willReadFrequently: true })!;
       g.drawImage(s, 0, 0);
-      return g.getImageData(0, 0, s.width, s.height).data.join();
+      return new Uint32Array(g.getImageData(0, 0, s.width, s.height).data.buffer);
     };
-    const homePics = (await pics(files)).map(exact);
+    const alike = (a: Uint32Array, b: Uint32Array) => a.length === b.length && a.every((v, q) => v === b[q]);
+    const homePics = (await pics(files)).map((p) => {
+      const px = exact(p);
+      p.close();
+      return px;
+    });
     const whole = (inp: RenderInput) => {
       const h = slideView(t, 0).h!;
       const c = Object.assign(document.createElement('canvas'), { width: pages * 360, height: h });
@@ -591,12 +669,13 @@ async function carousels() {
       if (!b) { fails.push(`${t.id} s${i}: no word to move`); continue; }
       let e = withPlace(home, b.key, placeAt(b, n === 1 ? 999 : -999, n === 1 ? -999 : 999));
       e = withPlace(home, b.key, resized({ ...home, edit: e }, b.key, b.size * 1.5));
+      e = spun({ ...home, edit: e }, b.key, i);
       const edited = input({ ...plain, edit: e });
       const name = `${t.id}.${b.key} s${i}`;
       const out = await pics(await exportImages(edited));
       done.inks++;
       out.forEach((pic, j) => {
-        if ((exact(pic) === homePics[j]) === (j === i)) fails.push(`${name}: saved slide ${j} ${j === i ? 'does not show the move' : 'changed'}`);
+        if (alike(exact(pic), homePics[j]) === (j === i)) fails.push(`${name}: saved slide ${j} ${j === i ? 'does not show the move' : 'changed'}`);
       });
       const strip = whole(edited);
       const [sa, sb] = [strip, stripHome].map((c) => c.getContext('2d')!);
@@ -619,9 +698,10 @@ async function carousels() {
         done.worst[what] = Math.max(done.worst[what], m / (h || 1));
         if (!(m < h * 0.35)) fails.push(`${name} ${what}: ${m.toFixed(2)} from the slide alone, ${h.toFixed(2)} from the words at home`);
       }
+      out.forEach((p) => p.close());
     }
   }
-  return { line: `${done.templates} templates, ${done.inks} moved slides; worst difference from the slide alone as a share of the difference from home: ${Object.entries(done.worst).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`, fails };
+  return { line: `${done.templates} templates (${done.silent} without body words), ${done.inks} moved slides; worst difference from the slide alone as a share of the difference from home: ${Object.entries(done.worst).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`, fails };
 }
 
 /** One slide's lookup of its words, never cached (each run has its own words), for every slide of the longest post: ms. */
@@ -654,4 +734,4 @@ function lookup() {
   return out.sort((a, b) => b.ms - a.ms).map((w) => `${w.id} ${w.ms.toFixed(1)} (slide ${w.slide + 1}, ${w.fields} fields)`);
 }
 
-Object.assign(window, { placeLab: { lookup, carousels, use, moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });
+Object.assign(window, { placeLab: { turns, lookup, carousels, use, moves, rules, sizes, outputs, sheet, sheet3b, shade, speed } });

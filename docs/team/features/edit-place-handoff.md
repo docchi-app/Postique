@@ -38,6 +38,7 @@ Left: `qa/undo.mjs`, `qa/photo-pan.mjs sheet`, word-drag 360 and 412 with the ne
 # Last fixes, branch `feat/edit-size-fix2`: all done but fix 7 (photo memory, on `feat/edit-photo-memory`)
 - Checks: `node qa/word-fixes.mjs photo|undo|back|pull|tools|cancel [360|412]` on the dev server. Old code for "before": a worktree at 5d8f7f98 on port 5198, `URL=http://localhost:5198/`.
 - Side pull (`widthRange`, `pulled`): the first line stays while there is room below, then the words move up just enough. It stops only at the longest word or where the rows would be higher than `PLACE_AREA`.
+- Words can be turned since 25 Dec: turn-words.md.
 - Put back on removed words: they return where they were before Remove; a second Put back gives the template's place.
 - Undo, redo and Put back set `calmFrom` (Editor.tsx): no replay. `showTools` scrolls only `.a-scroll`; scrollIntoView moved the whole screen.
 - Readable words: `SOFT` in `moved.ts` has layers for a dark shadow and for a light glow. Who gets one is unchanged (`NEED`, `SHARE` in `shade.ts`).
