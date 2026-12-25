@@ -321,12 +321,14 @@ html[lang='hi'] .v2-preview {
 .w-knob.left, .w-knob.right { top: 50%; width: 8px; height: 20px; margin: -10px -4px; border-radius: 4px; }
 .w-knob.left { left: -6px; }
 .w-knob.right { left: calc(100% + 6px); }
+.w-knob.turn { display: grid; place-items: center; width: 20px; height: 20px; margin: 1.5px; color: #111; }
 .w-knob.size { margin: 1.5px; } /* its place is worked out in WordBox.tsx (`cornerAt`), so it is never cut off */
 .w-grip { width: 44px; height: 44px; pointer-events: auto; touch-action: none; }
-.w-grip.left, .w-grip.right { top: min(calc(50% - 22px), calc(100% - 42px)); }
+.w-grip.right { top: min(calc(50% - 22px), calc(100% - 42px)); }
 .w-grip.left { right: calc(100% + 2px); }
 .w-grip.right { left: calc(100% + 2px); }
-.w-up .w-grip.left, .w-up .w-grip.right { top: max(calc(50% - 22px), -2px); } /* the corner handle is at the top */
+.w-grip.left, .w-up .w-grip.right { top: max(calc(50% - 22px), -2px); } /* the corner handle on that side is at the top */
+.w-low .w-grip.left { top: min(calc(50% - 22px), calc(100% - 42px)); }
 .v2-snap { position: absolute; z-index: 3; background: #ff4fa3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); pointer-events: none; }
 .v2-snap.x { min-width: 1.5px; transform: translateX(-50%); }
 .v2-snap.y { min-height: 1.5px; transform: translateY(-50%); }
@@ -2056,6 +2058,9 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .w-size, .w-acts { display: contents; }
 .w-range { order: 1; flex: 1 1 180px; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: 13px; }
 .w-range input[type='range'] { flex: 1; min-width: 0; height: 44px; margin: 0; }
+.w-turn { order: 2; flex-basis: 100%; }
+.w-turn .chip { min-height: 44px; padding-inline: 12px; }
+.w-turn .chip:disabled { opacity: 0.35; }
 .w-step { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--accent); font: inherit; font-size: 24px; line-height: 1; }
 .w-step::before { content: 'A'; font-size: 17px; }
 .w-step:disabled { opacity: 0.35; }

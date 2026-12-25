@@ -3,7 +3,7 @@
  * finger drags, the place lives in a small store: only this box and the picture follow it, and the draft changes once, on release.
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react';
-import type { Box, Edit, SnapLine } from '../engine/placed';
+import { turnBy, type Box, type Edit, type SnapLine } from '../engine/placed';
 
 /** What a finger on a word or a handle can do. Distances are in design units from where the finger went down. */
 export type WordDrag = {
@@ -15,13 +15,13 @@ export type WordDrag = {
   /** `keep` is false when the system took the finger away. */
   end: (keep: boolean) => void;
 };
-/** Two fingers on the selected words. `by`: how much further apart they are than at the start. */
-export type WordPinch = { move: (by: number) => void; end: (keep: boolean) => void };
+/** Two fingers on the selected words. `by`: how much further apart they are than at the start; `turn`: how many degrees they went round. */
+export type WordPinch = { move: (by: number, turn: number) => void; end: (keep: boolean) => void };
 /** The handles tell the picture about their fingers, so two fingers are a pinch wherever they start. `down`: true when this finger made one. */
 export type HandFingers = { down: (e: PointerEvent<HTMLElement>) => boolean; up: (id: number) => void };
 
-/** The words under the finger now: their field, box and snap lines, in design units, and the edit the picture is drawn with. */
-export type LiveWords = { key: string; box: Box; lines: SnapLine[]; edit?: Edit };
+/** The words under the finger now: their field, box (drawn turned by `turn` degrees) and snap lines, in design units, and the edit the picture is drawn with. */
+export type LiveWords = { key: string; box: Box; turn?: number; lines: SnapLine[]; edit?: Edit };
 
 export function makeWordStore() {
   let now: LiveWords | null = null;
@@ -40,28 +40,31 @@ export function makeWordStore() {
 }
 export type WordStore = ReturnType<typeof makeWordStore>;
 
-/** `box`: the selected words at rest (none: nothing is selected). `at`: a box in design units as a rectangle on the preview. */
-export function WordBox({ store, box, at, children }: { store: WordStore; box: Box | null; at: (b: Box, pad: number) => CSSProperties; children?: ReactNode }) {
+/** `box`: the selected words at rest (none: nothing is selected), turned by `turn` degrees. `at`: a box in design units as a rectangle on the preview. */
+export function WordBox({ store, box, turn, at, children }: { store: WordStore; box: Box | null; turn?: number; at: (b: Box, pad: number) => CSSProperties; children?: ReactNode }) {
   const live = useSyncExternalStore(store.on, store.get);
   const b = live?.box ?? box;
   if (!b) return null;
+  const r = live ? live.turn : turn;
   return (
     <>
       {live?.lines.map((l) => (
         <i key={l.axis} className={'v2-snap ' + l.axis} style={at(l.axis === 'x' ? { x: l.at, y: l.from, w: 0, h: l.to - l.from } : { x: l.from, y: l.at, w: l.to - l.from, h: 0 }, 0)} />
       ))}
-      <div className={'v2-outline words' + (live ? ' moving' : '')} style={at(b, 4)}>
+      <div className={'v2-outline words' + (live ? ' moving' : '')} style={r ? { ...at(b, 4), transform: `rotate(${r}deg)` } : at(b, 4)}>
         {children}
       </div>
     </>
   );
 }
 
-export type Handle = 'left' | 'right' | 'size';
+export type Handle = 'left' | 'right' | 'size' | 'turn';
 /** What takes a finger (px), how far it stays off the ring, and the half of the dot with its dark rim. */
 const GRIP = 44;
 const OFF = 2;
 const DOT = 8.5;
+/** The turn handle's dot holds an arrow: it is larger. */
+const KNOB = 11.5;
 type Seen = { k: number; x0: number; y0: number; x1: number; y1: number };
 /** The part of the preview that nothing cuts off, in px from its corner, and how many px a design unit is. */
 function seenPart(preview: Element, unitsWide: number): Seen {
@@ -78,21 +81,48 @@ function seenPart(preview: Element, unitsWide: number): Seen {
   return s;
 }
 const within = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
-/** Where the corner handle and its dot go, from the ring's inner corner. `up`: at the top right, when it would be cut off below. */
-function cornerAt(b: Box, seen: Seen, up?: boolean) {
+type Ends = { /** The size handle is at the top right. */ up: boolean; /** The turn handle is at the bottom left. */ low: boolean };
+/**
+ * Where the two corner handles and their dots go, from the ring's inner corner: the size one at the bottom right, the turn one at the
+ * top left, each at the other end of its side when it would be cut off there. `turn`: the ring is turned by so many degrees.
+ */
+function cornerAt(b: Box, turn: number, seen: Seen, ends?: Ends) {
   // the ring is 4 units outside the words, its line 2 px wide
   const ring = { x: (b.x - 4) * seen.k + 2, y: (b.y - 4) * seen.k + 2, r: (b.x + b.w + 4) * seen.k - 2, b: (b.y + b.h + 4) * seen.k - 2 };
-  up ??= ring.b + OFF + GRIP > seen.y1 && ring.y - OFF - GRIP >= seen.y0;
-  const put = (x: number, y: number, half: number): CSSProperties => ({ left: within(x, seen.x0 + half, seen.x1 - half) - half - ring.x, top: within(y, seen.y0 + half, seen.y1 - half) - half - ring.y });
   const far = OFF + GRIP / 2;
-  return { up, grip: put(ring.r, up ? ring.y - far : ring.b + far, GRIP / 2), dot: put(ring.r + 5, up ? ring.y - 5 : ring.b + 5, DOT) };
+  const [cx, cy] = [(ring.x + ring.r) / 2, (ring.y + ring.b) / 2];
+  const spin = (x: number, y: number, r: number) => {
+    const q = turnBy(x - cx, y - cy, r);
+    return { x: cx + q.x, y: cy + q.y };
+  };
+  const inView = (x: number, y: number) => {
+    const q = turn ? spin(x, y, turn) : { x: cx, y };
+    const g = GRIP / 2;
+    return (!turn || (q.x - g >= seen.x0 && q.x + g <= seen.x1)) && q.y - g >= seen.y0 && q.y + g <= seen.y1;
+  };
+  const [top, below] = [ring.y - far, ring.b + far];
+  const { up, low } = ends ?? { up: !inView(ring.r, below) && inView(ring.r, top), low: !inView(ring.x, top) && inView(ring.x, below) };
+  // kept inside what is in view, as it is seen; the ring's own turn comes on top
+  const put = (x: number, y: number, half: number): CSSProperties => {
+    const q = turn ? spin(x, y, turn) : { x, y };
+    const to = { x: within(q.x, seen.x0 + half, seen.x1 - half), y: within(q.y, seen.y0 + half, seen.y1 - half) };
+    const at = turn ? spin(to.x, to.y, -turn) : to;
+    return { left: at.x - half - ring.x, top: at.y - half - ring.y };
+  };
+  // both on one side of narrow words: next to each other
+  const left = up !== low ? Math.min(ring.x, ring.r - GRIP) : ring.x;
+  return {
+    ends: { up, low },
+    size: { grip: put(ring.r, up ? top : below, GRIP / 2), dot: put(ring.r + 5, up ? ring.y - 5 : ring.b + 5, DOT) },
+    turn: { grip: put(left, low ? below : top, GRIP / 2), dot: put(left - 6, low ? ring.b + 6 : ring.y - 6, KNOB) },
+  };
 }
 /**
- * The handles on the ring: a corner for the size and, with `sides`, one on each side for the width. The parts that take a finger lie
+ * The handles on the ring: a corner for the size, one for the turn and, with `sides`, one on each side for the width. The parts that take a finger lie
  * outside the ring (44 px each), so the words stay free to drag however small they are. A tap goes through to what is below.
- * The corner one is always whole: it goes to the top corner when there is no room below, and stays inside what is in view.
+ * The corner ones are always whole: each goes to its other corner when there is no room, and stays inside what is in view.
  */
-export function WordHandles({ store, box, sides, view, grab, onTap, hand }: { store: WordStore; /** The words at rest, in the units of `view`; `store` holds them from the same slide's corner. */ box: Box; hand: RefObject<HandFingers | null>; sides: boolean; /** The part of the frame the preview shows, in design units. */ view: { x: number; y: number; w: number; /** Where the slide of the words starts. */ dx: number }; /** `up`: the corner handle is the top one. */ grab: (h: Handle, up: boolean) => WordDrag | null; onTap: (ux: number, uy: number) => void }) {
+export function WordHandles({ store, box, turn = 0, sides, view, grab, onTap, hand }: { store: WordStore; /** The words at rest, in the units of `view`; `store` holds them from the same slide's corner. */ box: Box; turn?: number; hand: RefObject<HandFingers | null>; sides: boolean; /** The part of the frame the preview shows, in design units. */ view: { x: number; y: number; w: number; /** Where the slide of the words starts. */ dx: number }; /** `up`: the size handle is the top one. `at`: the finger, in the units of `view`. */ grab: (h: Handle, up: boolean, at: { x: number; y: number }) => WordDrag | null; onTap: (ux: number, uy: number) => void }) {
   const at = useRef<{ id: number; x: number; y: number; k: number; dx: number; dy: number; on: boolean; raf: number; drag: WordDrag } | null>(null);
   const travelled = useRef(false);
   const live = useSyncExternalStore(store.on, store.get);
@@ -111,11 +141,11 @@ export function WordHandles({ store, box, sides, view, grab, onTap, hand }: { st
     return () => ro.disconnect();
   }, [view.w, view.y]);
   // While words change the handle keeps its corner: it would jump away from the finger.
-  const rest = seen && cornerAt({ ...box, x: box.x - view.x, y: box.y - view.y }, seen);
-  const kept = useRef(false);
-  if (!live) kept.current = !!rest?.up;
-  const atTop = kept.current;
-  const corner = live && seen ? cornerAt({ ...live.box, x: live.box.x + view.dx - view.x, y: live.box.y - view.y }, seen, atTop) : rest;
+  const rest = seen && cornerAt({ ...box, x: box.x - view.x, y: box.y - view.y }, turn, seen);
+  const kept = useRef<Ends>({ up: false, low: false });
+  if (!live && rest) kept.current = rest.ends;
+  const { up: atTop, low } = kept.current;
+  const corner = live && seen ? cornerAt({ ...live.box, x: live.box.x + view.dx - view.x, y: live.box.y - view.y }, live.turn ?? 0, seen, kept.current) : rest;
   const stop = (keep: boolean) => {
     const g = at.current;
     at.current = null;
@@ -127,6 +157,12 @@ export function WordHandles({ store, box, sides, view, grab, onTap, hand }: { st
   };
   useEffect(() => () => stop(false), []);
   const unit = (el: Element) => view.w / (el.closest('.preview')?.getBoundingClientRect().width || 1);
+  /** The finger in the units of `view`. */
+  const spot = (e: { currentTarget: Element; clientX: number; clientY: number }) => {
+    const r = e.currentTarget.closest('.preview')?.getBoundingClientRect();
+    const k = unit(e.currentTarget);
+    return { x: view.x + (e.clientX - (r?.x ?? 0)) * k, y: view.y + (e.clientY - (r?.y ?? 0)) * k };
+  };
   const down = (e: PointerEvent<HTMLElement>, h: Handle) => {
     if (e.button > 0) return;
     if (hand.current?.down(e)) {
@@ -136,7 +172,7 @@ export function WordHandles({ store, box, sides, view, grab, onTap, hand }: { st
     }
     if (at.current) return;
     travelled.current = false;
-    const drag = grab(h, atTop);
+    const drag = grab(h, atTop, spot(e));
     if (!drag) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     at.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: unit(e.currentTarget), dx: 0, dy: 0, on: false, raf: 0, drag };
@@ -163,13 +199,19 @@ export function WordHandles({ store, box, sides, view, grab, onTap, hand }: { st
     if (at.current?.id === e.pointerId) stop(e.type !== 'pointercancel');
   };
   return (
-    <div ref={root} className={atTop ? 'w-up' : undefined}>
-      {(sides ? (['left', 'right', 'size'] as const) : (['size'] as const)).map((h) => (
+    <div ref={root} className={[atTop && 'w-up', low && 'w-low'].filter(Boolean).join(' ') || undefined}>
+      {(sides ? (['left', 'right', 'size', 'turn'] as const) : (['size', 'turn'] as const)).map((h) => (
         <div key={h} aria-hidden>
-          <i className={'w-knob ' + h} style={h === 'size' ? corner?.dot : undefined} />
+          <i className={'w-knob ' + h} style={h === 'size' || h === 'turn' ? corner?.[h].dot : undefined}>
+            {h === 'turn' && (
+              <svg viewBox="0 0 20 20" width="14" height="14">
+                <path d="M15.5 7A6.3 6.3 0 1 0 16.3 11.4M16.2 3.2V7.4H12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+          </i>
           <i
             className={'w-grip ' + h}
-            style={h === 'size' ? corner?.grip : undefined}
+            style={h === 'size' || h === 'turn' ? corner?.[h].grip : undefined}
             onPointerDown={(e) => down(e, h)}
             onPointerMove={move}
             onPointerUp={up}
@@ -179,8 +221,8 @@ export function WordHandles({ store, box, sides, view, grab, onTap, hand }: { st
             // the text field keeps its focus, so the keyboard stays as it is
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
-              const r = e.currentTarget.closest('.preview')?.getBoundingClientRect();
-              if (r && !travelled.current) onTap(view.x + (e.clientX - r.x) * unit(e.currentTarget), view.y + (e.clientY - r.y) * unit(e.currentTarget));
+              const at = spot(e);
+              if (!travelled.current) onTap(at.x, at.y);
             }}
           />
         </div>

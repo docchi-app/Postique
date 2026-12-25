@@ -1,6 +1,6 @@
 /*
- * What can be done to the selected words, above their box in the Words sheet (basic-editing spec, slice 3b): size, line up and
- * remove. The same things as the handles on the picture, for thumbs, keyboards and screen readers.
+ * What can be done to the selected words, above their box in the Words sheet (basic-editing spec, slice 3b): size, turn, line up
+ * and remove. The same things as the handles on the picture, for thumbs, keyboards and screen readers.
  */
 import { useRef, type CSSProperties } from 'react';
 import { rowsOf, type WordAlign, type WordBox } from '../engine/placed';
@@ -16,26 +16,31 @@ export function rowSide(b: WordBox): WordAlign | null {
 }
 
 type Props = {
-  s: Record<'wordsSize' | 'wordsSmaller' | 'wordsBigger' | 'wordsLineUp' | 'wordsLeft' | 'wordsMiddle' | 'wordsRight' | 'wordsRemove', string>;
+  s: Record<'wordsSize' | 'wordsSmaller' | 'wordsBigger' | 'wordsLineUp' | 'wordsLeft' | 'wordsMiddle' | 'wordsRight' | 'wordsTurn' | 'wordsStraight' | 'wordsRemove', string>;
   /** Null: this field has no size to change (no words, or words that stay on their shape). */
   size: { now: number; range: SizeRange } | null;
   /** The slider was touched: sizes asked for until it is let go start from the words as they are now. */
   onHold: (on: boolean) => void;
   onSize: (s: number) => void;
+  /** Degrees, clockwise. Null: these words stay as they are. */
+  turn: { now: number } | null;
+  onTurn: (r: number) => void;
   /** Null: fewer than two rows. */
   side: { now: WordAlign | null } | null;
   onSide: (al: WordAlign) => void;
   onRemove?: () => void;
 };
 
-export function WordTools({ s, size, onHold, onSize, side, onSide, onRemove }: Props) {
+export function WordTools({ s, size, onHold, onSize, turn, onTurn, side, onSide, onRemove }: Props) {
   // even steps for the eye: each one makes the letters bigger by the same share
   const span = size ? Math.log(size.range.max / size.range.min) || 1 : 1;
   const at = size ? Math.min(100, Math.max(0, (Math.log(size.now / size.range.min) / span) * 100)) : 0;
   const held = useRef(false);
   const hold = (on: boolean) => (held.current !== on ? ((held.current = on), onHold(on)) : undefined);
   const step = (by: number) => size && onSize(Math.max(size.now, size.range.min) * by);
-  if (!size && !side && !onRemove) return null;
+  // under a finger the slider stops at straight and upright; keys go degree by degree
+  const stop = (n: number) => (held.current ? [0, -90, 90].find((q) => Math.abs(n - q) <= 4) : undefined) ?? n;
+  if (!size && !turn && !side && !onRemove) return null;
   return (
     <div className="w-tools">
       {size && (
@@ -62,6 +67,28 @@ export function WordTools({ s, size, onHold, onSize, side, onSide, onRemove }: P
           </div>
           <button type="button" className="w-step" aria-label={s.wordsBigger} disabled={at >= 100} onClick={() => step(1.06)}>
             +
+          </button>
+        </div>
+      )}
+      {turn && (
+        <div className="w-range w-turn">
+          <span aria-hidden>{s.wordsTurn}</span>
+          <input
+            type="range"
+            min={-179}
+            max={180}
+            step={1}
+            value={turn.now}
+            aria-label={s.wordsTurn}
+            aria-valuetext={`${turn.now}°`}
+            style={{ '--p': `${((turn.now + 179) / 359) * 100}%` } as CSSProperties}
+            onPointerDown={() => hold(true)}
+            onPointerUp={() => hold(false)}
+            onPointerCancel={() => hold(false)}
+            onChange={(e) => onTurn(stop(Number(e.target.value)))}
+          />
+          <button type="button" className="chip" disabled={!turn.now} onClick={() => onTurn(0)}>
+            {s.wordsStraight}
           </button>
         </div>
       )}

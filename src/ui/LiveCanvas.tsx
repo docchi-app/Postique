@@ -276,7 +276,7 @@ export function LiveCanvas({
   /** The first finger on the picture, where it is now, and the two that pinch the selected words. */
   const finger = useRef<PointerEvent<HTMLElement> | null>(null);
   const onHandle = useRef(false);
-  const pinch = useRef<{ at: Map<number, { x: number; y: number }>; from: number; on: boolean; by: number; raf: number; words: WordPinch } | null>(null);
+  const pinch = useRef<{ at: Map<number, { x: number; y: number }>; from: number; by: number; /** They have moved apart or together for real. */ sized: boolean; /** The line between them, in degrees; `turn` is how far it went round once `round` is on. */ line: number; way: number; round: boolean; turn: number; raf: number; words: WordPinch } | null>(null);
   /** Replay was pressed while words are selected: play once, then settle again. */
   const playOnce = useRef(false);
   const frozen = useRef<number | null>(null);
@@ -908,6 +908,10 @@ export function LiveCanvas({
     const [a, b] = [...p.at.values()];
     return Math.max(24, Math.hypot(a.x - b.x, a.y - b.y));
   };
+  const lineOf = (p: NonNullable<typeof pinch.current>) => {
+    const [a, b] = [...p.at.values()];
+    return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  };
   /** Whatever the first finger was doing is over: a second one made it a pinch. */
   const dropFirst = () => {
     if (word.current) cancelAnimationFrame(word.current.raf);
@@ -924,8 +928,9 @@ export function LiveCanvas({
     const on = words.pinch(toUnits(one), toUnits(e), handle || onHandle.current);
     if (on) {
       dropFirst();
-      pinch.current = { at: new Map([one, e].map((f) => [f.pointerId, { x: f.clientX, y: f.clientY }])), from: 0, on: false, by: 1, raf: 0, words: on };
+      pinch.current = { at: new Map([one, e].map((f) => [f.pointerId, { x: f.clientX, y: f.clientY }])), from: 0, by: 1, sized: false, line: 0, way: 0, round: false, turn: 0, raf: 0, words: on };
       pinch.current.from = apart(pinch.current);
+      pinch.current.line = lineOf(pinch.current);
       // both to the picture, also a finger that started on a handle
       for (const id of pinch.current.at.keys()) wrap.current?.setPointerCapture?.(id);
       return true;
@@ -936,16 +941,26 @@ export function LiveCanvas({
     if (!p.at.has(e.pointerId)) return;
     p.at.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const now = apart(p);
-    if (!p.on) {
-      // Two resting fingers change nothing; from here the size grows from what it is.
-      if (Math.abs(now - p.from) < 6) return;
-      p.on = true;
+    const line = lineOf(p);
+    // the short way round, added up: more than half a turn is fine
+    p.way += ((((line - p.line) % 360) + 540) % 360) - 180;
+    p.line = line;
+    // Two resting fingers change nothing; from here the size grows from what it is. The one they began with has it easier: a pinch
+    // seldom keeps its line, nor a turn its distance.
+    if (!p.sized && Math.abs(now - p.from) >= (p.round ? 24 : 6)) {
+      p.sized = true;
       p.from = now;
     }
-    p.by = now / p.from;
+    if (!p.round && Math.abs(p.way) >= (p.sized ? 15 : 8)) {
+      p.round = true;
+      p.way = 0;
+    }
+    if (!p.sized && !p.round) return;
+    if (p.sized) p.by = now / p.from;
+    if (p.round) p.turn = p.way;
     p.raf ||= requestAnimationFrame(() => {
       p.raf = 0;
-      if (pinch.current === p) p.words.move(p.by);
+      if (pinch.current === p) p.words.move(p.by, p.turn);
     });
   };
   const pinchUp = (e: PointerEvent<HTMLDivElement>, p: NonNullable<typeof pinch.current>) => {
@@ -954,7 +969,7 @@ export function LiveCanvas({
     finger.current = null;
     cancelAnimationFrame(p.raf);
     const keep = e.type !== 'pointercancel';
-    if (keep && p.on) p.words.move(p.by);
+    if (keep && (p.sized || p.round)) p.words.move(p.by, p.turn);
     p.words.end(keep);
   };
 

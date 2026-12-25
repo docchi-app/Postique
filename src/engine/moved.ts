@@ -7,8 +7,8 @@
 import { SLIDE_W } from './types';
 import { fontPx, reachDown, reachUp, textLog } from './textlog';
 
-/** `p` becomes `k * p + (x, y)`, in design units. */
-export type Move = { k: number; x: number; y: number; /** The field, when the person placed it (none: words kept where they were). */ key?: string };
+/** `p` becomes `k * p + (x, y)`, in design units; with `r`, `k * p` is first turned by so many degrees, clockwise. */
+export type Move = { k: number; x: number; y: number; r?: number; /** The field, when the person placed it (none: words kept where they were). */ key?: string };
 /** A string of the settled frame: its box at home, and the move of its field (none: a fixed label, or words left where they are). */
 export type HomePiece = { text: string; x: number; y: number; w: number; h: number; size: number; move?: Move; /** Carousels: the slide it is on. Only strings of that slide are taken for it. */ slide?: number };
 
@@ -64,7 +64,9 @@ export function intercept(ctx: CanvasRenderingContext2D, text: string, left: num
   };
   const mv = moveOf(s, ctx, text, left, y, w);
   if (!mv) return inside();
-  const at = s.base.multiply(new DOMMatrix([mv.k, 0, 0, mv.k, mv.x, mv.y])).multiply(s.inv).multiply(ctx.getTransform());
+  const turn = ((mv.r ?? 0) * Math.PI) / 180;
+  const [cos, sin] = mv.r ? [mv.k * Math.cos(turn), mv.k * Math.sin(turn)] : [mv.k, 0];
+  const at = s.base.multiply(new DOMMatrix([cos, sin, -sin, cos, mv.x, mv.y])).multiply(s.inv).multiply(ctx.getTransform());
   const placed = (by = 0) => {
     ctx.save();
     ctx.setTransform(at.a, at.b, at.c, at.d, at.e + by, at.f);

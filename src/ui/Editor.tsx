@@ -23,7 +23,7 @@ import { type CountWarn, countWarnings, defaultSeq, groundAt, seqFields, seqRang
 import { addSlide, canAdd, canRemove, countedSpots, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
-import { canPlace, carryPlaces, clampBox, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, sizeNow, sizeRange, slidesOfKey, snapBox, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
+import { boundsOf, canPlace, carryPlaces, clampBox, clampTurned, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, roomAlong, sizeNow, sizeRange, slidesOfKey, snapBox, snapTurn, turnBy, turned, unturn, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
 import { GUIDES } from '../templates/guides';
@@ -1485,11 +1485,22 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const b = boxes.find((o) => o.key === key);
     if (b && liesOnWords(b, boxes, (k) => (k === key ? now : placeNow(k)))) flash(s.wordsOver);
   };
-  /** Changing the size or width of a field: `begin` is asked when the finger has travelled, `step` gives the place and, if not the words' own box, the ring. */
-  const changeWords = (key: string, begin: () => (dx: number, dy: number) => { p?: Placed; ring?: Box }, from?: Edit): WordDrag => {
+  /** Turning by hand: stops at the straight angles, with one tick when one is reached. */
+  const turner = () => {
+    let on = true;
+    return (r: number) => {
+      const at = snapTurn(r);
+      if (at.on && !on) haptic();
+      on = at.on;
+      return at.r;
+    };
+  };
+  /** Changing the size, width or turn of a field: `begin` is asked when the finger has travelled, `step` gives the place and, if not the words' own box, the ring. */
+  const changeWords = (key: string, begin: () => (dx: number, dy: number) => { p?: Placed; ring?: Box; /** Put back straight at its own place. */ home?: boolean }, from?: Edit): WordDrag => {
     let step: ReturnType<typeof begin> | null = null;
     // A drag that turned into a pinch: what it did so far stays.
     let now = from && placeOf({ ...d, edit: from }, key);
+    let went = !!now;
     const boxesAt = (p?: Placed) => wordBoxes({ ...wordInput, edit: withPlace(d, key, p) }, wordSlide);
     return {
       locked: false,
@@ -1497,42 +1508,62 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       move: (dx, dy) => {
         step ??= begin();
         const r = step(dx, dy);
-        const b = r.p && boxesAt(r.p).find((o) => o.key === key);
-        if (!r.p || !b) return;
+        const b = (r.p || r.home) && boxesAt(r.p).find((o) => o.key === key);
+        if (!b) return;
         now = r.p;
-        wordStore.set({ key, box: r.ring ?? placedBox(b, now), lines: [], edit: withPlace(d, key, now) });
+        went = true;
+        wordStore.set({ key, box: r.ring ?? placedBox(b, now), turn: now?.r, lines: [], edit: withPlace(d, key, now) });
       },
       end: (keep) => {
         wordStore.set(null);
-        if (keep && now) dropWords(key, now, boxesAt(now));
+        if (keep && went) dropWords(key, now, boxesAt(now));
       },
     };
   };
   const handFingers = useRef<HandFingers>(null);
-  const grabWords = (h: Handle, up: boolean): WordDrag | null => {
+  const grabWords = (h: Handle, up: boolean, at: { x: number; y: number }): WordDrag | null => {
     // One finger at a time changes words.
     if (!own || wordStore.get()) return null;
     const key = own.key;
     const old = placeNow(key);
     const from = placedBox(own, old);
+    const rot = old?.r ?? 0;
     return changeWords(key, () => {
+      if (h === 'turn') {
+        // The words go round with the finger, whatever part of the handle it took.
+        const [ax, ay] = [at.x - wordSlide * SLIDE_W - from.x - from.w / 2, at.y - from.y - from.h / 2];
+        const a0 = Math.atan2(ay, ax);
+        const to = turner();
+        return (dx, dy) => {
+          const p = turned(own, old, to(rot + ((Math.atan2(ay + dy, ax + dx) - a0) * 180) / Math.PI));
+          return { p, home: !p };
+        };
+      }
       if (h === 'size') {
         const range = sizeRange(wordInput, key) ?? undefined;
         const s0 = Math.max(sizeNow(own, old), range?.min ?? 0);
         // The corner stays under the finger: how far it went along the line from the middle.
         const [cx, cy] = [from.w / 2, (up ? -1 : 1) * (from.h / 2)];
-        return (dx, dy) => ({ p: resized(wordInput, key, s0 * Math.max(0, 1 + (dx * cx + dy * cy) / (cx * cx + cy * cy || 1)), range) });
+        return (dx, dy) => {
+          const q = rot ? turnBy(dx, dy, -rot) : { x: dx, y: dy };
+          return { p: resized(wordInput, key, s0 * Math.max(0, 1 + (q.x * cx + q.y * cy) / (cx * cx + cy * cy || 1)), range) };
+        };
       }
       const range = widthRange(wordInput, key) ?? undefined;
-      return (dx) => {
+      // Up to the limit on that side: past it the other edge would give way.
+      const room = Math.max(from.w, rot ? roomAlong(own, from, h === 'right' ? 'right' : 'left', rot) : h === 'right' ? own.area.x + own.area.w - from.x : from.x + from.w - own.area.x);
+      return (dx, dy) => {
+        if (rot) dx = turnBy(dx, dy, -rot).x;
         const asked = from.w + (h === 'right' ? dx : -dx);
-        // Up to the limit on that side: past it the other edge would give way.
-        const room = Math.max(from.w, h === 'right' ? own.area.x + own.area.w - from.x : from.x + from.w - own.area.x);
         const w = range ? Math.min(Math.max(asked, range.min), range.max, Math.max(room, range.min)) : asked;
         const p = pulled(wordInput, key, h, w, range);
         const b = p && wordBoxes({ ...wordInput, edit: withPlace(d, key, p) }, wordSlide).find((o) => o.key === key);
         // The ring keeps to the finger; the words fill it as well as they can.
         const r = b && placedBox(b, p);
+        if (r && rot) {
+          const more = turnBy(((h === 'right' ? 1 : -1) * (w - r.w)) / 2, 0, rot);
+          return { p, ring: clampTurned({ x: r.x + (r.w - w) / 2 + more.x, y: r.y + more.y, w, h: r.h }, rot, own.area) };
+        }
         return { p, ring: r && clampBox({ ...r, x: h === 'right' ? from.x : from.x + from.w - w, w }, own.area) };
       };
     });
@@ -1543,7 +1574,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const key = own.key;
     [one, two] = [one, two].map((q) => ({ x: q.x - wordSlide * SLIDE_W, y: q.y }));
     const r = live?.box ?? placedBox(own, placeNow(key));
-    const on = (q: { x: number; y: number }) => q.x >= r.x - 6 && q.x <= r.x + r.w + 6 && q.y >= r.y - 6 && q.y <= r.y + r.h + 6;
+    const rot = live ? live.turn : placeNow(key)?.r;
+    const on = (f: { x: number; y: number }, q = unturn(f, r, rot)) => q.x >= r.x - 6 && q.x <= r.x + r.w + 6 && q.y >= r.y - 6 && q.y <= r.y + r.h + 6;
     // On small words both fingers land beside them: the middle between the two counts as well.
     if (!fromHandle && !on(one) && !on(two) && !on({ x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 })) return null;
     const input = live ? { ...wordInput, edit: live.edit } : wordInput;
@@ -1551,12 +1583,20 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       key,
       () => {
         const range = sizeRange(input, key) ?? undefined;
-        const s0 = Math.max(sizeNow(own, placeOf({ ...d, edit: input.edit }, key)), range?.min ?? 0);
-        return (by) => ({ p: resized(input, key, s0 * by, range) });
+        const p0 = placeOf({ ...d, edit: input.edit }, key);
+        const s0 = Math.max(sizeNow(own, p0), range?.min ?? 0);
+        const to = turner();
+        return (by, turn) => {
+          const p = by === 1 ? p0 : resized(input, key, s0 * by, range);
+          if (!turn) return { p, home: !p };
+          const b = wordBoxes({ ...wordInput, edit: withPlace(d, key, p) }, wordSlide).find((o) => o.key === key);
+          const q = b ? turned(b, p, to((p0?.r ?? 0) + turn)) : p;
+          return { p: q, home: !q };
+        };
       },
       live?.edit,
     );
-    return { move: (by) => g.move(by, 0), end: g.end };
+    return { move: g.move, end: g.end };
   };
   // The slider: sizes are worked out from the words as they were when it was touched, so they do not wander off near an edge.
   const sizeFrom = useRef<typeof wordInput | null>(null);
@@ -1567,6 +1607,12 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     setHeldKey(fieldOfKey(own.key));
     const p = resized(sizeFrom.current ?? wordInput, own.key, n, ownRange);
     if (p) set((x) => ({ ...x, edit: withPlace(x, own.key, p) }));
+  };
+  const turnTo = (n: number) => {
+    if (!own) return;
+    setHeldKey(fieldOfKey(own.key));
+    const p = turned(own, placeOf({ ...d, edit: (sizeFrom.current ?? wordInput).edit }, own.key), n);
+    set((x) => ({ ...x, edit: withPlace(x, own.key, p) }));
   };
   const lineUp = (al: 'left' | 'center' | 'right') => own && (haptic(), setHeldKey(fieldOfKey(own.key)), set((x) => ({ ...x, edit: withPlace(x, own.key, linedUp(own, placeNow(own.key), al)) })));
   /** The last words of each field before it was emptied, for Put back. */
@@ -1591,7 +1637,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const locked = isLocked(b.key);
     const old = placeNow(b.key);
     const from = placedBox(b, old);
-    const others = boxes.filter((o) => o !== b).map((o) => placedBox(o, placeNow(o.key)));
+    const rot = old?.r ?? 0;
+    const others = boxes.filter((o) => o !== b).map((o) => boundsOf(placedBox(o, placeNow(o.key)), placeNow(o.key)?.r));
     let now: Placed | undefined;
     let went = false;
     let ticked = '';
@@ -1603,8 +1650,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         return !locked;
       },
       move: (dx, dy) => {
-        const r = clampBox({ ...from, x: from.x + dx, y: from.y + dy }, b.area);
-        const snap = snapBox(r, b, others, undefined, d.tpl);
+        const r = clampTurned({ ...from, x: from.x + dx, y: from.y + dy }, rot, b.area);
+        // Turned words line up by the space they take on the picture.
+        const snap = snapBox(boundsOf(r, rot), boundsOf(b, rot), others, undefined, d.tpl);
         const box = { ...r, x: r.x + snap.dx, y: r.y + snap.dy };
         // One tick when a new line is reached, not when one is left.
         const held = snap.lines.map((l) => l.axis + l.at.toFixed(1));
@@ -1612,9 +1660,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         ticked = held.join(' ');
         const p = placeAt(b, box.x, box.y, old);
         // Back at its own place is the same as never moved.
-        now = !p.s && !p.w && !p.al && Math.hypot(box.x - b.x, box.y - b.y) < 0.01 ? undefined : p;
+        now = !p.s && !p.w && !p.al && !p.r && Math.hypot(box.x - b.x, box.y - b.y) < 0.01 ? undefined : p;
         went = true;
-        wordStore.set({ key: b.key, box, lines: snap.lines, edit: withPlace(d, b.key, now) });
+        wordStore.set({ key: b.key, box, turn: rot, lines: snap.lines, edit: withPlace(d, b.key, now) });
       },
       end: (keep) => {
         wordStore.set(null);
@@ -2129,6 +2177,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                           size={own && ownRange ? { now: sizeNow(own, placeNow(placeKey(f.key))), range: ownRange } : null}
                           onHold={(on) => (sizeFrom.current = on ? wordInput : null)}
                           onSize={sizeTo}
+                          turn={own ? { now: placeNow(own.key)?.r ?? 0 } : null}
+                          onTurn={turnTo}
                           side={own && hasRows(own) ? { now: placeNow(placeKey(f.key))?.al ?? rowSide(own) } : null}
                           onSide={lineUp}
                           onRemove={own && (() => removeWords(f.key))}
@@ -2422,9 +2472,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
             {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
             {placing && !whole && wordSlide === (seqOn ? slide : 0) && (
-              <WordBox store={wordStore} box={picked && wordsOpen ? placedBox(picked, placeNow(picked.key)) : null} at={(b, pad) => boxStyle({ ...b, x: b.x + wordSlide * SLIDE_W }, pad)}>
+              <WordBox store={wordStore} box={picked && wordsOpen ? placedBox(picked, placeNow(picked.key)) : null} turn={picked && placeNow(picked.key)?.r} at={(b, pad) => boxStyle({ ...b, x: b.x + wordSlide * SLIDE_W }, pad)}>
                 <i key={wordKeyOk} className="v2-ping" />
-                {own && held && <WordHandles key={'h' + own.key} store={wordStore} box={((r) => ({ ...r, x: r.x + wordSlide * SLIDE_W }))(placedBox(own, placeNow(own.key)))} sides={hasSides(d.tpl, own.key)} view={{ x: vx, y: vy, w: vw, dx: wordSlide * SLIDE_W }} grab={grabWords} onTap={tapWords} hand={handFingers} />}
+                {own && held && <WordHandles key={'h' + own.key} store={wordStore} box={((r) => ({ ...r, x: r.x + wordSlide * SLIDE_W }))(placedBox(own, placeNow(own.key)))} turn={placeNow(own.key)?.r} sides={hasSides(d.tpl, own.key)} view={{ x: vx, y: vy, w: vw, dx: wordSlide * SLIDE_W }} grab={grabWords} onTap={tapWords} hand={handFingers} />}
               </WordBox>
             )}
             {!placing && !whole && activeBox && wordsOpen && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}

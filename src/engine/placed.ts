@@ -15,8 +15,10 @@ import { isCarousel, isPuzzle, SLIDE_H, STORY_H, SLIDE_W, type Field, type Templ
 /**
  * Where the person put one field's words. `x` is the block's left edge, middle or right edge (whichever the words are aligned by,
  * `WordBox.align`), `y` its top. For slice 3b: `s` letter size, `w` wrap width (design units), `al` how the rows line up.
+ * `r`: turned by so many degrees, clockwise (missing: straight). `x` and `y` are then where that same point lies once turned, so
+ * words typed later grow along the turned line and nothing else shifts.
  */
-export type Placed = { x: number; y: number; s?: number; w?: number; al?: WordAlign; /** Creator only: what `x` was measured by (the post's Align may change later). Missing: the template's own. */ a?: WordAlign };
+export type Placed = { x: number; y: number; s?: number; w?: number; al?: WordAlign; r?: number; /** Creator only: what `x` was measured by (the post's Align may change later). Missing: the template's own. */ a?: WordAlign };
 /** The person's own changes to the words of a draft: per layout id ('' when the template has no layouts), per field key. */
 export type Edit = {
   v: 1;
@@ -130,12 +132,58 @@ export function clampBox(r: Box, a: Box = PLACE_AREA): Box {
   return { ...r, x: fit(r.x, r.w, a.x, a.w), y: fit(r.y, r.h, a.y, a.h) };
 }
 
+/* ---------- Turned words ----------
+   A turned block is handled as its straight box and an angle, turned round the middle of the box. */
+
+type Point = { x: number; y: number };
+/** (x, y) turned by `r` degrees, clockwise on the picture. */
+export function turnBy(x: number, y: number, r: number): Point {
+  const a = (r * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+/** Whole degrees from -179 to 180. */
+export function turnOf(r: number): number {
+  const d = ((Math.round(r) % 360) + 360) % 360;
+  return d > 180 ? d - 360 : d;
+}
+/** The straight box round `b` once it is turned by `r` degrees. */
+export function boundsOf(b: Box, r = 0): Box {
+  if (!r) return b;
+  const a = (r * Math.PI) / 180;
+  const [c, s] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))];
+  const w = b.w * c + b.h * s;
+  const h = b.w * s + b.h * c;
+  return { x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - h / 2, w, h };
+}
+/** `clampBox` for a box that is drawn turned by `r` degrees. */
+export function clampTurned(b: Box, r = 0, a: Box = PLACE_AREA): Box {
+  if (!r) return clampBox(b, a);
+  const o = boundsOf(b, r);
+  const to = clampBox(o, a);
+  return { ...b, x: b.x + to.x - o.x, y: b.y + to.y - o.y };
+}
+/** The point of the picture seen from a box turned by `r`: where it would lie if the box were straight. */
+export function unturn(p: Point, b: Box, r = 0): Point {
+  if (!r) return p;
+  const [cx, cy] = [b.x + b.w / 2, b.y + b.h / 2];
+  const q = turnBy(p.x - cx, p.y - cy, -r);
+  return { x: cx + q.x, y: cy + q.y };
+}
+
 const share = { left: 0, center: 0.5, right: 1 };
 /**
  * How much larger than at home a field's words are drawn: the person's own size, but no larger than fits the area. The stored `s`
  * stays, so words that got too long for it (no line breaks there: a field without side handles) grow back when some are deleted.
  */
 function scaleOf(b: WordBox, p?: Placed): number {
+  const k = straightScale(b, p);
+  if (!p?.r) return k;
+  // turned words may reach out of the area where straight ones do not
+  const o = boundsOf({ x: 0, y: 0, w: b.w * k, h: b.h * k }, p.r);
+  return k * Math.min(1, Math.max(b.area.w, b.w * k) / o.w, Math.max(b.area.h, b.h * k) / o.h);
+}
+function straightScale(b: WordBox, p?: Placed): number {
   if (!p?.s) return 1;
   const k = p.s / b.size;
   const a = b.area;
@@ -143,18 +191,29 @@ function scaleOf(b: WordBox, p?: Placed): number {
   // a wrapped line may be up to one unit too wide (`wrapOf`): its letters stay as asked
   return b.w * k > a.w + 1 || b.h * k > a.h + 1 ? Math.min(k, fits) : k;
 }
-/** Where a field's words are drawn now: at home without a place, else where the person put them, inside the limits. */
+/** Where a field's words are drawn now: at home without a place, else where the person put them, inside the limits. Turned words: their straight box, to be turned by `p.r` round its middle. */
 export function placedBox(b: WordBox, p?: Placed): Box {
   if (!p) return { x: b.x, y: b.y, w: b.w, h: b.h };
   const k = scaleOf(b, p);
   const w = b.w * k;
-  return clampBox({ x: p.x - w * share[p.a ?? b.align], y: p.y, w, h: b.h * k }, b.area);
+  const at = share[p.a ?? b.align];
+  if (p.r) {
+    const h = b.h * k;
+    const c = turnBy(w * (0.5 - at), h / 2, p.r);
+    return clampTurned({ x: p.x + c.x - w / 2, y: p.y + c.y - h / 2, w, h }, p.r, b.area);
+  }
+  return clampBox({ x: p.x - w * at, y: p.y, w, h: b.h * k }, b.area);
 }
-/** The place that puts the box's top left corner at (left, top), inside the limits. `old` keeps its size, width and rows. */
+/** The place that puts the box's top left corner at (left, top), inside the limits. `old` keeps its size, width, rows and turn. */
 export function placeAt(b: WordBox, left: number, top: number, old?: Placed): Placed {
   const k = scaleOf(b, old);
   const w = b.w * k;
   const h = b.h * k;
+  if (old?.r) {
+    const r = clampTurned({ x: left, y: top, w, h }, old.r, b.area);
+    const c = turnBy(w * (share[b.align] - 0.5), -h / 2, old.r);
+    return { ...old, x: r.x + w / 2 + c.x, y: r.y + h / 2 + c.y, ...(b.creator ? { a: b.align } : {}) };
+  }
   const r = clampBox({ x: left, y: top, w, h }, b.area);
   return { ...old, x: r.x + w * share[b.align], y: r.y, ...(b.creator ? { a: b.align } : {}) };
 }
@@ -181,7 +240,7 @@ function rowShifts(b: WordBox, al?: WordAlign): Map<WordPiece, number> {
   return out;
 }
 
-/** The strings of a field where they are drawn now. */
+/** The strings of a field where they are drawn now (turned words: as they lie in the straight box). */
 export function placedPieces(b: WordBox, p?: Placed): Box[] {
   const shift = rowShifts(b, p?.al);
   const r = placedBox(b, p);
@@ -194,11 +253,16 @@ export function placedPieces(b: WordBox, p?: Placed): Box[] {
  * `picked`: the selected field, which also answers between its lines, where its ring shows.
  */
 export function wordAt(boxes: WordBox[], place: (key: string) => Placed | undefined, x: number, y: number, picked?: string | null, pad = 6): WordBox | undefined {
-  const away = (r: Box) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
-  const near = (r: Box) => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
-  const hits = boxes.flatMap((b) => placedPieces(b, place(b.key)).filter(near).map((r) => ({ b, away: away(r), area: r.w * r.h })));
+  const away = (r: Box, q: Point) => Math.hypot(Math.max(r.x - q.x, 0, q.x - r.x - r.w), Math.max(r.y - q.y, 0, q.y - r.y - r.h));
+  const near = (r: Box, q: Point) => q.x >= r.x - pad && q.x <= r.x + r.w + pad && q.y >= r.y - pad && q.y <= r.y + r.h + pad;
+  const seen = boxes.map((b) => {
+    const p = place(b.key);
+    const box = placedBox(b, p);
+    return { b, p, box, at: unturn({ x, y }, box, p?.r) };
+  });
+  const hits = seen.flatMap(({ b, p, at }) => placedPieces(b, p).filter((r) => near(r, at)).map((r) => ({ b, away: away(r, at), area: r.w * r.h })));
   hits.sort((p, q) => p.away - q.away || p.area - q.area);
-  return hits[0]?.b ?? boxes.find((b) => b.key === picked && near(placedBox(b, place(b.key))));
+  return hits[0]?.b ?? seen.find((o) => o.b.key === picked && near(o.box, o.at))?.b;
 }
 
 /** Do these words now lie over those of another field, where the template itself keeps them apart? */
@@ -206,7 +270,26 @@ export function liesOnWords(b: WordBox, boxes: WordBox[], place: (key: string) =
   const cover = (a: Box[], c: Box[]) =>
     Math.max(0, ...a.flatMap((p) => c.map((q) => (Math.max(0, Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x)) * Math.max(0, Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y))) / Math.min(p.w * p.h, q.w * q.h))));
   const mine = placedPieces(b, place(b.key));
-  return boxes.some((o) => o !== b && cover(mine, placedPieces(o, place(o.key))) > 0.2 && cover(b.own ?? b.pieces, o.own ?? o.pieces) <= 0.2);
+  const turn = place(b.key)?.r;
+  const box = placedBox(b, place(b.key));
+  const over = (o: WordBox) => {
+    const p = place(o.key);
+    const its = placedPieces(o, p);
+    if (!turn && !p?.r) return cover(mine, its);
+    // how much of the smaller string lies in the other, by points spread over it
+    const [A, B] = [{ box, r: turn }, { box: placedBox(o, p), r: p?.r }];
+    const part = (a: Box, from: typeof A, c: Box, to: typeof A) => {
+      let n = 0;
+      for (let i = 0; i < 12; i++)
+        for (let j = 0; j < 5; j++) {
+          const q = unturn(unturn({ x: a.x + (a.w * (i + 0.5)) / 12, y: a.y + (a.h * (j + 0.5)) / 5 }, from.box, -(from.r ?? 0)), to.box, to.r);
+          if (q.x > c.x && q.x < c.x + c.w && q.y > c.y && q.y < c.y + c.h) n++;
+        }
+      return n / 60;
+    };
+    return Math.max(0, ...mine.flatMap((a) => its.map((c) => (a.w * a.h <= c.w * c.h ? part(a, A, c, B) : part(c, B, a, A)))));
+  };
+  return boxes.some((o) => o !== b && over(o) > 0.2 && cover(b.own ?? b.pieces, o.own ?? o.pieces) <= 0.2);
 }
 
 /* ---------- Snapping ---------- */
@@ -302,6 +385,7 @@ export function readEdit(raw: unknown, t: Template): Edit | undefined {
         y: p.y,
         ...(num(p.s) && p.s > 0 ? { s: p.s } : {}),
         ...(num(p.w) && p.w > 0 && num(p.s) && p.s > 0 ? { w: p.w } : {}),
+        ...(num(p.r) && turnOf(p.r) ? { r: turnOf(p.r) } : {}),
         ...(p.al === 'left' || p.al === 'center' || p.al === 'right' ? { al: p.al } : {}),
         ...(isCreator(t.id) && (p.a === 'left' || p.a === 'center' || p.a === 'right') ? { a: p.a } : {}),
       };
@@ -342,7 +426,7 @@ export function sameEdit(a?: Edit, b?: Edit) {
   if (a === b) return true;
   const list = (e?: Edit) =>
     Object.entries(e?.place ?? {})
-      .flatMap(([at, fields]) => Object.entries(fields).map(([key, p]) => JSON.stringify([at, key, p.x, p.y, p.s ?? null, p.w ?? null, p.al ?? null, p.a ?? null])))
+      .flatMap(([at, fields]) => Object.entries(fields).map(([key, p]) => JSON.stringify([at, key, p.x, p.y, p.s ?? null, p.w ?? null, p.al ?? null, p.a ?? null, p.r ?? null])))
       .sort()
       .join();
   return list(a) === list(b);
@@ -618,9 +702,15 @@ export function homePieces(input: RenderInput, view?: View): HomePiece[] | null 
     const found = piecesOn(input, mine, keys, slide) ?? [];
     if (slide === undefined) return found;
     const X = slide * SLIDE_W;
-    return found.map((p) => ({ ...p, slide, x: p.x + X, move: p.move && { ...p.move, x: p.move.x + X - p.move.k * X } }));
+    return found.map((p) => ({ ...p, slide, x: p.x + X, move: p.move && { ...p.move, ...slideMove(p.move, X) } }));
   });
   return all.length ? all : null;
+}
+/** A move worked out in a slide's own units, for the slide that starts at `X` on the strip. */
+function slideMove(m: Move, X: number): { x: number; y: number } {
+  if (!m.r) return { x: m.x + X - m.k * X, y: m.y };
+  const q = turnBy(m.k * X, 0, m.r);
+  return { x: m.x + X - q.x, y: m.y - q.y };
 }
 function piecesOn(input: RenderInput, mine: Record<string, Placed>, keys: string[], slide: On): HomePiece[] | null {
   const { base, now, wrapped } = homes(input, slide);
@@ -634,6 +724,16 @@ function piecesOn(input: RenderInput, mine: Record<string, Placed>, keys: string
     const k = b.w > 0 ? r.w / b.w : 1;
     if (!own && Math.abs(r.x - b.x) + Math.abs(r.y - b.y) + Math.abs(k - 1) < 0.05) continue;
     const shift = rowShifts(b, own ? mine[b.key].al : undefined);
+    const turn = own ? mine[b.key].r : undefined;
+    if (turn) {
+      // straight first, then turned round the middle of the box
+      const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+      moves.set(b.key, (p) => {
+        const q = turnBy(r.x + k * ((shift.get(p) ?? 0) - b.x) - cx, r.y - k * b.y - cy, turn);
+        return { k, x: cx + q.x, y: cy + q.y, r: turn, key: b.key };
+      });
+      continue;
+    }
     moves.set(b.key, (p) => ({ k, x: r.x + k * ((shift.get(p) ?? 0) - b.x), y: r.y - k * b.y, ...(own ? { key: b.key } : {}) }));
   }
   if (!moves.size) return null;
@@ -672,11 +772,20 @@ export function sizeRange(input: RenderInput, key: string): { min: number; max: 
   const min = (MIN_LETTER * home.size) / small;
   const room = Math.min((area.w * home.size) / home.w, (area.h * home.size) / home.h);
   let max = Math.min(home.size * 6, p?.w ? home.size * 6 : room);
+  // turned words: up to where their corners reach the end of the area
+  const inside = (w: number, h: number, by: number) => {
+    const o = boundsOf({ x: 0, y: 0, w, h }, p?.r);
+    return o.w <= area.w + by && o.h <= area.h + by;
+  };
+  if (p?.r && !p.w) {
+    const o = boundsOf({ x: 0, y: 0, w: home.w, h: home.h }, p.r);
+    max = Math.min(max, (area.w * home.size) / o.w, (area.h * home.size) / o.h);
+  }
   if (p?.w) {
     const fits = (s: number) => {
       const at = { ...p, s };
       const b = fieldBox(input, key, at);
-      return !!b && b.w * (s / b.size) <= area.w + 0.5 && b.h * (s / b.size) <= area.h + 0.5;
+      return !!b && b.w * (s / b.size) <= area.w + 0.5 && b.h * (s / b.size) <= area.h + 0.5 && (!p.r || inside(b.w * (s / b.size), b.h * (s / b.size), 0.5));
     };
     if (!fits(max)) {
       let lo = min;
@@ -718,9 +827,12 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
   let min = Math.min(b.area.w, least ? least.w * (thin.s! / least.size) : b.w);
   const from = placedBox(b, p);
   const room = Math.max(from.h, b.area.h) + 0.5;
+  const now = boundsOf(from, p?.r);
   const fits = (w: number) => {
     const to = fieldBox(input, key, { ...thin, w });
-    return !to || to.h * (thin.s! / to.size) <= room;
+    if (!to || !p?.r) return !to || to.h * (thin.s! / to.size) <= room;
+    const o = boundsOf({ x: 0, y: 0, w: to.w * (thin.s! / to.size), h: to.h * (thin.s! / to.size) }, p.r);
+    return o.w <= Math.max(now.w, b.area.w) + 0.5 && o.h <= Math.max(now.h, b.area.h) + 0.5;
   };
   if (min < from.w && !fits(min)) {
     let hi = from.w;
@@ -731,7 +843,8 @@ export function widthRange(input: RenderInput, key: string): { min: number; max:
     }
     min = hi;
   }
-  return { min, max: b.area.w, room: roomRound(input, key, from) };
+  // turned words keep their first row and grow along their own way down
+  return { min, max: b.area.w, room: p?.r ? { up: 0, down: Infinity } : roomRound(input, key, from) };
 }
 
 /** How far a block can grow up and down before it reaches other words or the end of its area. */
@@ -748,7 +861,10 @@ function roomRound(input: RenderInput, key: string, box: Box): Room {
     const boxes = wordBoxes(input, slide);
     if (!boxes.some((b) => b.key === key)) continue;
     const others = [
-      ...boxes.filter((b) => b.key !== key).flatMap((b) => placedPieces(b, isPlaceLocked(input.template.id, b.key) ? undefined : mine[b.key])),
+      ...boxes.filter((b) => b.key !== key).flatMap((b) => {
+        const p = isPlaceLocked(input.template.id, b.key) ? undefined : mine[b.key];
+        return p?.r ? [boundsOf(placedBox(b, p), p.r)] : placedPieces(b, p);
+      }),
       ...homes(input, slide).now.all.filter((q) => !q.key && HAS_LETTER.test(q.text)),
     ];
     for (const o of others) {
@@ -787,7 +903,49 @@ export function pulled(input: RenderInput, key: string, side: 'left' | 'right', 
   const next: Placed = { ...(p ?? { x: 0, y: 0 }), s: p?.s ?? b.size, w: Math.min(Math.max(w, range.min), range.max) };
   const to = fieldBox(input, key, next) ?? b;
   const r = placedBox(to, next);
-  return placeAt(to, side === 'right' ? from.x : from.x + from.w - r.w, from.y - growUp(range.room, r.h - from.h), next);
+  const at = { x: side === 'right' ? from.x : from.x + from.w - r.w, y: from.y - growUp(range.room, r.h - from.h) };
+  if (p?.r) {
+    // the same step, seen along the turned rows
+    const [dx, dy] = [at.x + r.w / 2 - from.x - from.w / 2, at.y + r.h / 2 - from.y - from.h / 2];
+    const q = turnBy(dx, dy, p.r);
+    return placeAt(to, at.x + q.x - dx, at.y + q.y - dy, next);
+  }
+  return placeAt(to, at.x, at.y, next);
+}
+/** How wide a turned block can be pulled at one side before a corner leaves its area. */
+export function roomAlong(b: WordBox, from: Box, side: 'left' | 'right', r: number): number {
+  const ends = (w: number) => {
+    const d = turnBy(((side === 'right' ? 1 : -1) * (w - from.w)) / 2, 0, r);
+    const box = { x: from.x + from.w / 2 + d.x - w / 2, y: from.y + d.y, w, h: from.h };
+    const to = clampTurned(box, r, b.area);
+    return Math.hypot(to.x - box.x, to.y - box.y) < 0.01;
+  };
+  let [lo, hi] = [from.w, Math.max(from.w, b.area.w)];
+  for (let i = 0; i < 12; i++) {
+    const w = (lo + hi) / 2;
+    if (ends(w)) lo = w;
+    else hi = w;
+  }
+  return lo;
+}
+
+/** Angles words like to stop at: straight and upright from a little further away than the slanted ones. */
+export function snapTurn(r: number): { r: number; on: boolean } {
+  const near = (step: number, pad: number) => {
+    const to = Math.round(r / step) * step;
+    return Math.abs(r - to) <= pad ? { r: turnOf(to), on: true } : null;
+  };
+  return near(90, 4) ?? near(45, 2.5) ?? { r: turnOf(r), on: false };
+}
+/** The place of a field turned to `r` degrees round the middle of its box. Straight again at its own place: undefined, as if never moved. */
+export function turned(b: WordBox, p: Placed | undefined, r: number): Placed | undefined {
+  const from = placedBox(b, p);
+  const { r: _, ...rest } = p ?? { x: 0, y: 0 };
+  const next: Placed = turnOf(r) ? { ...rest, r: turnOf(r) } : rest;
+  const to = placedBox(b, next);
+  const [x, y] = [from.x + (from.w - to.w) / 2, from.y + (from.h - to.h) / 2];
+  if (!next.r && !next.s && !next.w && !next.al && Math.hypot(x - b.x, y - b.y) < 0.01) return undefined;
+  return placeAt(b, x, y, next);
 }
 
 /** Can the rows of this block be lined up (two or more)? */
