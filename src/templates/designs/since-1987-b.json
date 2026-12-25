@@ -1,0 +1,405 @@
+{
+  "schema": 1,
+  "id": "d-since-1987-b",
+  "name": "Since 1987",
+  "nameHi": "1987 से",
+  "about": "shop",
+  "paper": "#0C5238",
+  "fibres": false,
+  "ink": "#FBEFD2",
+  "accent": "#F6C445",
+  "keepTop": true,
+  "slides": [
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 32,
+          "y": 32,
+          "w": 328,
+          "h": 278,
+          "frame": "thin"
+        },
+        {
+          "kind": "line",
+          "x1": 12,
+          "y1": 12,
+          "x2": 360,
+          "y2": 12,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 12,
+          "y1": 438,
+          "x2": 360,
+          "y2": 438,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 17,
+          "y1": 18,
+          "x2": 360,
+          "y2": 18,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 17,
+          "y1": 432,
+          "x2": 360,
+          "y2": 432,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 12,
+          "y1": 12,
+          "x2": 12,
+          "y2": 438,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 18,
+          "y1": 18,
+          "x2": 18,
+          "y2": 432,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "word",
+          "key": "title",
+          "text": {
+            "en": "Since",
+            "hinglish": "Shuruaat",
+            "hindi": "शुरुआत"
+          },
+          "x": 30,
+          "y": 406,
+          "w": 312,
+          "size": 88,
+          "face": "serif",
+          "col": "#F6C445"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 24,
+          "y": 18,
+          "w": 436,
+          "h": 310,
+          "frame": "thin"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 12,
+          "x2": 360,
+          "y2": 12,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 438,
+          "x2": 360,
+          "y2": 438,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 18,
+          "x2": 360,
+          "y2": 18,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 432,
+          "x2": 360,
+          "y2": 432,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "word",
+          "key": "line",
+          "text": {
+            "en": "Slow work.",
+            "hinglish": "Slow kaam.",
+            "hindi": "धीमा काम।"
+          },
+          "x": 24,
+          "y": 376,
+          "w": 300,
+          "size": 30,
+          "face": "serif",
+          "col": "#FBEFD2",
+          "lines": 1,
+          "lead": 1.12,
+          "min": 18
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 124,
+          "y": 18,
+          "w": 236,
+          "h": 414,
+          "frame": "thin"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 12,
+          "x2": 360,
+          "y2": 12,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 438,
+          "x2": 360,
+          "y2": 438,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 18,
+          "x2": 360,
+          "y2": 18,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 432,
+          "x2": 360,
+          "y2": 432,
+          "width": 0.8,
+          "col": "#F6C445"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 24,
+          "y": 18,
+          "w": 312,
+          "h": 195,
+          "frame": "thin"
+        },
+        {
+          "kind": "photo",
+          "x": 24,
+          "y": 237,
+          "w": 312,
+          "h": 195,
+          "frame": "thin"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 12,
+          "x2": 360,
+          "y2": 12,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 438,
+          "x2": 360,
+          "y2": 438,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 18,
+          "x2": 360,
+          "y2": 18,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 432,
+          "x2": 360,
+          "y2": 432,
+          "width": 0.8,
+          "col": "#F6C445"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 18,
+          "w": 336,
+          "h": 414,
+          "frame": "thin"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 12,
+          "x2": 360,
+          "y2": 12,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 438,
+          "x2": 360,
+          "y2": 438,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 18,
+          "x2": 360,
+          "y2": 18,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 432,
+          "x2": 360,
+          "y2": 432,
+          "width": 0.8,
+          "col": "#F6C445"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 18,
+          "w": 176,
+          "h": 414,
+          "frame": "thin"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 12,
+          "x2": 348,
+          "y2": 12,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 438,
+          "x2": 348,
+          "y2": 438,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 18,
+          "x2": 343,
+          "y2": 18,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 0,
+          "y1": 432,
+          "x2": 343,
+          "y2": 432,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 348,
+          "y1": 12,
+          "x2": 348,
+          "y2": 438,
+          "width": 2.4,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "line",
+          "x1": 342,
+          "y1": 18,
+          "x2": 342,
+          "y2": 432,
+          "width": 0.8,
+          "col": "#F6C445"
+        },
+        {
+          "kind": "word",
+          "key": "year",
+          "text": {
+            "en": "1987",
+            "hinglish": "1987",
+            "hindi": "आज भी"
+          },
+          "x": 259,
+          "y": 248,
+          "w": 152,
+          "size": 88,
+          "face": "serif",
+          "col": "#F6C445",
+          "align": "center",
+          "min": 40
+        }
+      ]
+    }
+  ],
+  "samples": [
+    "carver-bench",
+    "carver-hands",
+    "carver-grinder",
+    "tool-wall",
+    "carver-brush",
+    "old-bench",
+    "carver-paints"
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "id": "d-two-cities-c",
+  "name": "Two cities",
+  "nameHi": "दो शहर",
+  "plainName": {
+    "en": "Both sides",
+    "hi": "दोनों तरफ़"
+  },
+  "about": "family",
+  "paper": "#DCE6EA",
+  "fibres": false,
+  "ink": "#1F2B45",
+  "accent": "#1F2B45",
+  "keepTop": true,
+  "pulledClear": true,
+  "slides": [
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 225,
+          "w": 360,
+          "h": 225,
+          "col": "#1F2B45"
+        },
+        {
+          "kind": "photo",
+          "group": "her",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 176,
+          "frame": "full"
+        },
+        {
+          "kind": "photo",
+          "group": "them",
+          "x": 0,
+          "y": 274,
+          "w": 360,
+          "h": 176,
+          "frame": "full"
+        },
+        {
+          "kind": "word",
+          "key": "mine",
+          "label": [
+            "Your city",
+            "आपका शहर"
+          ],
+          "text": {
+            "en": "Toronto",
+            "hinglish": "Toronto",
+            "hindi": "टोरंटो"
+          },
+          "plain": {
+            "en": "This side",
+            "hinglish": "Is taraf",
+            "hindi": "इस तरफ़"
+          },
+          "x": 24,
+          "y": 215,
+          "w": 200,
+          "size": 42,
+          "face": "serif"
+        },
+        {
+          "kind": "word",
+          "key": "theirs",
+          "label": [
+            "Their city",
+            "उनका शहर"
+          ],
+          "text": {
+            "en": "Indore",
+            "hinglish": "Indore",
+            "hindi": "इंदौर"
+          },
+          "plain": {
+            "en": "That side",
+            "hinglish": "Us taraf",
+            "hindi": "उस तरफ़"
+          },
+          "x": 24,
+          "y": 263,
+          "w": 200,
+          "size": 42,
+          "face": "serif",
+          "col": "#F6E7CB"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 225,
+          "w": 360,
+          "h": 225,
+          "col": "#1F2B45"
+        },
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 225,
+          "frame": "full",
+          "group": "her"
+        },
+        {
+          "kind": "word",
+          "key": "they",
+          "label": [
+            "They say",
+            "वे"
+          ],
+          "text": {
+            "en": "Have you\neaten?",
+            "hinglish": "Khana\nkhaya?",
+            "hindi": "खाना\nखाया?"
+          },
+          "plain": {
+            "en": "Have you\nseen this?",
+            "hinglish": "Ye wali\ndekhi?",
+            "hindi": "ये वाली\nदेखी?"
+          },
+          "x": 24,
+          "y": 325,
+          "w": 250,
+          "size": 42,
+          "face": "serif",
+          "lines": 3,
+          "lead": 1.05,
+          "col": "#F6E7CB"
+        },
+        {
+          "kind": "photo",
+          "x": 290,
+          "y": 225,
+          "w": 406,
+          "h": 225,
+          "frame": "thin",
+          "group": "them"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 225,
+          "w": 360,
+          "h": 225,
+          "col": "#1F2B45"
+        },
+        {
+          "kind": "photo",
+          "x": 24,
+          "y": 0,
+          "w": 436,
+          "h": 225,
+          "frame": "thin",
+          "group": "her"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "sheet",
+          "x": 0,
+          "y": 225,
+          "w": 360,
+          "h": 225,
+          "col": "#1F2B45"
+        },
+        {
+          "kind": "photo",
+          "x": 124,
+          "y": 0,
+          "w": 236,
+          "h": 225,
+          "frame": "thin",
+          "group": "her"
+        },
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 225,
+          "w": 360,
+          "h": 225,
+          "frame": "full",
+          "group": "them"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "group": "them",
+          "x": 0,
+          "y": 52,
+          "w": 360,
+          "h": 296,
+          "frame": "full",
+          "fy": 0.2
+        },
+        {
+          "kind": "word",
+          "key": "end",
+          "label": [
+            "Last line",
+            "आख़िरी लाइन"
+          ],
+          "text": {
+            "en": "Home on Friday.",
+            "hinglish": "Bas, Friday ko ghar!",
+            "hindi": "बस, शुक्रवार को घर!"
+          },
+          "plain": {
+            "en": "Fine, we keep both.",
+            "hinglish": "Chalo, dono rakhte hain!",
+            "hindi": "चलो, दोनों रखते हैं!"
+          },
+          "x": 24,
+          "y": 408,
+          "w": 320,
+          "size": 50,
+          "face": "serif",
+          "lines": 1,
+          "lead": 1.05
+        }
+      ]
+    }
+  ],
+  "samples": [
+    "call-her-phone",
+    "call-them-laptop",
+    "call-her-sofa",
+    "call-them-table",
+    "call-her-laugh",
+    "call-her-look",
+    "call-them-dance",
+    "call-them-wave"
+  ]
+}

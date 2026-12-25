@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "id": "d-one-long-sentence-c",
+  "name": "One long sentence",
+  "nameHi": "एक लंबी बात",
+  "plainName": {
+    "en": "All mine",
+    "hi": "सब मेरी"
+  },
+  "about": "family",
+  "paper": "#F3EBB0",
+  "fibres": false,
+  "ink": "#17302E",
+  "accent": "#17302E",
+  "keepTop": true,
+  "pulledClear": true,
+  "slides": [
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 330,
+          "frame": "full"
+        },
+        {
+          "kind": "word",
+          "key": "title",
+          "label": [
+            "Words",
+            "शब्द"
+          ],
+          "text": {
+            "en": "no sofa,",
+            "hinglish": "na sofa,",
+            "hindi": "न सोफ़ा,"
+          },
+          "plain": {
+            "en": "no title,",
+            "hinglish": "na title,",
+            "hindi": "न टाइटल,"
+          },
+          "x": 24,
+          "y": 416,
+          "w": 318,
+          "size": 72,
+          "face": "sans",
+          "weight": 800,
+          "lines": 1,
+          "lead": 0.86,
+          "min": 30
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 24,
+          "y": 107,
+          "w": 336,
+          "h": 236,
+          "frame": "full"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "word",
+          "key": "words",
+          "label": [
+            "Words",
+            "शब्द"
+          ],
+          "text": {
+            "en": "no wifi,",
+            "hinglish": "na net,",
+            "hindi": "न नेट,"
+          },
+          "plain": {
+            "en": "no plan,",
+            "hinglish": "na plan,",
+            "hindi": "न प्लान,"
+          },
+          "x": 24,
+          "y": 84,
+          "w": 318,
+          "size": 72,
+          "face": "sans",
+          "weight": 800,
+          "lines": 1,
+          "lead": 0.86,
+          "min": 30
+        },
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 120,
+          "w": 360,
+          "h": 330,
+          "frame": "full"
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 450,
+          "frame": "full",
+          "fy": 0.2
+        }
+      ]
+    },
+    {
+      "parts": [
+        {
+          "kind": "photo",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 330,
+          "frame": "full"
+        },
+        {
+          "kind": "word",
+          "key": "last",
+          "label": [
+            "Words",
+            "शब्द"
+          ],
+          "text": {
+            "en": "it's ours.",
+            "hinglish": "ghar apna hai.",
+            "hindi": "घर अपना है।"
+          },
+          "plain": {
+            "en": "all mine.",
+            "hinglish": "sab apni hain.",
+            "hindi": "सब अपनी हैं।"
+          },
+          "x": 24,
+          "y": 416,
+          "w": 318,
+          "size": 72,
+          "face": "sans",
+          "weight": 800,
+          "lines": 1,
+          "lead": 0.86,
+          "min": 30
+        }
+      ]
+    }
+  ],
+  "samples": [
+    "move-in-door",
+    "move-in-keys",
+    "move-in-box",
+    "move-in-kiss",
+    "move-in-floor"
+  ]
+}
