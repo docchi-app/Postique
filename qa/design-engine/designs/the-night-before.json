@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "id": "d-the-night-before",
+ "name": "The night before",
+ "nameHi": "The night before",
+ "about": "wedding",
+ "paper": "#0F3D31",
+ "fibres": false,
+ "ink": "#FBEFD2",
+ "accent": "#F2C14E",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {"parts": [
+   {"kind": "photo", "frame": "arch", "x": 146, "y": 28, "w": 254, "h": 422, "top": "round", "shade": "foot"},
+   {"kind": "word", "key": "title", "text": {"en": "The night\nbefore", "hinglish": "The night\nbefore", "hindi": "The night\nbefore"}, "x": 24, "y": 340, "w": 330, "size": 76, "lines": 2, "lead": 1, "face": "poster"}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 280, "y": 0, "w": 126, "h": 450, "slice": true},
+   {"kind": "word", "key": "late", "text": {"en": "nobody\nslept\nmuch", "hinglish": "kisi ko\nneend\nnahi aayi", "hindi": "kisi ko\nneend\nnahi aayi"}, "x": 64, "y": 328, "w": 206, "size": 44, "lines": 3, "face": "poster", "lead": 1.04}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "arch", "x": 70, "y": 140, "w": 100, "h": 310, "top": "round"},
+   {"kind": "photo", "frame": "thin", "x": 234, "y": 0, "w": 166, "h": 450, "slice": true}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 122, "y": 0, "w": 198, "h": 450, "slice": true},
+   {"kind": "word", "key": "hold", "text": {"en": "hold\nstill", "hinglish": "hilna\nmat", "hindi": "hilna\nmat"}, "x": 64, "y": 54, "w": 50, "size": 22, "lines": 2, "face": "poster", "lead": 1.12}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "full", "x": -40, "y": 0, "w": 400, "h": 450, "shade": "foot"},
+   {"kind": "word", "key": "morning", "text": {"en": "tomorrow, then", "hinglish": "toh phir kal", "hindi": "toh phir kal"}, "x": 24, "y": 420, "w": 312, "size": 44, "lines": 1, "face": "poster"}
+  ]}
+ ],
+ "added": [
+  {"text": {"en": "one\nmore", "hinglish": "ek\naur", "hindi": "ek\naur"}}
+ ],
+ "samples": ["mehndi-face", "marigold-strings", "mehndi-diya", "bangle-help", "mehndi-palms", "mehndi-circle", "bride-bangles", "haldi-palms", "haldi-hands", "bride-feet"]
+}

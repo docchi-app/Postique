@@ -1,0 +1,49 @@
+{
+ "schema": 1,
+ "id": "d-in-the-car",
+ "name": "In the car",
+ "nameHi": "In the car",
+ "about": "trip",
+ "paper": "#CDD6D9",
+ "fibres": false,
+ "ink": "#1B2935",
+ "accent": "#7E430F",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 132, "y": 120, "w": 268, "h": 330},
+   {"kind": "word", "key": "title", "text": {"en": "In the car", "hinglish": "Car mein", "hindi": "Car mein"}, "x": 22, "y": 86, "w": 322, "size": 74, "lines": 1, "min": 40, "face": "sans", "weight": 600},
+   {"kind": "word", "key": "front", "text": {"en": "front seat", "hinglish": "aage wali", "hindi": "aage wali"}, "x": 22, "y": 148, "w": 100, "size": 14, "lines": 1, "face": "sans", "weight": 700, "lead": 1.3},
+   {"kind": "word", "key": "back", "text": {"en": "back seat", "hinglish": "peeche wali", "hindi": "peeche wali"}, "x": 22, "y": 172, "w": 100, "size": 14, "lines": 1, "face": "sans", "weight": 400, "lead": 1.3}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 216, "y": 160, "w": 184, "h": 290},
+   {"kind": "word", "key": "one", "text": {"en": "window up\nor down?", "hinglish": "window upar\nya neeche?", "hindi": "window upar\nya neeche?"}, "x": 64, "y": 48, "w": 100, "size": 14, "lines": 2, "face": "sans", "weight": 700, "lead": 1.3},
+   {"kind": "word", "key": "two", "text": {"en": "down", "hinglish": "neeche", "hindi": "neeche"}, "x": 64, "y": 172, "w": 100, "size": 14, "lines": 1, "face": "sans", "weight": 400, "lead": 1.3},
+   {"kind": "word", "key": "three", "text": {"en": "it's loud", "hinglish": "awaaz\naa rahi hai", "hindi": "awaaz\naa rahi hai"}, "x": 64, "y": 272, "w": 100, "size": 14, "lines": 2, "face": "sans", "weight": 700, "lead": 1.3},
+   {"kind": "word", "key": "four", "text": {"en": "leave it", "hinglish": "rehne de", "hindi": "rehne de"}, "x": 64, "y": 424, "w": 100, "size": 14, "lines": 1, "face": "sans", "weight": 400, "lead": 1.3}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 400, "h": 450, "shade": "foot", "fy": 0.7},
+   {"kind": "word", "key": "quiet", "text": {"en": "then nobody said\nanything for an hour", "hinglish": "phir ek ghanta\nkoi kuch nahi bola", "hindi": "phir ek ghanta\nkoi kuch nahi bola"}, "x": 64, "y": 406, "w": 260, "size": 14, "lines": 2, "col": "#FFFFFF", "face": "sans", "weight": 700, "lead": 1.3}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 232, "y": 0, "w": 168, "h": 240},
+   {"kind": "word", "key": "one", "text": {"en": "play the one\nfrom before", "hinglish": "woh pehle\nwala chala", "hindi": "woh pehle\nwala chala"}, "x": 64, "y": 72, "w": 100, "size": 14, "lines": 2, "face": "sans", "weight": 700, "lead": 1.3},
+   {"kind": "word", "key": "two", "text": {"en": "which one", "hinglish": "kaunsa", "hindi": "kaunsa"}, "x": 64, "y": 212, "w": 100, "size": 14, "lines": 1, "face": "sans", "weight": 400, "lead": 1.3},
+   {"kind": "word", "key": "three", "text": {"en": "you know\nwhich one", "hinglish": "tujhe pata hai\nkaunsa", "hindi": "tujhe pata hai\nkaunsa"}, "x": 64, "y": 404, "w": 100, "size": 14, "lines": 2, "face": "sans", "weight": 700, "lead": 1.3}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 180, "y": 0, "w": 180, "h": 450},
+   {"kind": "word", "key": "here", "text": {"en": "we're here", "hinglish": "aa gaye", "hindi": "aa gaye"}, "x": 64, "y": 48, "w": 100, "size": 14, "lines": 1, "face": "sans", "weight": 700, "lead": 1.3},
+   {"kind": "word", "key": "already", "text": {"en": "already?", "hinglish": "itni jaldi?", "hindi": "itni jaldi?"}, "x": 64, "y": 424, "w": 100, "size": 14, "lines": 1, "face": "sans", "weight": 400, "lead": 1.3}
+  ]}
+ ],
+ "added": [
+  {"text": {"en": "are you asleep?", "hinglish": "so gaya kya?", "hindi": "so gaya kya?"}},
+  {"text": {"en": "was that\nour turn?", "hinglish": "yahi mudna\ntha na?", "hindi": "yahi mudna\ntha na?"}},
+  {"text": {"en": "who has\nthe charger?", "hinglish": "charger kiske\npaas hai?", "hindi": "charger kiske\npaas hai?"}}
+ ],
+ "samples": ["road-trip-feet", "train-dusk", "friends-roadtrip", "sunset-tall", "night-city-neon", "himachal-road", "sunrise-road", "vintage-then"]
+}
