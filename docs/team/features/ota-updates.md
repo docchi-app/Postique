@@ -57,5 +57,5 @@ APK from run 49481346012 installed, label 8aa6cc5 → full close + reopen → la
 - **A rolled-back bundle is skipped forever.** The plugin marks it failed, and ota.ts then logs "bundle <sha> failed here before: skipped" and never fetches that sha again. A good bundle that was only slow once is lost the same way, until a newer commit (a new sha) is published. In an emulator run a single "never ready on bbbbbbb" followed by "failed here before" lines in every later AC means one slow start, not many bugs: look at the first one.
 - Changing appReadyTimeout needs a new APK (it is APK config), not a bundle.
 
-## Start-up faults fixed, 25 Dec (branch fix/ota-start)
+## Start-up faults fixed, 25 Dec
 On a downloaded bundle Capacitor loads the page twice at a cold start, and the native `coldStart` flag goes to the first page only. (1) A page now leaves a note (`postique.ota.starting`, 60 s) before it asks and wipes it when its start step is over; the page that replaces it does the step instead. (2) `RESET_KEY` is cleared only once the built-in bundle runs. (3) The built-in bundle is known by its id `builtin`; its version is `0.1.0+<sha>`. (4) The manifest is asked for once more, 5 s later, when nothing answered. All in the web layer: no new APK, but the fix works for the starts AFTER the phone has this bundle. Test: `scripts/ota-start.test.mjs`.
