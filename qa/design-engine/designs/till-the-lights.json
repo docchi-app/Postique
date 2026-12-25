@@ -30,7 +30,7 @@
      "frame": "thin",
      "x": 0,
      "y": 248,
-     "w": 298,
+     "w": 336,
      "h": 202
     },
     {
@@ -56,21 +56,21 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": -62,
+     "x": -24,
      "y": 216,
-     "w": 232,
+     "w": 196,
      "h": 234
     },
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 170,
-     "y": 250,
-     "w": 374,
-     "h": 200,
+     "x": 172,
+     "y": 276,
+     "w": 212,
+     "h": 174,
      "lone": [
-      170,
-      360
+      172,
+      336
      ]
     },
     {
@@ -96,28 +96,28 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 184,
-     "y": 50,
-     "w": 298,
-     "h": 400,
+     "x": 24,
+     "y": 150,
+     "w": 438,
+     "h": 300,
      "lone": [
-      184,
-      360
+      24,
+      336
      ]
     },
     {
      "kind": "word",
      "key": "sky",
      "text": {
-      "en": "stayed\nfor\nthe sky",
-      "hinglish": "aasman\nke liye\nruke",
-      "hindi": "stayed\nfor\nthe sky"
+      "en": "stayed for\nthe sky",
+      "hinglish": "aasman\nke liye ruke",
+      "hindi": "stayed for\nthe sky"
      },
      "x": 24,
      "y": 66,
-     "w": 146,
+     "w": 300,
      "size": 40,
-     "lines": 3,
+     "lines": 2,
      "lead": 1.05,
      "face": "poster"
     }
@@ -128,9 +128,9 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 122,
+     "x": 102,
      "y": 270,
-     "w": 176,
+     "w": 234,
      "h": 180
     }
    ]
@@ -140,28 +140,30 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": -62,
+     "x": -24,
      "y": 0,
-     "w": 422,
+     "w": 384,
      "h": 450,
      "slice": true,
-     "shade": "foot"
+     "shade": "top",
+     "lone": [
+      -24,
+      360
+     ]
     },
     {
      "kind": "word",
      "key": "close",
      "text": {
-      "en": "and then\nthey did",
-      "hinglish": "aur phir\njal gayi",
-      "hindi": "and then\nthey did"
+      "en": "and then they did",
+      "hinglish": "aur phir jal gayi",
+      "hindi": "and then they did"
      },
      "x": 24,
-     "y": 424,
+     "y": 64,
      "w": 312,
-     "size": 64,
-     "lines": 2,
-     "up": true,
-     "lead": 0.92,
+     "size": 44,
+     "lines": 1,
      "face": "poster",
      "col": "#FFF1DA"
     }
@@ -192,15 +194,15 @@
   }
  ],
  "samples": [
-  "selfie-table",
-  "road-trip-feet",
+  "gokarna-coast",
+  "autorickshaw",
   "friends-three",
-  "night-city-neon",
-  "sparkler",
-  "concert-crowd",
   "mumbai-seaface",
   "friends-citylights",
+  "concert-crowd",
   "silhouette-window",
-  "cake-candles"
+  "monsoon-rain",
+  "delhi-lane",
+  "holi-colour"
  ]
 }

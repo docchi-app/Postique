@@ -4,10 +4,10 @@
  "name": "This one",
  "nameHi": "This one",
  "about": "any",
- "paper": "#14161F",
+ "paper": "#F1F1F0",
  "fibres": false,
- "ink": "#FFF3E0",
- "accent": "#FFF3E0",
+ "ink": "#17161A",
+ "accent": "#17161A",
  "keepTop": true,
  "pulledClear": true,
  "slides": [
@@ -15,35 +15,47 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
+     "frame": "thin",
      "x": 0,
      "y": 0,
      "w": 360,
-     "h": 450,
-     "shade": "foot"
+     "h": 304
+    },
+    {
+     "kind": "word",
+     "key": "before",
+     "text": {
+      "en": "out of all of them",
+      "hinglish": "itni saari mein se",
+      "hindi": "out of all of them"
+     },
+     "x": 22,
+     "y": 335,
+     "w": 300,
+     "size": 22,
+     "lines": 1,
+     "face": "poster"
     },
     {
      "kind": "word",
      "key": "title",
      "text": {
-      "en": "out of all of them, this one",
-      "hinglish": "itni saari mein se, bas yeh",
-      "hindi": "out of all of them, this one"
+      "en": "this one",
+      "hinglish": "bas yeh",
+      "hindi": "this one"
      },
-     "x": 180,
-     "y": 418,
-     "w": 308,
-     "size": 44,
-     "min": 18,
+     "x": 22,
+     "y": 414,
+     "w": 316,
+     "size": 100,
      "lines": 1,
-     "face": "finger",
-     "align": "center",
-     "rot": -0.03
+     "min": 40,
+     "face": "poster"
     }
    ]
   }
  ],
  "samples": [
-  "friends-roadtrip"
+  "hands-linked"
  ]
 }
