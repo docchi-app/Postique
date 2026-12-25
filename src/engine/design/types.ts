@@ -53,6 +53,11 @@ export type PhotoPart = Box & Rip & {
   onPaper?: boolean;
   /** `thin` only, from the top edge to the foot: never made smaller beside a new neighbour, it ends at the edge of its slide instead. */
   slice?: boolean;
+  /**
+   * For a photo drawn across a join: the left and right edge it takes on its own slide beside a new neighbour, instead of being
+   * made smaller. Only the side with the new neighbour moves, and what lies on that end (its rounded corners) goes with it.
+   */
+  lone?: [number, number];
   /** Set by the shortcuts: parts of one slide with the same number are one piece, and only move together. */
   set?: number;
   /** `thin` only: edges torn by hand, any of "trbl" (top, right, bottom, left), with the white core of the paper showing. */

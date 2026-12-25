@@ -5,7 +5,7 @@
  * stops where it covers neither, or, where there is no such place, it is made smaller to fit. Where no size fits either, it is cut
  * at the edge of its slide.
  */
-import { MIN_WORD, isSmall, type FreePart, type WordPart } from './types';
+import { MIN_WORD, isSmall, type FreePart, type PhotoPart, type WordPart } from './types';
 
 export type Area = { x0: number; y0: number; x1: number; y1: number };
 export const meet = (a: Area, b: Area) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
@@ -55,6 +55,13 @@ function trim(p: FreePart): FreePart | undefined {
   const x = Math.max(0, p.x);
   const w = Math.min(360, p.x + p.w) - x;
   return w < NARROW ? undefined : { ...p, x, w };
+}
+/** One end of a photo with `lone`, brought in to its place there; a part on that half of it moves along, on the other half it stays. */
+function toEdge(p: FreePart, photo: boolean, was: Area, side: -1 | 1, edges: [number, number]): FreePart {
+  const by = side > 0 ? edges[1] - was.x1 : edges[0] - was.x0;
+  if (photo && p.kind === 'photo') return side > 0 ? { ...p, w: p.w + by } : { ...p, x: p.x + by, w: p.w - by };
+  const a = areaOf(p);
+  return (a.x0 + a.x1 > was.x0 + was.x1) === side > 0 ? shift(p, by) : p;
 }
 /** The words and photos of the neighbour on `side`, in this slide's own places. */
 const beside = (side: -1 | 1, keep: Area[]) => keep.map((k) => ({ ...k, x0: k.x0 + side * 360, x1: k.x1 + side * 360 }));
@@ -117,6 +124,15 @@ function pull(at: number, parts: FreePart[], prev?: Neighbour, next?: Neighbour)
         });
       group.forEach((j) => done.add(j));
       if (!group.some((j) => keep.some((k) => meet(areas[j], k) > 0) || (solid[j] && prints.some((k) => lap(areas[j], k) > LAP)))) return;
+      // A photo with a place of its own for this: that end comes in to it, at its full height.
+      const lone = group.find((j) => { const o = out[j]; return o.kind === 'photo' && !!o.lone; });
+      if (lone !== undefined) {
+        const was = areas[lone];
+        const edges = (out[lone] as PhotoPart).lone!;
+        out = out.map((o, j) => (group.includes(j) ? toEdge(o, j === lone, was, side, edges) : o));
+        group.forEach((j) => (areas[j] = areaOf(out[j])));
+        return;
+      }
       const over = Math.max(...group.map((j) => past(areas[j])));
       // Its captions move too: words mostly on it.
       const words = out.flatMap((w, j) => (w.kind === 'word' && group.some((g) => meet(areas[g], areas[j]) > ((areas[j].x1 - areas[j].x0) * (areas[j].y1 - areas[j].y0)) / 2) ? [j] : []));

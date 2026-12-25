@@ -12,8 +12,10 @@ import dabba from './dabba.json';
 import newKeys from './new-keys.json';
 import twoCities from './two-cities.json';
 import windowSeat from './window-seat.json';
+import windowSeatB from './window-seat-b.json';
 import oneLongSentence from './one-long-sentence.json';
 import holdMyHand from './hold-my-hand.json';
+import holdMyHandB from './hold-my-hand-b.json';
 import since1987 from './since-1987.json';
 import roundAgain from './round-again.json';
 import roundAgainB from './round-again-b.json';
@@ -47,4 +49,9 @@ export const OFFERED = DESIGNS.filter((t) => !RETIRED.has(t.id));
  * Designs waiting for the owner's yes: in no list of the app, so not on Home, not in Trending and not in "new template" notices.
  * To switch one on, move it into LIVE and follow "Switch on" in docs/team/features/photo-singles-handoff.md.
  */
-export const WAITING: unknown[] = [];
+export const WAITING: unknown[] = [
+  // For few photos: the one wide photo keeps its height, and the closing words stand at the foot, off the face.
+  windowSeatB,
+  // For few photos: larger prints, whole on their own slide, inside closed outlines.
+  holdMyHandB,
+];
