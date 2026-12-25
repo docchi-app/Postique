@@ -45,6 +45,22 @@ wait_home() {
   fail "Home did not render"
   return 1
 }
+# Home, then wait until Android counts the app as a background process (oom_score_adj 500 or more: what `am kill` asks for; below that it does nothing).
+# Not a fixed wait: on this emulator the app's main thread can stand still for seconds while it draws, and only then does it pause and stop (2.5 s in run
+# 51687572331, up to 11.7 s in earlier runs). An app that is not in the background after 30 s is a failure.
+to_background() {
+  local pid adj=
+  adb shell input keyevent KEYCODE_HOME
+  pid=$(adb shell pidof "$PKG" | tr -d '\r' | awk '{print $1}')
+  [ -n "$pid" ] || { fail "the app is not running, so it cannot go to the background"; return 1; }
+  for _ in $(seq 1 60); do
+    adj=$(adb shell cat "/proc/$pid/oom_score_adj" 2> /dev/null | tr -d '\r')
+    [[ "$adj" =~ ^[0-9]+$ ]] && [ "$adj" -ge 500 ] && return 0
+    sleep 0.5
+  done
+  fail "30 s after Home the app is not in the background (oom_score_adj '$adj')"
+  return 1
+}
 cdp() {
   local pid
   pid=$(adb shell pidof "$PKG" | tr -d '\r' | awk '{print $1}')
@@ -198,7 +214,7 @@ js_ready || fail "page not ready"
 adb shell input keyevent KEYCODE_HOME; sleep 1
 send rot.jpg image/jpeg || fail "am start (death) failed"
 wait_records 1 ready 60 > /dev/null || fail "no ready record before the kill"
-adb shell input keyevent KEYCODE_HOME; sleep 2
+to_background
 adb shell am kill "$PKG"; sleep 2
 if adb shell pidof "$PKG" > /dev/null; then fail "am kill did not stop the app (it was not in the background?)"; else ok "the process is gone (kill)"; fi
 adb logcat -c
@@ -220,7 +236,7 @@ send rot.jpg image/jpeg || fail "am start (restore) failed"
 wait_records 1 ready 60 > /dev/null || fail "no ready record before the ack"
 ack_all
 sleep 1
-adb shell input keyevent KEYCODE_HOME; sleep 2
+to_background
 adb shell am kill "$PKG"; sleep 2
 adb shell pidof "$PKG" > /dev/null && fail "am kill did not stop the app" || ok "the process is gone after an acknowledged share"
 adb logcat -c
@@ -228,7 +244,7 @@ adb shell am start -W -n "$PKG/.MainActivity" > /dev/null # the system re-create
 wait_home
 sleep 4
 [ "$(jq length <<< "$(records)")" = 0 ] && ok "restored after ack: no new batch from the old intent" || fail "the old SEND intent made a second batch after the restore"
-adb shell input keyevent KEYCODE_HOME; sleep 1
+to_background
 adb shell am kill "$PKG"; sleep 2
 adb logcat -c
 # What the recents list does: the same share intent again, carrying FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY (0x00100000).
