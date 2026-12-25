@@ -307,6 +307,9 @@ if grep -A3 'FATAL EXCEPTION' "$OUT/logcat.txt" | grep "Process: $PKG" || grep "
   # What the system says about it (the reason, the load, which threads used the CPU): enough to tell our code from a starved emulator.
   grep -m1 -A22 "ANR in $PKG" "$OUT/logcat.txt" | cut -c1-220
   grep -m3 -E 'Skipped [0-9]+ frames|Davey!' "$OUT/logcat.txt" | cut -c1-200
+  # What the main thread was waiting for (docs/team/features/return-freeze-handoff.md): the system's own thread dump, which needs no root.
+  adb shell dumpsys dropbox --print data_app_anr > "$OUT/anr-traces.txt" 2>&1
+  grep -m1 -A40 '"main" prio' "$OUT/anr-traces.txt" | cut -c1-200
 fi
 [ "$status" = 0 ] && echo "PASS: ShareKit (share in and out)"
 exit $status

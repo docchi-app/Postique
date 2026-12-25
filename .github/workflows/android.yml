@@ -23,9 +23,9 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Run only this test job (the APK is always built)'
+        description: 'Run only this test job (its APK is always built)'
         type: choice
-        options: [all, launch, background] # background = notify + sharein
+        options: [all, launch, background, transcode] # background = notify + sharein
         default: all
 
 permissions:
@@ -37,6 +37,7 @@ concurrency:
 
 jobs:
   apk:
+    if: inputs.only != 'transcode'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -136,7 +137,7 @@ jobs:
 
   # Things that must stay true for web updates over the air (docs/team/features/ota-updates.md).
   ota-guards:
-    if: inputs.only != 'launch' && inputs.only != 'background'
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -163,7 +164,7 @@ jobs:
   # AC10: web updates on an emulator. The app (commit aaaaaaa) is built to look for updates at a server on this machine instead of GitHub Pages
   # (debug build only: -PotaBase, PQ_OTA_TEST), and bundles with other commit ids are built and served (android/ci/ota.sh says which cases run).
   ota:
-    if: inputs.only != 'launch' && inputs.only != 'background'
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -257,7 +258,7 @@ jobs:
 
   # The frame-by-frame video export, checked with ffprobe: H.264 1080x1920, duration x 30 frames, constant 33.3 ms steps (qa/video.mjs).
   video:
-    if: inputs.only != 'launch' && inputs.only != 'background'
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -295,7 +296,7 @@ jobs:
   # API 34: no storage permission at all. The Android 9 path (permission granted up front, save.sh takes the API as its third argument) is not run:
   # the stock API 28 emulator image has WebView 69, which cannot run the app, and CI cannot update it.
   save:
-    if: inputs.only != 'launch' && inputs.only != 'background'
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     needs: apk-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -378,7 +379,7 @@ jobs:
   # a draft nudge appears (private, with a public version), a tap opens that draft (app killed, in the background, inside another draft; a deleted draft lands
   # on Home), a fresh install plans no "new designs", one unseen template plans exactly one, and the app holds no exact alarm.
   notify:
-    if: inputs.only != 'launch'
+    if: inputs.only != 'launch' && inputs.only != 'transcode'
     needs: apk-test
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -418,7 +419,7 @@ jobs:
   # (SEND_MULTIPLE + ClipData), a video; the list survives a process death without a duplicate; installed() and the chooser fallback.
   # Fixtures and the photo checks use Pillow (android/ci/sharein.py), in a virtualenv. No new workflow: this is one more job of this one.
   sharein:
-    if: inputs.only != 'launch'
+    if: inputs.only != 'launch' && inputs.only != 'transcode'
     needs: apk-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -462,7 +463,7 @@ jobs:
   # frame and the page's first frame (PNG), and fails when the mark moves by more than 1 px between them. API 24 to 30 images carry an old WebView that cannot
   # run the app: there only the launch frame and the static HTML are checked, the opening and Home on API 34.
   launch:
-    if: inputs.only != 'background'
+    if: inputs.only != 'background' && inputs.only != 'transcode'
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -512,7 +513,7 @@ jobs:
           retention-days: 7
 
   smoke:
-    if: inputs.only != 'launch' && inputs.only != 'background'
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -549,7 +550,7 @@ jobs:
 
   # B-041: a swipe that starts on a photo thumbnail or a pill in an editor sheet scrolls on the FIRST swipe (real Android input, `adb shell input swipe`).
   touch:
-    if: inputs.only != 'launch' && inputs.only != 'background'
+    if: inputs.only != 'launch' && inputs.only != 'background' && inputs.only != 'transcode'
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
