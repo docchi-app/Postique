@@ -2,7 +2,7 @@
 Spec: `touch-text-fixes.md` (B1-B5). Built in `src/ui/Editor.tsx`. LiveCanvas, WordBox, WordTools, useAgain, back.ts and the
 four word functions of the other session are untouched. No app change since builder D.
 
-## Older checks (360), compared with main
+## Older checks (360; word-turn, size, slides, drag also 412), compared with main
 Green: word-drag 43/43, word-turn (hands, twist, sheet), word-size (hands, sheet, mixed, live), word-slides (undo, ten, locked),
 word-creator cr-newin (hands, play, shared, locked), back, undo.
 Changed, only for B1/B5 (how the words get selected; what is expected of the drag, undo and saved picture is as before):
@@ -21,4 +21,8 @@ SHOTS writes selected, typing, let go (b6).
 `android/ci/touch.sh` part 3 has the real-keyboard steps. `bash -n` only: never run; the lead runs android.yml.
 
 ## Left
-- The full keyboard runs (360 three times, 412 once): see the lead message for the result.
+- Nothing of the brief is left. android.yml has not run.
+
+## Keyboard runs (all green, no retries)
+360 three times in a row and 412 once: single 49/49 (~3.5-4 min), carousel 54/54 (~4 min), Creator 50/50 (~5 min).
+About 13 minutes a width, two widths run side by side.
