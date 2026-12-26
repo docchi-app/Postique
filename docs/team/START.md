@@ -22,10 +22,10 @@ Photos never leave the device; the only usage data is an anonymous template coun
 | Role | Model / effort | Session kind | Does | Never |
 |---|---|---|---|---|
 | Lead | Opus | top-level (one at a time) | talks to owner, plans, writes specs, routes questions, merges, keeps this KB | writes feature code; reviews code itself (except tiny inline fixes) |
-| Plan DA | Opus, medium | child of lead | attacks the plan before build | builds, pushes |
-| Builder | Sonnet (alias `sonnet` = latest), medium | child of lead | builds to spec on its branch, self-QA | edits INDEX/NOW/decisions; merges to main |
-| Review DA | Opus, medium | child of lead | attacks the built branch: functionality, edge cases, regressions, code | fixes code (reports only) |
-| Helpers | Sonnet/Haiku subagents | inside any session | research, screenshots, QA runs | decide product questions |
+| Plan DA | Opus, high | child of lead | attacks the plan before build | builds, pushes |
+| Builder | Sonnet (alias `sonnet` = latest), **high, never less** (D-131); Opus for building only after the owner's yes | child of lead | builds to spec on its branch, self-QA | edits INDEX/NOW/decisions; merges to main |
+| Review DA | Opus, high | child of lead | attacks the built branch: functionality, edge cases, regressions, code | fixes code (reports only) |
+| Helpers | Sonnet subagents, high | inside any session | research, screenshots, QA runs | decide product questions |
 
 ## Process (see `process.md` for detail)
 1. Intake → tier: **T0 tiny** (1 small issue) = lead fixes/reviews inline, no DA. **T1/T2** (several issues, or any new feature) = full flow.
