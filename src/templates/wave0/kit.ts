@@ -135,14 +135,7 @@ export function rise(ctx: CanvasRenderingContext2D, p: number, lift: number, dra
   ctx.restore();
 }
 
-/** A seeded random stream, so paper fibres and dot jitter look the same every frame. */
-export function seeded(seed: number) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+export { seeded } from './seeded';
 
 /** Darkens or lightens a #RRGGBB colour: k < 0 darker, k > 0 lighter (−1…1). */
 export function shade(hex: string, k: number) {
