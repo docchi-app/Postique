@@ -97,6 +97,9 @@ type Props = {
   audioStart?: number;
 };
 
+/** A swipe of the strip by speed: lifted within this time, after going at least this far. */
+const FLICK_MS = 350;
+const FLICK_PX = 30;
 /** The editor's sheet is moving: the picture sits still (its last frame is scaled by CSS) for a moment so the move is not competing with drawing. */
 let holdUntil = 0;
 /** QA only (localStorage['postique.dev.hooks'] = '1'): the time of the frame being drawn is published on the canvas (data-t), for qa/music-editor.mjs. */
@@ -1137,7 +1140,7 @@ export function LiveCanvas({
       const drag = words.press(at.x, at.y);
       if (drag) word.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: seen().w / (c.getBoundingClientRect().width || 1), dx: 0, dy: 0, on: false, raf: 0, drag };
     }
-    const g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
+    const g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, lastX: e.clientX, lastT: e.timeStamp, vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
     if (!stillRef.current) g.timer = window.setTimeout(() => {
       if (gest.current === g && !g.dragging) {
         g.held = true;
@@ -1185,7 +1188,8 @@ export function LiveCanvas({
       if (cx < lo) cx = lo - (lo - cx) * 0.35;
       else if (cx > hi) cx = hi + (cx - hi) * 0.35;
       drag.current.cx = cx;
-      const now = performance.now();
+      // The finger's own time, not the app's: while the app is drawing, a whole flick arrives at once and late.
+      const now = e.timeStamp;
       const dt = Math.max(1, now - g.lastT);
       g.vx = g.vx * 0.6 + ((-(e.clientX - g.lastX) * unitsPerPx) / dt) * 1000 * 0.4;
       g.lastX = e.clientX;
@@ -1221,7 +1225,14 @@ export function LiveCanvas({
       const cam0 = cam.current;
       // Snap to the nearest slide, leaning the way the finger was flicking.
       const lean = Math.max(-SLIDE_W * 0.6, Math.min(SLIDE_W * 0.6, g.vx * 0.12));
-      const idx = Math.max(0, Math.min(pages - 1, Math.round((drag.current.cx + lean - SLIDE_W / 2) / SLIDE_W)));
+      // Counted from the slide the post is on, not from where the strip is: it may still be on its way there from the last swipe.
+      const from = slideRef.current;
+      const gone = (-(e.clientX - g.x) * lastView.current.w) / (ref.current!.getBoundingClientRect().width || 1) / SLIDE_W;
+      let to = Math.round(from + gone + lean / SLIDE_W);
+      // A flick, or a drag of a third, that still goes its way when the finger lifts is a swipe, however little the app saw of it.
+      const flick = e.timeStamp - g.t < FLICK_MS && Math.abs(e.clientX - g.x) > FLICK_PX;
+      if (to === from && e.type !== 'pointercancel' && (flick || Math.abs(gone) > 1 / 3) && g.vx * gone >= 0) to += Math.sign(gone);
+      const idx = Math.max(0, Math.min(pages - 1, to));
       cam0.cx = drag.current.cx;
       cam0.vx = g.vx;
       cb.current.onSlide?.(idx);

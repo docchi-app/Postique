@@ -3,14 +3,14 @@
  * Parts: the owner's own steps; each gesture with its end lost, cancelled or cut by the app going away; capture refused; a seeded
  * random mix. After every step the "alive" test: a swipe turns the slide, a tap selects the words, the handle turns them.
  * URL=<server> node qa/touch-mix.mjs. W=360|412 one width (CI: a job each), STEPS=100 mix steps a width (300 by hand), SEED=1 first seed,
- * PARTS=owner,ends,cap,draft,mix
+ * PARTS=owner,ends,cap,draft,hands,mix
  */
 import { launch, openCard, addPhotos, URL_ } from './drafts-lib.mjs';
 
 const STEPS = +(process.env.STEPS || 100);
 const SEED = +(process.env.SEED || 1);
 const LANES = 4;
-const PARTS = (process.env.PARTS || 'owner,ends,cap,draft,mix').split(',');
+const PARTS = (process.env.PARTS || 'owner,ends,cap,draft,hands,mix').split(',');
 const SIZES = [[360, 640], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
 let fails = 0;
 let checks = 0;
@@ -132,6 +132,7 @@ async function phone(w, h) {
    * the selecting itself is always done by a tap on the picture.
    */
   const find = async () => {
+    await tool(2); // (a tap at an old place may have picked a photo)
     await page.evaluate(() => document.querySelector('.v2 [data-key]')?.focus());
     const s = await until((x) => x.ring, 1000);
     await blur();
@@ -444,6 +445,58 @@ const carried = (w) => async (p) => {
   report(`${w} lost swipe then a short swipe`, b.slide === 1 ? [] : [`slide 1->${b.slide}`]);
 };
 
+/**
+ * Swipes as a hand makes them: one after the other while the strip still moves (each must count), while the app is busy, slowly, and
+ * there and back.
+ */
+const hands = (w) => async (p) => {
+  const bad = [];
+  const go = async (name, from, to, act) => {
+    await p.fresh();
+    await p.tool(2);
+    await p.goTo(from);
+    await p.still();
+    const s = await p.st();
+    const y = s.pv.t + s.pv.h * 0.3;
+    await act(s, y);
+    await p.until((x) => x.slide === to, 900);
+    // (it stays there)
+    await p.pause(500);
+    const b = await p.st();
+    if (b.slide !== to) bad.push(`${name}: slide ${from}->${b.slide}, not ${to}`);
+  };
+  const flick = async (s, y, dx, n = 3) => {
+    await p.put(0, s.pv.x - dx / 2, y);
+    await p.glide(0, dx, 0, n);
+    await p.lift(0);
+  };
+  // the app is drawing while the finger flicks: it hears of the whole flick at once, late
+  const busy = (ms) => p.page.evaluate((t) => void setTimeout(() => { for (const e = performance.now() + t; performance.now() < e; ); }, 0), ms);
+  // (nor does the finger wait for the app to answer)
+  const unheard = async (s, y, dx) => {
+    const x = s.pv.x - dx / 2;
+    const sent = [p.put(0, x, y)];
+    for (let i = 1; i <= 4; i++) await new Promise((r) => setTimeout(r, 25)), sent.push(p.mv(0, x + (dx * i) / 4, y));
+    sent.push(p.lift(0));
+    await Promise.all(sent);
+  };
+  for (const d of [-1, 1]) await go(`flick ${d < 0 ? 'on' : 'back'} while the app is busy`, 1, 1 - d, async (s, y) => (await busy(260), await unheard(s, y, 80 * d)));
+  await go('two quick swipes', 0, 2, async (s, y) => (await flick(s, y, -120), await flick(s, y, -120)));
+  await go('three quick swipes', 0, 3, async (s, y) => (await flick(s, y, -120), await flick(s, y, -120), await flick(s, y, -120)));
+  const drag = (part, back = 0) => async (s, y) => {
+    await p.put(0, s.pv.x + 60, y);
+    for (let i = 1; i <= 8; i++) await p.mv(0, s.pv.x + 60 - (s.pv.w * part * i) / 8, y), await p.pause(50);
+    for (let i = 1; i <= 8 && back; i++) await p.mv(0, s.pv.x + 60 - s.pv.w * (part - (back * i) / 8), y), await p.pause(50);
+    // held still before the lift, so it is no flick
+    for (let i = 0; i < 5; i++) await p.mv(0, s.pv.x + 60 - s.pv.w * (part - back) - (i % 2), y), await p.pause(50);
+    await p.lift(0);
+  };
+  await go('a slow drag of two fifths', 1, 2, drag(0.4));
+  await go('a slow drag of a fifth', 1, 1, drag(0.2));
+  await go('there and back again', 1, 1, drag(0.45, 0.4));
+  report(`${w} swipes of a hand`, bad);
+};
+
 /** Capture refused (the finger is gone already): nothing may stay half open. */
 const refused = (w, g) => async (p) => {
   await p.fresh();
@@ -525,6 +578,7 @@ for (const [w, h] of SIZES) {
     for (const g of ['turn', 'word', 'pinch']) jobs.push(matrix(w, g, 'lost', { single: true }));
     jobs.push(carried(w));
   }
+  if (PARTS.includes('hands')) jobs.push(hands(w));
   if (PARTS.includes('cap')) for (const g of ['pinch', 'word', 'turn', 'swipe']) jobs.push(refused(w, g));
   if (PARTS.includes('draft')) for (const g of ['turn', 'word', 'pinch']) for (const e of ['up', 'cancel', 'lost', 'hidden']) jobs.push(draft(w, g, e));
   if (PARTS.includes('mix')) {
