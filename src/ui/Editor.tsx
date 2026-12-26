@@ -121,6 +121,12 @@ function mustFill(d: Draft, shown: number, filled: number): number {
 }
 
 /** The Words boxes in order. Creator: the item's own words first (name, price), and no order title or steps until the post has that slide. */
+/** The words' text box that has the focus. */
+const typingBox = () => {
+  const a = document.activeElement as HTMLElement | null;
+  return a?.dataset.key && a.closest('.v2') ? a : null;
+};
+
 function wordFields(d: Draft) {
   const all = fieldsOf(d);
   if (!d.creator) return all;
@@ -994,7 +1000,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
 
   const go = (n: number) => {
     const next = Math.max(0, Math.min(pages - 1, n));
-    if (next !== slide) haptic();
+    if (next !== slide) {
+      haptic();
+      letGo();
+    }
     setSlide(next);
   };
   // A layout with fewer slides can leave the person past the end.
@@ -1078,7 +1087,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const [gridReady, setGridReady] = useState(false);
   const [sub, setSub] = useState<Sub>(d.tpl.beat ? 'reel' : d.tpl.layouts ? 'layout' : 'filter');
   const [sel, setSel] = useState<number | null>(null);
-  const [wordKey, setWordKey] = useState<string | null>(null);
+  /**
+   * The words. `picked`: ring and handles; `typing`: their text box has the keyboard. In `none` nothing is selected and
+   * `key` is only where the panel stands.
+   */
+  const [wsel, setWsel] = useState<{ at: 'none' | 'picked' | 'typing'; key: string | null }>({ at: 'none', key: null });
   // Swap, waiting for the other photo: the one it was asked for. Choosing anything else lets it go.
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const swapping = sel !== null && swapFrom === sel;
@@ -1101,8 +1114,6 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (real.length > 2) return setSwapFrom(sel);
     swap(sel!, real.find((i) => i !== sel) ?? order[(order.indexOf(sel!) + 1) % order.length]);
   };
-  /** Carousels: the words tapped on the picture or in their text box, until the strip moves (see `held`). */
-  const [heldKey, setHeldKey] = useState<string | null>(null);
   const [replay, setReplay] = useState({ k: 0, from: 0 });
   const [desktop, setDesktop] = useState(() => window.matchMedia?.('(min-width: 900px)').matches ?? false);
   const [vv, setVv] = useState({ h: window.innerHeight, top: 0 });
@@ -1258,6 +1269,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const vp = window.visualViewport;
     let base = window.innerHeight;
     let baseW = window.innerWidth;
+    // A text box had the keyboard. Android can hide it and leave the focus: the box gives it up then, or a tap would not bring it back.
+    let up = false;
+    let late = 0;
     const measure = () => {
       const h = vp?.height ?? window.innerHeight;
       // A rotation or a resize of the window starts the "tallest height seen" over: it is only a reference for the keyboard.
@@ -1271,7 +1285,15 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       const top = vp?.offsetTop ?? 0;
       // The same numbers keep the same object: a focus change on a button must not re-render the whole editor.
       setVv((v) => (v.h === h && v.top === top ? v : { h, top }));
-      setKb(typing && h < base - 140);
+      const short = h < base - 140;
+      clearTimeout(late);
+      if (typing && short) setKb(true);
+      // Left the box with the keyboard still there: the layout waits for it to go, so nothing is squeezed into the short screen.
+      else if (short) late = window.setTimeout(() => setKb(false), 300);
+      else setKb(false);
+      const was = up;
+      up = short && (was || !!typingBox());
+      if (was && !short) typingBox()?.blur();
     };
     measure();
     vp?.addEventListener('resize', measure);
@@ -1280,6 +1302,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     document.addEventListener('focusin', measure);
     document.addEventListener('focusout', measure);
     return () => {
+      clearTimeout(late);
       mq.removeEventListener('change', on);
       vp?.removeEventListener('resize', measure);
       vp?.removeEventListener('scroll', measure);
@@ -1338,6 +1361,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     haptic();
     holdDraw(450);
     setCoach(false);
+    if (again || t !== 'words') letGo();
     if (t === tool && open && again && !desktop && !howOpen) {
       setOpen(false);
       setDetent('half');
@@ -1356,8 +1380,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     setStrengthOpen(false);
     setTab(sb === 'layout' ? 'layout' : sb === 'filter' || sb === 'reel' ? 'filter' : sb === 'colour' ? 'colour' : 'text');
   };
-  useBack(open && !desktop, () => (setOpen(false), setDetent('half'), setHowOpen(false)));
-  useBack(open && !desktop && detent === 'full', () => setDetent('half'));
+  // A sheet pulled up after words were selected lies on top of them: the words still go first.
+  useBack(open && !desktop, () => stepWords() || (setOpen(false), setDetent('half'), setHowOpen(false)));
+  useBack(open && !desktop && detent === 'full', () => stepWords() || setDetent('half'));
   useBack(howOpen, () => setHowOpen(false));
   // Creator R1 mount (owner B): a Creator draft has its own tool bar (Photos · Words · Look, + Music on the Offer Reel) and Look panel.
   // Creator fonts load on the first Creator draft that opens (never for Personal); the preview redraws once they are in.
@@ -1384,29 +1409,60 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     () => wordFields(d).map((f) => f.key).filter((k) => !d.creator || (!wordHidden(d, k) && !(isOptional(d, k) && !isShown(d, k)))),
     [d.tpl, d.seq, d.creator, d.text], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const wordKeyOk = wordKey && wordKeys.includes(wordKey) ? wordKey : (wordKeys[0] ?? null);
+  const wordsOpen = tool === 'words' && open;
+  const wordKeyOk = wsel.at !== 'none' && wsel.key && wordKeys.includes(wsel.key) && wordsOpen && !whole ? wsel.key : null;
+  /** Something is selected that a tap outside, or Back, lets go of. An emptied field that is not being typed in has no ring. */
+  const chosen = wsel.at === 'typing' || (wsel.at === 'picked' && !!wordKeyOk && !!d.text[wordKeyOk]?.trim());
+  const letGo = () => {
+    // First: the box's own blur would leave the words picked.
+    setWsel((w) => (w.at === 'none' ? w : { at: 'none', key: w.key }));
+    typingBox()?.blur();
+  };
+  /** Back, one step: the keyboard, then the selection. False when there was neither. */
+  const stepWords = () => {
+    const box = typingBox();
+    if (box) box.blur();
+    else if (chosen) letGo();
+    else return false;
+    return true;
+  };
+  useBack(chosen, stepWords);
   const followItem = (k: string) => {
     if (!d.creator || !k.includes('.')) return;
     const at = wordItems(d).findIndex((it) => k.startsWith(it.id + '.'));
     if (at >= 0) setCrItem(at);
   };
-  const focusWord = (k: string) => {
+  const chooseWords = (k: string, at: 'picked' | 'typing') => {
     if (d.text[k]?.trim()) wordsWere.current[k] = d.text[k];
-    setWordKey(k);
-    setHeldKey(k);
+    setWsel({ at, key: k });
     // the item chips follow the box being typed in (the arrows walk every item's boxes)
     followItem(k);
     if (seqOn) {
-      const at = pageOfKey(d, k);
-      if (at >= 0 && at !== slide) setSlide(at);
+      const on = pageOfKey(d, k);
+      if (on >= 0 && on !== slide) setSlide(on);
     }
+  };
+  /** Selects words without the keyboard; other words that had it give it up. Same words, already selected: nothing changes. */
+  const setWordKey = (k: string) => {
+    const box = typingBox();
+    if (box && box.dataset.key !== k) box.blur();
+    setWsel((w) => (w.key === k && w.at !== 'none' ? w : { at: 'picked', key: k }));
+  };
+  /** The keyboard for these words. Its box is focused at once when it is on screen, else after the next render. */
+  const typeInBox = (k: string) => {
+    const el = document.querySelector<HTMLElement>(`.v2 [data-key="${k}"]`);
+    if (!wordsOpen || !el?.getClientRects().length) {
+      focusAfter.current = k;
+      return chooseWords(k, 'picked');
+    }
+    // Focused already and no keyboard: only a new focus brings one.
+    if (el === document.activeElement && !kb) el.blur();
+    el.focus();
   };
   const moveWord = (delta: number) => {
     haptic();
-    const i = wordKeys.indexOf(wordKeyOk ?? '');
-    const nk = wordKeys[(i + delta + wordKeys.length) % wordKeys.length];
-    focusAfter.current = nk;
-    focusWord(nk);
+    const i = wordKeys.indexOf(wsel.key ?? '');
+    typeInBox(wordKeys[(i + delta + wordKeys.length) % wordKeys.length]);
   };
   useEffect(() => {
     const k = focusAfter.current;
@@ -1414,21 +1470,26 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     focusAfter.current = null;
     document.querySelector<HTMLElement>(`.v2 [data-key="${k}"]`)?.focus();
   });
-  // Swiping to another slide while on Words moves the box to that slide's words.
+  // Swiping to another slide lets go of the words, and on Words moves the panel to that slide's words.
   useEffect(() => {
-    if (!seqOn || tool !== 'words') return;
-    // The box moved to words of another slide, and the strip followed: they stay the ones.
-    if (wordKey && pageOfKey(d, wordKey) === slide) return;
-    // Creator: so do words this slide shows as well.
-    if (wordKey && isShared(wordKey) && findHomes(slide).some((b) => fieldOfKey(b.key) === wordKey)) return;
-    setHeldKey(null);
+    if (!seqOn) return;
+    const at = wsel.key;
+    // The box moved to words of another slide, and the strip followed: they stay the ones. Creator: so do words this slide shows as well.
+    if (at && (pageOfKey(d, at) === slide || (isShared(at) && findHomes(slide).some((b) => fieldOfKey(b.key) === at)))) return;
+    letGo();
+    if (tool !== 'words') return;
     const here = (d.creator ? wordKeys : fieldsOf(d).map((x) => x.key)).filter((k) => pageOfKey(d, k) === slide);
     // Several items on one slide: the one the list is on, if it is here.
     const k = here.find((x) => crAll[crCur] && x.startsWith(crAll[crCur].id + '.')) ?? here[0];
-    if (!k || k === wordKey) return;
-    setWordKey(k);
+    if (!k || k === at) return;
+    setWsel({ at: 'none', key: k });
     if (d.creator) followItem(k);
   }, [slide]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Closing Words, the whole strip, another design or another format: nothing stays selected.
+  useEffect(() => {
+    if (!wordsOpen || whole) letGo();
+  }, [wordsOpen, whole]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => letGo(), [d.tpl.id, d.creator?.fmt]); // eslint-disable-line react-hooks/exhaustive-deps
   // A tap on the picture: on a word it opens Words at that box; on a photo, Photos with that photo picked (an empty spot goes straight to the picker).
   const [tapPlay, setTapPlay] = useState(0);
   // Words that can be dragged (stories, single posts and, one slide at a time, `defineSeq` carousels and Creator posts). `homes`: where the template puts each field's words, measured a moment after an edit.
@@ -1453,7 +1514,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const placeKey = (key: string) => (placing && isShared(key) ? `${key}@${pgs[wordSlide]?.[0]?.kind ?? 'head'}` : key);
   /** The tool row of the selected words at the top of the panel, with Put back under it; the row stands above the text box. */
   const showTools = () => {
-    const row = document.querySelector('.v2 .w-tools');
+    const row = document.querySelector('.v2 .w-tools') ?? document.querySelector('.v2 .words [data-at]');
     // Only the panel scrolls: scrollIntoView would push the whole screen up too.
     const panel = row?.closest('.a-scroll');
     if (row && panel) panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 4;
@@ -1462,17 +1523,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const whyLocked = (key: string) => (isOnPrint(wordInput, key) ? s.wordsOnPrint : s.wordsFixed);
   /** By the key of a box, as everything that asks for a place. */
   const placeNow = (key: string) => (isLocked(key) ? undefined : placeOf(d, key));
-  const wordsOpen = tool === 'words' && open;
   /** Slides to turn. A Creator post of one slide has none: its words answer like those of a single post. */
   const strip = seqOn && pages > 1;
-  /**
-   * The words a finger on the picture changes. Single posts: the ones Words is open at. Carousels: only after a tap on them or on
-   * their text box, until the strip moves, so a swipe that starts on a big title still turns the slide.
-   */
-  const held = wordsOpen && !whole && !!d.text[wordKeyOk ?? '']?.trim() && (!strip || (heldKey === wordKeyOk && wordSlide === slide));
-  useEffect(() => {
-    if (!wordsOpen || whole) setHeldKey(null);
-  }, [wordsOpen, whole]);
+  /** The words a finger on the picture changes: the selected ones, on the slide they are on. */
+  const held = !!d.text[wordKeyOk ?? '']?.trim() && (!strip || wordSlide === slide);
   const picked = placing && d.text[wordKeyOk ?? '']?.trim() ? homes.find((b) => fieldOfKey(b.key) === wordKeyOk) : undefined;
   /** The selected words that can be changed now: with Words open, and not on a shape of their own. */
   const own = picked && wordsOpen && !isLocked(picked.key) ? picked : undefined;
@@ -1480,10 +1534,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const onMany = !!own && isShared(fieldOfKey(own.key)) && slidesOfKey(wordInput, own.key).length > 1;
   // Other words picked, Words opened or the keyboard gone: once the panel has come to rest.
   useEffect(() => {
-    if (!own?.key || kb) return;
+    if (!wordsOpen || !wsel.key || kb) return;
     const id = window.setTimeout(showTools, 380);
     return () => clearTimeout(id);
-  }, [own?.key, kb]);
+  }, [own?.key, wsel.key, wordKeyOk, kb]); // eslint-disable-line react-hooks/exhaustive-deps
   /** A finger has let go of words: the draft changes once. `boxes`: the words of every field, with the new place. */
   const dropWords = (key: string, now: Placed | undefined, boxes: Words[]) => {
     set((x) => ({ ...x, edit: withPlace(x, key, now) }));
@@ -1609,17 +1663,15 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const ownRange = useMemo(() => (own ? sizeRange(wordInput, own.key) : null), [homesAt, own?.key, ownWidth]); // eslint-disable-line react-hooks/exhaustive-deps
   const sizeTo = (n: number) => {
     if (!own || !ownRange) return;
-    setHeldKey(fieldOfKey(own.key));
     const p = resized(sizeFrom.current ?? wordInput, own.key, n, ownRange);
     if (p) set((x) => ({ ...x, edit: withPlace(x, own.key, p) }));
   };
   const turnTo = (n: number) => {
     if (!own) return;
-    setHeldKey(fieldOfKey(own.key));
     const p = turned(own, placeOf({ ...d, edit: (sizeFrom.current ?? wordInput).edit }, own.key), n);
     set((x) => ({ ...x, edit: withPlace(x, own.key, p) }));
   };
-  const lineUp = (al: 'left' | 'center' | 'right') => own && (haptic(), setHeldKey(fieldOfKey(own.key)), set((x) => ({ ...x, edit: withPlace(x, own.key, linedUp(own, placeNow(own.key), al)) })));
+  const lineUp = (al: 'left' | 'center' | 'right') => own && (haptic(), set((x) => ({ ...x, edit: withPlace(x, own.key, linedUp(own, placeNow(own.key), al)) })));
   /** The last words of each field before it was emptied, for Put back. */
   const wordsWere = useRef<Record<string, string>>({});
   const removeWords = (key: string) => {
@@ -1690,19 +1742,25 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const lang = copySetOf(d.tpl, d.text, layoutOf(d.tpl, d.grid?.layout), d.seq);
     editText(key, wordsWere.current[key] ?? copyText(d.tpl, lang === 'hinglish' ? lang : 'en', layoutOf(d.tpl, d.grid?.layout), d.seq)[key] ?? '');
   };
+  const boxLeft = (k: string) => setWsel((w) => (w.at === 'typing' && w.key === k ? { at: 'picked', key: k } : w));
   const tapWords = (ux: number, uy: number) => {
+    // The first tap selects; a tap on the selected words brings the keyboard. Empty words have no ring to show: they type at once.
     const typeIn = (key: string) => {
       haptic();
+      const again = wordKeyOk === key;
       pickTool('words', false);
-      focusAfter.current = key;
-      focusWord(key);
+      if (again || !d.text[key]?.trim()) typeInBox(key);
+      else {
+        setWordKey(key);
+        chooseWords(key, 'picked');
+        measureHomes(); // the ring at once, not after the pause for typing
+      }
       return true;
     };
     // The slide under the finger: the strip may still be gliding.
     const on = seqOn ? Math.max(0, Math.min(pages - 1, Math.floor(ux / SLIDE_W))) : 0;
     const own = placing && wordAt(findHomes(on), placeNow, ux - on * SLIDE_W, uy, wordsOpen && wordKeyOk ? placeKey(wordKeyOk) : null);
     if (own && (!d.creator || wordKeys.includes(fieldOfKey(own.key)))) {
-      if (seqOn) measureHomes(); // the ring at once, not after the pause for typing
       return typeIn(fieldOfKey(own.key));
     }
     const norm = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
@@ -1749,8 +1807,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   goRef.current = (to) => {
     if ('key' in to) {
       pickTool('words', false);
-      focusAfter.current = to.key;
-      return focusWord(to.key);
+      return typeInBox(to.key);
     }
     setCrItem(to.item);
     pickTool('photos', false);
@@ -1882,6 +1939,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       scrolledFor.current = null;
       return;
     }
+    if (!wordKeyOk) setActiveBox(null);
     const measure = () => placing && measureHomes();
     // Words measured before their font came in are measured again.
     document.fonts?.addEventListener('loadingdone', measure);
@@ -2191,7 +2249,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                       )}
                       {!kb && wordKeyOk === f.key && onMany && <p className="hint w-many">{s.wordsOnMany}</p>}
                       {/* htmlFor: a tap on the name goes to the box, never to the switch or Put back, which stand before it */}
-                      <label htmlFor={`${wordId}-${f.key}`} className={'field' + (wordKeyOk === f.key ? ' cur' : '') + (off ? ' off' : '')} style={{ '--i': i } as CSSProperties}>
+                      <label htmlFor={`${wordId}-${f.key}`} className={'field' + (wordKeyOk === f.key || (kb && wsel.key === f.key) ? ' cur' : '') + (off ? ' off' : '')} data-at={wsel.key === f.key || undefined} style={{ '--i': i } as CSSProperties}>
                         <span>{lang === 'hi' ? f.labelHi : f.label}</span>
                         {placing && wordKeyOk === f.key && isLocked(f.key) && <em className="w-fixed">{whyLocked(f.key)}</em>}
                         {placing && wordKeyOk === f.key && (placeNow(placeKey(f.key)) || (!d.text[f.key]?.trim() && wordsWere.current[f.key] && !isLocked(f.key))) && (
@@ -2217,7 +2275,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                             placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             data-key={f.key}
                             style={face}
-                            onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
+                            onFocus={(e) => (chooseWords(f.key, 'typing'), setCaret(e.currentTarget.selectionStart ?? 0))}
+                            onBlur={() => boxLeft(f.key)}
                             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
                             onChange={(e) => (setCaret(e.target.selectionStart ?? 0), editText(f.key, e.target.value.replace(/\r\n?/g, '\n').replace(/\n/g, takesEnter(d.tpl.id, f) ? '\n' : ' ')))}
                           />
@@ -2231,7 +2290,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                             autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
                             data-key={f.key}
                             style={face}
-                            onFocus={(e) => (focusWord(f.key), setCaret(e.currentTarget.selectionStart ?? 0))}
+                            onFocus={(e) => (chooseWords(f.key, 'typing'), setCaret(e.currentTarget.selectionStart ?? 0))}
+                            onBlur={() => boxLeft(f.key)}
                             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
                             onPaste={(e) => {
                               // a one-line input would glue pasted lines together ("chaiand"): a break becomes a space
@@ -2414,6 +2474,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
               replayFrom={replay.from}
               onTapAt={(ux, uy) => {
                 const hit = tapWords(ux, uy);
+                // With something selected, a tap that misses the words only lets go: no photo is picked, no picker opens.
+                if (!hit && chosen) return letGo(), true;
                 // words that can be moved are picked, not played: the clip would lie over them
                 if (!(placing && hit)) setTapPlay((k) => k + 1);
                 return hit;
@@ -2431,7 +2493,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
               }}
               onHold={setHolding}
               onTapSlot={tapSlot}
-              words={placing && !whole ? { still: held, press: pressWord, pinch: pinchWords, hand: handFingers, live: wordStore.get, onStrip: () => setHeldKey(null) } : undefined}
+              words={placing && !whole ? { still: held || (wordsOpen && !strip && !whole), press: pressWord, pinch: pinchWords, hand: handFingers, live: wordStore.get, onStrip: () => setWsel((w) => (w.at === 'picked' ? { at: 'none', key: w.key } : w)) } : undefined}
               panSlot={movable ? sel! : undefined}
               onPan={setPan}
               onPanning={(on) => {
@@ -2482,7 +2544,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 {own && held && <WordHandles key={'h' + own.key} store={wordStore} box={((r) => ({ ...r, x: r.x + wordSlide * SLIDE_W }))(placedBox(own, placeNow(own.key)))} turn={placeNow(own.key)?.r} sides={hasSides(d.tpl, own.key)} view={{ x: vx, y: vy, w: vw, dx: wordSlide * SLIDE_W }} grab={grabWords} onTap={tapWords} hand={handFingers} />}
               </WordBox>
             )}
-            {!placing && !whole && activeBox && wordsOpen && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}
+            {!placing && !whole && activeBox && wordKeyOk && <div ref={ringRef} className="v2-outline" style={boxStyle(activeBox, 4)}><i key={wordKeyOk} className="v2-ping" /></div>}
             {!whole && introBoxes.map((b, i) => <div key={i} className="v2-intro" style={boxStyle(b, 6)} />)}
             {!whole && tool !== 'words' && introPhotos.map((b, i) => <div key={'p' + i} className="v2-intro photo" style={b} />)}
           </div>
@@ -2646,7 +2708,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       {loadError && <p className="warn photo-error">{s.photoError}</p>}
     </>
   );
-  const keepFocus = d.creator ? (ev: { preventDefault: () => void }) => ev.preventDefault() : undefined;
+  // The arrows and the tick must not take the focus: the layout would change under the finger.
+  const keepFocus = (ev: { preventDefault: () => void }) => ev.preventDefault();
+  /** The words of the one row above the keyboard; it stays while the keyboard is still going. */
+  const soloKey = wordKeyOk ?? wsel.key;
   const wordsPanel = (
     <div className={'words' + (wordSolo ? ' solo' : '') + (d.creator ? ' cr' : '')}>
       {wordSolo && (
@@ -2661,16 +2726,16 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         </button>
       )}
       {/* A Creator post: the header row over the input is "Name · line n of m" with the fit chip (creator/tools.tsx, screens 29-30) */}
-      {wordSolo && cr && wordKeyOk && (() => {
-        const f = fields.find((x) => x.key === wordKeyOk);
+      {wordSolo && cr && soloKey && (() => {
+        const f = fields.find((x) => x.key === soloKey);
         let line: { at: number; of: number } | undefined;
-        if (wordLines && wordLines.key === wordKeyOk) {
-          const v = d.text[wordKeyOk] ?? '';
+        if (wordLines && wordLines.key === soloKey) {
+          const v = d.text[soloKey] ?? '';
           const r = normTxt(v.slice(0, caret)).length / Math.max(1, normTxt(v).length);
           const at = wordLines.ends.findIndex((e) => r <= e + 1e-9);
           line = { at: at < 0 ? wordLines.ends.length : at + 1, of: wordLines.ends.length };
         }
-        return wordsMeter(d, wordKeyOk, { label: f ? (lang === 'hi' ? f.labelHi : f.label) : '', line, lineOf: t2.lineOf });
+        return wordsMeter(d, soloKey, { label: f ? (lang === 'hi' ? f.labelHi : f.label) : '', line, lineOf: t2.lineOf });
       })()}
       {wordSolo && !cr && wordLines && wordLines.key === wordKeyOk && (() => {
         const v = d.text[wordKeyOk] ?? '';
@@ -2689,7 +2754,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         );
       })()}
       {wordSolo && (
-        <button className="wdone round" onClick={() => (document.activeElement as HTMLElement | null)?.blur()} aria-label={t2.howGot}>
+        <button className="wdone round" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => (document.activeElement as HTMLElement | null)?.blur()} aria-label={t2.howGot}>
           ✓
         </button>
       )}
@@ -3446,11 +3511,17 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           ↻
         </button>
         {/* Creator R1 (D): the header button of a Creator post is "Share" and opens the Share sheet by target (screens 18/19); Personal keeps "Preview". */}
-        <button className="v2-preview" onClick={() => (haptic(), cta ? onExport() : (mctx.m && unlockAudio(), setPreviewOpen(true)))}>
+        <button className="v2-preview" onClick={() => (haptic(), letGo(), cta ? onExport() : (mctx.m && unlockAudio(), setPreviewOpen(true)))}>
           {cta ? cta.label : t2.preview}
         </button>
       </header>
-      <div className="v2-stage" ref={outerRef}>
+      {/* The dark round the picture lets go too. While something is selected a touch here takes no focus from the box: the layout would move before the click. */}
+      <div
+        className="v2-stage"
+        ref={outerRef}
+        onMouseDown={(e) => chosen && e.preventDefault()}
+        onClick={(e) => chosen && !(e.target as Element).closest('.live, .w-grip, button, input, a') && letGo()}
+      >
         {/* The header is away while the keyboard is up: the arrows move onto the picture's corner. */}
         {kb && histButtons}
         <div className={'v2-fit' + (fitH ? ' hug' : '')} ref={stageRef} style={fitH ? { flex: 'none', height: fitH } : undefined}>
