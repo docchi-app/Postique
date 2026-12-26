@@ -251,8 +251,11 @@ const GROUPS = {
 
   /** B2 + B3 in the owner's orders: keyboard, one Back, tap outside, swipe; and Back until nothing is selected, then a tap outside. */
   async b6(p, on, ok) {
+    const shot = (n) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${w}-${p.key}-${n}.png` });
     await select(p.key);
+    await shot('selected');
     await type(p.key);
+    await shot('typing');
     await back();
     await keysGone();
     let s = await state();
@@ -260,6 +263,7 @@ const GROUPS = {
     await tap((await outside(p))['an empty spot'], 1100);
     s = await state();
     ok('B6 ... then a tap outside: nothing selected', letGo(s) && s.tool === 'words', say(s));
+    await shot('let-go');
     if (p.key === 'title') {
       const c = (await outside(p))['an empty spot'];
       const from = s.slide;
