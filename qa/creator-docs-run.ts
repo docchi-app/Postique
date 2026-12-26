@@ -72,6 +72,13 @@ function photo(i: number, ow: number): Img {
   return { el: c, w: c.width, h: c.height, info: { ow, oh: Math.round(ow * 1.25), state: 'done', refine: 'none', kind: 'none', faces: [], focus: { x: 0.5, y: 0.55 } } };
 }
 
+const made = new Map<string, Img>();
+/** The same photo is made once (the app keeps its shrunk copies with the photo); shrinking the same picture again for every post was nearly all of this check's time. */
+const once = (k: string, make: () => Img): Img => {
+  if (!made.has(k)) made.set(k, make());
+  return made.get(k)!;
+};
+
 const NAMES = {
   en: ['Dark chocolate truffle', 'Gulkand pista tart', 'Red velvet slice', 'Lotus Biscoff jar', 'Walnut brownie box', 'Orange poppyseed loaf', 'Banana walnut loaf', 'Marble tea cake', 'Brown butter cookies', 'Fudge brownies'],
   hi: ['दुल्हन मेहंदी', 'अरेबिक मेहंदी', 'हाथ की मेहंदी', 'फ़ेशियल', 'थ्रेडिंग', 'वैक्सिंग', 'हेयर स्पा', 'मैनीक्योर', 'पेडीक्योर', 'ब्लीच'],
@@ -99,8 +106,12 @@ function drawCheck(doc: TemplateDoc, base: Template, c: Combo) {
   const state: CreatorState = { job: doc.job, fmt: doc.format as Fmt, look, type, perFrame: c.per, show: {} };
   const fixedN = doc.items.fixed ?? 0;
   // F3: a Customer love photo is a chat screenshot (red header band, blue input bar), a Before / after item is a pair of photos (before, after)
-  const shotOf = (i: number) => (doc.job === 'cr-love' ? chatShot(i, hi ? 'hi' : kit.lang === 'hinglish' ? 'hinglish' : 'en', kit.photoOw) : photo(i + fixedN, kit.photoOw));
-  const raw = [...Array.from({ length: fixedN }, (_, i) => photo(i, kit.photoOw)), ...(doc.items.photo === 2 ? ids.flatMap((_, i) => [baPhoto(i, false, kit.photoOw), baPhoto(i, true, kit.photoOw)]) : doc.items.photo ? ids.map((_, i) => shotOf(i)) : [])];
+  const ow = kit.photoOw;
+  const lang = hi ? 'hi' : kit.lang === 'hinglish' ? 'hinglish' : 'en';
+  const plain = (i: number) => once(`photo ${i} ${ow}`, () => photo(i, ow));
+  const pairOf = (i: number, after: boolean) => once(`ba ${i} ${after} ${ow}`, () => baPhoto(i, after, ow));
+  const shotOf = (i: number) => (doc.job === 'cr-love' ? once(`chat ${i} ${lang} ${ow}`, () => chatShot(i, lang, ow)) : plain(i + fixedN));
+  const raw = [...Array.from({ length: fixedN }, (_, i) => plain(i)), ...(doc.items.photo === 2 ? ids.flatMap((_, i) => [pairOf(i, false), pairOf(i, true)]) : doc.items.photo ? ids.map((_, i) => shotOf(i)) : [])];
   const text: Record<string, string> = {};
   // post-wide words (Offer big/title/ends/kicker, a price list heading): the doc's own placeholder lines stand in for what a person types
   for (const f of doc.fields ?? []) if (!f.optional || f.key === 'ends') text[f.key] = (f.placeholder ?? f.label)[hi ? 1 : 0];

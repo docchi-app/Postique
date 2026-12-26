@@ -36,11 +36,19 @@ function photo(i: number, ow: number): Img {
   return { el: c, w: c.width, h: c.height, info: { ow, oh: Math.round(ow * 1.25), state: 'done', refine: 'none', kind: 'none', faces: [], focus: { x: 0.5, y: 0.55 } } };
 }
 
+const made = new Map<string, Img>();
+/** The same photo is made once: the app keeps its shrunk copies with the photo, and shrinking the same picture again for every post was nearly all of this check's time. */
+const keptPhoto = (i: number, ow: number): Img => {
+  const k = `${i}|${ow}`;
+  if (!made.has(k)) made.set(k, photo(i, ow));
+  return made.get(k)!;
+};
+
 const canvas = document.createElement('canvas');
 
 function check(tpl: Template, job: JobId, fmt: Fmt, kit: Kit, look: Look, name?: string, label?: string): Verdict {
   const state: CreatorState = { job, fmt, look };
-  const raw = Array.from({ length: Math.max(1, tpl.slots) }, (_, i) => photo(i, kit.photoOw));
+  const raw = Array.from({ length: Math.max(1, tpl.slots) }, (_, i) => keptPhoto(i, kit.photoOw));
   const text = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...JOBS[job].sample(kit) };
   if (name) for (const k of JOBS[job].nameKeys) text[k] = name;
   if (label) text.label = label;
