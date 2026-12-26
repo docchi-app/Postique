@@ -269,11 +269,11 @@ const parts = {
     await p.rest(); await leave();
     const l = await recs();
     check('c: edited while the copy was written: no stray copy, the post goes on', l.length === n && l.find((r) => r.id === 'late').tpl === s.tpl, `${n} to ${l.length}`);
-    // Full: nothing changes.
-    await p.page.evaluate(async () => { const db = await import('/src/drafts/db.ts'); const [r] = await db.listDrafts(); for (let i = (await db.listDrafts()).length; i < 10; i++) await db.putDraft({ ...r, id: 'x' + i, photoIds: [], updated: 1 }); });
+    // Full of unfinished drafts ("Saved" ones would give way: swp-stuck.mjs): nothing changes.
+    await p.page.evaluate(async () => { const db = await import('/src/drafts/db.ts'); const all = await db.listDrafts(); for (const r of all) await db.putDraft({ ...r, status: 'draft' }); for (let i = all.length; i < 10; i++) await db.putDraft({ ...all[0], id: 'x' + i, status: 'draft', photoIds: [], updated: 1 }); });
     const said = await p.press(1); await leave();
     const f = await recs();
-    check('c: storage full: says so, nothing changes', f.length === 10 && f.find((r) => r.id === 'late').tpl === s.tpl && /space/.test(said), said);
+    check('c: storage full: says so, nothing changes', f.length === 10 && f.find((r) => r.id === 'late').tpl === s.tpl && /drafts are full/.test(said), said);
     check('c: no page errors', !p.errors.length, p.errors.join(' | '));
     await p.ctx.close();
   },
