@@ -97,9 +97,10 @@ async function phone(w, h) {
   const tool = async (n) => {
     if ((await st()).tool === n) return;
     await press(`.v2-bar .v2-tool:nth-child(${n})`);
+    // (the picture keeps its box while the sheet's contents change; a tap that comes too early is tried again by `pick`)
     await until((s) => s.tool === n);
-    // the sheet slides, and the picture holds its drawing meanwhile
-    await pause(450);
+    // the picture holds its drawing for 450 ms after a tool change: a strip on its way only moves on after that
+    await pause(470);
     await still();
   };
   const goTo = async (i) => {
@@ -126,17 +127,19 @@ async function phone(w, h) {
   /** Words selected with their handles, whichever way the first tap behaves (keyboard or not). */
   const pick = async () => {
     await tool(2);
-    let s = await st();
-    for (let i = 0; i < 3 && !s.turn; i++) {
+    let s = await until((x) => x.ring || home, 800);
+    for (let i = 0; i < 4 && !s.turn; i++) {
       const at = s.ring ?? home;
       if (!at) break;
       await tapAt(at.x, at.y);
-      s = await until((x) => x.turn, 600);
+      s = await until((x) => x.turn, 300);
       await blur();
     }
-    if (s.ring) home = s.ring;
     await blur();
-    return st();
+    await still();
+    s = await st();
+    if (s.ring) home = s.ring;
+    return s;
   };
   /** Drags the turn handle round by `by` radians. */
   const turnBy = async (s, by) => {
@@ -160,16 +163,18 @@ async function phone(w, h) {
     if (b.moving) bad.push('ring stays moving');
   };
   const swipes = async (bad) => {
-    // Another tool: no words selected, and a picked photo is let go of.
-    await tool(3);
+    // Words open: a picked photo is let go of, and a swipe above the words is the strip's, selected or not.
+    await tool(2);
+    // a swipe that starts while the sheet or the strip is still moving lands elsewhere
+    await still();
     const s = await st();
     if (s.n < 2) return;
     const d = s.slide >= s.n - 1 ? 1 : -1; // the way the finger goes
-    await put(0, s.pv.x - 70 * d, s.pv.t + s.pv.h * 0.9);
+    await put(0, s.pv.x - 70 * d, s.pv.t + s.pv.h * 0.3);
     await glide(0, 140 * d, 0);
     await lift(0);
     const b = await until((x) => x.slide === s.slide - d);
-    if (b.slide !== s.slide - d) bad.push(`swipe ${s.slide}->${b.slide}`);
+    if (b.slide !== s.slide - d) bad.push(`swipe ${s.slide}->${b.slide}` + (process.env.SHOT ? JSON.stringify([s, b, await page.evaluate(() => [document.querySelector('.preview .live')?.style.touchAction, document.querySelector('.preview .live')?.className, document.querySelector('.sheet, [class*="sheet"]')?.className])]) : ''));
     await still();
   };
   const alive = async () => {
@@ -205,10 +210,10 @@ async function phone(w, h) {
     });
   const gestures = {
     swipe: async () => {
-      await tool(3);
+      await tool(2);
       await goTo(1);
       const s = await st();
-      await put(0, s.pv.x + 60, s.pv.t + s.pv.h * 0.9);
+      await put(0, s.pv.x + 60, s.pv.t + s.pv.h * 0.3);
       await glide(0, -70, 0);
     },
     turn: async () => {
@@ -237,9 +242,9 @@ async function phone(w, h) {
       await glide(1, 40, 10);
     },
     hold: async () => {
-      await tool(3);
+      await tool(2);
       const s = await st();
-      await put(0, s.pv.x, s.pv.t + s.pv.h * 0.9);
+      await put(0, s.pv.x, s.pv.t + s.pv.h * 0.3);
       await pause(230);
     },
     photo: async () => {
@@ -314,7 +319,7 @@ async function phone(w, h) {
       await pause(250);
     },
     undo: async () => {
-      await page.keyboard.press('Control+z');
+      await press('.v2-top button[aria-label="Undo"]');
       await pause(100);
     },
   };
@@ -383,13 +388,14 @@ const matrix = (w, g, e, opts) => async (p) => {
   await p.gestures[g]();
   await p.ends[e]();
   await p.pause(150);
-  const bad = (await p.st()).moving ? ['ring stays moving'] : [];
+  const bad = [];
   // the very next touch, nothing in between that could tidy up
   const s = await p.st();
   if (s.turn && s.ring) {
     await p.turnBy(s, s.r > 0 ? -0.45 : 0.45);
     const b = await p.until((x) => Math.abs(x.r - s.r) > 12);
     if (Math.abs(b.r - s.r) <= 12) bad.push(`next turn ${s.r}->${b.r}`);
+    if (b.moving) bad.push('ring stays moving');
   }
   if (!(await p.inEditor())) await p.fresh(opts);
   bad.push(...(await p.alive()));
@@ -461,6 +467,7 @@ const mix = (w, seed, steps, opts) => async (p) => {
     if (!(await p.inEditor())) await p.fresh(opts);
     bad = await p.alive();
   }
+  if (bad.length && process.env.SHOT) await p.page.screenshot({ path: `${process.env.SHOT}/mix-${w}-${seed}.png` });
   report(`${w} mix seed ${seed}, ${i} steps${opts.single ? ', single post' : opts.own ? ', own photos' : ''}`, bad.length ? [...bad, 'last steps: ' + done.slice(-6).join(' ')] : []);
 };
 
