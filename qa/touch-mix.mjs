@@ -3,7 +3,7 @@
  * Parts: the owner's own steps; each gesture with its end lost, cancelled or cut by the app going away; capture refused; a seeded
  * random mix. After every step the "alive" test: a swipe turns the slide, a tap selects the words, the handle turns them.
  * URL=<server> node qa/touch-mix.mjs. W=360|412 one width (CI: a job each), STEPS=100 mix steps a width (300 by hand), SEED=1 first seed,
- * PARTS=owner,ends,cap,draft,hands,mix
+ * PARTS=owner,ends,cap,draft,hands,mix (short: one piece of ends)
  */
 import { launch, openCard, addPhotos, URL_ } from './drafts-lib.mjs';
 
@@ -440,10 +440,12 @@ const carried = (w) => async (p) => {
   await p.lose();
   await p.still();
   await p.put(0, s.pv.x + 60, y);
-  await p.glide(0, -70, 0);
-  // held still before the lift, so it is no flick
+  // Between a third and a half of the slide (which is about 0.77 of the preview's width at 360 and at 412).
+  const short = Math.round(s.pv.w * 0.33);
+  await p.glide(0, -short, 0);
+  // held still before the lift (a finger never rests quite still), so it is no flick
   for (let i = 0; i < 8; i++) {
-    await p.mv(0, s.pv.x - 10 - (i % 2), y);
+    await p.mv(0, s.pv.x + 60 - short - (i % 2), y);
     await p.pause(50);
   }
   await p.lift(0);
@@ -592,8 +594,8 @@ for (const [w, h] of SIZES) {
     for (const g of ['swipe', 'size', 'hold']) for (const e of ['cancel', 'lost', 'hidden', 'second']) jobs.push(matrix(w, g, e, {}));
     for (const e of ['lost', 'hidden', 'second']) jobs.push(matrix(w, 'photo', e, { own: true }));
     for (const g of ['turn', 'word', 'pinch']) jobs.push(matrix(w, g, 'lost', { single: true }));
-    jobs.push(carried(w));
   }
+  if (PARTS.includes('ends') || PARTS.includes('short')) jobs.push(carried(w));
   if (PARTS.includes('hands')) jobs.push(hands(w));
   if (PARTS.includes('cap')) for (const g of ['pinch', 'word', 'turn', 'swipe']) jobs.push(refused(w, g));
   if (PARTS.includes('draft')) for (const g of ['turn', 'word', 'pinch']) for (const e of ['up', 'cancel', 'lost', 'hidden']) jobs.push(draft(w, g, e));

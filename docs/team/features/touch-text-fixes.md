@@ -58,4 +58,15 @@ Old checks that expect the first tap to open the keyboard change with B1; say wh
 Run also: word-turn, word-drag, word-size, word-slides, photo-pan, back, undo (known to fail the same on main).
 
 ## Review DA findings + resolution
+Opus, high, on the joined branch. "Do not merge until 1 is done with a check."
+1. MUST, proven: a swipe a little slanted is taken by the browser for its own scroll; the `pointercancel` carries clientX 0, so the slide turned by itself. Fixed (`up()` in LiveCanvas: a cancel keeps the slide), check in `touch-mix.mjs` part `hands`, red without the fix.
+2. SHOULD: a "Saved" draft was removed to make room for a copy that had just been dropped. Fixed in `drafts/queue.ts` (makeRoom asks again right before it removes).
+3. SHOULD: on a very busy phone the 8 s limit counted too little time. Fixed (`deadline` in useAgain.ts counts up to 2 s a beat).
+4. LATER: the checks sat in the Pages run and could hold it up. Own workflow: `.github/workflows/touch-check.yml`.
+Left for later: turning the phone or swapping keyboards while typing closes the keyboard (selection stays); catching the strip part-way after a jump goes on to the jump's target; the app killed after a given-up press leaves one extra draft; a copy dropped after it was fully written can still have cost a "Saved" draft.
+
 ## Built
+- **A, touch:** every gesture ends one way (`finish()` in LiveCanvas, `useAbandon` in WordBox): a lost finger-up, a second finger, an app switch or a refused capture ends it, and the next touch works. A swipe counts from the slide it began on, so quick swipes in a row each turn one slide. Proven on main: one lost finger-up leaves the editor dead. **Not proven:** what loses it on the owner's phone. A short drag turns the slide only if the finger was still moving when it lifted (`REST_SPEED`).
+- **B, words and keyboard:** the first tap selects (ring and handles), the second tap or a tap in the text box opens the keyboard; a tap outside lets go; Back closes the keyboard first, then lets go; changing slide, tool or design lets go. "Words" from the bar no longer selects the first text.
+- **C, "Another design":** cause proven on main: with typed words every press kept one more draft, and at 10 drafts of any kind every press failed. Now only unfinished drafts count as full, a new draft only after a change since the last press, each press ends within 8 s, and a full list says so in words.
+- **Checks:** `qa/touch-mix.mjs`, `qa/keyboard.mjs`, `qa/design-engine/swp-stuck.mjs`, all red on main before; real Android keyboard steps in `android/ci/touch.sh` part 3.

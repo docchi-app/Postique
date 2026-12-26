@@ -100,6 +100,8 @@ type Props = {
 /** A swipe of the strip by speed: lifted within this time, after going at least this far. */
 const FLICK_MS = 350;
 const FLICK_PX = 30;
+/** Slower than this at the lift (slides a second), the finger was resting: a short drag goes back. */
+const REST_SPEED = 0.25;
 /** The editor's sheet is moving: the picture sits still (its last frame is scaled by CSS) for a moment so the move is not competing with drawing. */
 let holdUntil = 0;
 /** QA only (localStorage['postique.dev.hooks'] = '1'): the time of the frame being drawn is published on the canvas (data-t), for qa/music-editor.mjs. */
@@ -1233,7 +1235,7 @@ export function LiveCanvas({
       let to = cut ? from : Math.round(from + gone + lean / SLIDE_W);
       // A flick, or a drag of a third, that still goes its way when the finger lifts is a swipe, however little the app saw of it.
       const flick = e.timeStamp - g.t < FLICK_MS && Math.abs(e.clientX - g.x) > FLICK_PX;
-      if (to === from && !cut && (flick || Math.abs(gone) > 1 / 3) && g.vx * gone >= 0) to += Math.sign(gone);
+      if (to === from && !cut && g.vx * gone >= 0 && (flick || (Math.abs(gone) > 1 / 3 && Math.abs(g.vx) > REST_SPEED * SLIDE_W))) to += Math.sign(gone);
       const idx = Math.max(0, Math.min(pages - 1, to));
       cam0.cx = drag.current.cx;
       cam0.vx = cut ? 0 : g.vx;

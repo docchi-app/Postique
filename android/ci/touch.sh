@@ -117,6 +117,8 @@ want() {
   shot "$5"
   if [ "$got" = "$2 $3 $4" ]; then ok "words: $1"; else fail "words: $1 (ring, focus, keyboard: $got, want $2 $3 $4)"; fi
 }
+# A system notice that drops over the top of the screen takes the taps (seen: "Enable Google Play services"): none of those while we tap.
+adb shell settings put global heads_up_notifications_enabled 0; sleep 6
 tool ":nth-child(2)"; half
 # Where the words are: select them through their box, read the ring.
 cdp "(() => { const f = document.querySelector('.v2 .fields [data-key]'); f.focus(); f.blur(); return 1; })()" > /dev/null; sleep 3

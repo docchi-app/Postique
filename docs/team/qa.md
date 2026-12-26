@@ -10,6 +10,8 @@
    - Wave-0 carousels (`w0-*`): `node qa/wave0.mjs OUT` (renders, seeded: rerun = same bytes; default copy must not shrink), `qa/wave0-taps.mjs`
      (rotated prints and circles pick the right slot), `qa/wave0-slices.mjs` (a slide alone = that slide of the strip), `qa/wave0-editor.mjs`
      (Home order, Text tab groups, Hinglish switch, empty handle; needs a built site). `qa/exports.mjs bento,w0-wrapped,w0-dump,w0-tips` and `qa/video.mjs` cover their saves.
+   - Any change in LiveCanvas, WordBox, WordTools, Editor selection, Back or the keyboard: `W=360 node qa/touch-mix.mjs` (and `W=412`), `node qa/keyboard.mjs 360 single|carousel|creator` (and 412).
+     "Another design" or drafts: `node qa/design-engine/swp-stuck.mjs`. All also run by `.github/workflows/touch-check.yml` on main: red = look before the next change.
 3. Screenshots at 390 px and 1280 px of every changed screen; 0 console errors; Hindi mode checked.
 4. simplify + code-review skills on the diff; security-review when touching network, sw.js or file input.
 5. Report: AC1..n pass/fail with evidence; "not tested" (e.g. real low-end Android, iOS Safari, MediaRecorder on device).

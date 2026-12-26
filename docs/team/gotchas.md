@@ -15,8 +15,16 @@
 - NATIVE_API bump: the OTA channel path moves (`ota/dev/vN/`), and the first Pages run fails to pack: dispatch pages.yml with `ota_flag=none`. CI scripts must not hardcode the version.
 - Emulator flakes (Play services restart kills the app: smoke, save, sharein): re-run failed jobs once; prove a regression with the same sha on two runs before blaming code. `smoke` has hung at emulator boot since 2026-12-17.
 - notify CI: the test APK must not take the live OTA; lock-screen checks run on a tall screen.
+- `touch` CI job: a system notice ("Enable Google Play services") can drop over the app and take the taps, so touch.sh switches pop-up notices off. Look at the pictures before blaming the app.
+
+## Touch and keyboard
+- `pointercancel` carries clientX/clientY 0: never read a distance from it. The browser sends it when a slanted swipe becomes its own scroll.
+- Android can lose a finger-up. A gesture must not wait for it: the next first finger, blur, app hidden and unmount end it (`useAbandon`).
+- Count a swipe from the slide it began on, not from where the strip is now: a quick second swipe starts half-way.
+- CDP touch: a flick is only a flick when the finger events are sent without waiting for each answer.
 
 ## QA and review pages
+- Never edit `src/` while a browser suite runs on that dev server: the page reloads in the middle and the run is worthless.
 - qa/same and qa/exports need the dev server (harness.html), not vite preview.
 - Mockup and shot files never on feature branches or main (public, size): design/* branches only.
 - Review pages: check popovers and menus inside horizontal scrollers for clipping before sending to the owner.
