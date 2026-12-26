@@ -74,18 +74,19 @@ const dropRing = (r: Ring | null) => { r?.all.cancel(); r?.later.forEach((k) => 
 /**
  * Keeps the post as it is as a draft of its own; the open record then goes on as the new one. Its photos are new File objects: stored photos
  * belong to one draft and are deleted with it, so two drafts must never share a File. Null: not saved, and nothing may be replaced.
- * `undo` takes back this copy and nothing else.
+ * `off()`: the copy is not wanted any more. `onUndo` gets what takes back this copy and nothing else, before anything is written.
  */
-async function keepCopy(d: Draft, off: () => boolean, onOff: (undo: () => void) => void): Promise<{ undo(): Promise<void> } | 'full' | null> {
+async function keepCopy(d: Draft, off: () => boolean, onUndo: (undo: () => Promise<void>) => void): Promise<{ undo(): Promise<void> } | 'full' | null> {
   // The open record as it is now: its state goes with the copy, so a post already saved to the phone gets no reminder as unfinished.
   await saver.flush();
   if (off()) return null;
   const recs = await db.listDrafts();
-  // Given up on meanwhile: nothing is written for a press that was already answered.
+  // Given up on meanwhile: nothing is written.
   if (off()) return null;
   const mine = new Set(filesOf(d).map(photoIdOf));
   const open = recs.find((r) => r.photoIds.some((p) => mine.has(p)));
-  if (db.isFull(db.usageOf(recs), open?.bytes)) return 'full';
+  // As in App: "Saved" drafts give way by themselves (the save queue sees to it), unfinished ones never do. The open one stays, whatever it is.
+  if (db.isFull(db.usageOf(recs.filter((r) => r.status !== 'saved' || r === open)), open?.bytes)) return 'full';
   const own = new Map<File, File>();
   const file = (f: File) => own.get(f) ?? (own.set(f, new File([f], f.name, { type: f.type, lastModified: f.lastModified })), own.get(f)!);
   const img = (im: Img): Img => (im.src ? { ...im, src: file(im.src) } : im);
@@ -98,9 +99,8 @@ async function keepCopy(d: Draft, off: () => boolean, onOff: (undo: () => void) 
   };
   let kept = false;
   try {
-    saver.save(id, copy, open?.ui, open?.status ?? 'draft');
-    // At once when the press is given up, so nothing of the copy waits to be written; and again below, for what was being written just then.
-    onOff(() => void undo().catch(() => undefined));
+    saver.save(id, copy, open?.ui, open?.status ?? 'draft', false, open?.id);
+    onUndo(undo);
     await saver.flush();
     kept = !off() && !!(await db.getDraft(id));
   } finally {
@@ -109,6 +109,18 @@ async function keepCopy(d: Draft, off: () => boolean, onOff: (undo: () => void) 
     if (!kept) await undo().catch(() => undefined);
   }
   return kept ? { undo } : null;
+}
+
+/** A copy being written, or written and not used yet: it outlives its press, and the next one finds it. `at`: the post it is a copy of. */
+type Copying = Kept<Awaited<ReturnType<typeof keepCopy>>> & { at: Draft };
+function copying(at: Draft, gone: () => boolean): Copying {
+  let off = false, undo: (() => Promise<void>) | undefined;
+  // At once, so nothing of the copy waits to be written; keepCopy does it again for what was being written just then.
+  const cancel = () => { off = true; void undo?.().catch(() => undefined); };
+  const got = keepCopy(at, () => off || gone(), (u) => (undo = u));
+  const k: Copying = { at, got, cancel, since: performance.now(), done: false };
+  got.then(() => (k.done = true), () => (k.done = true));
+  return k;
 }
 
 export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed: (d: Draft) => Record<string, string> | null, fresh: () => void, told: Told) {
@@ -121,10 +133,17 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const stop = useRef<(() => void) | null>(null);
   const alive = useRef(true);
   const ring = useRef<Ring | null>(null);
+  const copy = useRef<Copying | null>(null);
+  /** The posts as presses left them: one of these again holds nothing that needs a copy of its own. */
+  const put = useRef<Draft[]>([]);
+  const left = (made: Draft) => ((put.current = [...put.current.slice(-39), made]), made);
+  const dropCopy = () => { copy.current?.cancel(); copy.current = null; };
+  // An edit: the copy is of a post that is no more.
+  useEffect(() => { if (copy.current && !unchanged(copy.current.at, d)) dropCopy(); }, [d]);
   const [none, setNone] = useState<Draft | null>(null);
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; stop.current?.(); dropRing(ring.current); ring.current = null; };
+    return () => { alive.current = false; stop.current?.(); dropCopy(); dropRing(ring.current); ring.current = null; };
   }, []);
 
   const on = !!d.pick?.length && !!d.seq;
@@ -215,7 +234,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     const to = (i + 1) % r.list.length;
     let c = r.list[to];
     if (!c || c.design.id === at.tpl.id) return no();
-    const { photos: ph, left } = have;
+    const { photos: ph, left: behind } = have;
     // The list arranges its best ten; the photos of a later design are arranged when it is reached, so nobody waits for the ones never seen.
     if (c.was.length && !c.moved) {
       const { later } = r;
@@ -232,22 +251,39 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     }
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
+    const worded = (made: Draft): Draft => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } });
     // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.
-    if (!at.held?.some((h) => h < countedSpots(at)) && !words) {
-      set((x) => leftAlong(x, replaceChoice(x, ph, c, memory), left));
+    // Nor are words that only came along from the design before: nothing has changed since a press put this post here.
+    const own = !!at.held?.some((h) => h < countedSpots(at)) || !!words;
+    if (!own || put.current.some((x) => unchanged(x, at))) {
+      set((x) => left(worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind))));
       return told.design(c, i === r.list.length - 1);
     }
-    const copy = await keepCopy(at, off, (undo) => (stop.current = undo));
-    if (copy === 'full') return ok() ? told.full() : no();
-    if (!copy) throw new Error('The first draft was not saved');
+    let k = copy.current;
+    if (!k || !unchanged(k.at, at) || lost(k)) {
+      dropCopy();
+      k = copy.current = copying(at, () => !alive.current);
+    }
+    let kept: Awaited<Copying['got']>;
+    try {
+      kept = await k.got;
+    } catch (e) {
+      if (copy.current === k) copy.current = null;
+      throw e;
+    }
+    // Given up on: the copy waits for the next press.
+    if (off() && alive.current) return;
     // Edited meanwhile, or left: the open post goes on with its edit, and the copy without it goes. Opening the new design here would lose the edit.
     if (!ok()) {
       no();
-      return copy.undo();
+      return dropCopy();
     }
-    const made = leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), left);
+    copy.current = null;
+    if (kept === 'full') return told.full();
+    if (!kept) throw new Error('The first draft was not saved');
+    const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind)));
     fresh();
-    set(() => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } }));
+    set(() => made);
     told.copied(c);
   });
 

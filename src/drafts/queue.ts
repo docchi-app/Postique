@@ -33,6 +33,8 @@ type Job = {
   scanned?: File[];
   since: number;
   onlyIfThere?: boolean;
+  /** A draft that never gives way to this one. */
+  spare?: string;
   /** When the newest state was made, and when the one in the database was. */
   at: number;
   wrote?: number;
@@ -83,12 +85,12 @@ class Saver {
   }
 
   /** The newest state of a draft to keep. Cheap: nothing is written here. `onlyIfThere`: a draft deleted before the write is not made again. */
-  save(id: string, draft: Draft, ui: unknown, status: db.DraftStatus, onlyIfThere = false) {
+  save(id: string, draft: Draft, ui: unknown, status: db.DraftStatus, onlyIfThere = false, spare?: string) {
     const files = filesOf(draft);
     const at = this.now();
     let j = this.jobs.get(id);
     // `files` starts as the photos the draft has now: a restored draft's photos are already on the device, so one removed later is noticed.
-    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now(), onlyIfThere, at }));
+    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now(), onlyIfThere, spare, at }));
     else {
       Object.assign(j, { draft, ui, status, snapDue: false, at });
       if (!j.dirty) [j.dirty, j.since] = [true, Date.now()];
@@ -263,7 +265,7 @@ class Saver {
         if (real) await idle();
       }
       const rec = this.record({ id: j.id, draft, ui, status, at }, files);
-      await this.makeRoom(j.id, rec.bytes);
+      await this.makeRoom(j.id, rec.bytes, j.spare);
       if (!this.jobs.has(j.id)) return true; // deleted while it waited
       const there = await db.putDraft(rec, j.onlyIfThere);
       if (there) j.wrote = at;
@@ -292,7 +294,7 @@ class Saver {
    * Keeps the library inside its limits: when this draft would not fit, the oldest "Saved ✓" draft goes first, quietly.
    * An unfinished draft is never removed here (App asks the person at the first edit); with nothing left to remove it is out of space.
    */
-  private async makeRoom(id: string, bytes: number) {
+  private async makeRoom(id: string, bytes: number, spare?: string) {
     const all = await db.listDrafts();
     const others = all.filter((r) => r.id !== id);
     const isNew = all.length === others.length;
@@ -300,7 +302,7 @@ class Saver {
     const over = () => db.usageOf(others).bytes + bytes > db.MAX_BYTES || (isNew && others.length >= db.MAX_DRAFTS);
     const gone: string[] = [];
     while (over()) {
-      const old = others.filter((r) => r.status === 'saved').sort((a, b) => a.updated - b.updated)[0];
+      const old = others.filter((r) => r.status === 'saved' && r.id !== spare).sort((a, b) => a.updated - b.updated)[0];
       if (!old) throw new db.DbError('quota');
       others.splice(others.indexOf(old), 1);
       gone.push(old.id);
