@@ -117,6 +117,8 @@ async function phone(w, h) {
   const fresh = async ({ single = false, own = false } = {}) => {
     await all();
     await page.goto('about:blank');
+    // no saved draft from the job before: words left big at the edge of the frame cannot be dragged further
+    await cdp.send('Storage.clearDataForOrigin', { origin: new URL(URL_).origin, storageTypes: 'local_storage,indexeddb' });
     await page.goto(URL_);
     await page.evaluate(() => localStorage.setItem('postique.dev.hooks', '1'));
     await page.waitForSelector('.grid .card');
