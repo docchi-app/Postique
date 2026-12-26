@@ -2,7 +2,7 @@
 /*
  * The keyboard, the selected words and Back (touch-text-fixes B1 to B5), by real touch, on a single post, a carousel and a
  * Creator post. Against the dev server:
- *   npx vite --port 5199 ; URL=http://localhost:5199 node qa/keyboard.mjs 360|412 [single|carousel|creator] [b1|b2|b3|android|b4|b5]
+ *   npx vite --port 5199 ; URL=http://localhost:5199 node qa/keyboard.mjs 360|412 [single|carousel|creator] [b1|b2|b3|b6|android|b4|b5]
  * The phone keyboard is played by a smaller viewport. Android hides it without a blur, so most steps grow the viewport back with
  * the box still focused; a blur() would hide that bug. SHOTS=<dir outside the repo> writes the pictures selected, typing, let go.
  */
@@ -247,6 +247,37 @@ const GROUPS = {
     await tap((await outside(p))['an empty spot'], 1100);
     s = await state();
     ok('B3 the words of the owner: selected, Back, a tap outside: the selection is gone', letGo(s) && s.tool === 'words', say(s));
+  },
+
+  /** B2 + B3 in the owner's orders: keyboard, one Back, tap outside, swipe; and Back until nothing is selected, then a tap outside. */
+  async b6(p, on, ok) {
+    await select(p.key);
+    await type(p.key);
+    await back();
+    await keysGone();
+    let s = await state();
+    ok('B6 keyboard open, Back once: the keyboard goes, the words stay selected', s.editor && !s.text && !s.kb && s.ring && s.tool === 'words', say(s));
+    await tap((await outside(p))['an empty spot'], 1100);
+    s = await state();
+    ok('B6 ... then a tap outside: nothing selected', letGo(s) && s.tool === 'words', say(s));
+    if (p.key === 'title') {
+      const c = (await outside(p))['an empty spot'];
+      const from = s.slide;
+      await drag(c.x, c.y, -w * 0.45, 0);
+      s = await state();
+      ok('B6 ... then one swipe turns the slide', from === 0 && s.slide === 1 && letGo(s), `slide ${from} to ${s.slide}, ${say(s)}`);
+    }
+    for (const name of ['the dark round the picture', 'an empty spot']) {
+      await open(p);
+      await stopClip(on);
+      await tap(await at(on), 1200);
+      const before = await state();
+      let backs = 0;
+      while ((await state()).ring && backs < 3) (backs++, await back());
+      await tap((await outside(p))[name], 1100);
+      s = await state();
+      ok(`B6 selected, Back until it is gone, a tap on ${name}: nothing selected, no photo picker`, before.ring && backs === 1 && s.editor && letGo(s) && s.picker === before.picker, `${backs} Back, ${say(s)}, picker ${s.picker - before.picker}`);
+    }
   },
 
   /** Android hides the keyboard by itself: no blur reaches the page unless the app gives one. */

@@ -65,7 +65,7 @@ if (part === 'hands') {
     await goTo(i);
     const at = Math.round(w * 0.4) * (i === last ? -1 : 1);
     // the longest words of the slide: on very small ones the handles lie under both fingers of a pinch
-    let r = await ring();
+    let r;
     if (i === 1) {
       const best = (await Promise.all((await keys()).filter((k) => k.startsWith('b1.')).map(async (k) => [k, (await shown(k))?.length ?? 0]))).sort((a, b) => b[1] - a[1])[0][0];
       await pick(best);
@@ -73,11 +73,19 @@ if (part === 'hands') {
       await goTo(2);
       await goTo(1);
       ok('slide 1: back on the slide, nothing is selected', !(await knobs()));
-    } else ok(`slide ${i}: words open, not selected: no handles`, !!r && !(await knobs()), say(r));
+    } else {
+      // Nothing is selected until a tap (B1): select once to find the words, then let go by changing the tool (B5).
+      ok(`slide ${i}: words open, not selected: no ring, no handles`, !(await ring()) && !(await knobs()), say(await ring()));
+      await pick(i ? 'close' : 'title');
+      r = await ring();
+      ok(`slide ${i}: its words can be selected`, !!r, say(r));
+      await page.locator('.v2-bar .v2-tool:nth-child(1)').click();
+      await pause(900);
+      await words();
+    }
     await drag(r.cx + (at < 0 ? -10 : 10), r.cy, -at, 0);
     ok(`slide ${i}: a swipe from the words turns the slide`, (await slide()) === i + Math.sign(at), await slide());
     await goTo(i);
-    r = await ring();
     await tapAt(r);
     const home = await ring();
     ok(`slide ${i}: a tap selects`, (await knobs()) > 0 && (await slide()) === i, say(home));

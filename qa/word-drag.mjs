@@ -55,6 +55,13 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   };
   const near = (a, b, by = 1) => !!a && !!b && Math.hypot(a.x - b.x, a.y - b.y) <= by;
   const say = (r) => (r ? `${r.x.toFixed(1)},${r.y.toFixed(1)}` : 'no ring');
+  /** Words from the bar selects nothing (B1): select the first field's words through its box, then put the box down. */
+  const pickFirst = async () => {
+    await page.locator('.fields [data-key]').first().focus();
+    await pause(300);
+    await page.evaluate(() => document.activeElement.blur());
+    await pause(600);
+  };
   const finds = () => page.evaluate(async () => (await import('/src/engine/placed.ts')).placeStats.finds);
   const undo = (n) => page.locator('.v2-hist button').nth(n);
 
@@ -113,7 +120,7 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
 
   await open(/^(Trip ticket|Boarding pass|ट्रिप टिकट)$/i);
   await tool(2);
-  await pause(400);
+  await pickFirst();
   r = await ring();
   check(tag('10 the note shows'), (await page.locator('.w-fixed').count()) === 1);
   await shot('locked');
