@@ -15,7 +15,10 @@ import type { SampleId } from '../../engine/samples.data';
 import type { Near } from '../../engine/design/place';
 import { byDate, type DateCopy } from '../datecopy';
 import { HAND, MONO, SANS, SERIF, f } from '../fonts';
-import { SH, SW, TAU, fitLines, paintLines, rise, seeded, softShadow, type ShadowTrace } from './../wave0/kit';
+import { paintTile, wave, type Paper, type TileKey } from './papertile';
+import { SH, SW, fitLines, paintLines, rise, seeded, softShadow, type ShadowTrace } from './../wave0/kit';
+
+export { wave };
 
 export type Box = { x: number; y: number; w: number; h: number; rot?: number };
 /** A photo spot: `s` is the photo's number on this slide. The rest is up to the design's skin. */
@@ -197,72 +200,99 @@ export function onPrint(p: Print, o: Partial<Word> = {}): Word {
 
 /* ── Paper ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
-type Tile = { c: HTMLCanvasElement; /** What is left to paint; undefined once the tile is finished. */ todo?: Generator<void> };
+type Tile = { c?: HTMLCanvasElement | ImageBitmap; /** What is left to paint; undefined once the tile is finished. */ todo?: Generator<void>; /** The worker is painting it. */ asked?: boolean; surface?: boolean };
 const tiles = new Map<string, Tile>();
-const tileOf = (base: string, ink: string, strength: number) => {
-  const key = base + ink + strength;
+/** A dark or woven surface follows any colour the person picks, so only the latest ones are kept. */
+const SURFACES = 12;
+const isSurface = (k: TileKey) => k.length === 4;
+const tileOf = (k: TileKey) => {
+  const key = k.join('|');
   let t = tiles.get(key);
   if (!t) {
-    const c = document.createElement('canvas');
-    tiles.set(key, (t = { c, todo: paintTile(c, base, ink, strength) }));
+    if (isSurface(k)) {
+      const old = [...tiles].filter(([, q]) => q.surface && !q.asked);
+      if (old.length >= SURFACES) tiles.delete(old[0][0]);
+    }
+    tiles.set(key, (t = { surface: isSurface(k) }));
   }
   return t;
 };
-/** A sheet of paper: soft mottling and short fibres on `base`, made once. The tile is not a slide wide, so it never repeats at a join. */
-function paperTile(base: string, ink: string, strength: number) {
-  const t = tileOf(base, ink, strength);
-  while (t.todo && !t.todo.next().done);
-  t.todo = undefined;
-  return t.c;
+/** Ready to use: painted here to the end, or handed over by the worker. */
+const ready = (t: Tile) => !!t.c && !t.todo;
+/** One step of a tile painted on this thread. */
+function stepTile(t: Tile, k: TileKey) {
+  if (!t.c) {
+    const c = document.createElement('canvas');
+    t.c = c;
+    t.todo = paintTile(c, k);
+  }
+  if (t.todo?.next().done) t.todo = undefined;
 }
-/** Paints a tile in about 30 steps: always the same marks in the same order, however the steps are spread over time. */
-function* paintTile(c: HTMLCanvasElement, base: string, ink: string, strength: number): Generator<void> {
-  c.width = 1240;
-  c.height = 900;
-  const g = c.getContext('2d')!;
-  g.fillStyle = base;
-  g.fillRect(0, 0, c.width, c.height);
-  const r = seeded(77);
-  for (let i = 0; i < 70; i++) {
-    const x = r() * c.width;
-    const y = r() * c.height;
-    const rad = 60 + r() * 160;
-    const light = r() > 0.5;
-    for (const dx of [-c.width, 0, c.width]) {
-      const q = g.createRadialGradient(x + dx, y, 0, x + dx, y, rad);
-      const col = light ? '255,255,255' : ink;
-      q.addColorStop(0, `rgba(${col},${0.05 * strength})`);
-      q.addColorStop(1, `rgba(${col},0)`);
-      g.fillStyle = q;
-      g.fillRect(x + dx - rad, y - rad, rad * 2, rad * 2);
+/** A tile, made once. A paper's is not a slide wide, so it never repeats at a join. */
+function tileNow(k: TileKey) {
+  const t = tileOf(k);
+  while (!ready(t)) stepTile(t, k);
+  return t.c!;
+}
+
+/*
+ * A tile is some 10,000 marks: a third of a second on a slow phone, and Home's first cards use seven of them. A worker paints them, so the page
+ * stays free. Only Home waits for it (`paperLater`): a card drawn before its paper is in shows the plain colour and is drawn again when the paper comes.
+ * Everything else (the editor, a save) paints a missing tile at once, as ever. The marks are the same wherever they are painted.
+ */
+export const paperLater: { /** Where the papers that were missing are noted; without it nothing waits. */ missed?: Set<object> } = {};
+/** Whether these papers no longer have to be waited for. */
+export const papersIn = (missed: ReadonlySet<object>) => [...(missed as ReadonlySet<Tile>)].every((t) => !t.asked);
+let worker: Worker | null | undefined;
+const waiting = new Set<() => void>();
+/** Runs `f` each time a paper has come from the worker. Returns the way to stop. */
+export const onPaper = (f: () => void) => (waiting.add(f), () => void waiting.delete(f));
+const tell = () => [...waiting].forEach((f) => f());
+function painter() {
+  if (worker !== undefined) return worker;
+  worker = null;
+  try {
+    if (typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype) {
+      const w = new Worker(new URL('./paper.worker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = ({ data: { k, bitmap } }: MessageEvent<{ k: TileKey; bitmap?: ImageBitmap }>) => {
+        if (!bitmap) return gone();
+        const t = tileOf(k);
+        t.asked = false;
+        // Painted here in the meantime (the editor needed it): that one stays.
+        if (ready(t)) return bitmap.close();
+        t.c = bitmap;
+        t.todo = undefined;
+        tell();
+      };
+      const gone = () => {
+        w.terminate();
+        worker = null;
+        for (const t of tiles.values()) t.asked = false;
+        // The cards that wait are drawn again, and paint their paper themselves.
+        tell();
+      };
+      w.onerror = gone;
+      worker = w;
     }
-    if (i % 5 === 4) yield;
+  } catch {
+    // No worker here: papers are painted on this thread.
   }
-  g.lineWidth = 1;
-  for (let i = 0; i < 1500; i++) {
-    const x = r() * c.width;
-    const y = r() * c.height;
-    const a = r() * TAU;
-    const n = 4 + r() * 12;
-    g.strokeStyle = r() > 0.45 ? `rgba(255,255,255,${0.22 * strength})` : `rgba(${ink},${0.07 * strength})`;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(x + Math.cos(a) * n * 0.5 + r() * 3, y + Math.sin(a) * n * 0.5, x + Math.cos(a) * n, y + Math.sin(a) * n);
-    g.stroke();
-    if (i % 150 === 149) yield;
-  }
-  for (let i = 0; i < 9000; i++) {
-    g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${0.16 * strength})` : `rgba(${ink},${0.06 * strength})`;
-    g.fillRect(r() * c.width, r() * c.height, 1.4, 1.4);
-    if (i % 1500 === 1499) yield;
-  }
+  return worker;
 }
-const soon: [base: string, ink: string, strength: number][] = [];
+/** Asks the worker for a tile. False when it has to be painted here. */
+function ask(t: Tile, k: TileKey) {
+  const w = painter();
+  if (!w) return false;
+  if (!t.asked) w.postMessage(k);
+  return (t.asked = true);
+}
+
+const soon: Paper[] = [];
 /** Names a paper that Home should have ready before its card comes into view. */
 export const paperSoon = (base: string, ink = '90,70,45', strength = 1) => void soon.push([base, ink, strength]);
 /**
- * Paints the named papers a small step at a time, so the first card that uses one does not stop the scroll for as long as a whole
- * tile takes (several hundred ms on a phone). `busy` puts it off (the page is scrolling). Returns the way to stop.
+ * Has the named papers painted before the first card that uses one comes into view: by the worker, or where there is none a small step at a time,
+ * so the scroll does not stop for as long as a whole tile takes. `busy` puts it off (the page is scrolling). Returns the way to stop.
  */
 export function warmPapers(busy: () => boolean): () => void {
   let timer = 0;
@@ -271,24 +301,36 @@ export function warmPapers(busy: () => boolean): () => void {
   const step = () => {
     const t0 = performance.now();
     while (!busy() && performance.now() - t0 < 10) {
-      const t = list.map((k) => tileOf(...k)).find((q) => q.todo);
-      if (!t) return;
-      if (t.todo!.next().done) t.todo = undefined;
+      const k = list.find((q) => !ready(tileOf(q)) && !tileOf(q).asked);
+      if (!k) return;
+      const t = tileOf(k);
+      if (!t.todo && ask(t, k)) continue;
+      stepTile(t, k);
       // Canvas drawing is put off until the picture is needed: asking for a pattern paints this step now, not all of them at the end.
-      t.c.getContext('2d')?.createPattern(t.c, 'repeat');
+      (t.c as HTMLCanvasElement).getContext('2d')?.createPattern(t.c!, 'repeat');
     }
     timer = window.setTimeout(step, busy() ? 100 : 8);
   };
-  timer = window.setTimeout(step, 200);
+  // After the papers of the cards on screen, which are asked for as those cards are first drawn.
+  timer = window.setTimeout(step, 1200);
   return () => clearTimeout(timer);
 }
-/** Paper as a fill, fixed to the strip (a slide saved alone has the same fibres as in the strip). */
-export function paperFill(ctx: CanvasRenderingContext2D, base: string, ink = '90,70,45', strength = 1): CanvasPattern | string {
-  const pat = ctx.createPattern(paperTile(base, ink, strength), 'repeat');
+/** A tile as a fill, fixed to the strip (a slide saved alone has the same fibres as in the strip). `base`: the plain colour that stands in for it. */
+export function tileFill(ctx: CanvasRenderingContext2D, k: TileKey, base: string): CanvasPattern | string {
+  if (paperLater.missed) {
+    const t = tileOf(k);
+    if (!ready(t) && ask(t, k)) {
+      paperLater.missed.add(t);
+      return base;
+    }
+  }
+  const pat = ctx.createPattern(tileNow(k), 'repeat');
   if (!pat) return base;
   pat.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0]));
   return pat;
 }
+/** Paper as a fill. */
+export const paperFill = (ctx: CanvasRenderingContext2D, base: string, ink = '90,70,45', strength = 1) => tileFill(ctx, [base, ink, strength], base);
 export function sheet(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, base: string, ink?: string, strength?: number) {
   ctx.fillStyle = paperFill(ctx, base, ink, strength);
   ctx.fillRect(x, y, w, h);
@@ -296,18 +338,6 @@ export function sheet(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
 
 /* ── Torn edges ────────────────────────────────────────────────────────────────────────────────────────── */
 
-/** Smooth noise along a line, -1…1. */
-export function wave(seed: number) {
-  const r = seeded(seed * 7919 + 13);
-  const v = Array.from({ length: 256 }, () => r() * 2 - 1);
-  return (s: number) => {
-    const i = Math.floor(s);
-    const u = s - i;
-    const k = u * u * (3 - 2 * u);
-    const at = (n: number) => v[((n % 256) + 256) % 256];
-    return at(i) * (1 - k) + at(i + 1) * k;
-  };
-}
 type Pt = [number, number];
 export type Torn = { photo: Pt[]; paper: Pt[]; trace: ShadowTrace };
 /**

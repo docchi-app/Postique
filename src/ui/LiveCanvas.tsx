@@ -20,6 +20,7 @@ import { noteRender } from '../platform/measure';
 import { reducedMotion, settled } from './motion';
 import { isScrolling, onScrollEnd } from './scrolling';
 import { onSamples, samplesLoaded } from '../engine/samples';
+import { onPaper, paperLater, papersIn } from '../templates/wave5/strip-b';
 import type { HandFingers, LiveWords, WordDrag, WordPinch } from './WordBox';
 
 type Props = {
@@ -112,6 +113,48 @@ const PAN_EVERY = 2.4;
 /** While Home scrolls, up to this many cards per screen frame catch up with a fresher picture (their own photos arrived since the last draw). A card that never drew is always drawn at once. */
 const CATCH_UP = 3;
 const catchUp = { frame: -1, n: 0 };
+
+/*
+ * The first list of cards after the app starts waits this long (ms) for its photos, so each card is drawn once, with them, and not first with the
+ * cartoons that stand in for them. Counted in steps, so time in which the page is blocked does not use it up. Afterwards no card waits.
+ */
+const PHOTOS_WAIT = 600;
+const firstList = { left: PHOTOS_WAIT, on: false, waiting: new Set<() => void>() };
+/** Runs `f` once `ids` are in, or once the wait is over. Returns the way to stop. */
+function withPhotos(ids: readonly string[], f: () => void): () => void {
+  const all = () => samplesLoaded(ids, 'thumb') >= ids.length;
+  if (firstList.left <= 0 || all()) return f(), () => undefined;
+  const stop = () => (off(), void firstList.waiting.delete(go));
+  const go = () => (stop(), f());
+  const off = onSamples(() => all() && go());
+  firstList.waiting.add(go);
+  if (!firstList.on) {
+    firstList.on = true;
+    const step = () => {
+      firstList.left -= 50;
+      if (firstList.left > 0) setTimeout(step, 50);
+      else [...firstList.waiting].forEach((w) => w());
+    };
+    setTimeout(step, 50);
+  }
+  return stop;
+}
+
+/** Cards that have no bitmap yet get one while nothing else happens, one at a time, so that a scroll does not have to stop for it. */
+const unsized = new Set<() => void>();
+let sizing = false;
+function sizeLater(f: () => void) {
+  unsized.add(f);
+  if (sizing) return;
+  sizing = true;
+  const step = () => {
+    const [next] = unsized;
+    if (!next) return void (sizing = false);
+    if (!isScrolling()) unsized.delete(next), next();
+    setTimeout(step, 40);
+  };
+  setTimeout(step, 3000);
+}
 
 /** After this long with the same photos and words a finished carousel card no longer changes (a crop eases for 280 ms, a layout for less than this). */
 const CALM_MS = 700;
@@ -368,7 +411,12 @@ export function LiveCanvas({
     const c = ref.current;
     if (!c) return;
     let raf = 0;
-    let visible = true;
+    /** On screen now: asked of the page itself where the observer below has not answered yet. */
+    const inView = () => {
+      const r = c.getBoundingClientRect();
+      return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+    };
+    let visible = !pauseOnScroll || inView();
     let alive = true;
     let started = false;
     const hold0 = !!vtName && replayHold.current && !atRest.current;
@@ -388,7 +436,19 @@ export function LiveCanvas({
     let paused = false;
     let pausedAt = 0;
     let drawnStamp = -1;
-    const stamp = () => (pauseOnScroll ? samplesLoaded(inputRef.current.template.samples, 'thumb') + hindiVersion() : 0);
+    const stamp = () => (pauseOnScroll ? samplesLoaded(inputRef.current.template.samples, 'thumb') + hindiVersion() + papers : 0);
+    // Drawn while a paper it uses was still being painted (strip-b.ts): `papers` counts the times such a card had to be drawn again.
+    let papers = 0;
+    const missed = new Set<object>();
+    /** renderFrame for a card: it does not wait for a paper, it notes that one was missing. */
+    const frameOf = (...a: Parameters<typeof renderFrame>) => {
+      paperLater.missed = pauseOnScroll ? missed : undefined;
+      try {
+        renderFrame(...a);
+      } finally {
+        paperLater.missed = undefined;
+      }
+    };
     const stale = () => drawnStamp !== stamp();
     let force = false;
     let failedOnce = false;
@@ -435,7 +495,9 @@ export function LiveCanvas({
         c.height = h;
         // Setting the size clears the bitmap. A cleared canvas must never wait for the next frame callback (which a busy or throttled WebView
         // may not deliver for a while, or at all if the loop stopped): the picture is drawn again at once.
-        redrawNow();
+        // A card that was never drawn has no picture to lose: its first one comes with the frame, not in the middle of a scroll event.
+        if (!pauseOnScroll || drawnStamp >= 0) redrawNow();
+        else if (started && !raf) raf = requestAnimationFrame(loop);
       }
     };
     // Draws one frame now, in place of the pending callback (so the loop never runs twice). Used when the bitmap was just cleared.
@@ -450,23 +512,39 @@ export function LiveCanvas({
         force = false;
       }
     };
-    const ro = new ResizeObserver(() => size());
+    // A card gets its bitmap when it comes on screen: Home has some fifty, and most are never looked at.
+    const sizeSeen = () => {
+      if (!pauseOnScroll || visible || inView()) size();
+      else sizeLater(size);
+    };
+    const ro = new ResizeObserver(sizeSeen);
     ro.observe(c);
     // Moving a window to a sharper screen changes the pixel ratio.
     const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
-    mq.addEventListener?.('change', size);
-    size();
+    mq.addEventListener?.('change', sizeSeen);
+    sizeSeen();
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       if (!visible) sheets = [];
+      else if (pauseOnScroll) size();
       if (visible && started && !raf) raf = requestAnimationFrame(loop);
     });
     io.observe(c);
+    // The papers this card missed have come: it is drawn once more. A card that already shows its picture waits for that until the scroll stops,
+    // so that no frame of the scroll is spent on fibres nobody can see yet.
+    const papersCame = () => {
+      if (!missed.size || !papersIn(missed) || (drawnStamp >= 0 && isScrolling())) return;
+      missed.clear();
+      papers++;
+      if (visible && started && !raf) raf = requestAnimationFrame(loop);
+    };
     // Scrolling stopped: carry on from the frame that was held.
     const offScroll = pauseOnScroll
       ? onScrollEnd(() => {
-          if (!paused || !alive) return;
+          if (!alive) return;
+          papersCame();
+          if (!paused) return;
           paused = false;
           const t = performance.now();
           start.current += t - pausedAt;
@@ -482,6 +560,8 @@ export function LiveCanvas({
           if (!raf) raf = requestAnimationFrame(loop);
         })
       : undefined;
+
+    const offPaper = pauseOnScroll ? onPaper(papersCame) : undefined;
 
     function loop(now: number) {
       raf = 0;
@@ -650,7 +730,7 @@ export function LiveCanvas({
               cropLive.on = true;
               cropLive.now = now;
               try {
-                renderFrame(s, inp, t, { x: i * SLIDE_W, w: SLIDE_W }, undefined, true);
+                frameOf(s, inp, t, { x: i * SLIDE_W, w: SLIDE_W }, undefined, true);
               } catch (e) {
                 // As below: one bad frame must not stop the loop.
                 if (!failedOnce) console.error('[postique] preview frame failed', e);
@@ -704,7 +784,7 @@ export function LiveCanvas({
       const r0 = isNative ? performance.now() : 0;
       ladder.live = flags.ladderPrefetch;
       try {
-        renderFrame(c, frame, t, view, glide, true);
+        frameOf(c, frame, t, view, glide, true);
         if (isNative) noteRender(performance.now() - r0);
       } catch (e) {
         // One bad frame (a photo that was just released, an odd word) must not stop the loop for good: the canvas would stay blank (black)
@@ -751,8 +831,14 @@ export function LiveCanvas({
         });
     };
     startLadder();
-    if (fontsLoaded) begin(true);
-    else fontsReady().then(() => begin(false));
+    let offWait: (() => void) | undefined;
+    const go = (instant: boolean) => {
+      if (!alive) return;
+      if (pauseOnScroll && visible) offWait = withPhotos(inputRef.current.template.samples, () => begin(instant));
+      else begin(instant);
+    };
+    if (fontsLoaded) go(true);
+    else fontsReady().then(() => go(false));
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
@@ -760,7 +846,10 @@ export function LiveCanvas({
       io.disconnect();
       offScroll?.();
       offSamples?.();
-      mq.removeEventListener?.('change', size);
+      offPaper?.();
+      offWait?.();
+      unsized.delete(size);
+      mq.removeEventListener?.('change', sizeSeen);
     };
   }, [hold, maxDpr, maxFps, pauseOnScroll, autoPan, strip]);
 

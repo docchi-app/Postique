@@ -191,8 +191,8 @@ async function fetchPhoto(def: SampleDef, tier: Tier) {
 }
 
 function crossfade(e: Entry, photo: ImageBitmap | HTMLImageElement, instant: boolean): Promise<void> {
-  const swap = instant || reduced() || document.hidden;
-  // Swapped in at once, the photo covers the cartoon: one that was never shown is not painted first.
+  // No canvas yet: nobody has seen the cartoon, so there is nothing to fade from. Swapped in at once, the photo covers it: it is not painted first.
+  const swap = instant || !e.c || reduced() || document.hidden;
   const c = swap ? canvasOf(e) : (e.img.el as HTMLCanvasElement);
   const g = c.getContext('2d')!;
   g.imageSmoothingQuality = 'high';

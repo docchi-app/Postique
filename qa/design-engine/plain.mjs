@@ -37,7 +37,7 @@ const run = () =>
     const listed = async (tplId) => (await db.listDrafts()).filter((r) => r.tplId === tplId);
 
     const list = DESIGNS.filter((t) => t.design.plain);
-    check(`designs with plain words: ${list.length}, want 24 (5 of them single posts)`, list.length === 24);
+    check(`designs with plain words: ${list.length}, want 31 (5 of them single posts)`, list.length === 31);
     for (const t of list) {
       const d = t.id;
       const json = (await import(`/src/templates/designs/${d.slice(2)}.json`)).default;
@@ -47,10 +47,12 @@ const run = () =>
       const en = seqText(tpl, seq, 'en');
       const hindi = seqText(tpl, seq, 'hindi');
       const liveEn = seqText(live, defaultSeq(live.seq), 'en');
+      const liveHindi = seqText(live, defaultSeq(live.seq), 'hindi');
       const [a, b] = Object.keys(en).filter((k) => en[k]);
       // A single post is for any photo as it is: both sets are the same words.
       check(`${d}: plain words are not the live ones`, eq(en, liveEn) === (live.seq.max === 1));
-      check(`${d}: Hindi differs from English`, !eq(en, hindi));
+      // The plain words have their own Hindi wherever the live ones do (D-124: none was written after that).
+      check(`${d}: Hindi differs from English`, !eq(en, hindi) || eq(liveEn, liveHindi));
       const cases = { untouched: en, changed: { ...en, [a]: 'changed' }, cleared: { ...en, [b]: '' }, hindi };
       for (const [name, text] of Object.entries(cases)) {
         const id = `${d}-${name}`;

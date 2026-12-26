@@ -112,16 +112,16 @@ test('rank: designs that hold the photos, fewest faults first, the same each tim
 test('rank: from photos, only designs marked for any photo', () => {
   assert.deepEqual(forAny([{ id: 'a', design: { about: 'any' } }, { id: 'b', design: { about: 'trip' } }, { id: 'c' }]).map((t) => t.id), ['a']);
   const list = forAny(OFFERED);
-  // 9 carousels, 4 single posts for one photo, 3 for two.
-  assert.equal(list.length, 16);
+  // 17 carousels, 4 single posts for one photo, 3 for two.
+  assert.equal(list.length, 24);
   const photos = Array.from({ length: 6 }, (_, i) => shot(i));
   const got = rank(list, photos);
-  assert.ok(got.length && got.every((r) => r.tpl.design.about === 'any' && r.tpl.design.isPlain));
+  assert.ok(got.length && got.every((r) => r.tpl.design.about === 'any' && (r.tpl.design.isPlain || !Object.keys(seqText(r.tpl, defaultSeq(r.tpl.seq), 'en')).length)));
   for (const p of list) {
     const t = DESIGNS.find((o) => o.id === p.id);
     const seq = defaultSeq(t.seq);
-    // The single posts are for any photo as they are, with no second set of words.
-    if (t.design.about === 'any') { assert.ok(t.seq.max === 1, t.id); continue; }
+    // The single posts are for any photo as they are, with no second set of words. So is a carousel with no words at all.
+    if (t.design.about === 'any') { assert.ok(t.seq.max === 1 || !Object.keys(seqText(t, seq, 'en')).length, t.id); continue; }
     assert.ok(!t.design.isPlain && t.design.about !== 'any');
     for (const set of ['en', 'hinglish', 'hindi']) {
       // Its own list of slides: `slideList` remembers a list by the list itself, whichever template asked first.
@@ -245,13 +245,13 @@ const MANY = forAny(OFFERED).filter((t) => !isSingle(t));
 test('T3: how many designs hold 1 to 20 photos, and never more than two spots a photo', () => {
   const list = MANY;
   const fits = Array.from({ length: 20 }, (_, k) => list.map((t) => [t, seqFor(t, k + 1)]).filter(([t, seq]) => seq && (assert.ok(spotsOf(t, seq).length <= 2 * (k + 1), t.id), true)).length);
-  // 3 photos: 4 while only the last pages could go; now any page may (pages.ts). 4 photos: only designs that show each once (D-119).
-  assert.deepEqual(fits, [0, 3, 5, 6, 8, 9, 9, 9, 9, 9, 7, 7, 6, 6, 6, 6, 4, 4, 3, 3]);
+  // Eight more since D-130 (the ten of the second batch without Out all day and What we ate). 3 photos: 4 while only the last pages could go; now any page may (pages.ts). 4 photos: only designs that show each once (D-119).
+  assert.deepEqual(fits, [0, 4, 13, 14, 16, 17, 17, 17, 15, 15, 11, 11, 7, 7, 7, 7, 4, 4, 3, 3]);
 });
 test('4 photos: no design shows one twice, so Two days in Udaipur and Just one photo are not offered (D-119)', () => {
   const photos = Array.from({ length: 4 }, (_, i) => shot(i));
   const { first, all } = ranked(forAny(OFFERED), photos);
-  assert.equal(all.length, 6);
+  assert.equal(all.length, 14);
   for (const r of [first, ...all]) {
     assert.ok(!['d-two-days-udaipur', 'd-just-one-photo'].includes(r.tpl.id), r.tpl.id);
     assert.equal(new Set(r.made.order).size, r.made.order.length, `${r.tpl.id} ${r.made.order}`);
@@ -268,7 +268,7 @@ test('T4: a single post for 1 and 2 photos, a carousel from 3 on', () => {
   const fine = (m, o = () => ({})) => Array.from({ length: m }, (_, i) => shot(i, { colour: [i * 9, 40, 90], ...o(i) }));
   const [one, two, seven] = [1, 2, 7].map((m) => ranked(list, fine(m)));
   assert.ok(one.all.length === 2 && one.all.every((r) => is(r) && r.made.order.join() === '0'));
-  assert.deepEqual(two.all.map(is), [true, true, false, false, false]);
+  assert.deepEqual(two.all.map(is), [true, true, false, false, false, false]);
   assert.ok(two.first === two.all[0] && two.all.slice(0, 2).every((r) => r.made.order.length === 2));
   assert.ok(['d-two-cities-c', 'd-window-seat-b'].includes(seven.first.tpl.id), seven.first.tpl.id);
   for (const m of [3, 4, 7, 20]) assert.ok(!ranked(list, fine(m)).all.some(is), `${m}`);

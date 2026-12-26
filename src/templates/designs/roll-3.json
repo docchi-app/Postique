@@ -10,6 +10,7 @@
  "keepTop": true,
  "pulledClear": true,
  "nameHi": "Roll 3",
+ "plainName": {"en": "Roll 3", "hi": "Roll 3"},
  "slides": [
   {
    "parts": [
@@ -34,6 +35,7 @@
       "hinglish": "roll 3",
       "hindi": "roll 3"
      },
+     "plain": {"en": "roll 3", "hinglish": "roll 3", "hindi": "roll 3"},
      "x": 338,
      "y": 424,
      "w": 200,
@@ -67,6 +69,7 @@
       "hinglish": "24 3 12",
       "hindi": "24 3 12"
      },
+     "plain": {"en": "keep this", "hinglish": "keep this", "hindi": "keep this"},
      "x": 62,
      "y": 376,
      "w": 200,

@@ -35,6 +35,8 @@ async function shoot(base, flags) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   if (flags) await page.addInitScript((f) => localStorage.setItem('postique.flags', f), flags);
+  // No opening: it runs on the browser's own clock, so a faster build would still be showing it.
+  await page.addInitScript(() => (window.PQLaunch = { mode: () => 'skip', painted() {} }));
   // Same random numbers in both builds (grain and jitter use Math.random).
   await page.addInitScript(() => {
     let x = 12345;
