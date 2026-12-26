@@ -40,6 +40,8 @@ type Job = {
 
 const DEBOUNCE = 800;
 const SNAP_AFTER = 3000;
+/** How long the lane waits for a picture. A design's own faces can take 15 s on a slow line, and every save, and "Another design", would wait behind it. */
+const SNAP_WAIT = 1500;
 const MAX_WAIT = 5000;
 
 /** Waits for an idle moment (a frame or two on a busy page), at most `ms`. Safari has no requestIdleCallback: a short timeout stands in. */
@@ -59,6 +61,8 @@ class Saver {
   private drainP: Promise<void> | null = null;
   private copies = new WeakMap<File, Promise<void>>();
   private queued = new WeakSet<File>();
+  /** Per draft, the state its newest picture was begun from. */
+  private pictured = new Map<string, number>();
   /** Drafts whose picture was made before the fonts were in. */
   private again = new WeakSet<Job>();
   private clock = 0;
@@ -320,14 +324,23 @@ class Saver {
       void late.then(() => (this.again.delete(j), (j.snapDue ||= !j.dirty), this.snapAll()));
     }
     try {
-      const b = await snapshot(j.draft);
-      if (b && this.jobs.has(j.id) && !j.dirty) {
-        await db.setSnap(j.id, b);
-        draftsChanged();
-      }
+      const { id, at } = j;
+      this.pictured.set(id, at);
+      const made = snapshot(j.draft);
+      const b = await Promise.race([made, new Promise<'late'>((r) => setTimeout(r, SNAP_WAIT, 'late'))]);
+      // It is put in when it comes, also for a copy that is finished by then: `setSnap` writes only into a record that is there.
+      if (b === 'late') void made.then((x) => this.run(() => this.picture(id, at, x))).catch(() => undefined);
+      else if (this.jobs.has(id)) await this.picture(id, at, b);
     } catch {
       // The card just has no picture.
     }
+  }
+  /** Not when a newer state has its own picture coming. */
+  private async picture(id: string, at: number, b: Blob | null) {
+    const j = this.jobs.get(id);
+    if (!b || this.pictured.get(id) !== at || (j && (j.dirty || j.at !== at))) return;
+    await db.setSnap(id, b);
+    draftsChanged();
   }
 }
 

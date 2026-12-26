@@ -36,15 +36,53 @@ function nowOf(d: Draft, photos: Img[]): number[] {
 const lineFor = (c: Choice, job: Choosing, before?: Draft['line']): Draft['line'] =>
   before && before.row <= 2 ? { ...before } : (lineOf({ ...c, lost: job.lost, nulls: 0, over: 0, took: job.took }) ?? undefined);
 
+/** How long a press may stay unanswered, in time the page is on screen: after it the button says so and works again. */
+const END_MS = 7500;
+const BEAT_MS = 250;
+/** The designs of a pick that are still not there after this are asked for anew. */
+const LOST_MS = 30_000;
+
+/** Calls `over` after `ms` on screen. A page in the background or standing still does not use the time up. Returns the cancel. */
+function deadline(ms: number, over: () => void): () => void {
+  let last = performance.now(), used = 0;
+  const beat = window.setInterval(() => {
+    const t = performance.now();
+    if (document.visibilityState !== 'hidden') used += Math.min(t - last, 4 * BEAT_MS);
+    last = t;
+    if (used >= ms) { clearInterval(beat); over(); }
+  }, BEAT_MS);
+  return () => clearInterval(beat);
+}
+
+/** A photo as the person made it. Its picture and what is known about it may be swapped by the app: that is no edit. */
+const madeOf = (i: Img | null) => (i ? [i.src ?? i.el, i.pan, i.bias, i.cut, i.covers] : [null]);
+/** Did the person leave the post as it was? */
+const unchanged = (a: Draft, b: Draft) => sameEdits({ ...a, raw: b.raw }, b) && samePlaces(a, b) && a.raw.every((x, k) => madeOf(x).every((v, n) => v === madeOf(b.raw[k])[n]));
+
+/** A job whose answer is kept: a press that gave up on it leaves it running, and the next one finds it. */
+type Kept<T> = { got: Promise<T>; cancel(): void; since: number; done: boolean };
+function keeping<T>(job: Choosing, answer: Promise<T>, failed: () => void): Kept<T> {
+  const k: Kept<T> = { got: answer, cancel: job.cancel, since: performance.now(), done: false };
+  answer.then(() => (k.done = true), failed);
+  return k;
+}
+const lost = (k: Kept<unknown>) => !k.done && performance.now() - k.since > LOST_MS;
+/** The designs for one pick, the one that was on screen first. `files`: the photos the numbers of `list` count. */
+type Ring = { pick: File[]; files: File[]; job: Choosing; all: Kept<Choice[]>; list?: Choice[]; later: Map<string, Kept<Choice | null>> };
+const dropRing = (r: Ring | null) => { r?.all.cancel(); r?.later.forEach((k) => k.cancel()); };
+
 /**
  * Keeps the post as it is as a draft of its own; the open record then goes on as the new one. Its photos are new File objects: stored photos
  * belong to one draft and are deleted with it, so two drafts must never share a File. Null: not saved, and nothing may be replaced.
  * `undo` takes back this copy and nothing else.
  */
-async function keepCopy(d: Draft): Promise<{ undo(): Promise<void> } | 'full' | null> {
+async function keepCopy(d: Draft, off: () => boolean, onOff: (undo: () => void) => void): Promise<{ undo(): Promise<void> } | 'full' | null> {
   // The open record as it is now: its state goes with the copy, so a post already saved to the phone gets no reminder as unfinished.
   await saver.flush();
+  if (off()) return null;
   const recs = await db.listDrafts();
+  // Given up on meanwhile: nothing is written for a press that was already answered.
+  if (off()) return null;
   const mine = new Set(filesOf(d).map(photoIdOf));
   const open = recs.find((r) => r.photoIds.some((p) => mine.has(p)));
   if (db.isFull(db.usageOf(recs), open?.bytes)) return 'full';
@@ -61,8 +99,10 @@ async function keepCopy(d: Draft): Promise<{ undo(): Promise<void> } | 'full' | 
   let kept = false;
   try {
     saver.save(id, copy, open?.ui, open?.status ?? 'draft');
+    // At once when the press is given up, so nothing of the copy waits to be written; and again below, for what was being written just then.
+    onOff(() => void undo().catch(() => undefined));
     await saver.flush();
-    kept = !!(await db.getDraft(id));
+    kept = !off() && !!(await db.getDraft(id));
   } finally {
     saver.forget(id);
     // Photos of a copy that was not finished would only take room.
@@ -73,17 +113,18 @@ async function keepCopy(d: Draft): Promise<{ undo(): Promise<void> } | 'full' | 
 
 export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed: (d: Draft) => Record<string, string> | null, fresh: () => void, told: Told) {
   const [busy, setBusy] = useState<AgainJob | null>(null);
-  const working = useRef(false);
+  /** The number of the press that is being worked on, 0 for none. */
+  const working = useRef(0);
+  const presses = useRef(0);
   const now = useRef(d);
   now.current = d;
   const stop = useRef<(() => void) | null>(null);
   const alive = useRef(true);
-  /** The designs for one pick, the one that was on screen first. `files`: the photos the numbers of `list` count. */
-  const ring = useRef<{ pick: File[]; files: File[]; job: Choosing; list: Choice[] } | null>(null);
+  const ring = useRef<Ring | null>(null);
   const [none, setNone] = useState<Draft | null>(null);
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; stop.current?.(); };
+    return () => { alive.current = false; stop.current?.(); dropRing(ring.current); ring.current = null; };
   }, []);
 
   const on = !!d.pick?.length && !!d.seq;
@@ -93,25 +134,41 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const again: 'on' | 'placed' | 'none' | 'hidden' = m < 2 || !free ? 'hidden' : !free.slots.length || !free.photos.length ? 'placed' : none && samePlaces(none, d) ? 'none' : 'on';
   const another = on && forAny(OFFERED).some((t) => t.id !== d.tpl.id && !!seqFor(t, m));
 
-  /** One job at a time. `ok()`: the draft is still the one the job was asked for. */
-  const run = async (kind: AgainJob, work: (at: Draft, ok: () => boolean) => Promise<void>) => {
+  /**
+   * One job at a time, and every press is answered: the new design, or a message, within END_MS. `ok()`: this press is still waited for and the
+   * person has not changed the post, so its answer may be used. When it may not, `no()` says so; after leaving, or once answered, it says nothing.
+   */
+  const run = async (kind: AgainJob, work: (at: Draft, ok: () => boolean, no: () => void, off: () => boolean) => Promise<unknown>) => {
     if (working.current) return;
-    working.current = true;
+    const n = (working.current = ++presses.current);
     setBusy(kind);
     const at = now.current;
-    const ok = () => alive.current && sameEdits(at, now.current) && samePlaces(at, now.current);
-    try {
-      await work(at, ok);
-    } catch {
-      if (ok()) told.failed();
-    } finally {
-      working.current = false;
+    const off = () => !alive.current || working.current !== n;
+    const ok = () => !off() && unchanged(at, now.current);
+    const no = () => { if (!off()) told.failed(); };
+    const end = () => {
+      if (working.current !== n) return;
+      working.current = 0;
       stop.current = null;
       if (alive.current) setBusy(null);
+    };
+    const over = deadline(END_MS, () => {
+      no();
+      const quit = stop.current;
+      end();
+      quit?.();
+    });
+    try {
+      await work(at, ok, no, off);
+    } catch {
+      no();
+    } finally {
+      over();
+      end();
     }
   };
 
-  const arrange = () => again === 'on' && run('again', async (at, ok) => {
+  const arrange = () => again === 'on' && run('again', async (at, ok, no) => {
     const ph = photosOf(at);
     const cur = nowOf(at, ph);
     let mem = at.again ?? { k: 1, shown: [cur], line: at.line };
@@ -126,7 +183,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
       mem = { ...mem, k: 1, shown: [cur] };
       got = await ask();
     }
-    if (!got || !ok()) return;
+    if (!got || !ok()) return no();
     if (got === 'none' || (got === 'first' && String(mem.shown[0]) === String(cur))) return setNone(at);
     const first = got === 'first';
     const order = got === 'first' ? mem.shown[0] : got.order;
@@ -138,30 +195,39 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (first) told.first(); else told.moved();
   });
 
-  const other = () => another && run('another', async (at, ok) => {
+  const other = () => another && run('another', async (at, ok, no, off) => {
     let r = ring.current;
     let have = r && photosFor(r.files, at);
-    if (!r || !have || String(r.pick.length) !== String(at.pick!.length) || r.pick.some((f, i) => f !== at.pick![i])) {
+    if (!r || !have || lost(r.all) || String(r.pick.length) !== String(at.pick!.length) || r.pick.some((f, i) => f !== at.pick![i])) {
+      dropRing(r);
       const ph = photosOf(at);
       const job = chooseDesigns(ph);
-      stop.current = job.cancel;
-      const all = await job.list;
-      if (!ok()) return;
-      const here = all.filter((c) => c.design.id === at.tpl.id);
-      r = ring.current = { pick: at.pick!, files: ph.map((p) => p.src!), job, list: [...here, ...all.filter((c) => !here.includes(c))] };
+      const made: Ring = (r = ring.current = { pick: at.pick!, files: ph.map((p) => p.src!), job, later: new Map(), all: keeping(job, job.list, () => { if (ring.current === made) ring.current = null; }) });
       have = { photos: ph, left: [] };
+    }
+    if (!r.list) {
+      const all = await r.all.got;
+      if (!ok()) return no();
+      const here = all.filter((c) => c.design.id === at.tpl.id);
+      r.list ??= [...here, ...all.filter((c) => !here.includes(c))];
     }
     const i = r.list.findIndex((c) => c.design.id === at.tpl.id);
     const to = (i + 1) % r.list.length;
     let c = r.list[to];
-    if (!c || c.design.id === at.tpl.id) return told.failed();
+    if (!c || c.design.id === at.tpl.id) return no();
     const { photos: ph, left } = have;
     // The list arranges its best ten; the photos of a later design are arranged when it is reached, so nobody waits for the ones never seen.
     if (c.was.length && !c.moved) {
-      const job = chooseDesigns(ph, [c.design]);
-      stop.current = job.cancel;
-      c = (await job.first) ?? c;
-      if (!ok()) return;
+      const { later } = r;
+      const id = c.design.id;
+      let k = later.get(id);
+      if (!k || lost(k)) {
+        k?.cancel();
+        const job = chooseDesigns(ph, [c.design]);
+        later.set(id, (k = keeping(job, job.first, () => later.delete(id))));
+      }
+      c = (await k.got) ?? c;
+      if (!ok()) return no();
       r.list[to] = c;
     }
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
@@ -171,26 +237,28 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
       set((x) => leftAlong(x, replaceChoice(x, ph, c, memory), left));
       return told.design(c, i === r.list.length - 1);
     }
-    const copy = await keepCopy(at);
-    if (copy === 'full') return ok() ? told.full() : undefined;
+    const copy = await keepCopy(at, off, (undo) => (stop.current = undo));
+    if (copy === 'full') return ok() ? told.full() : no();
     if (!copy) throw new Error('The first draft was not saved');
     // Edited meanwhile, or left: the open post goes on with its edit, and the copy without it goes. Opening the new design here would lose the edit.
-    if (!ok()) return copy.undo();
+    if (!ok()) {
+      no();
+      return copy.undo();
+    }
     const made = leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), left);
     fresh();
     set(() => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } }));
     told.copied(c);
   });
 
-  const check = () => run('check', async (at, ok) => {
+  const check = () => run('check', async (at, ok, no) => {
     const ph = photosOf(at);
     const job = chooseDesigns(ph, [at.tpl]);
     stop.current = job.cancel;
     const c = await job.first;
-    if (!ok()) return;
-    if (!c || c.order.length !== countedSpots(at)) return told.failed();
-    // Still no answer: the line stays.
-    if (job.took.late) return;
+    // Still no answer about the faces: the post and its line stay, and the press says so.
+    if (!ok() || !c || c.order.length !== countedSpots(at) || job.took.late) return no();
+    dropRing(ring.current);
     ring.current = null;
     set((x) => replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined }));
   });
