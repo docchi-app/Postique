@@ -16,7 +16,8 @@ const KEYBOARD = 290;
 
 const POSTS = {
   single: { key: 'name', card: 'Birthday wish', photo: [0.5, 0.65], empty: [0.2, 0.93] },
-  carousel: { key: 'title', card: 'Album pages', photo: [0.5, 0.35], empty: [0.8, 0.93] },
+  // The empty spot stays clear of the handles (44 px each beside the ring): a tap on a handle is the handle's, not "outside".
+  carousel: { key: 'title', card: 'Album pages', photo: [0.5, 0.35], empty: [0.87, 0.75] },
   creator: { key: 'b1.name', creator: 'cr-newin', photo: [0.45, 0.4], empty: [0.5, 0.82] },
 };
 const only = process.argv[3];
