@@ -161,25 +161,31 @@ async function phone(w, h) {
     if (s.ring) home = s.ring;
     return s;
   };
-  /** Drags the turn handle round by `by` radians. */
+  /**
+   * Drags the turn handle round by `by` radians. Gives the words' angle with the finger down and not yet moved: a drag whose end was
+   * lost still shows until then, and its being undone must not count as a turn.
+   */
   const turnBy = async (s, by) => {
     const R = Math.hypot(s.turn.x - s.ring.x, s.turn.y - s.ring.y);
     const a0 = Math.atan2(s.turn.y - s.ring.y, s.turn.x - s.ring.x);
     await put(0, s.turn.x, s.turn.y);
+    await pause(60);
+    const from = (await st()).r;
     for (let i = 1; i <= 4; i++) {
       const q = a0 + (by * i) / 4;
       await mv(0, s.ring.x + R * Math.cos(q), s.ring.y + R * Math.sin(q));
       await pause(16);
     }
     await lift(0);
+    return from;
   };
   const turns = async (bad) => {
     const s = await pick();
     if (!s.turn) return void bad.push('tap: no handles');
     // back towards upright, so it never sticks there
-    await turnBy(s, s.r > 0 ? -0.45 : 0.45);
-    const b = await until((x) => Math.abs(x.r - s.r) > 12);
-    if (Math.abs(b.r - s.r) <= 12) bad.push(`turn ${s.r}->${b.r}`);
+    const from = await turnBy(s, s.r > 0 ? -0.45 : 0.45);
+    const b = await until((x) => Math.abs(x.r - from) > 12);
+    if (Math.abs(b.r - from) <= 12) bad.push(`turn ${from}->${b.r}`);
     if (b.moving) bad.push('ring stays moving');
   };
   const swipes = async (bad) => {
@@ -391,10 +397,10 @@ const owner = (w, single, lost) => async (p) => {
       await p.put(0, s.turn.x, s.turn.y);
       await p.glide(0, 30, 10);
       await p.lose();
-    } else await p.turnBy(s, by);
-    if (!(lost && round === 1)) {
-      const b = await p.until((x) => Math.abs(x.r - s.r) > 12);
-      if (Math.abs(b.r - s.r) <= 12) bad.push(`round ${round}: turn ${s.r}->${b.r}`);
+    } else {
+      const from = await p.turnBy(s, by);
+      const b = await p.until((x) => Math.abs(x.r - from) > 12);
+      if (Math.abs(b.r - from) <= 12) bad.push(`round ${round}: turn ${from}->${b.r}`);
     }
     // outside: the dark area beside the picture
     await p.tapAt(4, s.pv.y);
@@ -412,9 +418,9 @@ const matrix = (w, g, e, opts) => async (p) => {
   // the very next touch, nothing in between that could tidy up
   const s = await p.st();
   if (s.turn && s.ring) {
-    await p.turnBy(s, s.r > 0 ? -0.45 : 0.45);
-    const b = await p.until((x) => Math.abs(x.r - s.r) > 12);
-    if (Math.abs(b.r - s.r) <= 12) bad.push(`next turn ${s.r}->${b.r}`);
+    const from = await p.turnBy(s, s.r > 0 ? -0.45 : 0.45);
+    const b = await p.until((x) => Math.abs(x.r - from) > 12);
+    if (Math.abs(b.r - from) <= 12) bad.push(`next turn ${from}->${b.r}`);
     if (b.moving) bad.push('ring stays moving');
   }
   if (!(await p.inEditor())) await p.fresh(opts);
