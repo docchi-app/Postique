@@ -5,6 +5,7 @@
 # positioned over the WebView's DevTools socket (cdp.mjs). Checks, on the carousel template:
 #   1. Photos tool at half: swipe left starting on a photo slot/thumb -> the photo strip moves (scrollLeft).
 #   2. Type tool at half: swipe up starting on a style tile, then on an effect pill -> the sheet body moves (scrollTop).
+#   3. Words and Android's own keyboard: a tap selects, a second tap opens the keyboard, Back hides it, a tap outside lets go.
 # Usage: android/ci/touch.sh path/to/app-debug.apk [output-dir]
 set -u
 APK=${1:?apk path}
@@ -102,4 +103,31 @@ for what in ".tchip" ".seg button"; do
   if awk -v t="$top" -v w="$want" 'BEGIN { exit !(t > w) }'; then ok "type at half: the first swipe, started on '$what', scrolled the body ($top of $max)"
   else fail "type at half: a swipe started on '$what' scrolled the body $top px (range $max, need > $want)"; fi
 done
+
+# ---- 3. Words and the real keyboard (adb tap, Android's own Back): tap selects, tap again opens, Back hides, a tap outside lets go ----
+tap() { adb shell input tap "$(awk -v x="$1" -v d="$DPR" -v o="$OX" 'BEGIN { printf "%d", x * d + o }')" "$(awk -v y="$2" -v d="$DPR" -v o="$OY" 'BEGIN { printf "%d", y * d + o }')"; sleep 3; }
+# "1" or "0" for each: words selected (ring), a text box has the focus, the keyboard is up (Android's word for it, not the page's).
+ring() { cdp "document.querySelector('.v2-outline.words') ? 1 : 0" | tr -d '"'; }
+box() { cdp "document.activeElement?.matches('input, textarea') ? 1 : 0" | tr -d '"'; }
+kbd() { adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo 1 || echo 0; }
+# want <name> <ring> <box> <keyboard> <picture>
+want() {
+  local got
+  got="$(ring) $(box) $(kbd)"
+  shot "$5"
+  if [ "$got" = "$2 $3 $4" ]; then ok "words: $1"; else fail "words: $1 (ring, focus, keyboard: $got, want $2 $3 $4)"; fi
+}
+tool ":nth-child(2)"; half
+# Where the words are: select them through their box, read the ring.
+cdp "(() => { const f = document.querySelector('.v2 .fields [data-key]'); f.focus(); f.blur(); return 1; })()" > /dev/null; sleep 3
+read -r X Y < <(cdp "(() => { const b = document.querySelector('.v2-outline.words')?.getBoundingClientRect(); return b ? Math.round(b.left + b.width / 2) + ' ' + Math.round(b.top + b.height / 2) : ''; })()" | tr -d '"')
+# The dark beside the picture, or above it where the picture fills the width.
+read -r DX DY < <(cdp "(() => { const s = document.querySelector('.v2 .v2-stage').getBoundingClientRect(), p = document.querySelector('.v2 .preview').getBoundingClientRect(); return p.left - s.left > 24 ? Math.round(s.left + 12) + ' ' + Math.round(p.top + p.height / 2) : Math.round(s.left + 8) + ' ' + Math.round(Math.max(s.top + 3, p.top - 6)); })()" | tr -d '"')
+if [ -z "${X:-}" ] || [ -z "${DX:-}" ]; then fail "words: no ring to tap"; shot words-none; else
+  tap "$DX" "$DY"; want "a tap outside lets go" 0 0 0 words-0
+  tap "$X" "$Y"; want "a tap on the words selects them, no keyboard" 1 0 0 words-1
+  tap "$X" "$Y"; want "a tap on the selected words opens the keyboard" 1 1 1 words-2
+  adb shell input keyevent 4; sleep 3; want "Back hides the keyboard, the words stay selected" 1 0 0 words-3
+  tap "$DX" "$DY"; want "then a tap outside lets go" 0 0 0 words-4
+fi
 exit $status
