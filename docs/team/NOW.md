@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-26 21:08 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
+Updated 2026-12-26 23:03 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
@@ -20,6 +20,12 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 12. **Creator check faster** (`chore/creator-check-fast`, tests only): each made-up photo is made once, 691a342c, 117 + 120 s down to 3 + 18 s on the runner; the same 3456 and 1263 posts, the 120 s limit stays. Results identical to before, also with three rules made stricter on purpose. Pages and Android run 51966930602 all green.
 - Birthday, Tips and Product carousel **stay** (owner, 25 Dec). Proofs B, C, D, E, F were not chosen: pictures only, on their branches (`feat/proof-b/c/d/f`, `feat/design-fog`).
 - Out all day, known and small: at 3 slides only the cover photo is left; two photos touch at a join at 8 and 10 slides; a title can cover the body of somebody low on the left; a slice may move by ~3 % of the photo when the same draft opens its photos at another size (nobody gets cut). Figures are looked for on the editor's 1280 px copy, kept per photo.
+
+## Running first: touch, keyboard and "Another design" getting stuck (owner's bugs, 26 Dec)
+Spec: features/touch-text-fixes.md. Builders: Sonnet, high (D-131). None of the three causes is proven yet. The lead joins the branches, one Android run, Review DA (Opus, high), then one push to main.
+- A `fix/touch-state`: turning and swiping stop working. session_01DKV8rfdpDmTtzqZKnmdQ8m (Opus, started before D-131) only finds the cause and stops; a Sonnet high session fixes.
+- B `fix/text-keyboard`: selection, keyboard, Back. session_01DKV8rh7cqY3tYCLzp6qcbX; notes in features/text-keyboard-handoff.md on the branch.
+- C `fix/another-stuck`: session_01DKV8rfx2rLkmj5BA5ajSrX; not reproduced so far; notes in features/another-stuck-handoff.md on the branch.
 
 ## Running: next things, in this order (owner: "start with next things what's in the list")
 Owner, 25 Dec: "No add text for now, just turning text. Yes put them. Start the designs also in parallel" (D-126).
