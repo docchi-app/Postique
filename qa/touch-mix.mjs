@@ -127,12 +127,28 @@ async function phone(w, h) {
     await still();
     home = null;
   };
+  /**
+   * Where the first words are now. Opening Words selects nothing, so their box is used to learn it, and the words are let go of again:
+   * the selecting itself is always done by a tap on the picture.
+   */
+  const find = async () => {
+    await page.evaluate(() => document.querySelector('.v2 [data-key]')?.focus());
+    const s = await until((x) => x.ring, 1000);
+    await blur();
+    await tapAt(4, s.pv.y);
+    await until((x) => !x.ring, 1000);
+    await still();
+    // the picture may be smaller while a box has the keyboard: the place is kept as a share of it
+    const now = await st();
+    return s.ring && { x: now.pv.x + ((s.ring.x - s.pv.x) * now.pv.w) / s.pv.w, y: now.pv.y + ((s.ring.y - s.pv.y) * now.pv.h) / s.pv.h };
+  };
   /** Words selected with their handles, whichever way the first tap behaves (keyboard or not). */
   const pick = async () => {
     await tool(2);
     let s = await until((x) => x.ring || home, 800);
     for (let i = 0; i < 4 && !s.turn; i++) {
-      const at = s.ring ?? home;
+      // (a place from before may be old: the words can have been moved and let go of since)
+      const at = s.ring ?? (i || !home ? await find() : home);
       if (!at) break;
       await tapAt(at.x, at.y);
       s = await until((x) => x.turn, 300);
