@@ -3,6 +3,7 @@
  * and remove. The same things as the handles on the picture, for thumbs, keyboards and screen readers.
  */
 import { useRef, type CSSProperties } from 'react';
+import { useAbandon } from './WordBox';
 import { rowsOf, type WordAlign, type WordBox } from '../engine/placed';
 
 export type SizeRange = { min: number; max: number };
@@ -37,6 +38,7 @@ export function WordTools({ s, size, onHold, onSize, turn, onTurn, side, onSide,
   const at = size ? Math.min(100, Math.max(0, (Math.log(size.now / size.range.min) / span) * 100)) : 0;
   const held = useRef(false);
   const hold = (on: boolean) => (held.current !== on ? ((held.current = on), onHold(on)) : undefined);
+  useAbandon(() => hold(false));
   const step = (by: number) => size && onSize(Math.max(size.now, size.range.min) * by);
   // under a finger the slider stops at straight and upright; keys go degree by degree
   const stop = (n: number) => (held.current ? [0, -90, 90].find((q) => Math.abs(n - q) <= 4) : undefined) ?? n;
@@ -62,6 +64,7 @@ export function WordTools({ s, size, onHold, onSize, turn, onTurn, side, onSide,
               onPointerDown={() => hold(true)}
               onPointerUp={() => hold(false)}
               onPointerCancel={() => hold(false)}
+              onLostPointerCapture={() => hold(false)}
               onChange={(e) => onSize(size.range.min * Math.exp((Number(e.target.value) / 100) * span))}
             />
           </div>
@@ -85,6 +88,7 @@ export function WordTools({ s, size, onHold, onSize, turn, onTurn, side, onSide,
             onPointerDown={() => hold(true)}
             onPointerUp={() => hold(false)}
             onPointerCancel={() => hold(false)}
+            onLostPointerCapture={() => hold(false)}
             onChange={(e) => onTurn(stop(Number(e.target.value)))}
           />
           <button type="button" className="chip" disabled={!turn.now} onClick={() => onTurn(0)}>

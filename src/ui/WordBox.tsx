@@ -40,6 +40,41 @@ export function makeWordStore() {
 }
 export type WordStore = ReturnType<typeof makeWordStore>;
 
+/** Setting capture throws for a finger that is already gone: the gesture still ends by one of its other ways. */
+export const capture = (el: Element | null, id: number) => {
+  try {
+    el?.setPointerCapture?.(id);
+  } catch {
+    /* gone */
+  }
+};
+
+/**
+ * Calls `end` when an open gesture can no longer count on its finger's `up`: a new first finger anywhere, the app hidden or unfocused,
+ * the element gone. A lost `up`, whatever lost it, then leaves nothing behind for the next touch.
+ */
+export function useAbandon(end: () => void) {
+  const now = useRef(end);
+  useLayoutEffect(() => {
+    now.current = end;
+  });
+  useEffect(() => {
+    const go = () => now.current();
+    const first = (e: globalThis.PointerEvent) => e.isPrimary && go();
+    const away = () => document.visibilityState === 'hidden' && go();
+    // on the way down, so it runs before the new finger starts anything
+    addEventListener('pointerdown', first, true);
+    addEventListener('blur', go);
+    document.addEventListener('visibilitychange', away);
+    return () => {
+      removeEventListener('pointerdown', first, true);
+      removeEventListener('blur', go);
+      document.removeEventListener('visibilitychange', away);
+      go();
+    };
+  }, []);
+}
+
 /** `box`: the selected words at rest (none: nothing is selected), turned by `turn` degrees. `at`: a box in design units as a rectangle on the preview. */
 export function WordBox({ store, box, turn, at, children }: { store: WordStore; box: Box | null; turn?: number; at: (b: Box, pad: number) => CSSProperties; children?: ReactNode }) {
   const live = useSyncExternalStore(store.on, store.get);
@@ -152,10 +187,17 @@ export function WordHandles({ store, box, turn = 0, sides, view, grab, onTap, ha
     if (!g) return;
     cancelAnimationFrame(g.raf);
     if (!g.on) return;
-    if (keep) g.drag.move(g.dx, g.dy);
-    g.drag.end(keep);
+    try {
+      if (keep) g.drag.move(g.dx, g.dy);
+    } finally {
+      g.drag.end(keep);
+    }
   };
-  useEffect(() => () => stop(false), []);
+  useAbandon(() => {
+    const id = at.current?.id;
+    stop(false);
+    if (id !== undefined) hand.current?.up(id);
+  });
   const unit = (el: Element) => view.w / (el.closest('.preview')?.getBoundingClientRect().width || 1);
   /** The finger in the units of `view`. */
   const spot = (e: { currentTarget: Element; clientX: number; clientY: number }) => {
@@ -174,7 +216,7 @@ export function WordHandles({ store, box, turn = 0, sides, view, grab, onTap, ha
     travelled.current = false;
     const drag = grab(h, atTop, spot(e));
     if (!drag) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    capture(e.currentTarget, e.pointerId);
     at.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: unit(e.currentTarget), dx: 0, dy: 0, on: false, raf: 0, drag };
   };
   const move = (e: PointerEvent) => {
