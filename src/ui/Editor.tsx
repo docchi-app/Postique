@@ -120,13 +120,13 @@ function mustFill(d: Draft, shown: number, filled: number): number {
   return doc ? Math.min(shown, Math.max(filled, (doc.items.fixed ?? 0) + doc.items.min * (doc.items.photo === 2 ? 2 : 1))) : shown;
 }
 
-/** The Words boxes in order. Creator: the item's own words first (name, price), and no order title or steps until the post has that slide. */
 /** The words' text box that has the focus. */
 const typingBox = () => {
   const a = document.activeElement as HTMLElement | null;
   return a?.dataset.key && a.closest('.v2') ? a : null;
 };
 
+/** The Words boxes in order. Creator: the item's own words first (name, price), and no order title or steps until the post has that slide. */
 function wordFields(d: Draft) {
   const all = fieldsOf(d);
   if (!d.creator) return all;

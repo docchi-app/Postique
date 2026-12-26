@@ -289,7 +289,7 @@ const parts = {
     ok('drag moves', Math.abs(last.cy - home.cy) > 15, `${say(home)} to ${say(last)}`);
     await shot('shared');
     const n = await slideCount();
-    for (let i = 0; i < n; i++) { await chips.nth(i).click(); await pause(1300); ok(`slide ${i + 1}: the ring is at the same place`, near(await ring(), last), say(await ring())); }
+    for (let i = 0; i < n; i++) { await chips.nth(i).click(); await pause(1300); await q.focus(); await page.evaluate(() => document.activeElement?.blur()); await pause(1200); /* a slide change lets go of the words (B5): select them again, staying on this slide */ ok(`slide ${i + 1}: the ring is at the same place`, near(await ring(), last) && (await chips.nth(i).getAttribute('aria-pressed')) === 'true', say(await ring())); }
     const now = await screen();
     let at;
     for (let i = 0; i < n; i++) {

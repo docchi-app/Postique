@@ -236,8 +236,9 @@ if (part === 'mixed') {
     const c = await rect('.preview canvas');
     await pinch(c.cx, c.y + c.h * 0.5, 20, 20 + d);
     await tool(2);
+    await word('note'); // a tool change lets go of the words (B5): select them again
   };
-  const look = async (n, i) => { await tool(n); await page.locator({ 3: '.filter', 4: '.swatch', 5: '.tstyles button' }[n] + ':visible').nth(i).click({ timeout: 3000 }); await tool(2); };
+  const look = async (n, i) => { await tool(n); await page.locator({ 3: '.filter', 4: '.swatch', 5: '.tstyles button' }[n] + ':visible').nth(i).click({ timeout: 3000 }); await tool(2); await word('note'); };
   const tap = (sel, i) => page.locator(sel).nth(i).tap();
   const edits = [
     () => move(12, 25), () => grip('size', 12, 3), () => grip('right', -45, 0), () => tap('.w-side button', 0), () => move(-20, -40),
