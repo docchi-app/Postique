@@ -40,7 +40,6 @@ export function makeWordStore() {
 }
 export type WordStore = ReturnType<typeof makeWordStore>;
 
-/** `box`: the selected words at rest (none: nothing is selected), turned by `turn` degrees. `at`: a box in design units as a rectangle on the preview. */
 /** Setting capture throws for a finger that is already gone: the gesture still ends by one of its other ways. */
 export const capture = (el: Element | null, id: number) => {
   try {
@@ -76,6 +75,7 @@ export function useAbandon(end: () => void) {
   }, []);
 }
 
+/** `box`: the selected words at rest (none: nothing is selected), turned by `turn` degrees. `at`: a box in design units as a rectangle on the preview. */
 export function WordBox({ store, box, turn, at, children }: { store: WordStore; box: Box | null; turn?: number; at: (b: Box, pad: number) => CSSProperties; children?: ReactNode }) {
   const live = useSyncExternalStore(store.on, store.get);
   const b = live?.box ?? box;

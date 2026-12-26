@@ -1080,6 +1080,11 @@ export function LiveCanvas({
     drag.current.active = false;
     if (g) clearTimeout(g.timer);
     if (g?.held) cb.current.onHold?.(false);
+    if (g?.dragging) {
+      // The strip is back on its slide at once: a swipe that began part-way would add the two drags up.
+      cam.current.cx = Math.max(0, Math.min(slideRef.current, inputPages(inputRef.current) - 1)) * SLIDE_W + SLIDE_W / 2;
+      cam.current.vx = 0;
+    }
     if (p) {
       cancelAnimationFrame(p.raf);
       p.words.end(false);

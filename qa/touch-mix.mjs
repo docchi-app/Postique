@@ -2,11 +2,12 @@
  * The gate for "no touch can leave the editor dead" (features/touch-text-fixes.md A1 to A3). Real touch through CDP, English.
  * Parts: the owner's own steps; each gesture with its end lost, cancelled or cut by the app going away; capture refused; a seeded
  * random mix. After every step the "alive" test: a swipe turns the slide, a tap selects the words, the handle turns them.
- * URL=<server> node qa/touch-mix.mjs. W=360|412 one width, STEPS=300 mix steps a width, SEED=1 first seed, PARTS=owner,ends,cap,draft,mix
+ * URL=<server> node qa/touch-mix.mjs. W=360|412 one width (CI: a job each), STEPS=100 mix steps a width (300 by hand), SEED=1 first seed,
+ * PARTS=owner,ends,cap,draft,mix
  */
 import { launch, openCard, addPhotos, URL_ } from './drafts-lib.mjs';
 
-const STEPS = +(process.env.STEPS || 300);
+const STEPS = +(process.env.STEPS || 100);
 const SEED = +(process.env.SEED || 1);
 const LANES = 4;
 const PARTS = (process.env.PARTS || 'owner,ends,cap,draft,mix').split(',');
@@ -326,7 +327,7 @@ async function phone(w, h) {
   /** Back can close the last sheet and go on to leave: then open the post again. */
   const inEditor = () => page.evaluate(() => !!document.querySelector('.v2-bar .v2-tool'));
 
-  return { page, errors, close, pause, fingers, put, lift, all, glide, st, until, still, tool, goTo, fresh, pick, turns, swipes, alive, gestures, ends, others, lose, tapAt, turnBy, blur, inEditor };
+  return { page, errors, close, pause, fingers, put, mv, lift, all, glide, st, until, still, tool, goTo, fresh, pick, turns, swipes, alive, gestures, ends, others, lose, tapAt, turnBy, blur, inEditor };
 }
 
 /** Jobs shared out over a few phones of one size. */
@@ -400,6 +401,29 @@ const matrix = (w, g, e, opts) => async (p) => {
   if (!(await p.inEditor())) await p.fresh(opts);
   bad.push(...(await p.alive()));
   report(`${w} ${g} then ${e}${opts.single ? ' (single post)' : opts.own ? ' (own photos)' : ''}`, bad);
+};
+
+/** A swipe whose end is lost adds nothing to the next one: a short slow swipe after it, under half a slide, stays on the slide. */
+const carried = (w) => async (p) => {
+  await p.fresh();
+  await p.tool(2);
+  await p.goTo(1);
+  const s = await p.st();
+  const y = s.pv.t + s.pv.h * 0.3;
+  await p.put(0, s.pv.x + 60, y);
+  await p.glide(0, -100, 0);
+  await p.lose();
+  await p.still();
+  await p.put(0, s.pv.x + 60, y);
+  await p.glide(0, -70, 0);
+  // held still before the lift, so it is no flick
+  for (let i = 0; i < 8; i++) {
+    await p.mv(0, s.pv.x - 10 - (i % 2), y);
+    await p.pause(50);
+  }
+  await p.lift(0);
+  const b = await p.until((x) => x.slide !== 1, 700);
+  report(`${w} lost swipe then a short swipe`, b.slide === 1 ? [] : [`slide 1->${b.slide}`]);
 };
 
 /** Capture refused (the finger is gone already): nothing may stay half open. */
@@ -481,6 +505,7 @@ for (const [w, h] of SIZES) {
     for (const g of ['swipe', 'size', 'hold']) for (const e of ['cancel', 'lost', 'hidden', 'second']) jobs.push(matrix(w, g, e, {}));
     for (const e of ['lost', 'hidden', 'second']) jobs.push(matrix(w, 'photo', e, { own: true }));
     for (const g of ['turn', 'word', 'pinch']) jobs.push(matrix(w, g, 'lost', { single: true }));
+    jobs.push(carried(w));
   }
   if (PARTS.includes('cap')) for (const g of ['pinch', 'word', 'turn', 'swipe']) jobs.push(refused(w, g));
   if (PARTS.includes('draft')) for (const g of ['turn', 'word', 'pinch']) for (const e of ['up', 'cancel', 'lost', 'hidden']) jobs.push(draft(w, g, e));
