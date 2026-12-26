@@ -3,6 +3,7 @@
  "id": "d-everyone-stayed",
  "name": "Everyone stayed",
  "nameHi": "Everyone stayed",
+ "plainName": {"en": "Kept them all", "hi": "Kept them all"},
  "about": "friends",
  "paper": "#1B2024",
  "fibres": false,
@@ -37,6 +38,7 @@
       "hinglish": "Everyone stayed",
       "hindi": "Everyone stayed"
      },
+     "plain": {"en": "Kept them all", "hinglish": "Kept them all", "hindi": "Kept them all"},
      "x": 26,
      "y": 58,
      "w": 322,

@@ -3,6 +3,7 @@
  "id": "d-still-up",
  "name": "Still up",
  "nameHi": "Still up",
+ "plainName": {"en": "Still looking", "hi": "Still looking"},
  "about": "friends",
  "paper": "#0C0E14",
  "fibres": false,
@@ -21,6 +22,7 @@
       "hinglish": "Still up",
       "hindi": "Still up"
      },
+     "plain": {"en": "Still looking", "hinglish": "Still looking", "hindi": "Still looking"},
      "x": 26,
      "y": 60,
      "w": 316,
@@ -94,6 +96,7 @@
       "hinglish": "good morning",
       "hindi": "good morning"
      },
+     "plain": {"en": "last one", "hinglish": "last one", "hindi": "last one"},
      "x": 338,
      "y": 424,
      "w": 280,

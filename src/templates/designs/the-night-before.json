@@ -3,6 +3,7 @@
  "id": "d-the-night-before",
  "name": "The night before",
  "nameHi": "The night before",
+ "plainName": {"en": "Worth keeping", "hi": "Worth keeping"},
  "about": "wedding",
  "paper": "#0F3D31",
  "fibres": false,
@@ -31,6 +32,7 @@
       "hinglish": "The night before",
       "hindi": "The night before"
      },
+     "plain": {"en": "Worth keeping", "hinglish": "Worth keeping", "hindi": "Worth keeping"},
      "x": 76,
      "y": 426,
      "w": 268,

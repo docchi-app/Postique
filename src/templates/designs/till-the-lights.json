@@ -3,6 +3,7 @@
  "id": "d-till-the-lights",
  "name": "Till the lights came on",
  "nameHi": "Till the lights came on",
+ "plainName": {"en": "Not deleting any of these", "hi": "Not deleting any of these"},
  "about": "trip",
  "paper": "#F1E9DD",
  "fibres": false,
@@ -41,6 +42,7 @@
       "hinglish": "Till the lights came on",
       "hindi": "Till the lights came on"
      },
+     "plain": {"en": "Not deleting any of these", "hinglish": "Not deleting any of these", "hindi": "Not deleting any of these"},
      "x": 24,
      "y": 62,
      "w": 312,
