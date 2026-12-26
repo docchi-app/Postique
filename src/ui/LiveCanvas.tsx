@@ -21,6 +21,7 @@ import { reducedMotion, settled } from './motion';
 import { isScrolling, onScrollEnd } from './scrolling';
 import { onSamples, samplesLoaded } from '../engine/samples';
 import { onPaper, paperLater, papersIn } from '../templates/wave5/strip-b';
+import { capture, useAbandon } from './WordBox';
 import type { HandFingers, LiveWords, WordDrag, WordPinch } from './WordBox';
 
 type Props = {
@@ -854,7 +855,7 @@ export function LiveCanvas({
   }, [hold, maxDpr, maxFps, pauseOnScroll, autoPan, strip]);
 
   // ---- Touch: hold to compare, drag to pan the strip, tap to place a photo ----
-  const gest = useRef<{ x: number; y: number; t: number; lastX: number; lastT: number; vx: number; held: boolean; dragging: boolean; far: boolean; timer: number; cx0: number } | null>(null);
+  const gest = useRef<{ id: number; x: number; y: number; t: number; lastX: number; lastT: number; vx: number; held: boolean; dragging: boolean; far: boolean; timer: number; cx0: number } | null>(null);
   const interactive = !!(onHold || onTapSlot || onMark || strip);
   const pointOf = (e: PointerEvent) => ({ ...toCanvas(e), x: e.clientX, y: e.clientY });
   /** A finger down on the chosen photo starts a drag; a second finger anywhere on the card makes it a pinch. */
@@ -863,7 +864,7 @@ export function LiveCanvas({
     if (p) {
       if (p.at.size < 2) {
         p.at.set(e.pointerId, pointOf(e));
-        e.currentTarget.setPointerCapture?.(e.pointerId);
+        capture(e.currentTarget, e.pointerId);
       }
       return true;
     }
@@ -896,7 +897,7 @@ export function LiveCanvas({
     if (!target) return false;
     pan.current = panOf(panSlot, target, [[first.pointerId, a], [e.pointerId, b]]);
     pan.current.two = true;
-    for (const id of pan.current.at.keys()) e.currentTarget.setPointerCapture?.(id);
+    for (const id of pan.current.at.keys()) capture(e.currentTarget, id);
     // Whatever the first finger had started is over: no tap, no hold to compare.
     const g = gest.current;
     if (g) clearTimeout(g.timer);
@@ -914,7 +915,7 @@ export function LiveCanvas({
     if (!p.moved && p.at.size === 1 && Math.hypot(at.x - from.x, at.y - from.y) < 6) return;
     if (!p.moved) {
       p.moved = true;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      capture(e.currentTarget, e.pointerId);
       onPanning?.(true);
     }
     const was = pinchOf(p);
@@ -964,7 +965,7 @@ export function LiveCanvas({
       if (g?.held) cb.current.onHold?.(false);
       if (!w.drag.start()) return void (word.current = null);
       w.on = true;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      capture(e.currentTarget, e.pointerId);
     }
     // One update per frame, however fast the finger reports.
     w.raf ||= requestAnimationFrame(() => {
@@ -975,8 +976,11 @@ export function LiveCanvas({
   const wordUp = (e: PointerEvent<HTMLDivElement>, w: NonNullable<typeof word.current>) => {
     cancelAnimationFrame(w.raf);
     const keep = e.type !== 'pointercancel';
-    if (keep) w.drag.move((e.clientX - w.x) * w.k, (e.clientY - w.y) * w.k);
-    w.drag.end(keep);
+    try {
+      if (keep) w.drag.move((e.clientX - w.x) * w.k, (e.clientY - w.y) * w.k);
+    } finally {
+      w.drag.end(keep);
+    }
   };
 
   /** The part of the frame that is on screen, in design units: on a strip what the camera shows. */
@@ -1008,6 +1012,7 @@ export function LiveCanvas({
     tap.current = null;
     const g = gest.current;
     gest.current = null;
+    drag.current.active = false;
     if (g) clearTimeout(g.timer);
     if (g?.held) cb.current.onHold?.(false);
   };
@@ -1021,7 +1026,7 @@ export function LiveCanvas({
       pinch.current.from = apart(pinch.current);
       pinch.current.line = lineOf(pinch.current);
       // both to the picture, also a finger that started on a handle
-      for (const id of pinch.current.at.keys()) wrap.current?.setPointerCapture?.(id);
+      for (const id of pinch.current.at.keys()) capture(wrap.current, id);
       return true;
     }
     return false;
@@ -1058,8 +1063,41 @@ export function LiveCanvas({
     finger.current = null;
     cancelAnimationFrame(p.raf);
     const keep = e.type !== 'pointercancel';
-    if (keep && (p.sized || p.round)) p.words.move(p.by, p.turn);
-    p.words.end(keep);
+    try {
+      if (keep && (p.sized || p.round)) p.words.move(p.by, p.turn);
+    } finally {
+      p.words.end(keep);
+    }
+  };
+
+  /**
+   * Ends whatever is open as cancelled: the draft stays as it was before it. Every ref is cleared first, so nothing is left for the
+   * next finger even if an `end` throws.
+   */
+  const finish = () => {
+    const [p, z, w, g] = [pinch.current, pan.current, word.current, gest.current];
+    pinch.current = pan.current = word.current = gest.current = finger.current = null;
+    drag.current.active = false;
+    if (g) clearTimeout(g.timer);
+    if (g?.held) cb.current.onHold?.(false);
+    if (p) {
+      cancelAnimationFrame(p.raf);
+      p.words.end(false);
+    }
+    if (z) cancelAnimationFrame(z.raf);
+    if (z?.moved) {
+      onPan?.(z.slot, null);
+      onPanning?.(false);
+    }
+    if (w) cancelAnimationFrame(w.raf);
+    if (w?.on) w.drag.end(false);
+  };
+  useAbandon(finish);
+  /** A finger's capture taken away with no `up`. (A touch moving from the canvas to this element bubbles up here too: not a loss.) */
+  const lostCapture = (e: PointerEvent<HTMLDivElement>) => {
+    const id = e.pointerId;
+    if (e.target !== e.currentTarget) return;
+    if (pinch.current?.at.has(id) || pan.current?.at.has(id) || word.current?.id === id || gest.current?.id === id) finish();
   };
 
   // A finger on a handle of the selected words (the handles lie over the picture, not in it).
@@ -1079,8 +1117,8 @@ export function LiveCanvas({
     if (pinch.current) return;
     if (e.isPrimary) (finger.current = e), (onHandle.current = false);
     else if (pinchDown(e) || (!words?.still && lateInPan(e))) return;
-    // Any other second finger while one is on a word does nothing.
-    if (word.current && !e.isPrimary) return;
+    // Any other second finger while the first is busy does nothing.
+    if (!e.isPrimary && (word.current || gest.current)) return;
     tap.current = null;
     word.current = null;
     // A finger on the picked photo is the photo's, also where words lie over it (a tap still picks the words).
@@ -1094,7 +1132,7 @@ export function LiveCanvas({
       const drag = words.press(at.x, at.y);
       if (drag) word.current = { id: e.pointerId, x: e.clientX, y: e.clientY, k: seen().w / (c.getBoundingClientRect().width || 1), dx: 0, dy: 0, on: false, raf: 0, drag };
     }
-    const g = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
+    const g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), vx: 0, held: false, dragging: false, far: false, timer: 0, cx0: cam.current.cx };
     if (!stillRef.current) g.timer = window.setTimeout(() => {
       if (gest.current === g && !g.dragging) {
         g.held = true;
@@ -1113,7 +1151,7 @@ export function LiveCanvas({
       if (w.on || Math.hypot(e.clientX - w.x, e.clientY - w.y) > 9) return wordMove(e, w);
     }
     const g = gest.current;
-    if (!g) return;
+    if (g?.id !== e.pointerId) return;
     const dx = e.clientX - g.x;
     const dy = e.clientY - g.y;
     if (!g.far && (Math.abs(dx) > 9 || Math.abs(dy) > 9)) g.far = true;
@@ -1121,7 +1159,7 @@ export function LiveCanvas({
       // From here the strip follows the finger, and holding to compare is off.
       g.dragging = true;
       // Capturing only now keeps a plain tap free to open a file picker.
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      capture(e.currentTarget, e.pointerId);
       clearTimeout(g.timer);
       if (g.held) {
         g.held = false;
@@ -1168,8 +1206,8 @@ export function LiveCanvas({
       if (w.on) return wordUp(e, w);
     }
     const g = gest.current;
+    if (g?.id !== e.pointerId) return;
     gest.current = null;
-    if (!g) return;
     clearTimeout(g.timer);
     if (g.held) cb.current.onHold?.(false);
     if (g.dragging) {
@@ -1243,7 +1281,7 @@ export function LiveCanvas({
       ref={wrap}
       className={'live' + (strip ? ' strip-live' : '') + (className ? ' ' + className : '')}
       style={style}
-      {...(interactive ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onClick: click } : {})}
+      {...(interactive ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onLostPointerCapture: lostCapture, onClick: click } : {})}
     >
       <canvas ref={ref} />
       <canvas ref={ghost} className="ghost" aria-hidden />
