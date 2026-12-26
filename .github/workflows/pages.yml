@@ -52,8 +52,12 @@ jobs:
         include:
           - { name: touch 360, run: W=360 node qa/touch-mix.mjs }
           - { name: touch 412, run: W=412 node qa/touch-mix.mjs }
-          - { name: keyboard 360, run: node qa/keyboard.mjs 360 }
-          - { name: keyboard 412, run: node qa/keyboard.mjs 412 }
+          - { name: keyboard 360 single, run: node qa/keyboard.mjs 360 single }
+          - { name: keyboard 360 carousel, run: node qa/keyboard.mjs 360 carousel }
+          - { name: keyboard 360 creator, run: node qa/keyboard.mjs 360 creator }
+          - { name: keyboard 412 single, run: node qa/keyboard.mjs 412 single }
+          - { name: keyboard 412 carousel, run: node qa/keyboard.mjs 412 carousel }
+          - { name: keyboard 412 creator, run: node qa/keyboard.mjs 412 creator }
           - { name: another design, run: node qa/design-engine/swp-stuck.mjs }
     name: ${{ matrix.name }}
     steps:
