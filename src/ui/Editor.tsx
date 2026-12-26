@@ -813,7 +813,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     design: (c, wrapped) => (placesNew(), setSlide(0), offerUndo(wrapped ? s.swp.backFirstNamed(nameOf(c.design)) : nameOf(c.design))),
     copied: (c) => (placesNew(), setSlide(0), setUndo(null), swpToast(s.swp.asNewDraft(nameOf(c.design)))),
     failed: () => swpToast(s.swp.failedToast),
-    full: () => swpToast(V2S[lang === 'hi' ? 'hi' : 'en'].notSavedQuota),
+    full: () => swpToast(lang === 'hi' ? V2S.hi.notSavedQuota : 'Your drafts are full. Delete one on Home, then press again.'),
   });
   const swpButtons = swp.on && (
     <div className="swp-two">
