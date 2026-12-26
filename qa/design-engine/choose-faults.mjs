@@ -16,9 +16,13 @@ const kit = async () => {
   Object.assign(t, await import('/src/engine/design/choose.ts'));
   const { loadFiles } = await import('/src/engine/photo.ts');
   const { FACES } = await import('/qa/design-engine/faces.ts');
-  // December has too many spots for 5 photos: two a photo at most.
-  window.FIT = 13;
   t.D = (await import('/src/templates/designs/index.ts')).DESIGNS;
+  const { seqFor } = await import('/src/engine/design/rank.ts');
+  /** How many designs hold `n` photos. */
+  window.fits = (d, n) => !!seqFor(d, n);
+  window.fit = (n) => t.D.filter((d) => fits(d, n)).length;
+  window.FIT = fit(5);
+  if (FIT < 13) throw new Error(`only ${FIT} designs hold 5 photos`);
   t.open = async (n, from = 0) => loadFiles(await Promise.all(FACES.slice(from, from + n).map(async (f) => new File([await (await fetch(`/qa/design-engine/faces/${f.id}.jpg`)).blob()], 'p.jpg', { type: 'image/jpeg' }))));
   t.wait = (ms) => new Promise((r) => setTimeout(r, ms));
   t.by = (p, ms) => Promise.race([Promise.resolve(p).then((v) => ({ v }), (e) => ({ no: String(e?.message ?? e) })), t.wait(ms).then(() => ({ never: true }))]);
@@ -74,7 +78,7 @@ const cases = {
     const used = l.v?.map((d) => [...new Set([...d.order, ...d.unused])].sort().join());
     const ok = l.v?.length > 0 && used.every((u) => u === '1,2,3,5,6') && c.lost?.join() === '0,4' && !c.few;
     // One that can be read, and only designs for more; then none at all.
-    const d = t.chooseDesigns([null, ph[0], ph[3]], t.D.filter((x) => x.seq.max !== 1));
+    const d = t.chooseDesigns([null, ph[0], ph[3]], t.D.filter((x) => !fits(x, 1)));
     const e = t.chooseDesigns([null, ph[3]], t.D);
     const none = await t.by(e.first, 15000);
     const [f, m, n] = [await t.by(d.first, 15000), await t.by(d.list, 15000), await t.by(d.next(), 15000)];
@@ -129,8 +133,9 @@ const cases = {
 Object.assign(cases, { 'next: all different, then the first again': [async () => {
   const c = t.chooseDesigns(await t.open(7), t.D);
   const got = [];
-  for (let i = 0; i <= 14; i++) got.push((await c.next()).design.id);
-  return [new Set(got.slice(0, 14)).size === 14 && got[14] === got[0], { different: new Set(got.slice(0, 14)).size }];
+  const n = fit(7);
+  for (let i = 0; i <= n; i++) got.push((await c.next()).design.id);
+  return [n >= 14 && new Set(got.slice(0, n)).size === n && got[n] === got[0], { fit: n, different: new Set(got.slice(0, n)).size }];
 }] });
 /** "Arrange again" fails and stops as choosing does. `t.press`: one press on the first design for 7 photos. */
 const post = async () => {

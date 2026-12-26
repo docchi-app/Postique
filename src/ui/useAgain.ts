@@ -152,9 +152,18 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
       have = { photos: ph, left: [] };
     }
     const i = r.list.findIndex((c) => c.design.id === at.tpl.id);
-    const c = r.list[(i + 1) % r.list.length];
+    const to = (i + 1) % r.list.length;
+    let c = r.list[to];
     if (!c || c.design.id === at.tpl.id) return told.failed();
     const { photos: ph, left } = have;
+    // The list arranges its best ten; the photos of a later design are arranged when it is reached, so nobody waits for the ones never seen.
+    if (c.was.length && !c.moved) {
+      const job = chooseDesigns(ph, [c.design]);
+      stop.current = job.cancel;
+      c = (await job.first) ?? c;
+      if (!ok()) return;
+      r.list[to] = c;
+    }
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
     // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.

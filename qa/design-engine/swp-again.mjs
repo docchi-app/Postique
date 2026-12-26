@@ -83,15 +83,18 @@ const parts = {
     }
     check('a: orders, then back to the first', first && n >= 2, `${n} orders`);
     // Another design, all the way round.
-    let at = await p.state(); const start = at.tpl; const tpls = [start]; let wrapped = '';
+    let at = await p.state(); const start = at.tpl; const tpls = [start]; const own = []; let wrapped = '';
     for (let i = 0; i < 24 && !wrapped; i++) {
       const said = await p.press(1);
       const now = await p.state();
       if (!i) { same('a: undo of Another design', await p.top('Undo'), at); same('a: redo of it', await p.top('Redo'), now); }
       if (/Back to the first: /.test(said)) wrapped = said;
       else if (tpls.includes(now.tpl)) check('a: another design is a new one', false, now.tpl);
+      const best = await p.page.evaluate(() => window.t.arranged());
+      if (J(now.raw.slice(0, best.length)) !== J(best)) own.push(now.tpl);
       tpls.push(now.tpl); at = now;
     }
+    check('a: every design comes with its photos arranged, also past the tenth', !own.length, own.join());
     check('a: all designs once, then the first', wrapped && tpls.at(-1) === start && tpls.length - 1 === 17, `${tpls.length - 1}: ${wrapped}`);
     // Two taps in one go are one step; an edit while it works drops the answer.
     await p.page.evaluate(() => { const b = [...document.querySelectorAll('.swp-two')].find((x) => x.offsetWidth).lastChild; b.click(); b.click(); });
