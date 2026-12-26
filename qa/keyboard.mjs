@@ -18,7 +18,7 @@ const POSTS = {
   single: { key: 'name', card: 'Birthday wish', photo: [0.5, 0.65], empty: [0.2, 0.93] },
   // The empty spot stays clear of the handles (44 px each beside the ring): a tap on a handle is the handle's, not "outside".
   carousel: { key: 'title', card: 'Album pages', photo: [0.5, 0.35], empty: [0.87, 0.75] },
-  creator: { key: 'b1.name', creator: 'cr-newin', photo: [0.45, 0.4], empty: [0.5, 0.82] },
+  creator: { key: 'b1.name', creator: 'cr-newin', photo: [0.45, 0.4], empty: [0.5, 0.96] },
 };
 const only = process.argv[3];
 const group = process.argv[4];
@@ -147,9 +147,13 @@ const outside = async (p) => {
   return { 'the dark round the picture': dark, 'a photo': await at(p.photo), 'an empty spot': await at(p.empty) };
 };
 
+/** A Creator post may open with its motion clip playing over the picture: a tap then only stops the clip (as before). */
+const stopClip = async (on) => (await page.locator('.cr-mplay-cv').count()) && tap(await at(on), 900);
+
 const GROUPS = {
   /** B1: the first tap selects, a tap on the selected words opens the keyboard. */
   async b1(p, on, ok) {
+    await stopClip(on);
     await tap(await at(on), 1200);
     let s = await state();
     ok('B1 a first tap on the words selects them, no keyboard', s.tool === 'words' && picked(s), say(s));
@@ -237,6 +241,7 @@ const GROUPS = {
     s = await state();
     ok('B3 ... then the sheet goes to half', s.editor && !s.full && s.tool === 'words', say(s));
     await open(p);
+    await stopClip(on);
     await tap(await at(on), 1200);
     await back();
     await tap((await outside(p))['an empty spot'], 1100);
