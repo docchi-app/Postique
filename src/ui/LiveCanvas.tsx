@@ -1227,14 +1227,16 @@ export function LiveCanvas({
       const lean = Math.max(-SLIDE_W * 0.6, Math.min(SLIDE_W * 0.6, g.vx * 0.12));
       // Counted from the slide the post is on, not from where the strip is: it may still be on its way there from the last swipe.
       const from = slideRef.current;
+      // The browser took the finger for its own scroll: the place it gives is empty (0, 0), and the slide stays.
+      const cut = e.type === 'pointercancel';
       const gone = (-(e.clientX - g.x) * lastView.current.w) / (ref.current!.getBoundingClientRect().width || 1) / SLIDE_W;
-      let to = Math.round(from + gone + lean / SLIDE_W);
+      let to = cut ? from : Math.round(from + gone + lean / SLIDE_W);
       // A flick, or a drag of a third, that still goes its way when the finger lifts is a swipe, however little the app saw of it.
       const flick = e.timeStamp - g.t < FLICK_MS && Math.abs(e.clientX - g.x) > FLICK_PX;
-      if (to === from && e.type !== 'pointercancel' && (flick || Math.abs(gone) > 1 / 3) && g.vx * gone >= 0) to += Math.sign(gone);
+      if (to === from && !cut && (flick || Math.abs(gone) > 1 / 3) && g.vx * gone >= 0) to += Math.sign(gone);
       const idx = Math.max(0, Math.min(pages - 1, to));
       cam0.cx = drag.current.cx;
-      cam0.vx = g.vx;
+      cam0.vx = cut ? 0 : g.vx;
       cb.current.onSlide?.(idx);
       return;
     }

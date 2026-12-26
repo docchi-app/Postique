@@ -500,6 +500,16 @@ const hands = (w) => async (p) => {
   await go('a slow drag of two fifths', 1, 2, drag(0.4));
   await go('a slow drag of a fifth', 1, 1, drag(0.2));
   await go('there and back again', 1, 1, drag(0.45, 0.4));
+  // a slanted stroke: it starts as a swipe, then the browser takes it for its own up-down scroll and cancels it with the place 0, 0
+  for (const d of [1, -1]) {
+    const path = [[10, 2], [11, 30], [11, 80]];
+    await go(`a stroke ${d > 0 ? 'down' : 'up'}, a little slanted`, 2, 2, async (s, y) => {
+      const x = s.pv.x + s.pv.w * 0.35;
+      await p.put(0, x, y);
+      for (const [dx, dy] of path) await p.mv(0, x + dx * d, y + dy * d), await p.pause(30);
+      await p.lift(0);
+    });
+  }
   report(`${w} swipes of a hand`, bad);
 };
 
