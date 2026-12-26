@@ -1,9 +1,26 @@
 # Handoff: fix/text-keyboard (builder B)
-Spec: `touch-text-fixes.md` (B1-B5). State: **nothing built, nothing run, nothing reproduced.** This note is a reading of the code and a design.
-"Seen in code" below means read, not proven. Order of work is still the brief's: reproduce on main first, then fix.
+Spec: `touch-text-fixes.md` (B1-B5). State (builder C): **qa/keyboard.mjs is written and was run on main at 360; no app code changed.**
+The design below is unchanged and unproven. Line numbers checked: they are right. Next step: build it.
 
-Reading cost: START, spec, android-back and the Editor ranges below were ~100K tokens. This note replaces most of it: read only the lines you change.
-Do not print whole tool lists or the qa folder; `Editor.tsx` lines can be very long (pipe through `cut -c1-300`).
+## qa/keyboard.mjs
+`npx vite --port N; URL=http://localhost:N node qa/keyboard.mjs 360|412 [single|carousel|creator] [b1|b2|b3|android|b4|b5]`
+One width takes about 8 min: run one post at a time (a Bash call ends at 10 min). Main for comparison: `git worktree add <dir> origin/main`, symlink node_modules.
+Each open is a new browser. Word places are found by focus+blur once per post, so no step leans on the first tap.
+
+## Red on main, 360x640
+- B1: first tap types (all three posts); opening Words shows the ring on the first field.
+- B2: a tap outside keeps the ring (dark, photo, empty; selected and typing); carousel: a photo tap opens the picker, and no swipe turns the slide; creator: a photo tap goes to Items.
+- B3: Back with the keyboard up closes the whole sheet; words are no level of their own.
+- Android: keyboard gone, box keeps the focus; a tap outside keeps the ring; rotation keeps the focus.
+- B4: single and carousel: the next arrow loses the focus and the solo row; all: the layout returns at once on Done, before the keyboard has gone.
+- B5: chip, swipe, tool, sheet close, Preview, format switch keep the words.
+Green on main (not bugs): tap on the text box types; words above keyboard, box and Done not covered; creator arrows keep the keyboard; opening again after Done; nothing left shifted (creator).
+
+## To check in the script or on main
+- single/carousel logs are from before two edits (single photo point 0.5,0.65; a missing arrow no longer crashes b4): B4 "nothing shifted" and reopening are unrun there.
+- Creator B1, first check: a tap on the words from the Items tool stayed on Items. Unknown: main's behaviour or a wrong point. Look before trusting it.
+- "B3 the next Back leaves the editor" is green on main only because Back had already closed the sheet.
+- 412x915 never run. No SHOTS code yet, though the header promises it: add it or drop the line.
 
 ## What the code does today (src/ui/Editor.tsx on e7354f4)
 - `wordKey` 1081, `heldKey` 1105, `kb` 1109, viewport listener 1255-1300, `pickTool` 1336, sheet `useBack` 1359-1361, `wordKeyOk` 1387, `focusWord`/`moveWord`/`focusAfter` effect 1393-1416,
@@ -45,11 +62,11 @@ One state replaces `wordKey` + `heldKey`: `words: { at: 'none' | 'picked' | 'typ
 - Choice made, not asked: opening Words from the bar selects nothing (main shows the ring on the first field). Checks that rely on that ring change with it; list them.
 
 ## Checks
-- `qa/keyboard.mjs` not started. Copy the shape of `qa/word-slides.mjs` (helpers from `drafts-lib.mjs`: `launch`, `openCard`, `addPhotos`, `makeChecker`). Creator needs the localStorage keys at the end of the first block of `qa/word-creator.mjs`.
+- (done) `qa/keyboard.mjs` copies the shape of `qa/word-slides.mjs` (helpers from `drafts-lib.mjs`: `launch`, `openCard`, `addPhotos`, `makeChecker`). Creator needs the localStorage keys at the end of the first block of `qa/word-creator.mjs`.
   Android case: shrink the viewport with the box focused, grow it back without a blur. Do NOT only call `blur()`: that hides the bug.
 - The older word checks select with `focus()` + `blur()`, which stays `picked` in this design. A first tap that must type becomes two taps.
 - `android/ci/touch.sh`: has `cdp`, `swipe`, `centre`, `tool` helpers; add tap, `dumpsys input_method`, `keyevent 4`. Not started, untested.
 - `npm ci` works. Run main from a second worktree on another port for the red run.
 
 ## Left
-All of it: reproduce, build, keyboard.mjs (red on main, green here, 3 runs, 360x640 + 412x915, en + hi, single, carousel, Creator), touch.sh steps, shots, older checks, report.
+Build; keyboard.mjs green 3 runs, 360x640 + 412x915, English only (Hindi paused); older checks (word-turn, word-drag, word-size, word-slides, word-creator, photo-pan, back, undo, tsc, build); shots; touch.sh steps; report. `npm ci` done in the container used.
