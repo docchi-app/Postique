@@ -22,10 +22,10 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 - Out all day, known and small: at 3 slides only the cover photo is left; two photos touch at a join at 8 and 10 slides; a title can cover the body of somebody low on the left; a slice may move by ~3 % of the photo when the same draft opens its photos at another size (nobody gets cut). Figures are looked for on the editor's 1280 px copy, kept per photo.
 
 ## Running first: touch, keyboard and "Another design" getting stuck (owner's bugs, 26 Dec)
-Spec: features/touch-text-fixes.md. Builders: Sonnet, high (D-131). None of the three causes is proven yet. The lead joins the branches, one Android run, Review DA (Opus, high), then one push to main.
-- A `fix/touch-state`: turning and swiping stop working. session_01DKV8rfdpDmTtzqZKnmdQ8m (Opus, started before D-131) only finds the cause and stops; a Sonnet high session fixes.
-- B `fix/text-keyboard`: selection, keyboard, Back. session_01DKV8rh7cqY3tYCLzp6qcbX; notes in features/text-keyboard-handoff.md on the branch.
-- C `fix/another-stuck`: session_01DKV8rfx2rLkmj5BA5ajSrX; not reproduced so far; notes in features/another-stuck-handoff.md on the branch.
+Spec: features/touch-text-fixes.md. Builders: Sonnet, high (D-131). First app code is on all three branches; checks not finished. The lead joins the branches, one Android run, Review DA (Opus, high), then one push to main. Each branch has a handoff note (features/*-handoff.md).
+- A `fix/touch-state`, session_01DKV8rk8x3RFvu6bXUgQbRV: turning and swiping stop. One lost finger-up leaves the editor dead (shown only by swallowing it in a probe; the owner's exact steps do not fail in Chromium; the phone's cause is unknown). Fix: one way out for every gesture; check `qa/touch-mix.mjs`.
+- B `fix/text-keyboard`, session_01DKV8rjUQ3SNhHoFxUcwW6u: a tap selects, a tap outside or Back lets go, the keyboard follows; check `qa/keyboard.mjs`, red on main at 360.
+- C `fix/another-stuck`, session_01DKV8rgvoT81E9nYVeS9TnU: its report: proven on main's app code, 10 drafts of any kind fill the phone and every press with typed words makes a new one. Fix: only unfinished drafts count, a new one only after a change, each press ends within 8 s.
 
 ## Running: next things, in this order (owner: "start with next things what's in the list")
 Owner, 25 Dec: "No add text for now, just turning text. Yes put them. Start the designs also in parallel" (D-126).
