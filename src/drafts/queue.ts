@@ -307,7 +307,8 @@ class Saver {
       others.splice(others.indexOf(old), 1);
       gone.push(old.id);
     }
-    if (gone.length) {
+    // Not for a draft that was dropped while the list was read (a copy nobody waits for any more).
+    if (gone.length && this.jobs.has(id)) {
       await db.deleteDrafts(gone);
       this.onEvict?.();
     }

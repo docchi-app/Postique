@@ -47,7 +47,7 @@ function deadline(ms: number, over: () => void): () => void {
   let last = performance.now(), used = 0;
   const beat = window.setInterval(() => {
     const t = performance.now();
-    if (document.visibilityState !== 'hidden') used += Math.min(t - last, 4 * BEAT_MS);
+    if (document.visibilityState !== 'hidden') used += Math.min(t - last, 8 * BEAT_MS);
     last = t;
     if (used >= ms) { clearInterval(beat); over(); }
   }, BEAT_MS);
