@@ -79,7 +79,7 @@ test('P5: at least as many designs as before for each number of photos, more for
   for (const m of COUNTS) assert.ok(now[m] >= WAS[m] + (m < 5 ? 1 : 0), `${m}: ${now[m]}, was ${WAS[m]}`);
   // two-days-udaipur is not for 3: without its first page the cover's print meets the next slide, and the cover moves off its left edge.
   // At 4 two designs would show a photo twice and are left out (D-119).
-  assert.deepEqual([now[3], now[4], now[5]], [5, 6, 8]);
+  assert.deepEqual([now[3], now[4], now[5]], [13, 14, 16]);
 });
 test('P6: a photo for every spot: no page goes', () => {
   for (const t of LIST) {

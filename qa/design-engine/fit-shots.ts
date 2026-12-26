@@ -9,7 +9,7 @@ const DESIGNS = [...WAIT, ...OFFERED];
 import { draw } from './show.ts';
 
 const SETS: Record<string, string[]> = {
-  people: ['/public/samples/full/selfie-best.c1355e.jpg', '/public/samples/full/call-them-wave.c6bf03.jpg', '/qa/design-engine/review-people/close.jpg', '/qa/design-engine/review-people/side.jpg', '/public/samples/full/move-in-keys.b93b42.jpg', '/public/samples/full/shore-hug.51cbec.jpg', '/public/samples/full/walk-go.c21a73.jpg', '/public/samples/full/sunset-tall.bc6274.jpg'],
+  people: ['/public/samples/full/selfie-best.c1355e.jpg', '/public/samples/full/call-them-wave.c6bf03.jpg', '/public/samples/full/selfie-thumb.b9dcfc.jpg', '/public/samples/full/selfie-pout.f897b7.jpg', '/public/samples/full/move-in-keys.b93b42.jpg', '/public/samples/full/shore-hug.51cbec.jpg', '/public/samples/full/walk-go.c21a73.jpg', '/public/samples/full/sunset-tall.bc6274.jpg'],
   day: ['/public/samples/full/shore-hug.51cbec.jpg', '/public/samples/full/move-in-kiss.64243d.jpg', '/public/samples/full/walk-go.c21a73.jpg', '/public/samples/full/shore-blanket.78a3e5.jpg', '/public/samples/full/sunset-tall.bc6274.jpg'],
 };
 const HINDI = ['d-sea-line', 'd-window-seat', 'd-one-long-sentence'];

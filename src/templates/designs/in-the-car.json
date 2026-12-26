@@ -3,6 +3,7 @@
  "id": "d-in-the-car",
  "name": "In the car",
  "nameHi": "In the car",
+ "plainName": {"en": "One more", "hi": "One more"},
  "about": "trip",
  "paper": "#CDD6D9",
  "fibres": false,
@@ -29,6 +30,7 @@
       "hinglish": "Car mein",
       "hindi": "Car mein"
      },
+     "plain": {"en": "One more", "hinglish": "Ek aur", "hindi": "Ek aur"},
      "x": 64,
      "y": 62,
      "w": 280,
@@ -58,6 +60,7 @@
       "hinglish": "window upar ya neeche?",
       "hindi": "window upar ya neeche?"
      },
+     "plain": {"en": "this one or that one?", "hinglish": "yeh wali ya woh wali?", "hindi": "yeh wali ya woh wali?"},
      "x": 64,
      "y": 396,
      "w": 272,
@@ -74,6 +77,7 @@
       "hinglish": "neeche",
       "hindi": "neeche"
      },
+     "plain": {"en": "both", "hinglish": "dono", "hindi": "dono"},
      "x": 64,
      "y": 422,
      "w": 272,
@@ -126,6 +130,7 @@
       "hinglish": "aa gaye",
       "hindi": "aa gaye"
      },
+     "plain": {"en": "that's all", "hinglish": "bas itni hi", "hindi": "bas itni hi"},
      "x": 64,
      "y": 396,
      "w": 272,
@@ -142,6 +147,7 @@
       "hinglish": "itni jaldi?",
       "hindi": "itni jaldi?"
      },
+     "plain": {"en": "already?", "hinglish": "itni jaldi?", "hindi": "itni jaldi?"},
      "x": 64,
      "y": 422,
      "w": 272,
