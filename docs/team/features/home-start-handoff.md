@@ -32,5 +32,10 @@ Painting the carousel papers later (1.5 s after the fonts): no measurable gain i
 - Cards on screen still paint the stand-ins of slides that are out of view (about 1 s at 6x). Skipping those means changing `cover()`, which saves share.
 - `planBreaks` dry runs for the first cards: about 0.6 s at 6x.
 
+## Second round, 26 Dec (live, d5a08b55)
+The carousel papers are painted in a worker (`src/templates/wave5/paper.worker.ts`, `papertile.ts`), so they no longer hold up the page.
+home-start.mjs, 6x CPU, median of 5, main before → after, ms: blocking time 7447 → 1228; longest task 2153 → 441; Home shown 3922 → 2507; quiet at 9853 → 2522; tap answered after 2224 → 295.
+This is a much bigger gain than "painting the papers later" above: there the same work still ran on the page.
+
 ## Check again
 `DIRS="main=/path/to/main/dist,branch=dist" node qa/home-start.mjs` with nothing else running (about 20 s a run per build).

@@ -15,7 +15,7 @@ Words used here. **Pick**: the usable photos, in the order the phone's picker ga
 3. **Limit.** Keep the first 20 files. Remember how many were cut off (`over`).
 4. Show "Arranging your photos" with **Stop**. `loadFiles(files, side, n, readAhead)`. A null is a file that did not open.
 5. `chooseDesigns(photos)`. Reading waits at most 3 s a photo for faces (all photos at the same time). A photo that cannot be read goes to `lost`. m = 0: see section 6.
-6. **Which designs.** Neutral ones only (`forAny`). A single post fits when its slots = m, so only for 1 and 2 photos. A carousel fits when, after taking out middle slides (the last first), all three hold: large spots ≤ m, **slots ≤ 2 × m** (new), slots × 2 ≥ m. At exactly m = 4: **slots ≤ 4** (D-119): 6 designs, each photo once; Two days in Udaipur and Just one photo are not offered.
+6. **Which designs.** Neutral ones only (`forAny`). A single post fits when its slots = m, so only for 1 and 2 photos. A carousel fits when, after taking out middle slides (the last first), all three hold: large spots ≤ m, **slots ≤ 2 × m** (new), slots × 2 ≥ m. At exactly m = 4: **slots ≤ 4** (D-119): 14 designs since 26 Dec (6 before), each photo once; Two days in Udaipur and Just one photo are not offered.
 7. **Start order** of a design: the slot at view place v gets photo v mod m. Photos from n on wait in the tray.
 8. **Judge** it (`count`). No fault: done, the order is the pick. With a fault: the search of `arrange` as built (at most 30 slides worked out in full), from the start order of step 7. A move must take away weight of faults and add no fault of any kind. Between equal moves: fewer moved, then nearer (distance in **view places**), then the first one tried.
 9. **Order of designs to try** (`near`), smaller first:
@@ -25,7 +25,7 @@ Words used here. **Pick**: the usable photos, in the order the phone's picker ga
    d. how close the photos' colour is to the paper
    e. place in the `DESIGNS` list
 10. **What opens** (`first`): the first design in that order with no fault. Before it is given, designs passed over for a fault that show more photos are arranged; if one becomes faultless it opens instead. As built.
-11. **None is faultless:** the ten best are arranged and sorted by: number of cut, hidden, joined or worded faces; then twice + blur + next + cover + large; then look-alikes; then 9a to 9e. The best opens, with its faults. With m ≤ 2, 9a goes right after the face faults.
+11. **None is faultless:** the ten best are arranged (a later one when "Another design" reaches it, see L3) and sorted by: number of cut, hidden, joined or worded faces; then twice + blur + next + cover + large; then look-alikes; then 9a to 9e. The best opens, with its faults. With m ≤ 2, 9a goes right after the face faults.
 12. **Open.** Slot s gets photo `order[s]`, each with `crop: 'auto'`; the same `Img` object for a repeat. `unused` goes to `spare`, in picking order. Nothing moves after this; late face answers are dropped (`refine = 'late'`, as built).
 13. Keep in memory the pick and what was shown (section 3). One line appears (section 5).
 
@@ -36,6 +36,8 @@ Words used here. **Pick**: the usable photos, in the order the phone's picker ga
 
 ## 2. By number of photos
 The number of designs is what remains with the new limit (measured with `seqFor` changed). +k: k spots repeat a photo. −k: k photos wait. The design named first in a group is not fixed: colour against the paper decides, and a face fault can pass a design over.
+**Counts since 26 Dec (D-130), carousels:** 2 photos: 4 · 3: 13 · 4: 14 · 5: 16 · 6 to 8: 17 · 9, 10: 15 · 11, 12: 11 · 13 to 16: 7 · 17, 18: 4 · 19, 20: 3. The table and T3 below keep the counts and first designs of 24 Dec.
+
 | Photos | Opens first | "Another design" then gives | Not used / shown again |
 |---|---|---|---|
 | 0 | nothing, Home stays | – | – |
@@ -146,7 +148,7 @@ One line under the strip. `moved` and the rest come from `Choice` (section 7, M3
 **later**
 - L1 Buttons on designs opened from Home. The `group` rule of two-cities (her, them) must then hold in section 3 as well.
 - L2 In neutral words the groups of two-cities mean nothing and only block moves: ignore them there.
-- L3 Arrange designs past the tenth when `next()` reaches them. Today at most 9 fit; needed once more than 10 do.
+- L3 done 26 Dec (`useAgain.other`): a design past the tenth gets its photos arranged when it is reached. Arranging all of them in the list was measured and dropped: the first "Another design" waits for the whole list, and would have waited about 60 % longer.
 - L4 Work out the next "Arrange again" ahead, if a real phone needs more than 1 s.
 
 ## 8. Tests (T1 to T9 with node, as `arrange.test.mjs`; T10 and T11 in a browser)

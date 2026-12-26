@@ -28,3 +28,7 @@ Editor work, export, P1c feel (B-019).
 - Flags: feedPauseOnScroll ON, feedLowDpr OFF (its 30 fps cap changed resting frames by 4–8% of pixels and gave no gain).
 - qa/feed, 4× CPU, software raster: fling p50 117 → 33–50 ms, stalls > 50 ms 171 → 59; frames until a card shows its picture after entering view: p50 2 / max 2, same as main; resting view unchanged.
 - Not adopted: drawing cards before they are on screen. It raised rest p50 from 67 to 83–117 ms; 36/40 cards still draw when they enter view, as on main.
+
+## 26 Dec: papers painted in a worker (live, d5a08b55)
+qa/feed.mjs, 4x CPU, 3 runs, main before → after: p95 66.7 → 99.9 ms, p99 316.6 → 200, stalls over 50 ms 33 → 41, longest 703 → 458, script 6883 → 5259 ms.
+So the long freezes are shorter, and there are a few more tiny hitches. Not timed on a real phone.

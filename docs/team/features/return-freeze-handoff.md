@@ -8,6 +8,7 @@ Measured in the logcat of 6 `sharein` runs (3 with the ANR: d53050a0 twice, main
 Measured in Chromium (web build, processor slowed 6x, software GPU, 3 starts each, both branches side by side):
 - Long tasks in 14 s: main 12.4 s, feat/next 12.3 s. Longest: main 3.1-3.3 s, feat/next 2.6 s. Canvases on Home: 80 (9.1 Mpx) against 92 (10.4 Mpx).
 - Hide + blur + pagehide handlers, sent after 14 s with no draft open: 0.2-2.9 ms (synchronous part only). Not measured during the start itself.
+- 26 Dec, d5a08b55: the paper tiles are painted in a worker and the longest freeze at a start on a slow phone (6x CPU, browser) went from 2.2 to 0.4 s; `launch` on Android 14 is green since. So the next line did not hold (measured 24 Dec, with fewer designs on Home). Whether the ANR in `sharein` is gone too is not proven: watch it.
 - Suspect ruled out here only: painting paper tiles (`paintTile`, strip-b.ts, 64-83 thousand tiny rectangles). Skipping it or painting on the CPU changed neither GPU time nor long tasks.
 Guesses: the main thread is waiting for the GPU thread, and the emulator's software graphics (WebView 113) stretch that wait. A real phone should be much shorter; nobody has measured one.
 Next: save `/data/anr` in the `sharein` artifact (it shows what the main thread waits for), and time a cold start then HOME on the S24. Keep the test as it is; expect this job to fail now and then until the cause is found.
