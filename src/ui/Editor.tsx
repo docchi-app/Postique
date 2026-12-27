@@ -1003,6 +1003,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (next !== slide) {
       haptic();
       letGo();
+      // Swap waits across slides: the other photo may be on the next one.
+      if (!swapping) setSel(null);
     }
     setSlide(next);
   };
@@ -1417,6 +1419,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   useBack(open && !desktop, () => stepWords() || (setOpen(false), setDetent('half'), setHowOpen(false)));
   useBack(open && !desktop && detent === 'full', () => stepWords() || setDetent('half'));
   useBack(howOpen, () => setHowOpen(false));
+  /** A photo is picked: outlined, and a finger on it drags it. A tap outside it, a second tap, Back or another slide lets it go. */
+  const photoPicked = sel !== null && tab === 'photos' && !!d.raw[sel];
+  useBack(photoPicked, () => setSel(null)); // after the panel's own, so it goes first
   // Creator R1 mount (owner B): a Creator draft has its own tool bar (Photos · Words · Look, + Music on the Offer Reel) and Look panel.
   // Creator fonts load on the first Creator draft that opens (never for Personal); the preview redraws once they are in.
   const [, crFontsIn] = useReducer((n: number) => n + 1, 0);
@@ -1854,10 +1859,12 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     return () => window.removeEventListener(GOTO, on);
   }, []);
   const tapSlot = (slot: number, empty: boolean) => {
-    if (slot < 0 || slot >= shown) return;
+    if (slot < 0 || slot >= shown) return setSel(null);
     setCoach(false);
     if (empty || !d.raw[slot]) return openSlot(slot);
     if (takeSwap(slot)) return;
+    // A second tap on the picked photo lets it go.
+    if (photoPicked && sel === slot) return setSel(null);
     setSel(slot);
     if (d.creator) setCrItem(Math.max(0, crItems(d).findIndex((it) => it.slot === slot || it.slot2 === slot)));
     pickTool('photos', false);
@@ -1872,7 +1879,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     return () => window.clearTimeout(id);
   }, [sel, slide, d.tpl]);
   const photoFixed = fixedTpl || fixedSpot;
-  const movable = sel !== null && tab === 'photos' && !!d.raw[sel] && !photoFixed;
+  const movable = photoPicked && !photoFixed;
   /** The frames of all photos when a drag began: where a cancelled one goes back to. */
   const cropWas = useRef<Partial<Draft>>({});
   const setPan = (slot: number, pan: Pan | null) =>
@@ -2511,6 +2518,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 const hit = tapWords(ux, uy);
                 // With something selected, a tap that misses the words only lets go: no photo is picked, no picker opens.
                 if (!hit && chosen) return letGo(), true;
+                if (hit) setSel(null); // the words are picked now, not the photo
                 // words that can be moved are picked, not played: the clip would lie over them
                 if (!(placing && hit)) setTapPlay((k) => k + 1);
                 return hit;
@@ -2523,6 +2531,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
               onSlide={go}
               onZoom={(i) => {
                 haptic();
+                if (i !== slide && !swapping) setSel(null);
                 setSlide(i);
                 setWhole(false);
               }}
@@ -2530,6 +2539,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
               onTapSlot={tapSlot}
               words={placing && !whole ? { still: held || (wordsOpen && !strip && !whole), press: pressWord, pinch: pinchWords, hand: handFingers, live: wordStore.get, onStrip: () => setWsel((w) => (w.at === 'picked' ? { at: 'none', key: w.key } : w)) } : undefined}
               panSlot={movable ? sel! : undefined}
+              ringSlot={photoPicked ? sel! : undefined}
               onPan={setPan}
               onPanning={(on) => {
                 if (on) cropWas.current = { crop: d.crop, ...(d.pick ? { held: d.held, line: d.line, again: d.again } : {}) };
@@ -3556,7 +3566,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         className="v2-stage"
         ref={outerRef}
         onMouseDown={(e) => chosen && e.preventDefault()}
-        onClick={(e) => chosen && !(e.target as Element).closest('.live, .w-grip, button, input, a') && letGo()}
+        onClick={(e) => {
+          if ((e.target as Element).closest('.live, .w-grip, button, input, a')) return;
+          if (chosen) letGo();
+          if (photoPicked) setSel(null);
+        }}
       >
         {/* The header is away while the keyboard is up: the arrows move onto the picture's corner. */}
         {kb && histButtons}
