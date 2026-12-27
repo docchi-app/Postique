@@ -31,3 +31,27 @@ Also the same: Photo dump story and Announcement with font files held back 3 s (
 
 **Not checked.** A real phone; the built site with these checks (they ran on the dev server, which runs effects twice; the build itself succeeds);
 desktop; `first-photo`, `first-save`, `swp-again`, touch-mix; heights after photos are added.
+
+# One half height per post (branch `fix/panel-height`)
+
+**Cause.** The header was not it (58 / 60 px in every state). The measuring copy's Look **filter row** is empty when a new post is measured
+(thumbnails are made later) and 88 px (136 with sub tabs) on a later measure, e.g. a cold start. Also tool-dependent: the Type tool's extra
+padding reached the copy.
+
+**Fix (no change to the visible panel).** The copy's filter row is always without thumbnails; the Type padding selector skips the copy; the header
+counts as padding + a button, not its title; Creator Items (flag off in production): the picked photo's row, passing rows and the filled
+thumbnail's 2 px do not count.
+
+**Half height px at 360 / 390 / 412.** New post: live = `f30bdfeb` = now. After a cold start: live = now; `f30bdfeb` larger.
+
+| design | new (all three) | `f30bdfeb` cold start |
+|---|---|---|
+| Photo dump story, Profile puzzle | 188 / 214 / 214 | 195 / 221 / 221 |
+| Photo booth strip, Product drop story | 143 / 173 / 173 | 147 / 177 / 177 |
+| Festive card (no fit, the cap) | 214 / 253 / 270 | same |
+| Creator "Offer", Items / Look | 262, 175 / 288, 201 / 288, 201 | same; Items 320 at 360 when measured again with a photo |
+
+**Known, as on live.** The Look filter row is a few px taller than the half, so it scrolls slightly. Creator posts with several items: the Items
+count and remove rows are measured as they are at that moment (adding an item does not re-measure until Items is measured again).
+
+**Check.** `qa/small-editor.mjs height` (W=360|390|412, built or dev): 44/44 at 360 and 390; `f30bdfeb` 30/44 at 360.

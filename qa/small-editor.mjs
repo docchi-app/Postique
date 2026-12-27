@@ -2,18 +2,126 @@
 /*
  * Small faults, round 2, part A (features/small-fixes-2.md A1 to A4), with real touch,
  * `x`: the small ✕ on a thumbnail, and `panel`: the sheet's own panel, not the hidden copy that measures the half height
- * (no copy left behind; a tool starts at its first row; a pull on the body moves the sheet; the fade that says there is more).
- * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|undo|panel (all six without a part)    W=360|412 (both without it)
+ * (no copy left behind; a tool starts at its first row; a pull on the body moves the sheet; the fade that says there is more),
+ * and `height`: one post has one half height, new, on any tool, measured again, and after a cold start (also at 390; runs on a built site too).
+ * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|undo|panel|height (all seven without a part)    W=360|390|412 (390: height only)
  * The dev server is needed: the drafts are read through its modules.
  */
-import { launch, makeChecker, photos, URL_ } from './drafts-lib.mjs';
+import { launch, makeChecker, photos, tmpProfile, URL_ } from './drafts-lib.mjs';
+import * as U from './drafts-ui.mjs';
 
-const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'undo', 'panel'];
+const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'undo', 'panel', 'height'];
 const { st, check } = makeChecker();
-const SIZES = [[360, 640], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
+const SIZES = [[360, 640], [390, 844], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
 const WORDS = 'Our own words';
 
+/** One post, one half height. The measuring copy is read again on every width change, so a width change and back is "measure now", with this tool open. */
+async function height(w, h) {
+  for (const name of ['Photo dump story', 'Photo booth strip', 'Festive card', 'Profile puzzle', 'Offer']) {
+    const creator = name === 'Offer'; // a Creator post (behind its flag): its Items tool has a half of its own, by design
+    const dir = tmpProfile('height');
+    const errors = [];
+    let L;
+    let page;
+    const pause = (ms = 800) => page.waitForTimeout(ms);
+    const t = (what, ok, extra) => check(`${w} height, ${name}: ${what}`, ok, extra);
+    const boot = async () => {
+      L = await launch({ dir, w, h, dpr: 2 });
+      page = L.page;
+      page.on('pageerror', (e) => errors.push(e.message));
+      if (creator) await page.context().addInitScript(() => localStorage.setItem('postique.dev.creator', '1'));
+      await page.goto(URL_);
+    };
+    /** The half height (the sheet's) and the preview's size. */
+    const size = () => page.evaluate(() => {
+      const sheet = document.querySelector('.a-sheet');
+      const r = document.querySelector('.v2-prev .preview-canvas > canvas:not(.ghost)').getBoundingClientRect();
+      return `half ${sheet.style.getPropertyValue('--a-fit') || '(cap)'}, sheet ${sheet.offsetHeight}, preview ${Math.round(r.width)}x${Math.round(r.height)}`;
+    });
+    const tools = () => page.locator('.v2-bar .v2-tool').count();
+    const on = () => page.locator('.a-sheet').getAttribute('data-tool');
+    const open = async (i) => (await U.useTool(page, i + 1), await pause(), await on());
+    const measureAgain = async () => {
+      await page.setViewportSize({ width: w + 24, height: h });
+      await pause(500);
+      await page.setViewportSize({ width: w, height: h });
+      await pause(1200);
+    };
+
+    await boot();
+    if (creator) {
+      await page.locator('.cr-tile-c').click();
+      await pause(1500);
+      await page.getByText('An offer, loud and clear').first().click();
+    } else {
+      await page.waitForSelector('.grid .card');
+      await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first().click();
+    }
+    await page.waitForSelector('.editor.v2 .a-sheet');
+    await pause(2500);
+    const made = await size();
+    await U.addPhotosFrom(page, creator ? 1 : 4, 8);
+    await pause(3000); // the filter thumbnails are made at idle
+    /** tool → what it showed first; every later look at that tool must show the same. */
+    const first = {};
+    const bad = [];
+    const same = async (when) => {
+      const tool = await on();
+      const now = await size();
+      first[tool] ??= now;
+      if (now !== first[tool]) bad.push(`${when} ${tool}: ${now} (was ${first[tool]})`);
+    };
+    const report = (what) => (t(what, !bad.length, bad.length ? bad.slice(0, 3).join(' | ') : Object.entries(first).map(([k, v]) => `${k}: ${v}`)[0]), (bad.length = 0));
+
+    const start = await on();
+    const added = await size();
+    // A puzzle's preview changes shape with the photos; the half itself must not.
+    t('adding photos keeps the half height', made.split(', preview')[0] === added.split(', preview')[0], `${made} then ${added}`);
+    await same('new');
+    for (let i = 0; i < (await tools()); i++) (await open(i), await same('opened'));
+    if (!creator) t('every tool has the same half height and preview', new Set(Object.values(first)).size === 1, JSON.stringify(first));
+    report('the same after opening each tool in turn');
+    for (let i = 0; i < (await tools()); i++) (await open(i), await measureAgain(), await same('measured on'));
+    report('the same when measured again with each tool open');
+    const exp = page.locator('.a-head .a-exp[aria-pressed]:not(.a-q)');
+    await exp.click();
+    await pause();
+    await measureAgain();
+    await exp.click();
+    await pause();
+    await same('measured at full,');
+    report('the same when measured with the sheet at full');
+    // Leave with Look open (a new post is measured on its first tool), then a cold start.
+    const toLook = async () => {
+      if ((await page.locator('.a-sheet[data-tool="look"]').count()) === 0) await page.locator('.v2-bar .v2-tool', { hasText: 'Look' }).click();
+      await pause(1500);
+      return 'look';
+    };
+    const look = await toLook();
+    await same('before leaving');
+    await page.locator('.v2-back').click();
+    await page.waitForSelector('.dr .dc, .grid .card, .cr-tile-c');
+    await pause(2500);
+    await L.close();
+    await boot();
+    await page.waitForSelector('.dr .dc');
+    await U.openDraftCard(page);
+    await page.waitForSelector('.editor.v2');
+    await pause(4000);
+    await toLook();
+    t('it was left on another tool than it was made on', look !== start, `made on ${start}, left on ${look}`);
+    await same('cold start');
+    report('the same after a cold start');
+    for (let i = 0; i < (await tools()); i++) (await open(i), await same('then'));
+    report('and on each tool after the cold start');
+    t('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
+    await L.close();
+  }
+}
+
 for (const [w, h] of SIZES) for (const part of PARTS) {
+  if (part === 'height') { await height(w, h); continue; }
+  if (w === 390) continue;
   const { page, errors, close } = await launch({ w, h, dpr: 2 });
   const cdp = await page.context().newCDPSession(page);
   const pause = (ms = 700) => page.waitForTimeout(ms);
