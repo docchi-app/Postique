@@ -380,6 +380,40 @@ parts.failsave = () =>
     }
   });
 
+// Pictures that were never written still wait after a video is saved: one more press saves exactly those, once.
+parts.rest = async () => {
+  for (const how of ['cancel after 2', 'failure on file 3', 'cancel, then video cancelled'])
+    await withApp(async (page) => {
+      await toPreview(page, 'carousel', 4);
+      if (how.startsWith('failure')) await page.evaluate(() => (__qa.failAt = 2));
+      await tap(page, saveBtn(page));
+      if (how.startsWith('cancel')) {
+        await page.waitForFunction(() => __qa.files.length === 2, null, { timeout: 120000 });
+        await page.getByRole('button', { name: 'Cancel' }).click();
+      }
+      await saved(page);
+      const total = await page.locator('.sheet .result img').count();
+      const video = !how.endsWith('video cancelled');
+      if (!video) await hold(page);
+      await page.getByRole('button', { name: 'Make a video too' }).click();
+      if (video) await page.waitForFunction(() => __qa.files.some((f) => /\.(mp4|webm)$/.test(f.name)), null, { timeout: 180000 });
+      else {
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await release(page);
+      }
+      await saved(page);
+      const title = await page.locator('.sheet h2').innerText();
+      const more = page.locator('.sheet .row button').nth(1);
+      const there = await more.count();
+      check(`rest, ${how}: not called saved, a button for the rest`, title === 'Ready' && there === 1, `"${title}", ${there} button`);
+      if (there) await more.click();
+      await page.waitForTimeout(4000);
+      const f = await files(page);
+      check(`rest, ${how}: every picture downloaded exactly once`, pictures(f) === total && new Set(f).size === f.length && videos(f) === (video ? 1 : 0), `${total} pictures; got ${f.join(', ')}`);
+      check(`rest, ${how}: then it says Downloaded`, (await page.locator('.sheet h2').innerText()) === 'Downloaded');
+    });
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;

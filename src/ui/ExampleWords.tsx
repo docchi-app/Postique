@@ -3,16 +3,13 @@
  * Save sheet, when the post still shows example words only the person can know. It never blocks.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { exampleWords, type ExampleWord } from '../engine/examples';
+import { exampleWords, written, type ExampleWord } from '../engine/examples';
 import { useBack } from '../platform/back';
 import { haptic } from './motion';
 import { useScrollLock } from './useScrollLock';
 import type { Draft } from './Editor';
 
 export type ExportHow = 'save' | 'share';
-
-/** The most words the sheet writes out; the rest are counted. */
-const SHOWN = 3;
 
 function Sheet({ words, how, onChange, onAnyway, onClose }: { words: ExampleWord[]; how: ExportHow; onChange: () => void; onAnyway: () => void; onClose: () => void }) {
   useBack(true, onClose);
@@ -23,18 +20,18 @@ function Sheet({ words, how, onChange, onAnyway, onClose }: { words: ExampleWord
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
-  const texts = [...new Set(words.map((w) => w.text.replace(/\s*\n\s*/g, ' ').trim()))];
+  const { list, more } = written([...new Set(words.map((w) => w.text.replace(/\s*\n\s*/g, ' ').trim()))]);
   return (
     <div className="sheet-wrap exw" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="exw-title">
         <div className="grabber" />
         <h2 id="exw-title">Still our example words</h2>
         <ul>
-          {texts.slice(0, SHOWN).map((t) => (
+          {list.map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>
-        {texts.length > SHOWN && <p>and {texts.length - SHOWN} more</p>}
+        {more > 0 && <p>and {more} more</p>}
         <button className="primary wide" onClick={() => (haptic(), onChange())}>
           Change them
         </button>

@@ -62,6 +62,8 @@ const change = async (page) => {
 const anyway = (page) => press(page, '.exw button.secondary');
 const listed = (page) => page.locator('.exw li').allInnerTexts();
 async function closeSave(page) {
+  // The sheet saves by itself, and its ✕ does nothing until the files are written: wait for the result.
+  await page.locator(`${SAVE} .done`).waitFor({ timeout: 90000 });
   await page.locator(`${SAVE} .sheet-head button`).tap();
   await page.locator(SAVE).waitFor({ state: 'detached' });
   await page.waitForTimeout(400);

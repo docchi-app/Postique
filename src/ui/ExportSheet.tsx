@@ -145,13 +145,12 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   /** The files made and not yet saved. The result says "Saved" only when there are none, and Download saves only these. */
   const [pending, setPending] = useState<Exported[]>([]);
   const didSave = outs.length > 0 && !pending.length;
-  /** Today's words for a save that did not work, shown with Try again. */
+  /** Only what really left the sheet stops waiting: other files still waiting stay, in their order. */
+  const wrote = (files: Exported[]) => setPending((p) => p.filter((o) => !files.includes(o)));
+  /** Today's words for a save (shown with Try again) or a share that did not work. */
   const [failed, setFailed] = useState<string | null>(null);
-  // On a short phone "Try again", and the line that says why, can be below the fold: a save that did not work brings them into view.
-  const retryRow = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (failed) retryRow.current?.scrollIntoView({ block: 'nearest' });
-  }, [failed]);
+  /** The Share button, which stands in one row with "Try again". */
+  const shareEl = useRef<HTMLButtonElement>(null);
   /** A save or share is running: a second tap does nothing (the state behind the buttons is a render late). */
   const working = useRef(false);
   const started = useRef(false);
@@ -166,6 +165,10 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   // The loaders (brand kit): nothing before 0.4 s, at least 0.3 s once shown, gone at once on a failure or Cancel.
   const making = useWait(state === 'making', state === 'error' || state === 'idle');
   const saving = useWait(!!busy, busyFailed, SHUT_MS);
+  // On a short phone the buttons, and the line that says why, can be below the fold: a failure brings them into view, once the loader is gone.
+  useEffect(() => {
+    if (failed && !saving.shown) shareEl.current?.scrollIntoView({ block: 'nearest' });
+  }, [failed, saving.shown]);
   /** The file is ready but the loader has not had its 0.3 s yet. */
   const held = state === 'ready' && making.shown;
   const urls = useMemo(() => outs.map((o) => URL.createObjectURL(o.blob)), [outs]);
@@ -273,14 +276,14 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     if (r === 'cancelled') {
       setBusyFailed(true);
       // The gallery is written from the last file backwards (slide 1 gets the newest time); downloads go from the first.
-      setPending(isNative ? files.slice(0, files.length - n) : files.slice(n));
+      wrote(isNative ? files.slice(files.length - n) : files.slice(0, n));
       // These words are nowhere on the sheet, so they stay a toast, at the top where no button is.
       if (n) toast(s.someSaved(n), 4000, { top: 'calc(12px + env(safe-area-inset-top))' });
       return;
     }
     if (r !== 'saved') {
       // Website: what already downloaded is not downloaded again by "Try again".
-      if (!isNative) setPending(files.slice(n));
+      if (!isNative) wrote(files.slice(0, n));
       setBusyFailed(true);
       const why = r === 'denied' ? s.saveDenied : s.saveFailed;
       setFailed(why);
@@ -293,7 +296,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       // The sheet's title says the same words (and reads them out); the toast is for when the sheet has gone.
       if (!alive.current) toast(s.savedToGallery);
     }
-    setPending([]);
+    wrote(files);
     saved();
   }
 
@@ -362,8 +365,13 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       setBusy(null);
     }
     if (r === 'failed' || r === 'cancelled') setBusyFailed(true);
-    if (r === 'failed') return toast(s.shareFailed);
-    if (r === 'downloaded') setPending([]);
+    if (r === 'failed') {
+      // As for a failed save: the sheet's line says it; the toast is for when the sheet has gone.
+      setFailed(s.shareFailed);
+      if (!alive.current) toast(s.shareFailed);
+      return;
+    }
+    if (r === 'downloaded') wrote(files);
     // A dismissed share sheet is not a save: the discard prompt stays.
     if (r === 'shared' || r === 'downloaded') saved();
   }
@@ -571,7 +579,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     </>
   );
   const shareBtn = (
-    <button className="primary wide" onClick={() => void share()}>
+    <button ref={shareEl} className="primary wide" onClick={() => void share()}>
       {s.share}
     </button>
   );
@@ -687,10 +695,11 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
                     </p>
                   )}
                   {mode === 'save' && pending.length > 0 ? (
-                    <div className="row" ref={retryRow}>
+                    <div className="row">
                       {shareBtn}
                       <button className="secondary wide" onClick={() => void save()}>
-                        {failed ? mus.tryAgain : s.download}
+                        {/* A share that failed changes nothing about what is left to save. */}
+                        {failed && failed !== s.shareFailed ? mus.tryAgain : s.download}
                       </button>
                     </div>
                   ) : (

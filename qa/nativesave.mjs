@@ -93,6 +93,7 @@ function fakeAndroid() {
       }
       if (plugin === 'Share') {
         sim.shared = o.files.map((f) => f.split('/').pop());
+        await sleep(sim.shareDelay || 0);
         if (sim.shareError) throw new Error(sim.shareError);
         return { activityType: '' };
       }
@@ -250,7 +251,8 @@ await session('en', { shareError: 'Share canceled' }, async (page, ui) => {
 }, SHARE);
 await session('en', { shareError: 'Something broke' }, async (page, ui) => {
   await page.waitForTimeout(1000);
-  check('toast "Couldn\'t share — try again"', (await ui.toast()) === "Couldn't share — try again", await ui.toast());
+  check('the sheet says "Couldn\'t share — try again"', (await ui.warning()) === "Couldn't share — try again", await ui.warning());
+  check('...and no toast says it too', (await ui.toast()) === '', await ui.toast());
   check('...and Share is there to try again with', (await page.locator('.sheet').getByRole('button', { name: 'Share', exact: true }).count()) === 1);
   await ui.leave();
   check('discard prompt after a failed share', await ui.discardUp());
@@ -305,6 +307,60 @@ for (const width of [360, 390]) {
     check(`${width}, cancelled save: it says how many were saved`, /already saved/.test(c.toast), c.toast);
     await ui.shot(`clear-cancelled-${width}`);
   }, undefined, 8, width);
+}
+
+console.log('== A failed share is a line on the sheet, and Share works again ==');
+const inSight = (page, sel) =>
+  page.locator(sel).evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    // Under 1px over the edge is rounding: the sheet scrolls in whole pixels.
+    return r.top >= 0 && r.bottom < innerHeight + 1 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  }, undefined, { timeout: 2000 }).catch(() => false);
+const shareIn = (page) => page.locator('.sheet').getByRole('button', { name: 'Share', exact: true });
+const failedShare = async (name, page, ui) => {
+  await page.locator('.sheet .warn[role=alert]').waitFor({ timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  check(`${name}: the line is on the sheet`, (await ui.warning()) === "Couldn't share — try again", await ui.warning());
+  await clear(name, ui);
+  check(`${name}: the line and Share are in view`, (await inSight(page, '.sheet .warn[role=alert]')) && (await inSight(page, '.sheet button.primary.wide')));
+};
+const secondPress = async (name, page, ui) => {
+  await page.evaluate(() => Object.assign(window.__sim, { shareError: null, shared: null }));
+  await shareIn(page).click();
+  await page.waitForFunction(() => !!window.__sim.shared && !!document.querySelector('.sheet .done'), null, { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const got = await page.evaluate(() => window.__sim.shared);
+  check(`${name}: Share pressed again opens the share list and the line goes`, !!got && (await ui.warning()) === '' && (await ui.toast()) === '', `${JSON.stringify(got)} "${await ui.warning()}"`);
+};
+for (const [width, height] of [[360, 640], [412, 915]]) {
+  for (const delay of [0, 900]) {
+    const name = `${width}x${height}, share from the preview${delay ? ', slow' : ''}`;
+    await session('en', { shareError: 'Something broke', shareDelay: delay }, async (page, ui) => {
+      await failedShare(name, page, ui);
+      await ui.shot(`share-failed-${width}-${delay}`);
+      await secondPress(name, page, ui);
+    }, SHARE, 1, width, height);
+  }
+  await session('en', {}, async (page, ui) => {
+    const name = `${width}x${height}, share after a good save`;
+    await page.waitForSelector('.sheet .done', { timeout: 30000 });
+    await page.evaluate(() => (window.__sim.shareError = 'Something broke'));
+    await shareIn(page).click();
+    await failedShare(name, page, ui);
+    check(`${name}: the title still says saved`, (await ui.title()) === 'Saved to your gallery', await ui.title());
+    await ui.shot(`share-after-save-${width}`);
+    await secondPress(name, page, ui);
+  }, undefined, 1, width, height);
+  await session('en', { saveError: { message: 'boom', code: 'SAVE_FAILED' } }, async (page, ui) => {
+    const name = `${width}x${height}, share after a failed save`;
+    await page.locator('.sheet .warn[role=alert]').waitFor({ timeout: 30000 });
+    await page.evaluate(() => (window.__sim.shareError = 'Something broke'));
+    await shareIn(page).click();
+    await page.waitForTimeout(600);
+    await failedShare(name, page, ui);
+    const other = (await page.locator('.sheet .row button').nth(1).innerText()).trim();
+    check(`${name}: the button beside Share still saves, and is not called "Try again"`, other === 'Download', other);
+  }, undefined, 1, width, height);
 }
 
 check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
