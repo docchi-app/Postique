@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 /*
  * The photo faults of the first-time-user check (features/first-time-fixes.md F1 to F3), with real touch.
- * URL=<server> node qa/first-photo.mjs pick|span|undo|full    W=360|412 (both without it); SHOTS=1 writes qa/shots/first-photo/
+ * URL=<server> node qa/first-photo.mjs pick|span|undo|full|pickrace    W=360|412 (both without it); SHOTS=1 writes qa/shots/first-photo/
+ * `pickrace` is F2 with a file that does not open, and with a second pick while the first still loads.
  * `full` needs the dev server (npx vite): it makes a Creator draft through its modules.
  */
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { launch, makeChecker, photos, readDb, URL_ } from './drafts-lib.mjs';
 
 const part = process.argv[2] || 'pick';
@@ -402,6 +405,157 @@ for (const [w, h] of SIZES) {
     await input.setInputFiles(photos.slice(40, 42));
     const said = await sees(/Tap a photo, then Replace/);
     t('AC6 Creator: a full draft says so and replaces nothing', said && (await raw()).join() === full.join(), `${said}`);
+  }
+  if (part === 'pickrace') {
+    // A file that does not open, and a second pick while the first one is still loading. Each decode takes 1.5 s more while `slow` is on.
+    const bad = path.join(os.tmpdir(), 'pq-not-a-picture.jpg');
+    fs.writeFileSync(bad, 'not a picture');
+    const P = (a, n) => [...photos, ...photos].slice(a, a + n);
+    await page.addInitScript((ms) => {
+      const real = window.createImageBitmap;
+      const wait = () => new Promise((r) => setTimeout(r, ms));
+      window.createImageBitmap = async (...a) => (window.__slow && a[0] instanceof Blob && (await wait()), real(...a));
+      const dec = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = async function () { if (window.__slow) await wait(); return dec.call(this); };
+      window.__said = [];
+      new MutationObserver(() => {
+        for (const e of document.querySelectorAll('[class*=toast], [class*=undo], .v2-say, [role=status], [role=alert]')) {
+          const x = e.textContent.trim();
+          if (x && x.length < 140 && !window.__said.includes(x)) window.__said.push(x);
+        }
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    }, 1500);
+    const open = async (name, side = 'personal') => {
+      await page.goto(URL_);
+      await page.evaluate((s) => localStorage.setItem('postique.homeSide', s), side);
+      await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase('postique-drafts'); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
+      await page.reload();
+      await page.waitForSelector('.grid .card');
+      const card = page.locator('.grid .card', { has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first();
+      await card.scrollIntoViewIfNeeded();
+      await card.click();
+      await page.waitForSelector('.editor.v2 .a-sheet');
+      await pause(1500);
+      await page.evaluate(() => (window.__said = []));
+    };
+    const add = (f) => page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(f);
+    const slow = (on) => page.evaluate((v) => (window.__slow = v), on);
+    /** The newest draft once everything has landed and been saved, and the lines said since the last look. */
+    const now = async (wait = 3000) => {
+      await pause(wait);
+      const top = (await readDb(page)).drafts.sort((a, b) => b.updated - a.updated)[0];
+      const j = !top ? {} : typeof top.json === 'string' ? JSON.parse(top.json) : top.json;
+      const raw = j.raw ?? [];
+      const said = await page.evaluate(() => window.__said.splice(0));
+      return { filled: raw.filter(Boolean).length, places: raw.length, first: raw.findIndex((x) => !x), spare: (j.spare ?? []).length, said: said.join(' | ') };
+    };
+    const show = (r) => `${r.filled}/${r.places} in places, ${r.spare} spare, said "${r.said}"`;
+    const noHole = (r) => r.first === -1 || r.first === r.filled;
+    const errorShown = async () => (await page.locator('.photo-error').count()) > 0;
+    const stillBusy = () => page.locator('.h-thumb.loading, .pg-btn.loading').count();
+    const undo = page.locator('.v2-hbtn').first();
+
+    // 1. A file that does not open.
+    await open('Birthday');
+    await add([bad, ...P(0, 9)]);
+    let r = await now();
+    t('bad file, Birthday 1 + 9 good: all 5 places fill', r.filled === 5 && r.places === 5, show(r));
+    t('bad file, Birthday: 4 left out, and it says so', /: 4 left out/.test(r.said), r.said);
+    t('bad file, Birthday: the could-not-open message shows', await errorShown());
+    await shot('pickrace-bad');
+    await open('Birthday');
+    await add([P(0, 1)[0], bad, ...P(1, 2)]);
+    r = await now();
+    t('bad file, Birthday 3 good + 1 bad in the middle: three places, no hole', r.filled === 3 && noHole(r) && !/left out/.test(r.said), show(r));
+
+    await open('Sold by noon', 'creator');
+    await add([bad, ...P(0, 24)]);
+    r = await now(5000);
+    t('bad file, Creator 1 + 24: every place fills', r.filled === r.places && r.places === 10, show(r));
+    t('bad file, Creator: post + spare + left out + not opened = 25', r.filled === 10 && r.spare === 10 && /10 kept as spare, 4 left out/.test(r.said) && (await errorShown()), show(r));
+    await open('Sold by noon', 'creator');
+    await add(P(0, 7));
+    const good = await now();
+    await open('Sold by noon', 'creator');
+    await add([bad, ...P(0, 7)]);
+    r = await now();
+    t('bad file, Creator 1 + 7: the post is the one the 7 good ones make', r.filled === good.filled && r.places === good.places && r.spare === good.spare, `${show(r)}; without the bad file ${show(good)}`);
+    await open('Sold by noon', 'creator');
+    const before = await page.locator('.pchip[aria-pressed]:not(.tog)').count();
+    await add(Array(9).fill(bad));
+    await pause(3000);
+    const after = await page.locator('.pchip[aria-pressed]:not(.tog)').count();
+    t('bad files only, 9 of them: no slide is added, nothing to undo, message shows', after === before && !(await undo.isEnabled()) && (await errorShown()), `${before} to ${after} slides`);
+
+    // 2. A second pick while the first is still loading.
+    await open('Birthday');
+    await slow(true);
+    await add(P(0, 3));
+    await pause(500);
+    await add(P(3, 3));
+    await pause(5000);
+    await slow(false);
+    r = await now();
+    t('two picks, Birthday 3 then 3: 5 in the post and 1 counted', r.filled === 5 && /: 1 left out/.test(r.said), show(r));
+    t('two picks, Birthday: no shimmer is left', !(await stillBusy()));
+    await undo.click();
+    r = await now();
+    t('two picks: Undo takes back the second pick only', r.filled === 3, show(r));
+    await undo.click();
+    r = await now();
+    t('two picks: a second Undo takes back the first', r.filled === 0 && !(await undo.isEnabled()), show(r));
+
+    /** `n` photos through Add, and one more through an empty spot's own picker while they load. */
+    const both = async (n, spotAt) => {
+      await open('Birthday');
+      await add(P(0, 1));
+      await now();
+      await slow(true);
+      await add(P(1, n));
+      await pause(500);
+      const asked = page.waitForEvent('filechooser', { timeout: 4000 });
+      await page.locator('.a-sheet .h-thumb:has(.slot-tag)')[spotAt]().click();
+      await (await asked).setFiles(P(7, 1));
+      await pause(4000);
+      await slow(false);
+      const got = await now();
+      t(`one more in an empty spot while ${n} load: no shimmer is left`, !(await stillBusy()));
+      return got;
+    };
+    r = await both(4, 'last');
+    t('4 loading + 1 in a spot: 5 in the post and 1 counted', r.filled === 5 && /: 1 left out/.test(r.said), show(r));
+    // The two loading land first, on the very spot the single one was chosen for.
+    r = await both(2, 'first');
+    t('2 loading + 1 in the spot they fill first: all 4 are in the post', r.filled === 4 && noHole(r) && !/left out/.test(r.said), show(r));
+
+    await open('Sold by noon', 'creator');
+    await slow(true);
+    await add(P(0, 6));
+    await pause(500);
+    await add(P(6, 6));
+    await pause(8000);
+    await slow(false);
+    r = await now();
+    t('two picks, Creator 6 then 6: the post grows to 10 and 2 are spare', r.filled === 10 && r.places === 10 && r.spare === 2, show(r));
+    t('two picks, Creator: the line says so', /2 did not fit: kept as spare/.test(r.said), r.said);
+    t('two picks, Creator: no shimmer is left', !(await stillBusy()));
+    await undo.click();
+    r = await now();
+    t('two picks, Creator: Undo takes back the second pick only', r.filled === 6 && r.spare === 0, show(r));
+
+    // Leaving in the middle of it.
+    await open('Birthday');
+    await slow(true);
+    await add(P(0, 3));
+    await pause(300);
+    await add(P(3, 3));
+    await pause(300);
+    await page.locator('.v2-back').click();
+    await pause(6000);
+    t('leaving while two picks load: the editor is left', !(await page.locator('.editor.v2').count()));
+    await slow(false);
+    r = await now();
+    t('leaving while two picks load: both still reach the draft', r.filled === 5, show(r));
   }
   t('no page errors', !errors.length, errors[0]?.slice(0, 120));
   await close();

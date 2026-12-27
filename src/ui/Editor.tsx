@@ -755,6 +755,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const [undo, setUndo] = useState<{ label: string; n: number; sel?: number; base?: Draft } | null>(null);
   // Each offer has its own number, so a second one with the same words gets its own full time.
   const offers = useRef(0);
+  // A load ends renders later than it began: what it places, and what it says, come from the draft as it is then.
+  const latest = useRef(d);
+  latest.current = d;
+  const adding = useRef<Promise<unknown>>(Promise.resolve());
+  const addNow = useRef<(files: File[], wasFull: boolean) => Promise<void>>(undefined);
   const offerUndo = (label: string, sel?: number) => setUndo({ label, sel, n: ++offers.current });
   // The offer goes as soon as anything else is edited (it would undo that instead), and after a few seconds.
   useEffect(() => {
@@ -890,67 +895,109 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     return o ? (o.id ?? o.kind) : '';
   };
 
-  async function addMany(files: File[]) {
+  /** Opened photos into draft `x`: its free places in reading order, one after another. A post of many slides keeps the rest as spare. */
+  const land = (x: Draft, imgs: Img[]) => {
+    const order = x.seq ? slotMap(x.tpl, x.seq).reading : x.raw.map((_, i) => i).filter((i) => i < cap);
+    const targets = order.filter((i) => !x.raw[i]).slice(0, imgs.length);
+    const raw = [...x.raw];
+    const crop = [...(x.crop ?? [])];
+    targets.forEach((slot, k) => {
+      raw[slot] = imgs[k];
+      crop[slot] = freshCrop(x);
+    });
+    const rest: Spare[] = x.seq ? imgs.slice(targets.length).map((img) => ({ img, crop: 'auto' })) : [];
+    return { d: { ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) }, placed: targets.length, spare: rest.length };
+  };
+  /**
+   * Takes out again the slides a pick added that its `n` opened photos do not need (a file did not open), so that the post is
+   * the one those photos would have made. One the person has typed on stays.
+   */
+  const trim = (x: Draft, ids: string[], n: number, before: Draft, grown: Draft) =>
+    [...ids].reverse().reduce((y, id) => {
+      const at = slotMap(y.tpl, y.seq!).bodies.find((b) => b.id === id);
+      const own = (k: string) => k.startsWith(id + '.');
+      if (!at || y.raw.slice(at.start, at.start + at.count).some(Boolean) || Object.keys(y.text).some((k) => own(k) && y.text[k] !== grown.text[k])) return y;
+      const cut = removeSlide(y, id);
+      if (cut === y || emptySpots(cut) < n) return y;
+      // The words the slide came with go too; words remembered from before the pick stay.
+      return { ...cut, text: Object.fromEntries(Object.entries(cut.text).filter(([k]) => !own(k) || k in before.text)) };
+    }, x);
+
+  /** One Add pick at a time: a second one waits until the first is in the draft, then fills what is left. */
+  function addMany(files: File[]) {
     if (!files.length) return;
+    const wasFull = !seqOn && d.raw.slice(0, cap).every(Boolean);
+    setLoadError(false);
+    const turn = adding.current.then(async () => {
+      await addNow.current!(files, wasFull);
+      // The draft it made is on screen before the next pick reads it.
+      await new Promise((r) => setTimeout(r));
+    });
+    adding.current = turn.catch(() => {});
+    return turn;
+  }
+
+  async function addPhotos(files: File[], wasFull: boolean) {
+    // As the draft is now, which for a pick that waited is what the one before it left.
+    const from = latest.current;
     // A variable-slide post grows to hold the photos (up to its most slides): "Added 2 slides for your photos · Undo".
-    let at = d;
+    let at = from;
     let added: string[] = [];
     // The slides a pick adds and the photos that fill them are one step.
     const pick = 'pick' + Date.now();
     if (seqOn) {
-      const g = growFor(d, Math.min(files.length, maxSlots(d)), wordSet(d));
+      const g = growFor(from, Math.min(files.length, maxSlots(from)), wordSet(from));
       at = g.d;
       added = g.ids;
       // From the latest draft, not the one this render saw.
       if (added.length) {
         hist.join(pick);
         set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
+        latest.current = at;
       }
     }
     // Add fills free places only, never over a photo already placed. A variable-slide post keeps the rest as "Not in your post";
     // any other post takes what fits and says so.
-    const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
-    const free = reading.filter((i) => !at.raw[i]).length;
-    if (!seqOn && !free) return swpToast(t2.postFull);
+    const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : at.raw.map((_, i) => i).filter((i) => i < cap);
+    const free = reading.filter((i) => !at.raw[i]);
+    if (!seqOn && !free.length) return swpToast(wasFull ? t2.postFull : t2.leftOut(files.length));
     // A post that keeps spares takes as many as "Start with your photos" at least: Tips has one photo place, the rest must not be dropped.
-    const list = files.slice(0, seqOn ? Math.max(maxSlots(at), 20) : free);
-    if (d.creator && !ownPhotosOnly(d.creator.job)) void rememberCreatorPhotos(list); // Creator Recent (the kit store), best effort
-    const fill = (rd: number[], raw: (Img | null)[]) => rd.filter((i) => !raw[i]).slice(0, list.length);
-    setBusy(fill(reading, at.raw));
-    if (d.creator) setWant(fill(reading, at.raw)[0] ?? null);
-    setLoadError(false);
+    const room = seqOn ? Math.max(maxSlots(at), 20) : free.length;
+    const spots = free.slice(0, files.length);
+    setBusy(spots);
+    if (from.creator) setWant(spots[0] ?? null);
     try {
-      // A photo that fails to open is skipped; the rest still go in. A few at a time, so the full-size decodes do not pile up.
-      const imgs = await loadFiles(list, sideFor(countedSpots(at)));
-      if (imgs.some((i) => !i)) setLoadError(true);
+      // A file that does not open is stood in for by the next one, so no place is left empty; no more are opened than there is room for.
+      // A few at a time, so the full-size decodes do not pile up.
+      const imgs: Img[] = [];
+      let tried = 0;
+      while (imgs.length < room && tried < files.length) {
+        const next = files.slice(tried, tried + room - imgs.length);
+        tried += next.length;
+        for (const img of await loadFiles(next, sideFor(countedSpots(at)))) if (img) imgs.push(img);
+      }
+      const failed = tried - imgs.length;
+      if (failed) setLoadError(true);
+      if (from.creator && !ownPhotosOnly(from.creator.job)) void rememberCreatorPhotos(files.slice(0, tried)); // Creator Recent (the kit store), best effort
       // Words may have been typed since the slides came: they go before the step that adds slides and photos.
       if (added.length) hist.gather(pick, (x, before) => ({ ...added.reduce(removeSlide, x), spare: before.spare }));
-      set((x) => {
-        const raw = [...x.raw];
-        const crop = [...(x.crop ?? [])];
-        // Slides may have come or gone while the photos were opening: work the spots out again from the draft as it is now.
-        const targets = fill(x.seq ? slotMap(x.tpl, x.seq).reading : reading, x.raw);
-        const rest: Spare[] = [];
-        imgs.forEach((img, k) => {
-          if (!img) return;
-          const slot = targets[k];
-          if (slot !== undefined && slot < raw.length) {
-            raw[slot] = img;
-            crop[slot] = freshCrop(x);
-          } else if (seqOn) rest.push({ img, crop: 'auto' });
-        });
-        return hold(applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) }));
-      });
-      // What did not fit, in one line.
-      const kept = seqOn ? Math.max(0, list.length - free) : 0;
-      const out = files.length - list.length;
+      // Slides may have come or gone while the photos were opening: the spots are worked out from the draft as it is now.
+      const put = (x: Draft) => land(failed ? trim(x, added, imgs.length, from, at) : x, imgs);
+      const done = put(latest.current);
+      set((x) => hold(applyAuto(put(x).d)));
+      latest.current = done.d;
+      // What did not fit, in one line. The numbers are what really happened.
+      const kept = done.spare;
+      const out = files.length - failed - done.placed - kept;
       const line = out ? (kept ? t2.spareAndOut(kept, out) : t2.leftOut(out)) : kept ? t2.keptSpare(kept) : '';
-      if (added.length) offerUndo(line || s.slidesAdded(added.length));
+      const slides = added.filter((id) => done.d.seq?.some((p) => p.id === id)).length;
+      if (slides) offerUndo(line || s.slidesAdded(slides));
       else if (line) swpToast(line);
     } finally {
       setBusy([]);
     }
   }
+  addNow.current = addPhotos;
 
   async function replaceOne(files: File[]) {
     const f = files[0];
@@ -958,6 +1005,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (d.creator && !ownPhotosOnly(d.creator.job)) void rememberCreatorPhotos([f]);
     const i = slotRef.current;
     const owner = ownerKey(d, i);
+    const was = d.raw[i];
     setBusy([i]);
     if (d.creator) setWant(i);
     setLoadError(false);
@@ -967,9 +1015,15 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         setLoadError(true);
         return;
       }
+      // The spot was empty when it was chosen and an Add still loading has filled it: this one goes where Add would put it, never over that photo.
+      if (!was && latest.current.raw[i]) {
+        const r = land(latest.current, [img]);
+        if (!r.placed) swpToast(r.spare ? t2.keptSpare(1) : t2.leftOut(1));
+      }
       set((x) => {
         // The spot may belong to another slide by now (one was added or removed while the photo opened): then the photo is set aside instead.
         if (i >= x.raw.length || ownerKey(x, i) !== owner) return x.seq ? { ...x, spare: [...(x.spare ?? []), { img, crop: 'auto' as const }] } : x;
+        if (!was && x.raw[i]) return hold(applyAuto(land(x, [img]).d));
         const raw = [...x.raw];
         const crop = [...(x.crop ?? [])];
         raw[i] = img;
