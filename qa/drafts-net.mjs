@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, makeChecker, openCard, photos, readDb } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL = process.env.URL || 'http://localhost:4173';
 const MAIN_URL = process.env.MAIN_URL || '';
@@ -104,7 +105,7 @@ async function flow(url, feature) {
     if (await p.locator('.note-wrap .note').count()) await p.locator('.note .secondary').click();
   };
   const addAndEdit = async () => {
-    await openCard(p, 0);
+    await openCard(p, 'Album pages'); // the card that leads Home has no text field to fill
     await p.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(0, 4));
     await p.waitForTimeout(2000);
     await p.locator('.v2-bar .v2-tool:nth-child(2)').click();
@@ -115,14 +116,18 @@ async function flow(url, feature) {
   const exportFiles = async () => {
     await p.locator('.v2-top .v2-preview').click();
     await p.waitForTimeout(800);
+    const dl = p.waitForEvent('download', { timeout: 90000 }).catch(() => null);
     await p.locator('.pv-actions .primary').click();
-    await p.waitForTimeout(800);
-    const vid = p.locator('button.kind.tick', { hasText: 'Swipe video' });
-    if (await vid.count()) await vid.click(); // slides only: the video encoder is slow and not the point here
-    await p.locator('.sheet-body .primary.wide').click();
-    await p.waitForSelector('.sheet-body .result', { timeout: 90000 });
-    const dl = p.waitForEvent('download', { timeout: 20000 }).catch(() => null);
-    await p.locator('.sheet-body .secondary.wide').click();
+    await anyway(p);
+    // The sheet makes the files and downloads them by itself. A MAIN_URL from before that still asks what to make first.
+    await p.waitForSelector('.sheet-body .result, .sheet-body button.kind', { timeout: 90000 });
+    if (await p.locator('.sheet-body button.kind').count()) {
+      const vid = p.locator('button.kind.tick[aria-checked=true]', { hasText: 'Swipe video' });
+      if (await vid.count()) await vid.click(); // slides only: the video encoder is slow and not the point here
+      await p.locator('.sheet-body .primary.wide').click();
+      await p.waitForSelector('.sheet-body .result', { timeout: 90000 });
+      await p.locator('.sheet-body .secondary.wide').click();
+    }
     await dl;
     await p.waitForTimeout(4500); // the downloads go one after another
   };

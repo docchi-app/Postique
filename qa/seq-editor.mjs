@@ -22,6 +22,7 @@ import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -110,6 +111,7 @@ const saveSheet = async () => {
   await page.locator('.v2-top .v2-preview').click();
   await pause(600);
   await page.locator('.pv-actions .primary').click();
+  await anyway(page);
   await pause(700);
 };
 const fieldValues = () => page.locator('.fields .field input, .fields .field textarea').evaluateAll((els) => els.map((e) => e.value));
@@ -173,7 +175,9 @@ await goChip(2);
 await removeBtn().click();
 await pause(400);
 await saveSheet(); // Preview > "Save to phone" (the editor has no Save button of its own)
-check('AC2 Save counts only the slides in the post (3 images)', (await page.getByText(/^3 images/).count()) >= 1, (await page.locator('.kind-sub').allInnerTexts()).join(' | '));
+// The sheet starts by itself and shows what it saved (no choice screen with a count on it).
+await page.locator('.sheet .result').waitFor({ timeout: 120000 });
+check('AC2 Save counts only the slides in the post (3 images)', (await page.locator('.sheet .result img').count()) === 3, String(await page.locator('.sheet .result img').count()));
 await page.locator('.sheet .ghost').first().click();
 await pause(500);
 

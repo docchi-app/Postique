@@ -21,6 +21,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { launch, readDb, seed, clearDb, addPhotos, tmpProfile, makeChecker, photos, URL_ } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
+import { anyway } from './anyway.mjs';
 
 const { st, check } = makeChecker();
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
@@ -753,11 +754,12 @@ await section('MISC1', async () => {
   const k = await editFirstWord(sp, 'to be exported');
   await sp.locator('.v2-top .v2-preview').click();
   await U.pause(sp, 600);
+  // "Save to phone" makes the file and saves it with no second tap.
+  const download = sp.waitForEvent('download', { timeout: 60000 }).catch(() => null);
   await sp.locator('.pv-actions .primary').click();
-  await U.pause(sp, 600);
-  await sp.locator('.sheet .primary.wide').click();
+  await anyway(sp);
   await sp.waitForSelector('.sheet .result', { timeout: 60000 });
-  const [dl] = await Promise.all([sp.waitForEvent('download', { timeout: 20000 }).catch(() => null), sp.locator('.sheet .row .secondary.wide').click()]);
+  const dl = await download;
   check('MISC "Save to phone" in the web build downloads a file', !!dl, dl ? dl.suggestedFilename() : 'no download');
   const marked = await waitFor(async () => (await readDb(sp)).drafts[0]?.status === 'saved', 15000, 300);
   check('MISC after the export the draft record has status "saved"', !!marked);

@@ -13,6 +13,7 @@
 import { launch, makeChecker, seed } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 import { appHome, launchApp, serve } from './notify-mock.mjs';
+import { anyway } from './anyway.mjs';
 
 const { st, check } = makeChecker();
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
@@ -189,6 +190,7 @@ const seeds = (n) => Array.from({ length: n }, (_, k) => ({ tplId: 'w0-dump', up
       await page.locator('.v2-preview').click();
       await U.pause(page, 600);
       await page.locator('.pv button', { hasText: /Save to phone/ }).first().click();
+      await anyway(page);
     },
     inside: () => centre(page, '.sheet .sheet-body'),
     backdrop: async () => ({ x: 190, y: 40 }),

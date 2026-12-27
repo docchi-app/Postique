@@ -9,6 +9,7 @@
 import './shell-on.mjs';
 import fs from 'node:fs';
 import { addPhotos, launch, makeChecker, seed } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:4173';
 const DEV = process.env.DEV || 'http://localhost:5199';
@@ -302,12 +303,11 @@ async function exportPart() {
     await p.locator('.v2-top .v2-preview').click();
     await wait(p, 800);
     await p.locator('.pv-actions .primary').click();
+    await anyway(p);
     await wait(p, 800);
-    const vid = p.locator('button.kind.tick[aria-checked=true]', { hasText: 'Swipe video' });
-    if (await vid.count()) await vid.click();
-    await p.locator('.sheet-body .primary.wide').click();
+    // The sheet starts by itself: slides only, saved by itself.
     await p.waitForSelector('.sheet-body .result', { timeout: 600000 });
-    await p.locator('.sheet-body .secondary.wide').click();
+    await p.locator('.sheet h2', { hasText: /^Downloaded$/ }).waitFor({ timeout: 600000 });
     await wait(p, 3000);
     return Promise.all(dls.map(async (d) => ({ name: d.suggestedFilename(), path: await d.path() })));
   };

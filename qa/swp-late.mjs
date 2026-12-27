@@ -11,6 +11,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { makeChecker, photos, readDb, seed } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 import { appHome, fireTap, launchApp, serve } from './notify-mock.mjs';
+import { anyway } from './anyway.mjs';
 
 const args = process.argv.slice(2);
 const given = args.find((a) => a.startsWith('http'));
@@ -107,15 +108,12 @@ const B = { id: 'tapB', tplId: 'w1-birthday', have: 0, total: 8, updatedAgo: 20 
 const ten = (saved = 0) => Array.from({ length: 10 }, (_, i) => ({ id: 'f' + i, tplId: 'w1-trip', have: 1, total: 8, updatedAgo: i + 1, status: i >= 10 - saved ? 'saved' : 'draft' }));
 const settle = (a, ms = 2500) => U.pause(a.p, ms);
 
-/** Preview, Save, then Share: Android's share sheet is up. */
+/** Preview, then Share: the files are made (nothing is saved) and Android's share sheet is up. */
 const share = async (a) => {
   await a.p.locator('.v2-top .v2-preview').click();
   await U.pause(a.p, 500);
-  await a.p.locator('.pv-actions .primary').click();
-  await U.pause(a.p, 500);
-  await a.p.locator('.sheet .primary.wide').click();
-  await a.p.waitForSelector('.sheet .result', { timeout: 60000 });
-  await a.p.locator('.sheet .row .primary.wide').click();
+  await a.p.locator('.pv-actions button').last().click();
+  await anyway(a.p);
   await wait(() => a.p.evaluate(() => !!window.__sharing));
 };
 

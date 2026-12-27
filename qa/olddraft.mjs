@@ -6,6 +6,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 process.env.URL = 'http://localhost:4177';
 const { launch, home, openCard, addPhotos, readDb, makeChecker, tmpProfile, URL_ } = await import('./drafts-lib.mjs');
 const mainDir = process.argv[2];
@@ -63,13 +64,12 @@ await sleep(2000);
 if (shots) await page.screenshot({ path: `${shots}/olddraft-editor.png` });
 await page.locator('.v2-top .v2-preview').click();
 await sleep(1200);
-await page.locator('.pv-actions .primary').click();
-await sleep(600);
-await page.locator('.sheet .primary.wide').click();
-await page.waitForSelector('.result video', { timeout: 240000 });
+// "Save to phone" makes the video and saves it by itself: listen before the tap.
 const downloads = [];
 page.on('download', (d) => downloads.push(d));
-await page.locator('.sheet .row button').nth(1).click();
+await page.locator('.pv-actions .primary').click();
+await anyway(page);
+await page.waitForSelector('.result video', { timeout: 240000 });
 for (let i = 0; i < 40 && !downloads.length; i++) await sleep(250);
 check('branch: the video was saved', downloads.length === 1);
 if (downloads[0]) {

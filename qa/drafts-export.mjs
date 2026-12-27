@@ -25,6 +25,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { launch, makeChecker, openCard, photos, readDb, seed, tmpProfile } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL = process.env.URL || 'http://localhost:4173';
 const DIST = process.env.DIST || '/tmp/pqB-dist';
@@ -208,35 +209,34 @@ function jpegInfo(buf) {
 const downloadDir = () => (process.env.KEEP ? (fs.mkdirSync(process.env.KEEP, { recursive: true }), process.env.KEEP) : fs.mkdtempSync(path.join(os.tmpdir(), 'pq-dl-')));
 
 const sheetOpen = (p) => p.locator('.sheet-wrap').count();
-/** Preview > Save sheet > (video off) > Make > download every file. Returns the files and the numbers. */
+/** Preview > "Save to phone": the Save sheet makes the files and downloads them by itself. Returns the files and the numbers. */
 async function doExport(p, dir, outDir, tag, throttle = 1) {
   const dls = [];
   const on = (d) => dls.push(d);
   p.on('download', on);
-  if (!(await sheetOpen(p))) {
+  // A sheet left from an earlier export is closed first: it only starts when it opens.
+  if (await sheetOpen(p)) {
+    await p.locator('.sheet-head button.ghost').click();
+    await p.waitForSelector('.sheet-wrap', { state: 'detached' });
+  }
+  if (!(await p.locator('.pv-actions').count())) {
     await p.locator('.v2-top .v2-preview').click();
     await p.waitForTimeout(800);
-    await p.locator('.pv-actions .primary').click();
-    await p.waitForTimeout(800);
-  } else if (await p.locator('.sheet-body .result').count()) {
-    await p.locator('.sheet-body button.link.center').click(); // "Make again"
-    await p.waitForTimeout(500);
   }
-  const vid = p.locator('button.kind.tick[aria-checked=true]', { hasText: 'Swipe video' });
-  if (await vid.count()) await vid.click();
-  const label = await p.locator('.sheet-body .primary.wide').innerText();
-  const expected = Number(label.match(/\d+/)?.[0] ?? 0);
   const cdp = await p.context().newCDPSession(p);
   if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   const smp = await sampler(p, dir);
   const t0 = Date.now();
-  await p.locator('.sheet-body .primary.wide').click();
+  await p.locator('.pv-actions .primary').click();
+  await anyway(p);
   await p.waitForSelector('.sheet-body .result', { timeout: 600000 });
   const makeMs = Date.now() - t0;
   const mem = await smp.stop();
   if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await cdp.detach().catch(() => undefined);
-  await p.locator('.sheet-body .secondary.wide').click();
+  // One download for each file the result shows.
+  const expected = await p.locator('.sheet-body .result > *').count();
+  const label = `${expected} in the result`;
   for (let i = 0; i < 60 && dls.length < expected; i++) await p.waitForTimeout(500);
   await p.waitForTimeout(600);
   p.off('download', on);

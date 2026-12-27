@@ -1947,3 +1947,12 @@ html[lang='hi'] .safe-band span {
 .pv-clip.crop .preview.carousel.strip {
   flex: none;
 }
+
+/* The second button of a saved result, and Done: both a full 44 px target. */
+.sheet-body .done {
+  min-height: 44px;
+}
+
+.sheet-body .video-too {
+  margin-top: var(--sp-3);
+}

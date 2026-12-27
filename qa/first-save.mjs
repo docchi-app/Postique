@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { addPhotos, launch, makeChecker, openCard, readDb } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:5173';
 const BASE = process.env.BASE;
@@ -79,19 +80,26 @@ const openPreview = (page) =>
     return performance.now() - t0;
   });
 
-/** Saves the slides (no video) through the Save sheet: the files as the person gets them. */
+/** Saves the slides (no video) from the preview: the files as the person gets them. */
 async function save(page) {
-  const sheet = page.locator('.sheet');
-  await sheet.waitFor();
-  const video = sheet.locator('.kind.tick').nth(1);
-  if ((await video.count()) && (await video.getAttribute('aria-checked')) === 'true') await video.click();
-  await sheet.locator('.sheet-body .primary.wide').click();
-  await sheet.locator('.result').waitFor({ timeout: 120000 });
-  await pause(page, 900);
   const files = [];
   const got = (d) => files.push(d);
+  // Listened for before the tap: the sheet makes and saves by itself.
   page.on('download', got);
-  await sheet.locator('.sheet-body .secondary.wide').click();
+  await page.locator('.pv-actions .primary').click();
+  await anyway(page);
+  const sheet = page.locator('.sheet');
+  await sheet.waitFor();
+  // A build from before the sheet started by itself (BASE=main): untick the video, Make, then Download.
+  const old = (await sheet.locator('.kinds').count()) > 0;
+  if (old) {
+    const video = sheet.locator('.kind.tick').nth(1);
+    if ((await video.count()) && (await video.getAttribute('aria-checked')) === 'true') await video.click();
+    await sheet.locator('.sheet-body .primary.wide').click();
+  }
+  await sheet.locator('.result').waitFor({ timeout: 120000 });
+  await pause(page, 900);
+  if (old) await sheet.locator('.sheet-body .secondary.wide').click();
   let last = -1;
   while (files.length !== last || !files.length) {
     last = files.length;
@@ -162,7 +170,6 @@ async function previewOf(url, post) {
       opened.push(await openPreview(page));
     }
     await pause(page, 1000);
-    await page.locator('.pv-actions .primary').click();
     const files = await save(page);
     if (process.env.DUMP) seen.forEach((b, i) => (fs.writeFileSync(`${process.env.DUMP}/seen${i}.png`, b), files[i] && fs.writeFileSync(`${process.env.DUMP}/file${i}.jpg`, files[i].bytes)));
     const diffs = [];

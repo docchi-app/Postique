@@ -9,6 +9,7 @@ import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -163,18 +164,19 @@ await page.locator('input[type=file][multiple]:not([data-start-photos])').setInp
 await page.waitForTimeout(2500);
 const slides = await page.locator('.a-row .nums .pchip').count();
 await page.locator('.v2-top .v2-preview').click();
+// The sheet starts by itself: every download from that tap on is one saved file.
+const dls = [];
+page.on('download', (d) => dls.push(d));
 await page.locator('.pv-actions .primary').click();
+await anyway(page);
+await page.locator('.sheet h2', { hasText: /^Downloaded$/ }).waitFor({ timeout: 120000 });
+await page.waitForTimeout(1000);
 const note = await page.locator('.empty-note').innerText();
 check('the Save sheet says what happens to empty spots', /Empty pages are left out\. Empty spots repeat your photos\./.test(note), note.replace(/\s+/g, ' '));
-const vid = page.locator('.kind.tick', { hasText: /Swipe video/i });
-if ((await vid.count()) && (await vid.getAttribute('aria-checked')) === 'true') await vid.click();
-const make = page.getByRole('button', { name: /^Make \d+ files?$/ });
-const said = +(await make.innerText()).match(/\d+/)[0];
-await make.click();
-await page.locator('.sheet h2', { hasText: /^Ready$/ }).waitFor({ timeout: 120000 });
+const said = dls.length;
 const shown = await page.locator('.sheet img').count();
 const want = res.rows.find((r) => r.id === 'w5-long-view' && r.n === 3).pages;
-check(`the Save sheet makes ${want} files from a ${slides}-slide post`, said === want && shown >= want && slides > want, `says ${said}, shows ${shown}`);
+check(`the Save sheet makes ${want} files from a ${slides}-slide post`, said === want && shown >= want && slides > want, `saved ${said}, shows ${shown}`);
 check('0 page errors', errors.length === 0, errors.join('|'));
 await browser.close();
 console.log(bad ? `\n${bad} FAILED` : '\nall passed');

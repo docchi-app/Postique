@@ -5,6 +5,7 @@
  *   URL=http://localhost:4173 node qa/drafts-back.mjs        (a built site: npm run build && npx vite preview --port 4173)
  */
 import { addPhotos, home, launch, makeChecker, openCard, readDb } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const { st, check } = makeChecker();
 const L = await launch({ w: 390, h: 800 });
@@ -87,7 +88,9 @@ await openCard(page, 0);
 await addPhotos(page, 1);
 await page.locator('.v2-top .v2-preview').click();
 await pause(700);
-await page.locator('.pv-actions .primary').click();
+await page.locator('.pv-actions button:not(.primary)').click(); // Share: the sheet starts by itself and saves nothing
+await anyway(page);
+await page.waitForSelector('.result', { timeout: 90000 });
 await pause();
 check('Save sheet is open', await sheetUp());
 await nativeBack();
@@ -160,12 +163,12 @@ await openCard(page, 1);
 await addPhotos(page, 1);
 await page.locator('.v2-top .v2-preview').click();
 await pause(700);
+// "Save to phone": the sheet makes the file and saves it by itself; on the web it downloads, and that counts as saved.
+const download = page.waitForEvent('download', { timeout: 90000 }).catch(() => null);
 await page.locator('.pv-actions .primary').click();
-await pause();
-await page.locator('.sheet .primary.wide').click();
+await anyway(page);
 await page.waitForSelector('.result', { timeout: 90000 });
-// "Save to phone" in the result row: on the web it downloads the file, and that counts as saved.
-await Promise.all([page.waitForEvent('download', { timeout: 20000 }).catch(() => null), page.locator('.sheet .row .secondary.wide').click()]);
+await download;
 await pause(1500);
 await nativeBack();
 await backHome(nativeBack);

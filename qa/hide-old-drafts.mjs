@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -326,22 +327,28 @@ async function run(browser, id, who, data) {
       await sleep(700);
       r.looks.push(await shot('pv' + (k + 1), page.locator('.pv .pv-clip')));
     }
-  await page.locator('.pv-actions .primary').click();
-  await page.waitForSelector('.sheet-body .primary.wide');
-  await sleep(600);
-  r.sheet = (await page.locator('.sheet-body').innerText()).replace(/\n+/g, ' | ');
-  // The swipe video is left out: it is a second copy of the same slides. (The second tick; the first is the slides.)
-  const ticks = page.locator('button.kind.tick');
-  if (!c.reel && (await ticks.count()) > 1 && (await ticks.nth(1).getAttribute('aria-checked')) === 'true') await ticks.nth(1).click();
   const want = c.reel ? 1 : r.slides;
   const dls = [];
   page.on('download', (d) => dls.push(d));
-  await page.locator('.sheet-body .primary.wide').click();
+  await page.locator('.pv-actions .primary').click();
+  await anyway(page);
+  // The sheet makes the files and downloads them by itself. A MAIN_URL from before that still waits for a Make tap.
+  await page.waitForSelector('.sheet-body .result, .sheet-body .making, .sheet-body .primary.wide');
+  const asks = (await page.locator('.sheet-body .primary.wide').count()) > 0 && !(await page.locator('.sheet-body .result').count());
+  if (asks) {
+    await sleep(600);
+    r.sheet = (await page.locator('.sheet-body').innerText()).replace(/\n+/g, ' | ');
+    // The swipe video is left out: it is a second copy of the same slides. (The second tick; the first is the slides.)
+    const ticks = page.locator('button.kind.tick');
+    if (!c.reel && (await ticks.count()) > 1 && (await ticks.nth(1).getAttribute('aria-checked')) === 'true') await ticks.nth(1).click();
+    await page.locator('.sheet-body .primary.wide').click();
+  }
   await page.waitForSelector('.sheet-body .result, .sound-status', { timeout: 180000 });
   await sleep(500);
+  if (!asks) r.sheet = (await page.locator('.sheet-body').innerText()).replace(/\n+/g, ' | ');
   r.status = (await page.locator('.sound-status').allInnerTexts()).join(' ').replace(/\n+/g, ' ');
   await shot('made', page);
-  await page.locator('.sheet-body .secondary.wide').click();
+  if (asks) await page.locator('.sheet-body .secondary.wide').click();
   for (let i = 0; i < 80 && dls.length < want; i++) await sleep(250);
   await sleep(300);
   r.want = want;

@@ -13,6 +13,7 @@
  */
 import './shell-on.mjs';
 import fs from 'node:fs';
+import { anyway } from './anyway.mjs';
 // drafts-lib reads URL when it loads, so the default is set first.
 process.env.URL ||= 'http://localhost:5173';
 const { launch, home, openCard, addPhotos, readDb, makeChecker } = await import('./drafts-lib.mjs');
@@ -146,9 +147,11 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     await page.getByRole('button', { name: lang === 'hi' ? 'प्रीव्यू' : 'Preview' }).first().tap();
     await page.waitForSelector('.pv');
     await q('.pv-actions .primary').tap();
-    await page.waitForSelector('.kind-sub');
-    const subs = await q('.kind-sub').allInnerTexts();
-    check(`${tag}: the export sheet says 17.6 for Long`, subs.some((s) => s.includes('17.6')), subs.join(' | '));
+    await anyway(page);
+    // The sheet starts by itself and has no choice screen with a length on it: the same question of the video it makes.
+    await page.waitForSelector('.sheet .result video', { timeout: 120000 });
+    const long = await q('.sheet .result video').evaluate((v) => new Promise((res) => (v.readyState ? res(v.duration) : (v.onloadedmetadata = () => res(v.duration)))));
+    check(`${tag}: the video the export sheet makes is 17.6 s for Long`, Math.abs(long - 17.6) < 0.1, long);
     await shot('export');
     // Sheet closed: no tile callbacks at all. (Close the export sheet and the preview with their X, then tap the Look tool again to close the Look sheet.)
     await q('.sheet[role=dialog] button.ghost').first().tap();

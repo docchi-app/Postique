@@ -1,6 +1,7 @@
 // Review: a notification tap while another draft is open. node qa/swp-review-swap.mjs <url of an app build>. Scenarios run side by side.
 import { readDb, seed, photos } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
+import { anyway } from './anyway.mjs';
 import { appHome, fireTap, launchApp } from './notify-mock.mjs';
 const url = process.argv[2];
 const A = (p) => p.locator('.editor.v2').count();
@@ -47,10 +48,14 @@ const S = {
   async export() {
     const { p } = await start(two);
     await tap(p, 'tapA'); await p.waitForSelector('.editor.v2'); await p.waitForTimeout(1200);
-    await p.evaluate(() => [...document.querySelectorAll('.editor button')].find((b) => /^(Save|Export|Next|Share|Done)/i.test((b.getAttribute('aria-label') || b.innerText).trim()))?.click());
+    // Preview, then Save to phone: the save starts by itself.
+    await p.locator('.v2-top .v2-preview').click();
     await p.waitForTimeout(900);
-    const go = p.locator('[role=dialog] button.primary, .sheet button.primary, button.primary').last();
-    const t = await go.innerText(); await go.click(); await p.waitForTimeout(150);
+    const go = p.locator('.pv-actions button.primary');
+    const t = await go.innerText();
+    await go.click();
+    await anyway(p);
+    await p.waitForTimeout(150);
     await tap(p, 'tapB'); await p.waitForTimeout(15000);
     return `pressed "${t.replace(/\n/g, ' ')}"; A is ${(await rec(p, 'tapA')).status}, B is ${(await rec(p, 'tapB')).status}, editor ${await A(p)}`;
   },

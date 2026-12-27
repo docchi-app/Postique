@@ -10,7 +10,7 @@
 import { registerPlugin } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import type { Exported } from '../engine/export';
+import type { Exported, DownloadOpts } from '../engine/export';
 
 type GallerySaverPlugin = {
   save(o: { path: string; mime: string; name: string; takenAt?: number }): Promise<{ uri: string; size: number }>;
@@ -24,7 +24,7 @@ const MAX_AGE_MS = 60 * 60 * 1000;
 /** How much of the progress bar the copy to the cache takes; the rest is the copy into the gallery. */
 const STAGE_SHARE = 0.9;
 
-export type SaveResult = 'saved' | 'denied' | 'failed';
+export type SaveResult = 'saved' | 'denied' | 'failed' | 'cancelled';
 export type ShareResult = 'shared' | 'cancelled' | 'failed';
 
 /** `<time in ms>-<random>`: the time is what the cleanup reads, so it needs no file dates. */
@@ -78,7 +78,7 @@ export const removeBatch = (batch: string) => Filesystem.rmdir({ path: `${ROOT}/
  * Puts the files in DCIM/Postique (one album for photos and videos). All or nothing: if file k fails, the k-1 files already
  * saved are removed again, so a failure leaves nothing behind and a retry never makes duplicates.
  */
-export async function saveToGallery(outs: Exported[], onProgress: (p: number) => void = () => {}): Promise<SaveResult> {
+export async function saveToGallery(outs: Exported[], onProgress: (p: number) => void = () => {}, opts: DownloadOpts = {}): Promise<SaveResult> {
   const batch = newBatch();
   const saved: string[] = [];
   try {
@@ -86,8 +86,11 @@ export async function saveToGallery(outs: Exported[], onProgress: (p: number) =>
     // Galleries list newest first: slide 1 gets the newest time (1 s apart) and is saved last, so a carousel reads 1, 2, 3.
     const base = Date.now();
     for (let n = 0, i = outs.length - 1; i >= 0; i--, n++) {
+      // Cancel: what is in the gallery stays (the sheet says how many), nothing more is written.
+      if (opts.signal?.aborted) return 'cancelled';
       const o = outs[i];
       saved.push((await GallerySaver.save({ path: uris[i], mime: o.type, name: o.name, takenAt: base - i * 1000 })).uri);
+      opts.onWritten?.();
       onProgress(STAGE_SHARE + (1 - STAGE_SHARE) * ((n + 1) / outs.length));
     }
     return 'saved';
