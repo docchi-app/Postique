@@ -1,0 +1,533 @@
+{
+ "schema": 1,
+ "id": "d-just-one-photo-b",
+ "name": "Just one photo",
+ "nameHi": "बस एक फ़ोटो",
+ "plainName": {
+  "en": "Just one photo",
+  "hi": "बस एक फ़ोटो"
+ },
+ "about": "friends",
+ "paper": "#1C1512",
+ "ink": "#FBF3E4",
+ "accent": "#F5B92E",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 18,
+     "y": 18,
+     "w": 324,
+     "h": 326
+    },
+    {
+     "kind": "sheet",
+     "x": 13,
+     "y": 13,
+     "w": 334,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 13,
+     "y": 342,
+     "w": 334,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 13,
+     "y": 13,
+     "w": 7,
+     "h": 336,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 340,
+     "y": 13,
+     "w": 7,
+     "h": 336,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "just one photo",
+      "hinglish": "bas ek photo",
+      "hindi": "बस एक फ़ोटो"
+     },
+     "plain": {
+      "en": "just one photo",
+      "hinglish": "bas ek photo",
+      "hindi": "बस एक फ़ोटो"
+     },
+     "x": 14,
+     "y": 412,
+     "w": 334,
+     "size": 48,
+     "face": "sans",
+     "weight": 800
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 44,
+     "y": 98,
+     "w": 340,
+     "h": 324
+    },
+    {
+     "kind": "sheet",
+     "x": 39,
+     "y": 93,
+     "w": 350,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 39,
+     "y": 420,
+     "w": 350,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 39,
+     "y": 93,
+     "w": 7,
+     "h": 334,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 382,
+     "y": 93,
+     "w": 7,
+     "h": 334,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "say",
+     "text": {
+      "en": "or this one",
+      "hinglish": "ya ye wali",
+      "hindi": "या ये वाली"
+     },
+     "plain": {
+      "en": "or this one",
+      "hinglish": "ya ye wali",
+      "hindi": "या ये वाली"
+     },
+     "x": 40,
+     "y": 68,
+     "w": 300,
+     "size": 42,
+     "face": "sans",
+     "weight": 800,
+     "min": 28
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 40,
+     "y": 56,
+     "w": 306,
+     "h": 306
+    },
+    {
+     "kind": "sheet",
+     "x": 35,
+     "y": 51,
+     "w": 316,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 35,
+     "y": 360,
+     "w": 316,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 35,
+     "y": 51,
+     "w": 7,
+     "h": 316,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 344,
+     "y": 51,
+     "w": 7,
+     "h": 316,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "say",
+     "text": {
+      "en": "wait, this too",
+      "hinglish": "ruko, ye bhi",
+      "hindi": "रुको, ये भी"
+     },
+     "plain": {
+      "en": "wait, this too",
+      "hinglish": "ruko, ye bhi",
+      "hindi": "रुको, ये भी"
+     },
+     "x": 42,
+     "y": 412,
+     "w": 316,
+     "size": 40,
+     "face": "sans",
+     "weight": 800,
+     "min": 28
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 14,
+     "y": 104,
+     "w": 336,
+     "h": 250
+    },
+    {
+     "kind": "sheet",
+     "x": 9,
+     "y": 99,
+     "w": 346,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 9,
+     "y": 352,
+     "w": 346,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 9,
+     "y": 99,
+     "w": 7,
+     "h": 260,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 348,
+     "y": 99,
+     "w": 7,
+     "h": 260,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "say",
+     "text": {
+      "en": "whose thumb is this?",
+      "hinglish": "yeh kiska angootha hai?",
+      "hindi": "ये किसका अँगूठा है?"
+     },
+     "plain": {
+      "en": "how do I pick one?",
+      "hinglish": "ek kaise chunein?",
+      "hindi": "एक कैसे चुनें?"
+     },
+     "x": 30,
+     "y": 72,
+     "w": 320,
+     "size": 34,
+     "min": 24,
+     "face": "sans",
+     "weight": 800
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 16,
+     "y": 18,
+     "w": 318,
+     "h": 204
+    },
+    {
+     "kind": "sheet",
+     "x": 11,
+     "y": 13,
+     "w": 328,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 11,
+     "y": 220,
+     "w": 328,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 11,
+     "y": 13,
+     "w": 7,
+     "h": 214,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 332,
+     "y": 13,
+     "w": 7,
+     "h": 214,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 66,
+     "y": 236,
+     "w": 276,
+     "h": 196
+    },
+    {
+     "kind": "sheet",
+     "x": 61,
+     "y": 231,
+     "w": 286,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 61,
+     "y": 430,
+     "w": 286,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 61,
+     "y": 231,
+     "w": 7,
+     "h": 206,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 340,
+     "y": 231,
+     "w": 7,
+     "h": 206,
+     "col": "#F5B92E",
+     "over": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 10,
+     "y": 134,
+     "w": 340,
+     "h": 240
+    },
+    {
+     "kind": "sheet",
+     "x": 5,
+     "y": 129,
+     "w": 350,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 5,
+     "y": 372,
+     "w": 350,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 5,
+     "y": 129,
+     "w": 7,
+     "h": 250,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 348,
+     "y": 129,
+     "w": 7,
+     "h": 250,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "say",
+     "text": {
+      "en": "someone blinked",
+      "hinglish": "kisi ki aankh band",
+      "hindi": "किसी की आँख बंद"
+     },
+     "plain": {
+      "en": "and this, please",
+      "hinglish": "aur ye bhi, please",
+      "hindi": "और ये भी, प्लीज़"
+     },
+     "x": 34,
+     "y": 96,
+     "w": 320,
+     "size": 36,
+     "face": "sans",
+     "weight": 800,
+     "min": 24
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 18,
+     "y": 18,
+     "w": 324,
+     "h": 326
+    },
+    {
+     "kind": "sheet",
+     "x": 13,
+     "y": 13,
+     "w": 334,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 13,
+     "y": 342,
+     "w": 334,
+     "h": 7,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 13,
+     "y": 13,
+     "w": 7,
+     "h": 336,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 340,
+     "y": 13,
+     "w": 7,
+     "h": 336,
+     "col": "#F5B92E",
+     "over": true
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "text": {
+      "en": "fine, all of them",
+      "hinglish": "chalo, saari hi",
+      "hindi": "चलो, सारी ही"
+     },
+     "plain": {
+      "en": "fine, all of them",
+      "hinglish": "chalo, saari hi",
+      "hindi": "चलो, सारी ही"
+     },
+     "x": 14,
+     "y": 412,
+     "w": 334,
+     "size": 42,
+     "face": "sans",
+     "weight": 800,
+     "min": 28
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "shore-hug",
+  "selfie-table",
+  "friends-sunset-backs",
+  "selfie-thumb",
+  "selfie-wave",
+  "selfie-shout",
+  "selfie-blink",
+  "selfie-best"
+ ]
+}

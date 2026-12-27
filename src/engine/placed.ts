@@ -54,6 +54,7 @@ export const PLACE_LOCKED = new Set(
     'cr-ba.before cr-ba.after',
     // on the paper card drawn for it, which would stay behind empty
     'd-two-days-udaipur.title d-two-days-udaipur.close d-two-days-udaipur.sign',
+    'd-two-days-udaipur-b.title d-two-days-udaipur-b.close',
     // on a stamp; the price badge follows the name
     'cr-restock.word cr-restock.name',
     // rows with a dotted line to the price

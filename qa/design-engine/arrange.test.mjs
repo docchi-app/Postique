@@ -22,7 +22,7 @@ const ph = (k, o = {}) => ({ shape: 0.75, faces: [], light: 'fine', colour: [0, 
 const soft = { sharp: 10, soft: true };
 const shot = (k, o = {}) => { const r = ph(k, o); return { r, img: { el: {}, w: 100 * r.shape, h: 100, info: { ow: 1000 * r.shape, oh: 1000, state: 'done', refine: 'done', kind: r.faces.length ? 'face' : 'none', faces: r.faces, focus: null } } }; };
 const size = (list, kinds) => list.filter((f) => kinds.includes(f.kind)).reduce((n, f) => n + f.slots.length, 0);
-const each = (go) => { assert.equal(DESIGNS.length, 42); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
+const each = (go) => { assert.equal(DESIGNS.length, 47); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
 
 /** The photos slide by slide, as a person sees them. */
 const read = (t, seq, order) => viewOf(t, seq).map((s) => order[s]);
@@ -251,7 +251,9 @@ test('T3: how many designs hold 1 to 20 photos, and never more than two spots a 
 test('4 photos: no design shows one twice, so Two days in Udaipur and Just one photo are not offered (D-119)', () => {
   const photos = Array.from({ length: 4 }, (_, i) => shot(i));
   const { first, all } = ranked(forAny(OFFERED), photos);
-  assert.equal(all.length, 14);
+  assert.equal(all.length, 16);
+  // Their copies, made for 4, are.
+  for (const id of ['d-two-days-udaipur-b', 'd-just-one-photo-b']) assert.ok(all.some((r) => r.tpl.id === id), id);
   for (const r of [first, ...all]) {
     assert.ok(!['d-two-days-udaipur', 'd-just-one-photo'].includes(r.tpl.id), r.tpl.id);
     assert.equal(new Set(r.made.order).size, r.made.order.length, `${r.tpl.id} ${r.made.order}`);
@@ -268,9 +270,9 @@ test('T4: a single post for 1 and 2 photos, a carousel from 3 on', () => {
   const fine = (m, o = () => ({})) => Array.from({ length: m }, (_, i) => shot(i, { colour: [i * 9, 40, 90], ...o(i) }));
   const [one, two, seven] = [1, 2, 7].map((m) => ranked(list, fine(m)));
   assert.ok(one.all.length === 2 && one.all.every((r) => is(r) && r.made.order.join() === '0'));
-  assert.deepEqual(two.all.map(is), [true, true, false, false, false, false]);
+  assert.deepEqual(two.all.map(is), [true, true, false, false, false]);
   assert.ok(two.first === two.all[0] && two.all.slice(0, 2).every((r) => r.made.order.length === 2));
-  assert.ok(['d-two-cities-c', 'd-window-seat-b'].includes(seven.first.tpl.id), seven.first.tpl.id);
+  assert.ok(['d-two-cities-d', 'd-window-seat-c'].includes(seven.first.tpl.id), seven.first.tpl.id);
   for (const m of [3, 4, 7, 20]) assert.ok(!ranked(list, fine(m)).all.some(is), `${m}`);
   // A soft photo or two alike: no reason to leave the singles.
   assert.ok(is(ranked(list, fine(2, (i) => (i ? {} : soft))).first));

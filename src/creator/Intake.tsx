@@ -45,7 +45,7 @@ const CREATOR_CARDS: { job: JobId; title: 'jobNewin' | 'jobOffer' | 'jobRestock'
 const PERSONAL_CARDS: { tplId: string; sub: 'dumpSub' | 'dumpReelSub' | 'tripSub' }[] = [
   { tplId: 'w5-album', sub: 'dumpSub' },
   { tplId: 'w2-beatdump', sub: 'dumpReelSub' },
-  { tplId: 'd-two-days-udaipur', sub: 'tripSub' },
+  { tplId: 'd-two-days-udaipur-b', sub: 'tripSub' },
 ];
 /** No Reel is offered while they are hidden (D-122). */
 const personalCards = () => PERSONAL_CARDS.filter((c) => reelTemplates() || !templateOf(c.tplId)?.beat);
