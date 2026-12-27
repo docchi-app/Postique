@@ -11,6 +11,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { makeChecker, photos, readDb, seed } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 import { appHome, fireTap, launchApp, serve } from './notify-mock.mjs';
+import { anyway } from './anyway.mjs';
 
 const args = process.argv.slice(2);
 const given = args.find((a) => a.startsWith('http'));
@@ -112,6 +113,7 @@ const share = async (a) => {
   await a.p.locator('.v2-top .v2-preview').click();
   await U.pause(a.p, 500);
   await a.p.locator('.pv-actions .primary').click();
+  await anyway(a.p);
   await U.pause(a.p, 500);
   await a.p.locator('.sheet .primary.wide').click();
   await a.p.waitForSelector('.sheet .result', { timeout: 60000 });

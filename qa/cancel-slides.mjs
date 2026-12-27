@@ -8,6 +8,7 @@
  * THROTTLE (1; 6 = a page six times slower, like a weak phone)
  */
 import { exposeTranscodeStub, stubSource } from './slowstub.mjs';
+import { anyway } from './anyway.mjs';
 const STUB = !!process.env.STUB;
 if (STUB) process.env.URL = (process.env.URL || 'http://localhost:5173').replace(/\/?$/, '/?vrung=b');
 const { launch, home, openCard, addPhotos, readDb, makeChecker } = await import('./drafts-lib.mjs');
@@ -48,6 +49,7 @@ async function open() {
   await addPhotos(L.page, 7);
   await L.page.click('.v2-top .v2-preview');
   await L.page.click('.pv-actions .primary');
+  await anyway(L.page);
   await L.page.waitForSelector('.sheet .kinds');
   if (THROTTLE > 1) await (await L.ctx.newCDPSession(L.page)).send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   return L;

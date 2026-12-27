@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { addPhotos, home, launch, makeChecker, openCard } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const OUT = process.argv[2];
 const { st, check } = makeChecker();
@@ -56,6 +57,7 @@ if (process.env.DORMANT) {
   await b.page.locator('.v2-top .v2-preview').click();
   await b.page.waitForTimeout(800);
   await b.page.locator('.pv-actions .primary').click();
+  await anyway(b.page);
   await b.page.waitForTimeout(800);
   await b.page.locator('.sheet-body .primary.wide').click();
   await b.page.waitForSelector('.sheet-body .result', { timeout: 120000 });
@@ -116,6 +118,7 @@ for (const [name, body, opt] of [
     await b.page.locator('.v2-top .v2-preview').click();
     await b.page.waitForTimeout(800);
     await b.page.locator('.pv-actions .primary').click();
+    await anyway(b.page);
     await b.page.waitForTimeout(800);
     await b.page.locator('.sheet-body .primary.wide').click();
     await b.page.waitForSelector('.sheet-body .result', { timeout: 120000 });

@@ -7,6 +7,7 @@
 import './shell-on.mjs';
 import { addPhotos, launch, makeChecker, openCard } from './drafts-lib.mjs';
 import { installTranscodeStub } from './slowstub.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:5173';
 const W = Number(process.env.W || 360);
@@ -54,6 +55,7 @@ async function toSheet(page, n, card = 0) {
   await addPhotos(page, n);
   await page.locator('.v2-top .v2-preview').click();
   if (!(await page.locator('.sheet').count())) await page.locator('.pv-actions button.primary, .pv-actions button').last().click();
+  await anyway(page);
   await page.locator('.sheet').waitFor();
 }
 const make = (page) => page.locator('.sheet-body .primary.wide').click();
@@ -205,6 +207,7 @@ parts.silent = async () => {
       await page.waitForTimeout(1500);
       await page.locator('.v2-top .v2-preview').click();
       if (!(await page.locator('.sheet').count())) await page.locator('.pv-actions button.primary, .pv-actions button').last().click();
+      await anyway(page);
       await make(page);
       await page.locator('.sheet .silent-copy button').waitFor({ timeout: 250000 });
       // The copy has no sound, so it is made the normal way (the slow path looks at Cancel once more by itself, which would hide what is tested here).

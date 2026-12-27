@@ -6,6 +6,7 @@
  */
 import './shell-on.mjs';
 import fs from 'node:fs';
+import { anyway } from './anyway.mjs';
 process.env.URL ||= 'http://localhost:5173';
 const base = process.env.URL;
 process.env.URL = base.replace(/\/?(\?.*)?$/, '/?vrung=b');
@@ -43,6 +44,7 @@ for (const [w, h, dpr] of [[360, 780, 3], [390, 844, 2]]) {
   await page.waitForSelector('.pv');
   await sleep(600);
   await page.locator('.pv-actions .primary').tap();
+  await anyway(page);
   await page.waitForSelector('.kind-sub');
   await page.locator('.sheet .primary.wide').first().tap();
   const tag = `${w}x${h}`;

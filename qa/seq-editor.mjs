@@ -22,6 +22,7 @@ import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -110,6 +111,7 @@ const saveSheet = async () => {
   await page.locator('.v2-top .v2-preview').click();
   await pause(600);
   await page.locator('.pv-actions .primary').click();
+  await anyway(page);
   await pause(700);
 };
 const fieldValues = () => page.locator('.fields .field input, .fields .field textarea').evaluateAll((els) => els.map((e) => e.value));

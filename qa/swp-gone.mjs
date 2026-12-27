@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { launch, makeChecker, openCard, photos, tmpProfile } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL_ = process.env.URL || 'http://127.0.0.1:5199';
 const { st, check } = makeChecker();
@@ -38,6 +39,7 @@ const dropCopies = (page) =>
 async function exportNow(page, kind) {
   await page.locator('.v2-preview').click();
   await page.getByRole('button', { name: 'Save to phone' }).click();
+  await anyway(page);
   const sheet = page.locator('.sheet[role=dialog]');
   await sheet.waitFor();
   const k = sheet.locator('.kinds button', { hasText: kind }).first();

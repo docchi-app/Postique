@@ -19,6 +19,7 @@
 import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import { seed } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -66,6 +67,7 @@ const openPreview = async () => (await page.locator('.v2-top .v2-preview').click
 const openSheet = async () => {
   if (!(await previewUp())) await openPreview();
   await page.locator('.pv-actions .primary').click();
+  await anyway(page);
   await pause();
 };
 const arrow = async () => (await page.locator('.v2-top .v2-back').click(), await pause(600));

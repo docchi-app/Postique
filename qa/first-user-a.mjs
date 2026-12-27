@@ -5,6 +5,7 @@
  */
 import './shell-on.mjs';
 import { addPhotos, home, launch, makeChecker, openCard, photos, readDb, seed } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const { st, check } = makeChecker();
 const only = process.argv.slice(2);
@@ -186,6 +187,7 @@ tests[4] = () =>
     await page.getByRole('button', { name: /^Preview/ }).first().click();
     await pause(page, 900);
     await page.getByRole('button', { name: /Save to phone/ }).first().click();
+    await anyway(page);
     await pause(page, 1500);
     const note = (await page.locator('.empty-note').textContent()) ?? '';
     console.log('     ' + note);

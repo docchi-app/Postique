@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, makeChecker, openCard, photos, readDb } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL = process.env.URL || 'http://localhost:4173';
 const MAIN_URL = process.env.MAIN_URL || '';
@@ -116,6 +117,7 @@ async function flow(url, feature) {
     await p.locator('.v2-top .v2-preview').click();
     await p.waitForTimeout(800);
     await p.locator('.pv-actions .primary').click();
+    await anyway(p);
     await p.waitForTimeout(800);
     const vid = p.locator('button.kind.tick', { hasText: 'Swipe video' });
     if (await vid.count()) await vid.click(); // slides only: the video encoder is slow and not the point here

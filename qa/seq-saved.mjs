@@ -9,6 +9,7 @@ import './shell-on.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -164,6 +165,7 @@ await page.waitForTimeout(2500);
 const slides = await page.locator('.a-row .nums .pchip').count();
 await page.locator('.v2-top .v2-preview').click();
 await page.locator('.pv-actions .primary').click();
+await anyway(page);
 const note = await page.locator('.empty-note').innerText();
 check('the Save sheet says what happens to empty spots', /Empty pages are left out\. Empty spots repeat your photos\./.test(note), note.replace(/\s+/g, ' '));
 const vid = page.locator('.kind.tick', { hasText: /Swipe video/i });
