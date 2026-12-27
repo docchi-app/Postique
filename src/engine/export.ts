@@ -1197,7 +1197,7 @@ export async function exportSwipeVideo(input: RenderInput, onProgress: (p: numbe
 
 
 /** Opens the phone's share sheet when it can take files, otherwise downloads. In the app the files go to the system share sheet. */
-export async function shareOrDownload(outs: Exported[], onProgress: (p: number) => void = () => {}): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
+export async function shareOrDownload(outs: Exported[], onProgress: (p: number) => void = () => {}, opts: { /** The share list was not asked for by a tap just now: never download instead, answer 'blocked'. */ noDownload?: boolean } = {}): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed' | 'blocked'> {
   if (__NATIVE_BUILD__ && isNative) {
     // The WebView has no navigator.share and ignores <a download>: never fall back to those in the app.
     return (await import('../platform/nativeSave')).shareFiles(outs, onProgress);
@@ -1212,21 +1212,27 @@ export async function shareOrDownload(outs: Exported[], onProgress: (p: number) 
       if ((e as Error).name === 'AbortError') return 'cancelled';
     }
   }
+  if (opts.noDownload) return 'blocked';
   await downloadAll(outs);
   return 'downloaded';
 }
+
+/** Cancel stops a save before the next file; files already written stay, and `onWritten` has counted them. */
+export type DownloadOpts = { signal?: AbortSignal; onWritten?: () => void };
 
 /**
  * Website: browsers block many downloads at once, so they go one after another. App: the files go to the gallery (DCIM/Postique).
  * 'denied' is only possible on Android 9 and older, when the person refuses the storage permission.
  */
-export async function downloadAll(outs: Exported[], onProgress: (p: number) => void = () => {}): Promise<'saved' | 'denied' | 'failed'> {
+export async function downloadAll(outs: Exported[], onProgress: (p: number) => void = () => {}, opts: DownloadOpts = {}): Promise<'saved' | 'denied' | 'failed' | 'cancelled'> {
   if (__NATIVE_BUILD__ && isNative) {
-    return (await import('../platform/nativeSave')).saveToGallery(outs, onProgress);
+    return (await import('../platform/nativeSave')).saveToGallery(outs, onProgress, opts);
   }
   for (const [i, o] of outs.entries()) {
     if (i) await new Promise((r) => setTimeout(r, 350));
+    if (opts.signal?.aborted) return 'cancelled';
     download(o);
+    opts.onWritten?.();
   }
   return 'saved';
 }

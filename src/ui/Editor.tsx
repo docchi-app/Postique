@@ -469,7 +469,7 @@ type Props = {
   s: Strings;
   lang: Lang;
   onBack: () => void;
-  onExport: () => void;
+  onExport: (mode: 'save' | 'share') => void;
   /** Changes when the Save sheet asks to look at the photos again. */
   reviewKey?: number;
   /** Autosave state, driven by App (feat/drafts). 'idle' shows nothing. */
@@ -3665,7 +3665,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           ↻
         </button>
         {/* Creator R1 (D): the header button of a Creator post is "Share" and opens the Share sheet by target (screens 18/19); Personal keeps "Preview". */}
-        <button className="v2-preview" onClick={() => (haptic(), letGo(), cta ? onExport() : (mctx.m && unlockAudio(), setPreviewOpen(true)))}>
+        <button className="v2-preview" onClick={() => (haptic(), letGo(), cta ? onExport('save') : (mctx.m && unlockAudio(), setPreviewOpen(true)))}>
           {cta ? cta.label : t2.preview}
         </button>
       </header>
@@ -3724,6 +3724,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           strings={{ title: t2.preview, close: t2.close, save: cta?.label ?? t2.saveToPhone, share: t2.share, replay: t2.replay, frame: t2.previewAs }}
           onClose={() => setPreviewOpen(false)}
           onExport={onExport}
+          watermark={cta ? undefined : { on: d.watermark, set: (v) => setRaw((x) => ({ ...x, watermark: v })) }}
         />
       )}
     </div>

@@ -9,7 +9,7 @@ import { STRINGS, type Lang } from './i18n';
 import { loadSample, sampleImgs } from './engine/samples';
 import { renderSlide } from './engine/design/slide';
 import { Editor, OpeningShell, V2S, keepSamples, newDraft, sampleTiers, type Draft, type EditorUi } from './ui/Editor';
-import { ExportSheet } from './ui/ExportSheet';
+import { ExportSheet, type ExportMode } from './ui/ExportSheet';
 import { DiscardDialog } from './ui/DiscardDialog';
 import { sameEdits } from './ui/draftEdits';
 import { Home } from './ui/Home';
@@ -91,7 +91,7 @@ const popSettled = () =>
 export function App() {
   const [lang, setLangState] = useState<Lang>(appLang);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<false | ExportMode>(false);
   // Bumped when the Save sheet sends the person back to the Photos tab.
   const [reviewKey, setReviewKey] = useState(0);
   const [, setFontsLoaded] = useState(false);
@@ -967,9 +967,9 @@ export function App() {
         lang={lang}
         reviewKey={reviewKey}
         onBack={requestLeave}
-        onExport={() => {
+        onExport={(mode) => {
           haptic();
-          setExporting(true);
+          setExporting(mode);
         }}
         saveStatus={noSaveShown ? 'idle' : saveState.status}
         saveError={saveState.error}
@@ -1005,7 +1005,7 @@ export function App() {
         <ExportSheet
           d={draft}
           s={s}
-          setWatermark={(v) => edit(here, (d) => ({ ...d, watermark: v }))}
+          mode={exporting}
           onClose={() => setExporting(false)}
           onSaved={() => markExported(here, draft)}
           onReview={() => {
