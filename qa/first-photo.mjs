@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * The photo faults of the first-time-user check (features/first-time-fixes.md F1 to F3), with real touch.
- * URL=<server> node qa/first-photo.mjs pick|undo|full    W=360|412 (both without it); SHOTS=1 writes qa/shots/first-photo/
+ * URL=<server> node qa/first-photo.mjs pick|span|undo|full    W=360|412 (both without it); SHOTS=1 writes qa/shots/first-photo/
  * `full` needs the dev server (npx vite): it makes a Creator draft through its modules.
  */
 import fs from 'node:fs';
@@ -53,11 +53,19 @@ for (const [w, h] of SIZES) {
     await drag([[x + 70 * d, y]], [[x - 70 * d, y]]);
     return (await slide()) !== was;
   };
-  /** What the photo shows. The outline is kept out of it: on a small screen it is within the 100px. */
-  const look = async () => {
-    const [x, y] = await mid();
-    return (await page.screenshot({ clip: { x: x - 50, y: y - 50, width: 100, height: 100 }, style: '.pick-ring { visibility: hidden }' })).toString('base64');
-  };
+  /** What the picture shows round a point. The outline is kept out of it: on a small screen it is within the 100px. */
+  const lookAt = async (x, y, size = 100) => (await page.screenshot({ clip: { x: x - size / 2, y: y - size / 2, width: size, height: size }, style: '.pick-ring { visibility: hidden }' })).toString('base64');
+  const look = async () => lookAt(...(await mid()));
+  /** Whether two looks show something else. Coming back to a slide redraws it a grey level or so off, which is not a move. */
+  const differs = (a, b) => page.evaluate(async (two) => {
+    const [p, q] = await Promise.all(two.map(async (d) => {
+      const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + d)).blob());
+      const g = new OffscreenCanvas(im.width, im.height).getContext('2d');
+      g.drawImage(im, 0, 0);
+      return g.getImageData(0, 0, im.width, im.height).data;
+    }));
+    return p.some((v, i) => Math.abs(v - q[i]) > 8);
+  }, [a, b]);
   /** Where the outline is, on the screen; null without one. */
   const ringBox = () => page.evaluate(() => {
     const p = document.querySelector('.pick-ring path');
@@ -173,6 +181,73 @@ for (const [w, h] of SIZES) {
     await page.waitForSelector('.editor.v2 .a-sheet');
     await pause(1500);
     await holds('after leaving and coming back');
+  }
+  // AC5: Window seat, slide 2: one photo starts near the right edge and runs on over slide 3.
+  if (part === 'span') {
+    await start(8);
+    await goSlide(1);
+    /** The slide in view on the screen (4:5, in the middle of the picture that shows). */
+    const view = async () => {
+      const v = await page.locator('.v2-prev').boundingBox();
+      const sw = v.height * 0.8;
+      return { left: v.x + (v.width - sw) / 2, right: v.x + (v.width + sw) / 2, top: v.y, h: v.height };
+    };
+    /** A point on this photo, on its half of the slide in view: `a` the right edge of slide 2, `b` the left of slide 3. */
+    const on = async (half) => {
+      const s = await view();
+      return [half === 'a' ? s.right - 14 : s.left + 30, s.top + s.h * 0.52];
+    };
+    /** Outlined, and the outline runs on over the line between the two slides. */
+    const outlined = async (half) => {
+      const r = await ringBox();
+      const s = await view();
+      return !!r && (half === 'a' ? r.left < s.right && r.right > s.right + 8 : r.left < s.left - 8 && r.right > s.left);
+    };
+    for (const [half, at, way] of [['a', 1, -1], ['b', 2, 1]]) {
+      const name = half === 'a' ? 'slide 2' : 'slide 3';
+      const pickIt = async () => (await goSlide(at), await tap(...(await on(half))), outlined(half));
+      const swipe = async () => {
+        const [x, y] = await on(half);
+        await drag([[x, y]], [[x + 140 * way, y]]);
+        return (await slide()) === at - way; // the finger goes left for the next slide
+      };
+      t(`AC5 ${name}: a tap on its half outlines it`, await pickIt());
+      await shot(`span-${half}`);
+      await tap(...(await on(half)));
+      t(`AC5 ${name}: a second tap lets it go`, !(await ringOn()));
+      t(`AC5 ${name}: then a swipe on it turns`, await swipe());
+      const outside = async (what, where) => {
+        const was = await pickIt();
+        await tap(...(await where()));
+        const off = !(await ringOn());
+        t(`AC5 ${name}: ${what} lets it go`, was && off, `${was} ${off}`);
+        t(`AC5 ${name}: swipe on it turns after ${what}`, await swipe());
+      };
+      await outside('a tap round the slide', async () => {
+        const q = await page.locator('.v2-stage').boundingBox();
+        return [q.x + 3, q.y + 6];
+      });
+      await outside('a tap on the paper', async () => {
+        const s = await view();
+        return [(s.left + s.right) / 2, s.top + 8];
+      });
+
+      // A drag while picked: moves it, on both slides, and stays.
+      const see = async (i, h) => (await goSlide(i), await lookAt(...(await on(h)), 24));
+      const other = half === 'a' ? ['b', 2] : ['a', 1];
+      const before = await see(other[1], other[0]);
+      const was = await pickIt();
+      const [x, y] = await on(half);
+      const c0 = await lookAt(x, y, 24);
+      await drag([[x, y]], [[x - 10, y + (half === 'a' ? -45 : 45)]]);
+      const c1 = await lookAt(x, y, 24);
+      t(`AC5 ${name}: a drag while picked moves it, not the slide`, was && c1 !== c0 && (await slide()) === at && (await outlined(half)));
+      await tap(x, y);
+      const off = !(await ringOn());
+      t(`AC5 ${name}: what was moved stays`, off && (await lookAt(x, y, 24)) === c1);
+      t(`AC5 ${name}: and shows on the other half`, await differs(await see(other[1], other[0]), before));
+      t(`AC5 ${name}: and is still there on coming back`, !(await differs(await see(at, half), c1)));
+    }
   }
   if (part === 'undo') {
     await start(5);
