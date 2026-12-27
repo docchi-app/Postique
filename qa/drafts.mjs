@@ -88,6 +88,11 @@ const closeTools = async (page) => {
 const diffObj = (a, b) => Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 
 
+// Run against a built site. On the Vite dev server two checks go red with a healthy app: AC1's picture compare (the live preview can end up
+// drawing from a photo copy of another size) and MISC2's "updated" time (React's development double-run of effects writes the draft again).
+if (!process.env.PQ_CHILD && (await fetch(URL_).then((r) => r.text()).catch(() => '')).includes('/@vite/client'))
+  console.log('WARNING: ' + URL_ + ' is the Vite dev server. Red lines in AC1 or MISC2 may be false: npm run build && npx vite preview');
+
 // Sections are independent (each has its own browser and storage), so a plain run spreads them over five processes.
 if (!only.length && !process.env.PQ_CHILD) {
   const groups = [['AC1'], ['AC3', 'AC2'], ['AC4', 'AC5'], ['MISC1', 'MISC2'], ['ONE']];
@@ -662,15 +667,29 @@ await section('MISC1', async () => {
   check('MISC back arrow: leaves at once with no dialog, toast "Saved as draft", Home shows the card', !sawDlg && toast1 && (await homeUp(page)) && (await U.cards(page)) === 1);
   check('MISC ... the record is in the database', (await readDb(page)).drafts.length === 1);
 
-  // Android back from the editor: the open tool sheet closes first, then the editor leaves with a silent save
+  // Android back from the editor goes one step at a time (decision B3): the keyboard, the selected words, the tool sheet, then Home with a silent save.
   await U.openDraftCard(page, 0);
   await U.useTool(page, 'words');
   await editFirstWord(page, 'android back test');
-  await nativeBack(page);
-  const stay = (await editorUp(page)) && (await page.locator('.a-sheet.half, .a-sheet.full').count()) === 0;
+  const step = async () => ({
+    editor: await editorUp(page),
+    typing: await page.evaluate(() => !!document.activeElement?.matches('input, textarea')),
+    picked: (await page.locator('.a-sheet .field.cur').count()) > 0,
+    sheet: (await page.locator('.a-sheet.half, .a-sheet.full').count()) > 0,
+  });
+  const steps = [await step()];
+  for (let i = 0; i < 3; i++) {
+    await nativeBack(page);
+    steps.push(await step());
+  }
+  const is = (s, typing, picked, sheet) => s.editor && s.typing === typing && s.picked === picked && s.sheet === sheet;
+  const told = steps.map((s) => `${+s.editor}${+s.typing}${+s.picked}${+s.sheet}`).join(' ');
+  check('MISC Android back from the editor, while typing: 1st press puts the keyboard away, 2nd lets the words go, 3rd closes the tool sheet, the editor stays', is(steps[0], true, true, true) && is(steps[1], false, true, true) && is(steps[2], false, false, true) && is(steps[3], false, false, false), `editor/typing/picked/sheet ${told}`);
+  // The first leave's toast must be gone, or it would pass for this one's.
+  const quiet = !(await U.toasts(page)).some((t) => /^Saved as draft$/.test(t));
   await nativeBack(page);
   const toast2 = await U.waitToast(page, /^Saved as draft$/, 3000);
-  check('MISC Android back from the editor: 1st press closes the tool sheet, 2nd leaves to Home with the "Saved as draft" toast, no dialog', stay && (await homeUp(page)) && toast2 && (await dlgUp()) === 0, `stay=${stay} toast=${toast2}`);
+  check('MISC ... and the 4th leaves to Home with the "Saved as draft" toast, no dialog', quiet && (await homeUp(page)) && !(await editorUp(page)) && toast2 && (await dlgUp()) === 0, `quiet before=${quiet} toast=${toast2}`);
   const rec = (await readDb(page)).drafts[0];
   check('MISC ... and the edit made just before the press was saved', JSON.parse(rec.json).text.title === 'android back test' || Object.values(JSON.parse(rec.json).text).includes('android back test'));
 
@@ -940,9 +959,9 @@ await section('ONE', async () => {
     await U.pause(page, 1200);
   };
   const open = async () => (await card().click(), await opened());
-  // Back closes an open tool sheet first, then leaves.
+  // Back goes one step at a time (decision B3): the keyboard, the selected words, the tool sheet, then it leaves: four presses at most.
   const leaveEditor = async (p) => {
-    for (let i = 0; i < 3 && (await p.locator('.editor').count()); i++) {
+    for (let i = 0; i < 4 && (await p.locator('.editor').count()); i++) {
       await p.goBack();
       await U.pause(p, 350);
     }
@@ -1045,10 +1064,7 @@ await section('ONE', async () => {
     await p.waitForSelector('.editor.v2 .a-sheet');
     await U.pause(p, 1200);
     await U.setWord(p, await U.firstWordKey(p), text);
-    for (let i = 0; i < 3 && (await p.locator('.editor').count()); i++) {
-      await p.goBack();
-      await U.pause(p, 350);
-    }
+    await leaveEditor(p);
     await p.waitForSelector('.cr-grid .card');
     await U.pause(p, 1200);
   };
