@@ -1620,6 +1620,10 @@ html[lang='hi'] .h-add svg {
 .a-ghost .ci-photo, .a-ghost .ci-cut-ask, .a-ghost .ci-undo {
   display: none;
 }
+/* A thumbnail with a photo sits 2px lower on its line than an empty one: the copy takes the empty one's box either way. */
+.a-ghost .ci-item > div:not(.ci-pair) > .ci-thumb {
+  vertical-align: top;
+}
 /* A body that scrolls inside the half sheet fades at its bottom edge while there is more below (Type, Words, a Reel's Look). */
 .a-sheet.half[data-more] .a-scroll {
   -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
