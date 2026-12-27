@@ -8,8 +8,14 @@ Branch `qa/flow-1b` (from `qa/flow-1`). src/ changed only for job 1b (src/ui/Exp
 | nativesave, 4 "discard prompt" lines (failed save, refused permission, cancelled share, failed share) | FAIL | OLD | same 4 on main: the editor keeps the draft by itself, so leaving does not ask. Not changed |
 | nativesave, all other parts | green | - | - |
 | app-saves `d-december-kept` | 7 FAIL, 83 ok | OLD | same 7 lines with the same numbers on main. They are saved file against the design's own strip; screen against saved file is ok on both |
-| app-saves, full run (42 designs) | 1183 ok, 24 FAIL | being compared | d-december-kept 7 (old); the rest rerun alone on both branches |
+| app-saves, full run (42 designs) | 1183 ok, 24 FAIL | all OLD | 7 are d-december-kept (above). The other 17 rerun on both branches: the same 17 lines, strip numbers identical |
 | font-late `still` | 4/4 green | not reproduced (main 1/1 green, same file hash) | neither app nor tap order: the check needs the save tapped within 8 s of page load; here it is tapped at 3.6-4.0 s. A loaded machine could miss that |
+
+## Not covered by app-saves, on this branch and on main (old, not looked into)
+These stop before their checks, so their saved files are NOT verified:
+- `first save: locator.click` timeout: d-her-hands, d-one-long-sentence, d-one-long-sentence-b, d-since-1987, d-two-cities, d-two-cities-b
+- `open: locator.click` timeout: d-sold-by-noon. d-right-here: "replace: no photo could be picked on slide 1" (stops at the replace step)
+The rest of the 17: saved file against the design's own strip, d-hold-my-hand 4, d-new-keys 4, d-window-seat 1.
 
 ## A gallery write that fails (what a person sees)
 "Couldn't save — try Share" as a line on the sheet (a toast too before job 1b), with "Share" and "Try again". Files already written are removed, and "Try again"
