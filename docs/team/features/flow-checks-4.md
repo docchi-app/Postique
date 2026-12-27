@@ -49,3 +49,7 @@ Built sites, first draft made, then Back. At normal speed live and new both land
 (check green, 9/9 on both). With the CPU 3x or 6x slower live and new both land at 2956 and the card is exactly where it was (check red).
 So the red line is the better result for the person. The check should ask "is the tapped card where it was?", and Home should do that at
 every speed: on the open list, for later.
+
+## Finished later by the lead (28 Dec, 2aa8d3b7)
+- design-engine/words: all ok (six designs, English and Hindi). Needs `URL=http://localhost:<port>/` with the slash at the end.
+- design-engine/editor: 498 ok, 3 FAIL, all ground-photo "undo" lines. Not from this branch: live (a96d06dc) shows the same 3, and the design alone on this branch is 11/11. It depends on the moment.
