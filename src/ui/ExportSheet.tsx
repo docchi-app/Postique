@@ -145,6 +145,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   /** The files made and not yet saved. The result says "Saved" only when there are none, and Download saves only these. */
   const [pending, setPending] = useState<Exported[]>([]);
   const didSave = outs.length > 0 && !pending.length;
+  /** Only what really left the sheet stops waiting: other files still waiting stay, in their order. */
+  const wrote = (files: Exported[]) => setPending((p) => p.filter((o) => !files.includes(o)));
   /** Today's words for a save (shown with Try again) or a share that did not work. */
   const [failed, setFailed] = useState<string | null>(null);
   /** The Share button, which stands in one row with "Try again". */
@@ -274,14 +276,14 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     if (r === 'cancelled') {
       setBusyFailed(true);
       // The gallery is written from the last file backwards (slide 1 gets the newest time); downloads go from the first.
-      setPending(isNative ? files.slice(0, files.length - n) : files.slice(n));
+      wrote(isNative ? files.slice(files.length - n) : files.slice(0, n));
       // These words are nowhere on the sheet, so they stay a toast, at the top where no button is.
       if (n) toast(s.someSaved(n), 4000, { top: 'calc(12px + env(safe-area-inset-top))' });
       return;
     }
     if (r !== 'saved') {
       // Website: what already downloaded is not downloaded again by "Try again".
-      if (!isNative) setPending(files.slice(n));
+      if (!isNative) wrote(files.slice(0, n));
       setBusyFailed(true);
       const why = r === 'denied' ? s.saveDenied : s.saveFailed;
       setFailed(why);
@@ -294,7 +296,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       // The sheet's title says the same words (and reads them out); the toast is for when the sheet has gone.
       if (!alive.current) toast(s.savedToGallery);
     }
-    setPending([]);
+    wrote(files);
     saved();
   }
 
@@ -369,7 +371,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       if (!alive.current) toast(s.shareFailed);
       return;
     }
-    if (r === 'downloaded') setPending([]);
+    if (r === 'downloaded') wrote(files);
     // A dismissed share sheet is not a save: the discard prompt stays.
     if (r === 'shared' || r === 'downloaded') saved();
   }
