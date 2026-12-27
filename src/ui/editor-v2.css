@@ -1595,7 +1595,7 @@ html[lang='hi'] .h-add svg {
   }
 }
 /* Type scrolls inside the half sheet: air under its last row when scrolled to the end. */
-.a-sheet[data-tool='type'] .a-scroll > .h-panel.hz {
+.a-sheet[data-tool='type'] > .a-scroll > .h-panel.hz { /* not the measuring copy's: the half height is not per tool */
   padding-bottom: var(--sp-2);
 }
 

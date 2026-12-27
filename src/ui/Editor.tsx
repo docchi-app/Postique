@@ -2944,7 +2944,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const subBody = (x: Sub) => (x === 'reel' ? reelBlock : x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
   // Half detent: a Look tool with more than one part (layouts; a Reel's length and transitions) gets a row of sub tabs.
   const lookSubs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : layoutBody ? ['layout', 'filter'] : [];
-  const lookHalf = (shown: Sub) => [
+  /** `bare`: the measuring copy's filter row, without its thumbnails (see the half height below). */
+  const lookHalf = (shown: Sub, bare = false) => [
     lookSubs.length > 0 && (
       <div className="hrow subs" role="tablist" key="subs">
         {lookSubs.map((x) => (
@@ -2954,7 +2955,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         ))}
       </div>
     ),
-    <Fragment key={shown}>{subBody(shown)}</Fragment>,
+    <Fragment key={shown}>{bare && shown === 'filter' ? <div className="filters" /> : subBody(shown)}</Fragment>,
   ];
   /** The panel of a tool: the full-height body in the sheet (and on desktop), or one horizontal strip at the half detent. */
   const panelOf = (t: Tool, horizontal: boolean) => {
@@ -2975,7 +2976,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   /** B-044: ONE half height per template: as tall as the tallest of the one-row tools (Photos, Colour, Look and each of its sub tabs, a Reel's too), never above the half cap
    *  (CSS, --a-half). Measured once from a hidden copy of those panels when the editor opens, and again when their rows can change (language, layouts,
    *  window width, fonts), never per tool: switching tools at half does not move the sheet. Words, Type and Music are taller than a strip
-   *  and scroll inside it; a Reel's Look is taller than the cap, so a Reel's half is the cap. A carousel keeps the cap: its stage is as wide as the screen, so a lower sheet only adds a void. */
+   *  and scroll inside it; a Reel's Look is taller than the cap, so a Reel's half is the cap. A carousel keeps the cap: its stage is as wide as the screen, so a lower sheet only adds a void.
+   *  The same post gets the same height whenever this is measured, so nothing that depends on the moment counts: the filter thumbnails (made late; a new post
+   *  is measured before it has any), the header's title and hints (its height is the padding plus a button), and the open tool. */
   const [halfFitH, setHalfFitH] = useState<number | null>(null);
   const [fitFor, setFitFor] = useState<boolean | null>(null); // which tool the half height was last measured for (Items or the rest)
   const [measure, setMeasure] = useState(true); // the hidden copy is in the page only while it is being read
@@ -3000,7 +3003,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if ((!measure && fitFor === onItems) || !g || !head) return; // no sheet yet (closed) or the keyboard is up: stays due
     const rows = [...g.querySelectorAll<HTMLElement>('.a-body')].map((e) => e.offsetHeight);
     // sheet = top border + header + the tallest row panel
-    if (rows.length) setHalfFitH(Math.ceil(1 + head.offsetHeight + Math.max(...rows)));
+    const btn = head.querySelector<HTMLElement>('.a-exp'); // always there while the header is
+    const cs = getComputedStyle(head);
+    const headH = btn ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + btn.offsetHeight : head.offsetHeight;
+    if (rows.length) setHalfFitH(Math.ceil(1 + headH + Math.max(...rows)));
     setMeasure(false);
     setFitFor(onItems);
   }, [measure, kb, open, onItems]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -3009,7 +3015,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       {[
         ...(onItems || !cr ? [<Fragment key="p">{cr ? cr.items() : photosH}</Fragment>] : []),
         ...(cr ? [] : [<Fragment key="c">{colourBody}</Fragment>]), // a Creator post's colour lives inside its Look panel
-        ...(cr ? (onItems ? [] : cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>)) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>)),
+        ...(cr ? (onItems ? [] : cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>)) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x, true)}</Fragment>)),
       ].map((n, i) => (
         <div className="a-scroll" key={i}>
           <div className="h-panel hz a-body">{n}</div>
