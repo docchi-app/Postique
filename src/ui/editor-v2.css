@@ -1616,6 +1616,10 @@ html[lang='hi'] .h-add svg {
 .a-ghost .h-panel {
   animation: none;
 }
+/* Items: rows that come with the picked item's photo, or for a moment, do not count, so one post has one half height (a new post has none of them). */
+.a-ghost .ci-photo, .a-ghost .ci-cut-ask, .a-ghost .ci-undo {
+  display: none;
+}
 /* A body that scrolls inside the half sheet fades at its bottom edge while there is more below (Type, Words, a Reel's Look). */
 .a-sheet.half[data-more] .a-scroll {
   -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
