@@ -43,6 +43,8 @@ import stillUp from './still-up.json';
 import nothingPlanned from './nothing-planned.json';
 import closer from './closer.json';
 import soldByNoon from './sold-by-noon.json';
+import twoDaysUdaipurB from './two-days-udaipur-b.json';
+import justOnePhotoB from './just-one-photo-b.json';
 
 /** The designs the app has, as they are in their JSON files. Home lists the carousels in src/ui/homeSplit.ts. */
 export const LIVE: unknown[] = [
@@ -59,6 +61,8 @@ export const LIVE: unknown[] = [
   // Batch 2 (December 2026, D-127): photos first, few words or none.
   tillTheLights, whatWeAte, theNightBefore, roll3, everyoneStayed,
   inTheCar, stillUp, nothingPlanned, closer, soldByNoon,
+  // Made for 4 photos, each once. Waiting for the owner's yes: on this branch only, to be tested.
+  twoDaysUdaipurB, justOnePhotoB,
 ];
 
 export const DESIGNS = compileLive(LIVE);
