@@ -34,7 +34,7 @@ export async function open({ lang = 'en', dpr = 1, reduce = false } = {}) {
 export async function start(s, name, n = 0, from = 0) {
   const { page } = s;
   await U.goHome(page, BASE);
-  await page.locator('.grid .card', { hasText: name }).first().click();
+  await homeCard(page, name).click();
   await page.waitForSelector('.v2-bar', { timeout: 15000 });
   await sleep(900);
   if (n) await U.addPhotosFrom(page, n, from);
@@ -55,8 +55,10 @@ export const pic = (page) =>
   });
 export const dist = (a, b) => (a.length !== b.length ? 999 : a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length);
 
-/** Home order is the same in every language. */
-export const CARD = { carousel: 0, story: 25, reel: 26 };
+/* Home cards are picked by their title, never by position: new templates go in at the front. */
+export const CARD = { carousel: 'Till the lights came on', story: 'Photo dump story', reel: 'Flash-cut Reel' };
+/** The home card whose title is `name`: a whole line of the card's text. */
+export const homeCard = (page, name) => page.locator('.grid .card', { has: page.getByText(name, { exact: true }) });
 
 /** A photo file drawn in the page: one flat colour, or `marks` with a grid so that movement shows. */
 export async function makePhoto(page, file, w, h, marks = false) {
@@ -106,7 +108,7 @@ export async function post(s, kind, files) {
     await page.reload();
     await page.waitForSelector('.grid .card');
     await page.locator(`.dc[data-draft="${id}"] .dc-open, .dc[data-draft="${id}"]`).first().click();
-  } else await page.locator('.grid .card').nth(CARD[kind]).click();
+  } else await homeCard(page, CARD[kind]).click();
   await page.waitForSelector('.v2-bar', { timeout: 15000 });
   await sleep(900);
   if (kind !== 'creator') await addFiles(page, files);

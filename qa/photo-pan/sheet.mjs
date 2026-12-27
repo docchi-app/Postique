@@ -4,12 +4,11 @@ import * as P from './ui.mjs';
 export async function run(check) {
   const shots = [];
   for (const [lang, w, h] of [['en', 390, 844], ['hi', 390, 844], ['hi', 360, 800]]) {
-    for (const [name, label] of [['Photo dump story', 'story'], ['', 'carousel'], ['Reel', 'reel']]) {
+    for (const label of ['story', 'carousel', 'reel']) {
       const s = await P.open({ lang });
       await s.page.setViewportSize({ width: w, height: h });
-      const cards = s.page.locator('.grid .card');
-      // Home's order is the same in both languages: carousel 0, reel 26, story 25.
-      await cards.nth({ story: 25, carousel: 0, reel: 26 }[label]).click();
+      // By title: the same in both languages.
+      await P.homeCard(s.page, P.CARD[label]).click();
       await s.page.waitForSelector('.v2-bar');
       await P.sleep(800);
       await P.U.addPhotosFrom(s.page, 6);
