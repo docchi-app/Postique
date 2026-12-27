@@ -1291,9 +1291,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       setVv((v) => (v.h === h && v.top === top ? v : { h, top }));
       const short = h < base - 140;
       clearTimeout(late);
-      if (up && !short && typingBox()) {
+      kbLost.current = up && !short && !!typingBox();
+      if (kbLost.current) {
         gone ||= window.setTimeout(() => {
           gone = 0;
+          kbLost.current = false;
           up = false;
           setKb(false);
           typingBox()?.blur();
@@ -1464,6 +1466,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (box && box.dataset.key !== k) box.blur();
     setWsel((w) => (w.key === k && w.at !== 'none' ? w : { at: 'picked', key: k }));
   };
+  const kbLost = useRef(false);
   /** The keyboard for these words. Its box is focused at once when it is on screen, else after the next render. */
   const typeInBox = (k: string) => {
     const el = document.querySelector<HTMLElement>(`.v2 [data-key="${k}"]`);
@@ -1471,8 +1474,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       focusAfter.current = k;
       return chooseWords(k, 'picked');
     }
-    // Focused already and no keyboard: only a new focus brings one.
-    if (el === document.activeElement && !kb) el.blur();
+    // Focused already and no keyboard: only a new focus brings one. `kbLost`: it has just gone and `kb` does not say so yet.
+    if (el === document.activeElement && (!kb || kbLost.current)) el.blur();
     el.focus();
   };
   const moveWord = (delta: number) => {

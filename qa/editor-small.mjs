@@ -193,6 +193,21 @@ const GROUPS = {
     await size(tall, w);
     const gone = await page.evaluate(() => ({ box: document.activeElement?.dataset.key ?? null, ring: !!document.querySelector('.v2 .v2-outline'), kb: !!document.querySelector('.editor.v2.kb') }));
     ok('keyboard gone after the turn: the box has no focus, the words stay selected', !gone.box && gone.ring && !gone.kb, JSON.stringify(gone));
+    // Back shuts the keyboard, and a tap on the words comes before the box has let go: only a new focus brings the keyboard again.
+    await type();
+    await size(w, tall, 120);
+    await page.evaluate(() => ((window.__focus = 0), document.addEventListener('focusin', () => window.__focus++)));
+    const r = await page.locator('.v2 .v2-outline').first().boundingBox();
+    await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+    await pause(150);
+    const fresh = await page.evaluate(() => window.__focus);
+    ok('a tap on the words just after the keyboard closed: the box is focused anew', fresh > 0, `${fresh} new focus`);
+    await size(w, up);
+    await typingOn(key, 'and the keyboard is back');
+    // Left alone, it lets go after a moment.
+    await size(w, tall);
+    const left = await page.evaluate(() => ({ box: document.activeElement?.dataset.key ?? null, kb: !!document.querySelector('.editor.v2.kb') }));
+    ok('keyboard closed with Back: the box lets go', !left.box && !left.kb, JSON.stringify(left));
   },
 };
 
