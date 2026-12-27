@@ -153,6 +153,39 @@ for (const [w, h] of SIZES) {
     await pause(1500);
     await holds('after leaving and coming back');
   }
+  if (part === 'undo') {
+    await start(5);
+    const head = async () => (await page.locator('.editor.v2 header').first().innerText()).split('\n').filter((l) => l.length > 1)[0];
+    const btn = (n) => page.getByRole('button', { name: n }).first();
+    const field = () => page.locator('.editor.v2 .words textarea, .editor.v2 .words input[type=text]').first();
+    const tool = async (i) => (await page.locator('.v2-bar .v2-tool').nth(i).click(), await pause(900));
+    await tool(1);
+    await field().fill('Our own words');
+    await field().blur();
+    await pause(900);
+    await tool(0);
+    const before = await head();
+    await btn(/Another design/).click();
+    await pause(7000);
+    const after = await head();
+    const undo = btn(/^Undo/);
+    t('AC8 Another design after a word edit changes the design', after !== before, after.replace(/\n/g, ' '));
+    t('AC8 Undo is on', await undo.isEnabled());
+    if (await undo.isEnabled()) {
+      await undo.click();
+      await pause(1500);
+      t('AC8 Undo brings the design before back', (await head()) === before);
+      await tool(1);
+      t('AC8 with the typed words', (await field().inputValue()) === 'Our own words');
+      await tool(0);
+      const redo = btn(/^Redo/);
+      t('AC8 Redo is on', await redo.isEnabled());
+      await redo.click();
+      await pause(1500);
+      t('AC8 Redo goes forward again', (await head()) === after);
+    }
+    await shot('undo');
+  }
   t('no page errors', !errors.length, errors[0]?.slice(0, 120));
   await close();
 }

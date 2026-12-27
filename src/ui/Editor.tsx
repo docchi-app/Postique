@@ -807,7 +807,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (sheet > window.innerHeight / 3) return say(message);
     toast(message, 4000, sheet ? { top: `${sheet + 56}px` } : undefined);
   };
-  const swp = useAgain(d, set, typedWords, hist.startOver, {
+  const swp = useAgain(d, set, typedWords, {
     moved: () => (placesNew(), offerUndo(s.swp.movedAround)),
     first: () => (placesNew(), offerUndo(s.swp.backFirst)),
     design: (c, wrapped) => (placesNew(), setSlide(0), offerUndo(wrapped ? s.swp.backFirstNamed(nameOf(c.design)) : nameOf(c.design))),

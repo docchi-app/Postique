@@ -123,7 +123,7 @@ function copying(at: Draft, gone: () => boolean): Copying {
   return k;
 }
 
-export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed: (d: Draft) => Record<string, string> | null, fresh: () => void, told: Told) {
+export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed: (d: Draft) => Record<string, string> | null, told: Told) {
   const [busy, setBusy] = useState<AgainJob | null>(null);
   /** The number of the press that is being worked on, 0 for none. */
   const working = useRef(0);
@@ -282,7 +282,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (kept === 'full') return told.full();
     if (!kept) throw new Error('The first draft was not saved');
     const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind)));
-    fresh();
+    // One step like any other: Undo brings the design before back, typed words and all.
     set(() => made);
     told.copied(c);
   });
