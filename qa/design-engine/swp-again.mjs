@@ -247,7 +247,7 @@ const parts = {
       const orig = l.find((r) => r.id === id), copy = l.at(-1).id === id ? l.at(-2) : l.find((r) => r.tpl === s.tpl && !['held', 'words'].includes(r.id) && (id === 'held' ? r.held.length : r.text[key] === 'My own words'));
       check(`c: ${id}: a new draft, the first one kept`, l.length === n + 1 && copy?.tpl === s.tpl && orig.tpl !== s.tpl && /as a new draft\. Your first one is saved/.test(said), said || J(l.map((r) => [r.id, r.tpl])));
       check(`c: ${id}: the copy keeps its state, the new one is unfinished`, copy?.status === (id === 'held' ? 'saved' : 'draft') && orig.status === 'draft' && !orig.held.length, J([copy?.status, orig.status]));
-      check(`c: ${id}: no photo in two drafts, no Undo`, apart(l) && (await p.page.locator('.v2-top button[aria-label="Undo"]').isDisabled()), J([apart(l), await p.page.locator('.v2-top button[aria-label="Undo"]').isDisabled()]));
+      check(`c: ${id}: no photo in two drafts, Undo is there`, apart(l) && (await p.page.locator('.v2-top button[aria-label="Undo"]').isEnabled()), J([apart(l), await p.page.locator('.v2-top button[aria-label="Undo"]').isDisabled()]));
       if (id === 'words') check('c: words go along where the key is there', !(key in orig.text) || orig.text[key] === 'My own words', J(orig.text[key]));
       // One goes: the other opens with all its photos.
       const [gone, stays] = id === 'held' ? [id, copy.id] : [copy.id, id];
