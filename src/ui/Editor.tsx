@@ -726,7 +726,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const pgs = useMemo(() => (seqOn ? slidesOf(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
   const pageOfKey = (x: Draft, k: string) => {
     const i = slideOfKey(x.tpl, x.seq!, k);
-    return i < 0 ? -1 : pgs.findIndex((g) => g.includes(placed[i]));
+    if (i < 0) return -1;
+    // `slidesOf` makes the end slides anew for the post's words, so those are matched by their slide.
+    const p = placed[i];
+    return pgs.findIndex((g) => g.some((q) => q === p || (p.kind === 'tail' && q.kind === 'tail' && q.slide === p.slide)));
   };
   const cur = pgs[slide]?.[0];
   const onBody = cur?.kind === 'body';
