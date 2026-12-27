@@ -105,13 +105,13 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     const slides = await chips.count();
     t('the portrait is filled and one photo is spare', (await spare.count()) === 1, `${await spare.count()} spare, ${slides} slides`);
     await tap(spare.first());
-    const said = await page.getByText(/No empty spot/).filter({ visible: true }).first().isVisible().catch(() => false);
+    const said = await page.getByText(/Post is full\. Tap a photo, then Replace\./).filter({ visible: true }).first().isVisible().catch(() => false);
     await pause(900);
     t('a tap on the spare photo adds no slide', (await chips.count()) === slides, `${slides} to ${await chips.count()}`);
     t('the photo stays under "Not in your post"', (await spare.count()) === 1, `${await spare.count()} spare`);
     t('and the person is told', said);
     const hint = await page.locator('.pgrid-wrap .hint').allTextContents();
-    t('the grid does not offer to place it', hint.length === 1 && /No empty spot/.test(hint[0]), hint.join('|'));
+    t('the grid does not offer to place it', hint.length === 1 && hint[0] === 'Post is full. Tap a photo, then Replace.', hint.join('|'));
   }
 
   if (part === 'twice') {

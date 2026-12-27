@@ -859,9 +859,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       {d.line?.row === 3 && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
     </p>
   );
+  /** Why a spare has nowhere to go. A post that could still grow is one whose new slides hold no photo: adding one would not help. */
+  const noRoom = () => (canAdd(d) ? t2.postFull : s.spareNoRoom);
   const putSpare = (k: number) => {
     const r = placeSpare(d, k, wordSet(d));
-    if (!r) return toast(s.spareNoRoom);
+    if (!r) return toast(noRoom());
     haptic();
     clearSlotState();
     const changed = r.raw.findIndex((x, i) => x !== d.raw[i]);
@@ -3290,7 +3292,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
               </div>
             ))}
           </div>
-          <p className="hint">{emptySpots(d) > 0 || canAdd(d) ? t2.place : s.spareNoRoom}</p>
+          <p className="hint">{placeSpare(d, 0, wordSet(d)) ? t2.place : noRoom()}</p>
         </>
       )}
       <div className="pgrid">
