@@ -20,3 +20,7 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 - Teach rows 8-12, 15-17, 19, 22, 23, 25, 27, 28; da/r1-ux-review items 7, 8, 10-14; r1-final-recheck N4-N6; r1-last-batch 2 LATER.
 - "Remember products" is dropped (D-098).
 
+## From the photo-moving check (27 Dec)
+- Print shadows of the older templates (`src/engine/draw.ts` ~453, blur 16 and offset 6 in device pixels) do not scale: the small preview shows them heavier than the saved picture. Fix the PREVIEW only (scale by preview width / saved width); saved files must stay as they are. Many templates do the same (`grep shadowBlur src/templates`).
+- On a carousel, tapping a photo's thumbnail does not show the slide it is on.
+- `qa/photo-pan.mjs perf` fails when run beside another suite: run it alone. Part `pixels` was not run.
