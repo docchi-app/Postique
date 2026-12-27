@@ -37,8 +37,15 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     await editor();
   };
   const leave = async () => (await tap(page.locator('.v2-back')), await page.waitForSelector('.grid .card'), await pause(2500));
-  /** The stored posts: design, words and how many photos each owns. */
-  const drafts = () => page.evaluate(async () => (await (await import('/src/drafts/db.ts')).listDrafts()).map((r) => ({ id: r.id, tpl: r.tplId, status: r.status, photos: r.photoIds.length, text: Object.values(JSON.parse(r.json).text ?? {}) })));
+  /** The stored posts: design, words, how many photos each owns, and which photo (by its size) is in which place. */
+  const drafts = () => page.evaluate(async () => {
+    const db = await import('/src/drafts/db.ts');
+    return Promise.all((await db.listDrafts()).map(async (r) => {
+      const doc = JSON.parse(r.json);
+      const places = (await db.getPhotos(doc.raw.map((x) => x?.p ?? ''))).map((p) => p?.blob.size ?? 0).join(',');
+      return { id: r.id, tpl: r.tplId, status: r.status, photos: r.photoIds.length, text: Object.values(doc.text ?? {}), places };
+    }));
+  });
   const brief = (l) => l.map((r) => `${r.tpl}:${r.photos}${r.text.includes(WORDS) ? ':worded' : ''}`).join(' ');
 
   if (part === 'tips') {
@@ -120,16 +127,86 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     l = await drafts();
     t('Undo then Another design leaves two posts, not three, the words in them', l.length === 2 && new Set(l.map((r) => r.tpl)).size === 2 && l.every((r) => r.photos === 5 && r.text.includes(WORDS)), brief(l));
 
-    // A post already saved to the phone keeps that mark when its copy goes.
-    await page.evaluate(async () => {
-      const db = await import('/src/drafts/db.ts');
-      const all = await db.listDrafts();
-      await db.deleteDrafts(all.slice(1).map((r) => r.id));
-      await db.putDraft({ ...all[0], status: 'saved' });
+    // Anything changed after Undo: the two are no longer the same post, so both stay.
+    await worded();
+    await hist('Undo');
+    await tool(1);
+    await field().fill(WORDS + ' later');
+    await field().blur();
+    await pause(900);
+    await tool(0);
+    await leave();
+    l = await drafts();
+    t('a word changed after Undo keeps both', l.length === 2 && l.some((r) => r.text.includes(WORDS)) && l.some((r) => r.text.includes(WORDS + ' later')), brief(l));
+
+    await worded();
+    await hist('Undo');
+    const ring = () => page.evaluate(() => !!document.querySelector('.pick-ring path')?.getAttribute('d'));
+    const pick = async () => {
+      const b = await page.locator('.preview .live').first().boundingBox();
+      // Designs put their photo at different heights.
+      for (const spot of [0.42, 0.3, 0.62, 0.75]) {
+        await press(b.x + b.width / 2, b.y + b.height * spot);
+        if (await ring()) return true;
+      }
+      return false;
+    };
+    await goSlide(1);
+    await pick();
+    await tap(page.locator('button.chip:visible', { hasText: 'Swap' }).first());
+    await goSlide(2);
+    await pick();
+    await pause(900);
+    await leave();
+    l = await drafts();
+    t('a photo changed after Undo keeps both', l.length === 2 && l[0].places !== l[1].places, `${brief(l)} | ${l.map((r) => r.places).join(' / ')}`);
+
+    // The open post cannot be written: the copy is the only one that holds the post as it was.
+    const firstAgain = await worded();
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...a) {
+        if (this.name === 'drafts') throw new DOMException('full', 'QuotaExceededError');
+        return put.apply(this, a);
+      };
     });
-    await page.goto(URL_);
-    await tap(page.locator('.dc-open').first());
-    await editor();
+    await hist('Undo');
+    t('(the design before is back)', (await head()) === firstAgain);
+    await tap(page.locator('.v2-back'));
+    await tap(btn(/^Discard/));
+    await page.waitForSelector('.grid .card');
+    await pause(2500);
+    l = await drafts();
+    t('when the save fails both stay', l.length === 2 && new Set(l.map((r) => r.tpl)).size === 2, brief(l));
+
+    // A post already saved to the phone keeps that mark when its copy goes.
+    const savedOne = async () => {
+      // A fresh page: writing works again.
+      await page.goto(URL_);
+      await page.waitForSelector('.grid .card');
+      await page.evaluate(async () => {
+        const db = await import('/src/drafts/db.ts');
+        const all = await db.listDrafts();
+        await db.deleteDrafts(all.slice(1).map((r) => r.id));
+        await db.putDraft({ ...all[0], status: 'saved' });
+      });
+      await page.goto(URL_);
+      await page.waitForSelector('.grid .card');
+      await pause(2500);
+      await tap(page.locator('.dc-open').first());
+      await editor();
+    };
+    await savedOne();
+    await tap(btn(/Another design/));
+    await pause(7000);
+    l = await drafts();
+    t('Another design on a saved post keeps the saved one', l.length === 2 && l.some((r) => r.status === 'saved'), l.map((r) => r.status).join(' '));
+    await hist('Undo');
+    await leave();
+    l = await drafts();
+    t('after Undo one post, still marked saved', l.length === 1 && l[0].status === 'saved', `${brief(l)} ${l.map((r) => r.status).join(' ')}`);
+
+    await savedOne();
     // Words typed now: a step to undo, and words of the person's.
     await tool(1);
     await field().fill(WORDS + ' again');
