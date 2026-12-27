@@ -425,7 +425,12 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
 
   if (part === 'endwords') {
     const ring = page.locator('.v2-outline');
-    const tool = async (i) => (await tap(page.locator('.v2-bar .v2-tool').nth(i)), await pause(900));
+    // A tool that is open is left open: tapping it again would shut the sheet.
+    const tool = async (i) => {
+      const b = page.locator('.v2-bar .v2-tool').nth(i);
+      if (!(await b.evaluate((e) => e.classList.contains('on')))) await tap(b);
+      await pause(900);
+    };
     const box = (k) => page.locator(`.editor.v2 .a-sheet [data-key="${k}"]`).first();
     const picture = async () => `data:image/png;base64,${(await page.locator('.editor.v2 .preview').first().screenshot()).toString('base64')}`;
     /** Where two pictures of the preview differ, on the screen. */
