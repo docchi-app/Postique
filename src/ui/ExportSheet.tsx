@@ -279,6 +279,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       return;
     }
     if (r !== 'saved') {
+      // Website: what already downloaded is not downloaded again by "Try again".
+      if (!isNative) setPending(files.slice(n));
       setBusyFailed(true);
       const why = r === 'denied' ? s.saveDenied : s.saveFailed;
       setFailed(why);

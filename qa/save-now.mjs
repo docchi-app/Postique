@@ -20,6 +20,10 @@ const spy = () => {
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
     if (this.download) {
+      if (q.failAt === q.files.length) {
+        q.failAt = undefined;
+        throw new Error('qa');
+      }
       const f = { name: this.download, hash: '' };
       q.files.push(f);
       fetch(this.href).then((r) => r.arrayBuffer()).then((b) => crypto.subtle.digest('SHA-256', b)).then((d) => (f.hash = [...new Uint8Array(d)].join('.')));
@@ -319,6 +323,61 @@ parts.reel = () =>
     check('reel: the result is the video, with no picture', (await page.locator('.sheet .result video').count()) === 1 && !(await page.locator('.sheet .result img').count()));
     check('reel: no choice screen and no other kind offered', !(await page.locator('.sheet .kind, .sheet .video-too').count()));
     await shot(page, 'reel');
+  });
+
+// A carousel of one slide (a one-picture post in the carousel shape): the words are about one picture.
+parts.oneslide = () =>
+  withApp(async (page) => {
+    const name = await page.evaluate(async () => {
+      const { SPLIT } = await import('/src/ui/homeSplit.ts');
+      const { isCarousel } = await import('/src/engine/types.ts');
+      const { inputPages } = await import('/src/engine/render.ts');
+      return SPLIT.personal.find((c) => isCarousel(c.t) && !c.t.seq && inputPages({ template: c.t }) === 1).name[0];
+    });
+    await openCard(page, name);
+    await addPhotos(page, 4);
+    await page.waitForTimeout(600);
+    await page.locator('.v2-top .v2-preview').click();
+    await page.locator('.pv-actions').waitFor();
+    await hold(page);
+    await saveBtn(page).click();
+    await anyway(page);
+    await page.locator('.sheet .bl-mk').getByText(/Making your picture/).first().waitFor({ timeout: 10000 }).catch(() => {});
+    const making = await sheetText(page);
+    check('one slide: while making, it says one picture', /Making your picture…/.test(making) && !/slides|images|tiles|1 of 1/i.test(making), making.replace(/\s+/g, ' ').slice(0, 120));
+    await release(page);
+    await saved(page);
+    const f = await files(page);
+    const t = await sheetText(page);
+    check('one slide: one picture saved, once, and one in the result', f.length === 1 && pictures(f) === 1 && (await page.locator('.sheet .result img').count()) === 1, `${name}: ${f.join(', ')}`);
+    check('one slide: says Downloaded', (await page.locator('.sheet h2').innerText()) === 'Downloaded');
+    check('one slide: no "slides", "images", "files", "tiles" or "carousel"', !/slides|images|files|tiles|carousel/i.test(t), t.replace(/\s+/g, ' ').slice(0, 160));
+  });
+
+// A save that fails (the download throws), before the first file and after it: a message, Try again, and every file once.
+parts.failsave = () =>
+  withApp(async (page) => {
+    await toPreview(page, 'carousel', 3);
+    for (const at of [0, 1]) {
+      const when = at ? 'after one file' : 'before any file';
+      await page.evaluate((at) => Object.assign(__qa, { files: [], failAt: at }), at);
+      await saveBtn(page).click();
+      await anyway(page);
+      await saved(page);
+      const warn = page.locator('.sheet-body .warn').filter({ hasText: 'save' });
+      check(`save fails ${when}: says so`, (await warn.count()) === 1 && (await warn.innerText()) === "Couldn't save — try Share");
+      check(`save fails ${when}: not called saved, Try again is there`, (await page.locator('.sheet h2').innerText()) === 'Ready' && (await tall(page, page.getByRole('button', { name: 'Try again' }))));
+      check(`save fails ${when}: ${at} file(s) out`, (await files(page)).length === at, (await files(page)).join(', '));
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await page.locator('.sheet h2').getByText('Downloaded').waitFor({ timeout: 30000 });
+      await page.waitForTimeout(1500);
+      const f = await files(page);
+      const n = await page.locator('.sheet .result img').count();
+      check(`save fails ${when}: Try again saves every file once`, f.length === n && new Set(f).size === n && n > 1, `${n} in the result, saved: ${f.join(', ')}`);
+      check(`save fails ${when}: the message is gone`, !(await warn.count()));
+      await page.getByRole('button', { name: 'Done' }).click();
+      await page.locator('.sheet').waitFor({ state: 'detached' });
+    }
   });
 
 const want = process.argv.slice(2);
