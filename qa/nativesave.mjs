@@ -104,7 +104,7 @@ function fakeAndroid() {
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 /** One editor session: a template with a photo, exported as an image, on the "ready" screen. */
-async function session(lang, sim, run, tap = '.pv-actions .primary') {
+async function session(lang, sim, run, tap = '.pv-actions .primary', photos = 1) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -117,7 +117,7 @@ async function session(lang, sim, run, tap = '.pv-actions .primary') {
   await page.locator('.grid .card').nth(2).click();
   await page.waitForSelector('.editor.v2 .a-sheet');
   await page.waitForTimeout(500);
-  await page.locator('input[type=file][multiple]').first().setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
+  await page.locator('input[type=file][multiple]').first().setInputFiles(Array.from({ length: photos }, (_, i) => ({ name: `a${i}.png`, mimeType: 'image/png', buffer: png })));
   await page.waitForTimeout(1200);
   // Editor v2: no Save button in the editor. Preview (header pill) > "Save to phone" opens the Save sheet, which makes the files and
   // saves them by itself; "Share" there makes them and opens the share list without saving.
@@ -191,6 +191,8 @@ await session('en', { saveFailOnce: 3 }, async (page, ui) => {
   check(`the 3rd of ${files} files rejects: no rows remain in the gallery`, files >= 3 && (await page.evaluate(() => window.__gallery.length)) === 0, `${await page.evaluate(() => window.__deleted)} removed again`);
   check('...2 files had been saved and were removed again', (await page.evaluate(() => window.__deleted)) === 2);
   check('...the toast says it could not save', (await ui.toast()) === "Couldn't save — try Share", await ui.toast());
+  check('...the message stays on the sheet, with "Try again"', (await page.locator('.sheet .warn', { hasText: "Couldn't save" }).count()) === 1 && (await button(page, 1).innerText()).trim() === 'Try again');
+  await ui.shot('failed-halfway-en');
   await button(page, 1).click();
   await page.waitForSelector('.sheet .done', { timeout: 30000 });
   const all = await page.evaluate(() => window.__gallery.map((g) => g.name));
@@ -198,7 +200,7 @@ await session('en', { saveFailOnce: 3 }, async (page, ui) => {
   check('retry: toast "Saved to your gallery"', (await ui.toast()) === 'Saved to your gallery', await ui.toast());
   await ui.leave();
   check('retry: no discard prompt afterwards', !(await ui.discardUp()));
-});
+}, undefined, 8); // 8 photos: with one, pages with no photo are left out and only 2 files are made
 
 console.log('== Download fails ==');
 await session('en', { saveError: { message: 'boom', code: 'SAVE_FAILED' } }, async (page, ui) => {
