@@ -341,7 +341,7 @@ export const V2S = {
     resize: 'Resize panel',
     replay: 'Replay',
     spare: (n: number) => `${n} spare`,
-    full: 'Full',
+    tileFull: 'Full',
     postFull: 'Post is full. Tap a photo, then Replace.',
     leftOut: (n: number) => `Post is full: ${n} left out.`,
     keptSpare: (n: number) => `${n} did not fit: kept as spare.`,
@@ -400,7 +400,7 @@ export const V2S = {
     resize: 'पैनल का आकार',
     replay: 'फिर चलाएँ',
     spare: (n: number) => `${n} अलग`,
-    full: 'भर गई',
+    tileFull: 'भर गई',
     postFull: 'पोस्ट भरी है। फ़ोटो पर टैप करें, फिर ‘बदलें’।',
     leftOut: (n: number) => `पोस्ट भर गई: ${n} फ़ोटो छूट गईं।`,
     keptSpare: (n: number) => `${n} फ़ोटो जगह न होने से अलग रखीं।`,
@@ -2690,7 +2690,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         )}
         <button className={'h-add' + (postFull ? ' full' : '')} onClick={pickMore}>
           {!postFull && <Ico n="plus" />}
-          <span>{postFull ? t2.full : t2.add}</span>
+          <span>{postFull ? t2.tileFull : t2.add}</span>
           {/* The header's own two numbers (and the tray's spots), not the most the design could ever take. */}
           {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledCounted}/${counted}`}</em>}
         </button>
@@ -3265,7 +3265,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         })()}
         <button className={'pg-add' + (postFull ? ' full' : '')} onClick={pickMore}>
           {!postFull && <Ico n="plus" />}
-          <span>{postFull ? t2.full : t2.add2}</span>
+          <span>{postFull ? t2.tileFull : t2.add2}</span>
         </button>
       </div>
       {!(sel !== null && d.raw[sel]) && userCount === 0 && <p className="hint pg-hint">{t2.sampleOnly}</p>}
