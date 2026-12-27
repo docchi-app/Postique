@@ -38,21 +38,27 @@ const dropCopies = (page) =>
 /** Save sheet → make → what it says and the sizes of the files offered. */
 async function exportNow(page, kind) {
   await page.locator('.v2-preview').click();
-  await page.getByRole('button', { name: 'Save to phone' }).click();
-  await anyway(page);
-  const sheet = page.locator('.sheet[role=dialog]');
-  await sheet.waitFor();
-  const k = sheet.locator('.kinds button', { hasText: kind }).first();
-  if (await k.count()) await k.click();
+  // The spy is in place before the tap: the save starts by itself.
   await page.evaluate(() => {
     window.__made = [];
     if (window.__spy) return;
     window.__spy = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (b) => (/^(image\/jpeg|video\/)/.test(b.type) && window.__made?.push(b.size), window.__spy(b));
   });
-  await sheet.locator('button.primary').last().click();
-  await page.waitForFunction(() => document.querySelector('.sheet .warn') || [...document.querySelectorAll('.sheet h2')].some((h) => h.textContent === 'Ready'), null, { timeout: 120000 });
-  const ready = (await sheet.locator('h2').innerText()) === 'Ready';
+  await page.getByRole('button', { name: 'Save to phone' }).click();
+  await anyway(page);
+  const sheet = page.locator('.sheet[role=dialog]');
+  await sheet.waitFor();
+  const settled = () => page.waitForFunction(() => !document.querySelector('.sheet .making') && document.querySelector('.sheet .done, .sheet .warn'), null, { timeout: 120000 });
+  await settled();
+  let ready = (await sheet.locator('.done').count()) > 0;
+  // The video is made from the result; only its bytes count, as when "Video" was chosen before making.
+  if (ready && kind === 'Video') {
+    await page.evaluate(() => (window.__made = []));
+    await sheet.locator('button.video-too').click();
+    await page.waitForFunction(() => !document.querySelector('.sheet .making') && (!document.querySelector('.sheet .video-too') || document.querySelector('.sheet .warn')), null, { timeout: 120000 });
+    ready = (await sheet.locator('.video-too').count()) === 0;
+  }
   const says = ready ? 'Ready' : (await sheet.locator('.warn').last().innerText()).trim();
   const bytes = await page.evaluate(() => window.__made.reduce((a, b) => a + b, 0));
   await sheet.locator('.sheet-head button').click();

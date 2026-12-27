@@ -114,10 +114,9 @@ const share = async (a) => {
   await U.pause(a.p, 500);
   await a.p.locator('.pv-actions .primary').click();
   await anyway(a.p);
-  await U.pause(a.p, 500);
-  await a.p.locator('.sheet .primary.wide').click();
-  await a.p.waitForSelector('.sheet .result', { timeout: 60000 });
-  await a.p.locator('.sheet .row .primary.wide').click();
+  // The save runs by itself; Share is the result's main button.
+  await a.p.waitForSelector('.sheet .result .done, .sheet .done', { timeout: 60000 });
+  await a.p.locator('.sheet .sheet-body .primary.wide').click();
   await wait(() => a.p.evaluate(() => !!window.__sharing));
 };
 
