@@ -62,13 +62,14 @@ const homeUp = () => has(page.locator('.grid .card'));
 const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
 const webBack = async () => (await page.goBack(), await pause(600));
 const nativeBack = async () => (await page.evaluate(() => window.__capApp.backButton()), await pause(600));
-// The Save sheet is reached through Preview: header pill, then "Save to phone" (the first .primary in the Preview footer).
+// The Save sheet is reached through Preview: header pill, then "Save to phone" (the first .primary in the Preview footer) or
+// "Share" (the other button). The sheet starts by itself; Save also saves the files, Share does not.
 const openPreview = async () => (await page.locator('.v2-top .v2-preview').click(), await pause(600));
-const openSheet = async () => {
+const openSheet = async (button = '.primary', settle = 450) => {
   if (!(await previewUp())) await openPreview();
-  await page.locator('.pv-actions .primary').click();
+  await page.locator(`.pv-actions button${button}`).click();
   await anyway(page);
-  await pause();
+  await pause(settle);
 };
 const arrow = async () => (await page.locator('.v2-top .v2-back').click(), await pause(600));
 const closeTools = async () => {
@@ -254,8 +255,15 @@ await openCard(2);
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 await page.locator('.editor input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
 await pause(1200);
-await openSheet();
-await page.locator('.sheet .primary.wide').click();
+// A tiny picture is made faster than two Back presses take: hold each file back so the export is still running under both.
+await page.evaluate(() => {
+  const t = HTMLCanvasElement.prototype.toBlob;
+  window.__toBlob = t;
+  HTMLCanvasElement.prototype.toBlob = function (cb, ...a) {
+    t.call(this, (x) => setTimeout(() => cb(x), 3000), ...a);
+  };
+});
+await openSheet(':not(.primary)', 0); // Share: makes the files, saves nothing
 await pause(300);
 check('export is running', await has(page.locator('.making, .bl-mk')));
 await webBack();
@@ -263,6 +271,7 @@ check('web back during an export does nothing', (await sheetUp()) && (await edit
 await nativeBack();
 check('native back during an export does nothing', (await sheetUp()) && (await editorUp()));
 await page.waitForSelector('.result', { timeout: 90000 });
+await page.evaluate(() => (HTMLCanvasElement.prototype.toBlob = window.__toBlob));
 await webBack();
 check('back closes the sheet once the file is ready', !(await sheetUp()) && (await editorUp()));
 await webBack();
@@ -271,10 +280,8 @@ await webBack();
 check('edited and not saved: back asks', await discardUp());
 await page.getByRole('button', { name: 'Keep editing' }).click();
 await pause();
-await openSheet();
-await page.locator('.sheet .primary.wide').click();
-await page.waitForSelector('.result', { timeout: 90000 });
-await page.locator('.sheet .row .secondary.wide').click(); // download the files: now "saved"
+await openSheet(); // Save to phone: makes and downloads the files, now "saved"
+await page.waitForSelector('.result .done, .sheet .done', { timeout: 90000 });
 await pause(1000);
 await page.getByRole('dialog', { name: 'Save and share' }).getByRole('button', { name: 'Close' }).click();
 await pause(600);
