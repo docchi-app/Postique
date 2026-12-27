@@ -15,11 +15,11 @@ Branch `qa/flow-2`. Only the taps changed, except where "replaced" says otherwis
 | seq-saved | tapped the old sheet | 5 red | 4 `d-out-all-day` lines, the empty-spots note wording | none |
 | seq-memory | tapped the old sheet | stops early with its default template | no "Photo dump" card; two file inputs | none |
 | trans, tc-s2 | no save taps | exit 0 | none | none |
-| tc-s4 | no save taps | not run yet | not run yet | not run yet |
+| tc-s4 | no save taps | 32/36 | 4 "SF3: 4:5 Music panel note" lines | none |
 | enter-ui (`export` part) | tapped the old sheet | 12/12 | none | none |
 | notify-plan, notify-copy | no save taps | green | none | none |
-| notify-ui | no save taps | not run yet | not run yet | not run yet |
-| save-now, new part `reel` | missing | not run yet | none | not run yet |
+| notify-ui | no save taps | 152/156 | 4 "TAP" lines (main needs `npm run build` first) | none |
+| save-now, new part `reel` | missing | 6/6 at W=360 | none | none |
 
 ## Replaced (same question, new sheet)
 - music-save: the music line is read under the loader while the video is made (was: on the choice screen). "Made with music"
