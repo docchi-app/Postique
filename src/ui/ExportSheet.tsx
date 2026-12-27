@@ -147,6 +147,11 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   const didSave = outs.length > 0 && !pending.length;
   /** Today's words for a save that did not work, shown with Try again. */
   const [failed, setFailed] = useState<string | null>(null);
+  // On a short phone "Try again", and the line that says why, can be below the fold: a save that did not work brings them into view.
+  const retryRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (failed) retryRow.current?.scrollIntoView({ block: 'nearest' });
+  }, [failed]);
   /** A save or share is running: a second tap does nothing (the state behind the buttons is a render late). */
   const working = useRef(false);
   const started = useRef(false);
@@ -269,18 +274,22 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       setBusyFailed(true);
       // The gallery is written from the last file backwards (slide 1 gets the newest time); downloads go from the first.
       setPending(isNative ? files.slice(0, files.length - n) : files.slice(n));
-      if (n) toast(s.someSaved(n));
+      // These words are nowhere on the sheet, so they stay a toast, at the top where no button is.
+      if (n) toast(s.someSaved(n), 4000, { top: 'calc(12px + env(safe-area-inset-top))' });
       return;
     }
     if (r !== 'saved') {
       setBusyFailed(true);
       const why = r === 'denied' ? s.saveDenied : s.saveFailed;
       setFailed(why);
-      return toast(why);
+      // The sheet says why (and reads it out); a toast would only lie over its buttons. It is for when the sheet has gone.
+      if (!alive.current) toast(why);
+      return;
     }
     if (isNative) {
       haptic();
-      toast(s.savedToGallery);
+      // The sheet's title says the same words (and reads them out); the toast is for when the sheet has gone.
+      if (!alive.current) toast(s.savedToGallery);
     }
     setPending([]);
     saved();
@@ -570,7 +579,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       <div className="sheet" role="dialog" aria-label={s.exportTitle} onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2>{state !== 'ready' || held ? s.exportTitle : didSave ? (isNative ? s.savedToGallery : s.downloaded) : s.ready}</h2>
+          <h2 aria-live="polite">{state !== 'ready' || held ? s.exportTitle : didSave ? (isNative ? s.savedToGallery : s.downloaded) : s.ready}</h2>
           {state !== 'making' && !held && (
             <button className="ghost" onClick={close} aria-label={s.close}>
               ✕
@@ -670,9 +679,13 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
                 <>
                   {outs.some(isVideo) && fmt?.ext === 'webm' && <p className="warn">{s.webmNote}</p>}
                   {notes}
-                  {failed && <p className="warn">{failed}</p>}
+                  {failed && (
+                    <p className="warn" role="alert">
+                      {failed}
+                    </p>
+                  )}
                   {mode === 'save' && pending.length > 0 ? (
-                    <div className="row">
+                    <div className="row" ref={retryRow}>
                       {shareBtn}
                       <button className="secondary wide" onClick={() => void save()}>
                         {failed ? mus.tryAgain : s.download}
