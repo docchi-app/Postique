@@ -103,9 +103,9 @@ for (const lang of ['en', 'hi']) {
         const pill = await page.evaluate(() => {
           const c = document.querySelector('.sample-chip')?.getBoundingClientRect();
           const p = document.querySelector('.v2-prev .preview, .editor.v2 .preview')?.getBoundingClientRect();
-          return c && p ? { top: c.top - p.top, left: c.left - p.left, right: p.right - c.right } : null;
+          return c && p ? { above: p.top - c.bottom, left: c.left, right: innerWidth - c.right } : null;
         });
-        check(`${tag}: the Sample photos pill is fully inside the picture`, !!pill && pill.top >= 0 && pill.left >= 0 && pill.right >= 0, JSON.stringify(pill));
+        check(`${tag}: the Sample photos pill is on screen and off the picture`, !!pill && pill.above >= 0 && pill.left >= 0 && pill.right >= 0, JSON.stringify(pill));
       }
       await L.close();
     }
