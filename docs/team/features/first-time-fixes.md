@@ -31,7 +31,7 @@ Drafts are frozen: the drawing does not change.
 ## F6. "Solo cover" opens as "Magazine cover" (fix/first-save)
 - AC13 One name on Home and in the editor, for every card, checked by a script over all cards. Old drafts keep the name they have.
 
-## Waits for the owner
+## Approved 27 Dec (D-132), built in features/save-and-first.md
 - "Save to phone" straight to the pictures, the video only when asked for (a one-picture post offers "Slides, post as a carousel" and a video, both ticked; four taps).
 - A calmer first design for one photo ("more of this more" stands round a small picture).
 - A reminder when example words or an example price are still there at saving.
