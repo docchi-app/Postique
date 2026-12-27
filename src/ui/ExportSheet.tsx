@@ -177,39 +177,53 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     const ids = new Map<Img, number>();
     const photos: Img[] = new Array(used);
     let done = 0;
-    for (let k = 0; k < used; k++) {
-      if (signal.aborted) {
-        release(photos.filter(Boolean));
-        throw new CancelledError();
-      }
-      const i = sv.raw[k];
-      if (!i) continue;
-      if (!ids.has(i)) ids.set(i, ids.size);
-      const key = `${ids.get(i)}|${JSON.stringify(sv.crop?.[k] ?? 'auto')}`;
-      const again = sv !== d ? made.get(key) : undefined;
-      if (again) {
-        photos[k] = again;
+    let full = false;
+    try {
+      for (let k = 0; k < used; k++) {
+        if (signal.aborted) throw new CancelledError();
+        const i = sv.raw[k];
+        if (!i) continue;
+        if (!ids.has(i)) ids.set(i, ids.size);
+        const key = `${ids.get(i)}|${JSON.stringify(sv.crop?.[k] ?? 'auto')}`;
+        const again = sv !== d ? made.get(key) : undefined;
+        if (again) {
+          photos[k] = again;
+          report(++done / used);
+          continue;
+        }
+        // The person's crop pick travels with the photo, so the file is cropped like the preview.
+        const pick = withCrop(i, sv.crop?.[k]);
+        // The photo behind the whole post is stretched over all slides: it keeps every pixel this kind of file can hold.
+        const best = await forExport(pick, k === back ? base : zoomedSide(pick, side));
+        let out = best;
+        try {
+          out = applyFilter(best, d.filter, d.strength);
+          // The unfiltered copy is no longer needed: release its memory now.
+          if (out !== best) release([best]);
+        } catch (e) {
+          release([best]);
+          throw e;
+        }
+        photos[k] = out;
+        made.set(key, out);
         report(++done / used);
-        continue;
       }
-      // The person's crop pick travels with the photo, so the file is cropped like the preview.
-      const pick = withCrop(i, sv.crop?.[k]);
-      // The photo behind the whole post is stretched over all slides: it keeps every pixel this kind of file can hold.
-      const best = await forExport(pick, k === back ? base : zoomedSide(pick, side));
-      const out = applyFilter(best, d.filter, d.strength);
-      // The unfiltered copy is no longer needed: release its memory now.
-      if (out !== best && best.el instanceof HTMLCanvasElement && best.el !== i.el) best.el.width = 0;
-      photos[k] = out;
-      made.set(key, out);
-      report(++done / used);
+      const all = fillEmptySpots(sv, photos);
+      full = true;
+      return all;
+    } finally {
+      if (!full) release(photos.filter(Boolean));
     }
-    return fillEmptySpots(sv, photos);
   }
 
   /** Frees the big copies once a file set is made, so the next one has room (phones are tight). */
   function release(photos: Img[]) {
     const originals = new Set(d.raw.map((i) => i?.el));
-    for (const p of photos) if (p.el instanceof HTMLCanvasElement && !originals.has(p.el)) p.el.width = 0;
+    for (const p of photos) {
+      if (originals.has(p.el)) continue;
+      if (p.el instanceof HTMLCanvasElement) p.el.width = 0;
+      else if (p.el instanceof ImageBitmap) p.el.close();
+    }
   }
 
   /** Save: in the app the files go to the gallery (DCIM/Postique); on the website they download. A draft counts as saved only when it worked. */
@@ -268,11 +282,13 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       } finally {
         release(photos);
       }
+      // Cancel pressed while the last bit of the video was being finished: it is still a cancel, no copy is saved.
+      if (ac.signal.aborted) throw new CancelledError();
       const r = await downloadAll([{ ...o, name: o.name.replace(/(\.\w+)$/, '-silent$1') }], (p) => setSilent(0.85 + 0.15 * p));
-      toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
+      if (r === 'saved' || !ac.signal.aborted) toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
     } catch (e) {
-      // Cancelled by the person: nothing to say.
-      if (!(e instanceof CancelledError)) {
+      // Cancelled by the person: nothing to say, also when something else failed after Cancel.
+      if (!(ac.signal.aborted || e instanceof CancelledError)) {
         console.error(e);
         toast(e instanceof PhotoGone ? s.photoGone(e.file) : s.saveFailed);
       }
@@ -366,20 +382,24 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
         const side = kind === 'video' ? VIDEO_SIDE : IMAGE_SIDE;
         const photos = await prepare(side, (p) => kind === 'image' && setTarget(0.3 * p), ac.signal);
         const input = { ...base, photos };
-        if (kind === 'video') {
-          // The song: its bytes from the library or from My songs; a song that is gone saves the Reel silent (and the result says so).
-          const bytes = wantMusic && !withoutMusic && !noMusicOnce ? await musicBytes(mctx.m!) : null;
-          // Cancel is there from the first moment of a video save: it may be pressed while the photos or the song were being prepared.
-          if (ac.signal.aborted) throw new CancelledError();
-          res = [await exportVideo(input, setTarget, bytes ? { src: bytes, start: mctx.start, vol: mctx.m!.vol } : undefined, slow)];
-          if (wantMusic && !bytes && !withoutMusic && !noMusicOnce) res = res.map((o) => ({ ...o, audio: 'none' as const, audioWhy: 'offline' as const }));
-          took('video', `${used} photos`);
-        } else {
-          // A single image is quick, so the bar glides most of the way while it works.
-          if (!carousel) setTarget(0.92);
-          await new Promise((r) => setTimeout(r, 60));
-          res = await exportImages(input, carousel ? (p) => setTarget(0.3 + 0.7 * p) : undefined);
-          took('image', `${res.length} ${res.length === 1 ? 'file' : 'files'}`);
+        try {
+          if (kind === 'video') {
+            // The song: its bytes from the library or from My songs; a song that is gone saves the Reel silent (and the result says so).
+            const bytes = wantMusic && !withoutMusic && !noMusicOnce ? await musicBytes(mctx.m!) : null;
+            // Cancel is there from the first moment of a video save: it may be pressed while the photos or the song were being prepared.
+            if (ac.signal.aborted) throw new CancelledError();
+            res = [await exportVideo(input, setTarget, bytes ? { src: bytes, start: mctx.start, vol: mctx.m!.vol } : undefined, slow)];
+            if (wantMusic && !bytes && !withoutMusic && !noMusicOnce) res = res.map((o) => ({ ...o, audio: 'none' as const, audioWhy: 'offline' as const }));
+            took('video', `${used} photos`);
+          } else {
+            // A single image is quick, so the bar glides most of the way while it works.
+            if (!carousel) setTarget(0.92);
+            await new Promise((r) => setTimeout(r, 60));
+            res = await exportImages(input, carousel ? (p) => setTarget(0.3 + 0.7 * p) : undefined);
+            took('image', `${res.length} ${res.length === 1 ? 'file' : 'files'}`);
+          }
+        } finally {
+          release(photos);
         }
       }
       setTarget(1);
@@ -393,7 +413,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       haptic();
     } catch (e) {
       // Cancel: back to the start, no error; the files made so far are already deleted.
-      if (e instanceof CancelledError) setState('idle');
+      if (ac.signal.aborted || e instanceof CancelledError) setState('idle');
       else {
         console.error(e);
         if (e instanceof PhotoGone) setGone(e.file);
