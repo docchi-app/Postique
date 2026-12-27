@@ -116,15 +116,18 @@ async function flow(url, feature) {
   const exportFiles = async () => {
     await p.locator('.v2-top .v2-preview').click();
     await p.waitForTimeout(800);
+    const dl = p.waitForEvent('download', { timeout: 90000 }).catch(() => null);
     await p.locator('.pv-actions .primary').click();
     await anyway(p);
-    await p.waitForTimeout(800);
-    const vid = p.locator('button.kind.tick', { hasText: 'Swipe video' });
-    if (await vid.count()) await vid.click(); // slides only: the video encoder is slow and not the point here
-    await p.locator('.sheet-body .primary.wide').click();
-    await p.waitForSelector('.sheet-body .result', { timeout: 90000 });
-    const dl = p.waitForEvent('download', { timeout: 20000 }).catch(() => null);
-    await p.locator('.sheet-body .secondary.wide').click();
+    // The sheet makes the files and downloads them by itself. A MAIN_URL from before that still asks what to make first.
+    await p.waitForSelector('.sheet-body .result, .sheet-body button.kind', { timeout: 90000 });
+    if (await p.locator('.sheet-body button.kind').count()) {
+      const vid = p.locator('button.kind.tick[aria-checked=true]', { hasText: 'Swipe video' });
+      if (await vid.count()) await vid.click(); // slides only: the video encoder is slow and not the point here
+      await p.locator('.sheet-body .primary.wide').click();
+      await p.waitForSelector('.sheet-body .result', { timeout: 90000 });
+      await p.locator('.sheet-body .secondary.wide').click();
+    }
     await dl;
     await p.waitForTimeout(4500); // the downloads go one after another
   };
