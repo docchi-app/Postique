@@ -109,6 +109,120 @@ parts.one = async () => {
   });
 };
 
+/* The space Home keeps for the drafts row (src/drafts/rowNote.ts): no hole when it is wrong, and every change to the drafts updates it. */
+const NOTE = 'pq.draftrow.v1';
+// Where Home's first button is in every frame, and whether the empty space was ever there.
+const watch = () => {
+  const seen = (window.__tops = []);
+  const look = () => {
+    const s = document.querySelector('.home .starts');
+    if (s && !document.getElementById('opening')?.offsetParent) seen.push(Math.round(s.getBoundingClientRect().top + scrollY));
+    if (document.querySelector('.home .dr-wait')) window.__held = true;
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+};
+const noteOf = (page) => page.evaluate((k) => { try { return localStorage.getItem(k); } catch { return 'blocked'; } }, NOTE);
+const reloaded = async (page, wait = 1500) => {
+  await page.reload();
+  await page.waitForSelector('.home .starts', { timeout: 20000 });
+  await page.waitForTimeout(wait);
+  const r = await page.evaluate(() => ({ tops: window.__tops, held: !!window.__held, row: !!document.querySelector('.home [data-draft]'), hole: !!document.querySelector('.home .dr-wait') }));
+  const first = r.tops[0];
+  const last = r.tops.at(-1);
+  // How many times the button went to another place.
+  const moves = r.tops.filter((t, i) => i && t !== r.tops[i - 1]).length;
+  return { ...r, first, last, moves, say: `first ${first}, last ${last}, ${moves} moves, held ${r.held}, row ${r.row}, hole ${r.hole}` };
+};
+/** A first edit, left in the editor. */
+const oneDraft = async (page) => {
+  await openCard(page, 0);
+  await addPhotos(page, 2);
+  await page.waitForTimeout(2500);
+};
+
+const rowCases = async () => {
+  let bare = 0;
+  await withApp(async (page) => {
+    await page.addInitScript(watch);
+    const none = await reloaded(page);
+    bare = none.last;
+    check('row: no drafts, no space kept and nothing moves', !none.held && !none.hole && !none.row && none.moves === 0, none.say);
+
+    // The note says there are drafts and there are none (cleared, or another browser's leftovers).
+    await page.evaluate((k) => localStorage.setItem(k, '1'), NOTE);
+    const wrong = await reloaded(page);
+    check('row: a wrong note settles once and leaves no hole', wrong.held && !wrong.hole && !wrong.row && wrong.moves === 1 && wrong.last === bare, wrong.say);
+    const note = await noteOf(page);
+    const after = await reloaded(page);
+    check('row: ... and is put right', note === '0' && !after.held && after.moves === 0, `note ${note}, ${after.say}`);
+  });
+
+  await withApp(async (page) => {
+    await oneDraft(page);
+    const written = await noteOf(page);
+    check('row: a draft written in the editor is noted', written === '1', `note ${written}`);
+    await page.addInitScript(watch);
+    const kept = await reloaded(page);
+    check('row: the kept space is the row\'s height', kept.held && kept.row && !kept.hole && kept.moves === 0 && kept.last > bare, kept.say);
+    const is = async (name, want) => {
+      const got = await noteOf(page);
+      check(`row: ${name} is noted`, got === want, `note ${got}, want ${want}`);
+    };
+    await page.locator('.dr .dc-m').click();
+    await page.locator('.dc-menu [role=menuitem]').click();
+    await page.waitForTimeout(300);
+    await is('delete', '0');
+    await page.locator('.undo-toast button').click();
+    await page.waitForTimeout(500);
+    await is('Undo of a delete', '1');
+    await page.locator('.top .tr .gb').last().click();
+    await page.locator('.setrow', { hasText: 'Drafts' }).click();
+    await page.locator('.del-all').click();
+    await page.getByRole('button', { name: 'Delete all', exact: true }).last().click();
+    await page.waitForTimeout(300);
+    await is('delete all', '0');
+    await page.locator('.undo-toast button').click();
+    await page.waitForTimeout(500);
+    await is('Undo of delete all', '1');
+
+    // Every draft "Saved": a lower row, without the progress bar.
+    await page.evaluate(
+      () =>
+        new Promise((res) => {
+          const open = indexedDB.open('postique-drafts');
+          open.onsuccess = () => {
+            const t = open.result.transaction('drafts', 'readwrite');
+            const all = t.objectStore('drafts').getAll();
+            all.onsuccess = () => all.result.forEach((r) => t.objectStore('drafts').put({ ...r, status: 'saved' }));
+            t.oncomplete = () => (open.result.close(), res());
+          };
+        }),
+    );
+    await page.goto(URL_);
+    await page.waitForSelector('.home [data-draft]');
+    await page.waitForTimeout(800);
+    await is('a row with every draft saved', '2');
+    const saved = await reloaded(page);
+    check('row: the kept space fits a row with every draft saved', saved.held && saved.row && saved.moves === 0, saved.say);
+
+    // A database that never answers, with a note that says there are drafts.
+    await page.addInitScript(() => (indexedDB.open = () => ({})));
+    const hung = await reloaded(page, 3500);
+    check('row: a database that never answers leaves no hole', hung.held && !hung.hole && hung.moves === 1 && hung.last === bare, hung.say);
+  });
+
+  await withApp(async (page) => {
+    await oneDraft(page);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(watch);
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new DOMException('blocked', 'SecurityError'); } }));
+    const blocked = await reloaded(page);
+    check('row: with storage blocked the row still comes, with no space kept', blocked.row && !blocked.held && !errors.length, `${blocked.say} ${errors.join(' | ')}`);
+  });
+};
+
 parts.jump = async () => {
   await withApp(async (page) => {
     await openCard(page, 0);
@@ -159,6 +273,7 @@ parts.jump = async () => {
     // 200 ms of room for the noise of one reload.
     check('jump: a database that never answers still shows Home', asked && hung >= 0 && hung <= usual + 300 + 200, `${hung} ms, usual ${usual} ms`);
   });
+  await rowCases();
 };
 
 /** A song as a WAV file (20 s, stereo, a click twice a second), for "My songs". */

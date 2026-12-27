@@ -29,6 +29,9 @@
 .dr {
   margin: var(--sp-1) 0 var(--sp-3);
 }
+.dr-wait {
+  visibility: hidden;
+}
 .dr-h {
   display: flex;
   align-items: center;
