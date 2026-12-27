@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Lang, Strings } from '../i18n';
 import * as db from '../drafts/db';
+import { rowNote } from '../drafts/rowNote';
 import { ago, deleteWithUndo, templateName, useDrafts, type DraftItem } from '../drafts/store';
 import { haptic } from './motion';
 import { ActionSheet } from './ActionSheet';
@@ -97,10 +98,44 @@ function DraftCard({ it, s, lang, onOpen }: CardProps) {
   );
 }
 
+/** How long the row's empty space is kept for a list that does not come (a database that hangs). */
+const ROW_WAIT = 2000;
+
+/** The row's exact space while the list is read: the same boxes with nothing in them, unseen, so the style sheet sets the height. */
+const RowSpace = ({ bar }: { bar: boolean }) => (
+  <div className="dr dr-wait" aria-hidden>
+    <div className="dr-h" />
+    <div className="dr-s">
+      <div className="dc">
+        <span className="dc-open">
+          <span className="dc-t" />
+          <span className="dc-b">
+            <span className="n">&nbsp;</span>
+            <span className="m">&nbsp;</span>
+            <span className="m">&nbsp;</span>
+          </span>
+        </span>
+        {/* Holds no text, but it is what puts the progress bar on a line of its own. */}
+        <span className="dc-m" />
+        {bar && <span className="pbar" />}
+      </div>
+    </div>
+  </div>
+);
+
 /** Home's "Continue editing" row: one card per draft, newest first. Nothing at all when there are no drafts. */
 export function DraftRow({ s, lang, onOpen, onAll }: { s: Strings; lang: Lang; onOpen: (id: string) => void; onAll: () => void }) {
-  const { items } = useDrafts();
-  if (!items.length) return null;
+  const { items, read } = useDrafts();
+  // Were there drafts last time? Then their space is there from the first draw, and nothing below moves when they arrive.
+  const [note] = useState(rowNote);
+  const [late, setLate] = useState(false);
+  const waiting = !read && !late && (note === '1' || note === '2');
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setTimeout(() => setLate(true), ROW_WAIT);
+    return () => clearTimeout(t);
+  }, [waiting]);
+  if (!items.length) return waiting ? <RowSpace bar={note === '1'} /> : null;
   const full = items.length >= db.MAX_DRAFTS;
   return (
     <section className={'dr' + (items.length === 1 ? ' one' : '')} aria-label={s.continueEditing}>

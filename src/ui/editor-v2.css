@@ -1186,7 +1186,7 @@ html[lang='hi'] .h-add svg {
   border-radius: 999px;
   padding: var(--sp-1) var(--sp-3);
 }
-/* The ✕ on a spare keeps a small look but gets a 44 px hit area. */
+/* The ✕ on a spare keeps a small look but gets a hit area of 44 px or more each way. */
 .h-x {
   position: absolute;
   isolation: isolate;
@@ -1195,6 +1195,7 @@ html[lang='hi'] .h-add svg {
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  pointer-events: none;
   color: #fff;
   font-size: 11px;
   display: grid;
@@ -1212,10 +1213,13 @@ html[lang='hi'] .h-add svg {
   background: #000;
   box-shadow: 0 0 0 1px var(--line);
 }
+/* The ::after alone takes the touch (the round button under it would reach a pixel further). It stops 7 px short of the 72 px thumbnail's centre, so
+   a tap in the middle of the photo never drops it. The row cuts it off 6 px above the thumbnail: it reaches 38 px down to keep 44. */
 .h-x::after {
   content: '';
   position: absolute;
-  inset: -9px;
+  inset: -9px -9px -8px 1px;
+  pointer-events: auto;
 }
 .h-sep {
   flex: none;
@@ -1591,7 +1595,7 @@ html[lang='hi'] .h-add svg {
   }
 }
 /* Type scrolls inside the half sheet: air under its last row when scrolled to the end. */
-.a-sheet[data-tool='type'] .a-scroll > .h-panel.hz {
+.a-sheet[data-tool='type'] > .a-scroll > .h-panel.hz { /* not the measuring copy's: the half height is not per tool */
   padding-bottom: var(--sp-2);
 }
 
@@ -1611,6 +1615,14 @@ html[lang='hi'] .h-add svg {
 }
 .a-ghost .h-panel {
   animation: none;
+}
+/* Items: rows that come with the picked item's photo, or for a moment, do not count, so one post has one half height (a new post has none of them). */
+.a-ghost .ci-photo, .a-ghost .ci-cut-ask, .a-ghost .ci-undo {
+  display: none;
+}
+/* A thumbnail with a photo sits 2px lower on its line than an empty one: the copy takes the empty one's box either way. */
+.a-ghost .ci-item > div:not(.ci-pair) > .ci-thumb {
+  vertical-align: top;
 }
 /* A body that scrolls inside the half sheet fades at its bottom edge while there is more below (Type, Words, a Reel's Look). */
 .a-sheet.half[data-more] .a-scroll {

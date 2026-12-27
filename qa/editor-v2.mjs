@@ -113,12 +113,16 @@ await floors(412, 915, false);
 await floors(360, 640, true);
 
 // AC1 + AC9 (S6): at the half detent every tool shows its first full row and keeps the preview floor; en + hi, a story and a carousel.
-async function halfFit(w, h, narrow, lang, card, nm) {
+async function halfFit(w, h, narrow, lang, card, nm, tools) {
   const { ctx, page } = await open(w, h, card, lang);
   const { need } = previewFloor(h, narrow);
-  for (const [i, t] of ['Photos', 'Words', 'Look', 'Colour', 'Type'].entries()) {
+  const bar = await page.locator('.v2-tool').count();
+  check(`${w}x${h} ${lang} ${nm}: the bar has its ${tools.length} tools`, bar === tools.length, `${bar}`);
+  for (const [i, t] of tools.entries()) {
     if (i > 0) await page.locator('.v2-tool').nth(i).tap();
     await page.waitForTimeout(600);
+    const on = await page.locator('.a-sheet').getAttribute('data-tool');
+    check(`${w}x${h} ${lang} ${nm}: tool ${i + 1} is ${t}`, on === t.toLowerCase(), on ?? 'no sheet');
     const r = await page.evaluate(() => {
       const sh = document.querySelector('.a-sheet');
       const sc = document.querySelector('.a-scroll');
@@ -142,10 +146,20 @@ async function halfFit(w, h, narrow, lang, card, nm) {
   }
   await ctx.close();
 }
+// Cards by name (Home's order changes), each with the tools its design has: a design with one accent has no Colour, one without words no Words or Type.
+const ALL = ['Photos', 'Words', 'Look', 'Colour', 'Type'];
+const NO_COLOUR = ['Photos', 'Words', 'Look', 'Type'];
 for (const lang of ['en', 'hi']) {
-  for (const [card, nm] of [[8, 'story'], [0, 'carousel'], [4, 'scrapbook']]) {
-    await halfFit(360, 640, true, lang, card, nm);
-    await halfFit(390, 844, false, lang, card, nm);
+  for (const [card, nm, tools] of [
+    ['Photo dump story', 'story', ALL],
+    ['Closer', 'story without words', ['Photos', 'Look']],
+    ['Till the lights came on', 'carousel', NO_COLOUR],
+    ['Everyone stayed', 'second carousel', NO_COLOUR],
+    ['Scrapbook page', 'scrapbook', ALL],
+  ]) {
+    const name = (lang === 'hi' && { 'Photo dump story': 'फ़ोटो डंप स्टोरी', 'Scrapbook page': 'स्क्रैपबुक पेज' }[card]) || card;
+    await halfFit(360, 640, true, lang, name, nm, tools);
+    await halfFit(390, 844, false, lang, name, nm, tools);
   }
 }
 

@@ -7,7 +7,10 @@ export function hideUndoToast() {
   el?.classList.remove('show');
 }
 
-/** A toast with one action ("Draft deleted · Undo"). Plain DOM like `toast()`, so any screen can call it. Gone after `ms`. */
+/**
+ * A toast with one action ("Draft deleted · Undo"). Plain DOM like `toast()`, so any screen can call it. Gone after `ms`.
+ * Returns what takes away this one: once another message has the toast, it does nothing.
+ */
 export function undoToast(message: string, label: string, onUndo: () => void, ms = 5000) {
   if (!el) {
     el = document.createElement('div');
@@ -31,4 +34,7 @@ export function undoToast(message: string, label: string, onUndo: () => void, ms
   box.classList.add('show');
   clearTimeout(timer);
   timer = window.setTimeout(() => box.classList.remove('show'), ms);
+  return () => {
+    if (b.isConnected) hideUndoToast();
+  };
 }

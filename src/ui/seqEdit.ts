@@ -159,7 +159,7 @@ export function maxSlots(d: Draft) {
 
 /**
  * Puts spare photo `i` in the first empty spot (reading order). With no empty spot and room for a slide, a slide is added for it.
- * Returns null when there is nowhere to put it.
+ * Returns null when there is nowhere to put it: no slide left, or a new slide would bring no photo place (a tip).
  */
 export function placeSpare(d: Draft, i: number, set: SetId): Draft | null {
   const spare = d.spare ?? [];
@@ -177,7 +177,8 @@ export function placeSpare(d: Draft, i: number, set: SetId): Draft | null {
   }
   if (!canAdd(d)) return null;
   // The slide takes the spare photos in turn; the chosen one goes first.
-  return addSlide({ ...d, spare: [pick, ...rest] }, set);
+  const next = addSlide({ ...d, spare: [pick, ...rest] }, set);
+  return next.raw.length === d.raw.length ? null : next;
 }
 
 /** The words of the slides the post has: a removed slide's words stay in `Draft.text` but are not part of what the post says. */

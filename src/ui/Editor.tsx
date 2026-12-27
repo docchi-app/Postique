@@ -734,7 +734,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const pgs = useMemo(() => (seqOn ? slidesOf(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
   const pageOfKey = (x: Draft, k: string) => {
     const i = slideOfKey(x.tpl, x.seq!, k);
-    return i < 0 ? -1 : pgs.findIndex((g) => g.includes(placed[i]));
+    if (i < 0) return -1;
+    // `slidesOf` makes the end slides anew for the post's words, so those are matched by their slide.
+    const p = placed[i];
+    return pgs.findIndex((g) => g.some((q) => q === p || (p.kind === 'tail' && q.kind === 'tail' && q.slide === p.slide)));
   };
   const cur = pgs[slide]?.[0];
   const onBody = cur?.kind === 'body';
@@ -859,9 +862,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       {d.line?.row === 3 && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
     </p>
   );
+  /** Why a spare has nowhere to go. A post that could still grow is one whose new slides hold no photo: adding one would not help. */
+  const noRoom = () => (canAdd(d) ? t2.postFull : s.spareNoRoom);
   const putSpare = (k: number) => {
     const r = placeSpare(d, k, wordSet(d));
-    if (!r) return toast(s.spareNoRoom);
+    if (!r) return toast(noRoom());
     haptic();
     clearSlotState();
     const changed = r.raw.findIndex((x, i) => x !== d.raw[i]);
@@ -1171,7 +1176,12 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // Swap, waiting for the other photo: the one it was asked for. Choosing anything else lets it go.
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const swapping = sel !== null && swapFrom === sel;
-  useBack(swapping, () => setSwapFrom(null));
+  const swapAt = useRef(0); // the slide Swap was asked on
+  useBack(swapping, () => {
+    setSwapFrom(null);
+    // Away from where it was asked, or a photo picked off screen (its thumbnail): the same Back lets the photo go.
+    if (slide !== swapAt.current || (seqOn && sel !== back && !pgs[slide]?.some((p) => p.slots.includes(sel!)))) setSel(null);
+  });
   useEffect(() => {
     if (swapFrom !== null && (!swapping || tool !== 'photos')) setSwapFrom(null);
   }, [swapFrom, swapping, tool]);
@@ -1187,7 +1197,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (swapping) return setSwapFrom(null);
     // Two photos: there is only one to swap with.
     const real = order.filter((i) => d.raw[i]);
-    if (real.length > 2) return setSwapFrom(sel);
+    if (real.length > 2) {
+      swapAt.current = slide;
+      return setSwapFrom(sel);
+    }
     swap(sel!, real.find((i) => i !== sel) ?? order[(order.indexOf(sel!) + 1) % order.length]);
   };
   const [replay, setReplay] = useState({ k: 0, from: 0 });
@@ -2931,7 +2944,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const subBody = (x: Sub) => (x === 'reel' ? reelBlock : x === 'layout' ? layoutBody : x === 'filter' ? filterBody : x === 'colour' ? colourBody : typeBody);
   // Half detent: a Look tool with more than one part (layouts; a Reel's length and transitions) gets a row of sub tabs.
   const lookSubs: Sub[] = d.tpl.beat ? ['reel', 'filter'] : layoutBody ? ['layout', 'filter'] : [];
-  const lookHalf = (shown: Sub) => [
+  /** `bare`: the measuring copy's filter row, without its thumbnails (see the half height below). */
+  const lookHalf = (shown: Sub, bare = false) => [
     lookSubs.length > 0 && (
       <div className="hrow subs" role="tablist" key="subs">
         {lookSubs.map((x) => (
@@ -2941,7 +2955,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         ))}
       </div>
     ),
-    <Fragment key={shown}>{subBody(shown)}</Fragment>,
+    <Fragment key={shown}>{bare && shown === 'filter' ? <div className="filters" /> : subBody(shown)}</Fragment>,
   ];
   /** The panel of a tool: the full-height body in the sheet (and on desktop), or one horizontal strip at the half detent. */
   const panelOf = (t: Tool, horizontal: boolean) => {
@@ -2962,7 +2976,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   /** B-044: ONE half height per template: as tall as the tallest of the one-row tools (Photos, Colour, Look and each of its sub tabs, a Reel's too), never above the half cap
    *  (CSS, --a-half). Measured once from a hidden copy of those panels when the editor opens, and again when their rows can change (language, layouts,
    *  window width, fonts), never per tool: switching tools at half does not move the sheet. Words, Type and Music are taller than a strip
-   *  and scroll inside it; a Reel's Look is taller than the cap, so a Reel's half is the cap. A carousel keeps the cap: its stage is as wide as the screen, so a lower sheet only adds a void. */
+   *  and scroll inside it; a Reel's Look is taller than the cap, so a Reel's half is the cap. A carousel keeps the cap: its stage is as wide as the screen, so a lower sheet only adds a void.
+   *  The same post gets the same height whenever this is measured, so nothing that depends on the moment counts: the filter thumbnails (made late; a new post
+   *  is measured before it has any), the header's title and hints (its height is the padding plus a button), and the open tool. */
   const [halfFitH, setHalfFitH] = useState<number | null>(null);
   const [fitFor, setFitFor] = useState<boolean | null>(null); // which tool the half height was last measured for (Items or the rest)
   const [measure, setMeasure] = useState(true); // the hidden copy is in the page only while it is being read
@@ -2971,7 +2987,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // The Items panel (strip + per-frame) is taller than one Look row: on Items the half fits Items, on the other tools it fits the Look rows (no empty band under either).
   const onItems = !!cr && tool === 'items';
   const fitDeps = [lang, !!layoutBody, fitCover, onItems];
-  useEffect(() => setMeasure(true), fitDeps); // eslint-disable-line react-hooks/exhaustive-deps
+  // A layout effect, ahead of the measuring one: as a passive effect it asked again on mount before React had rendered the measure's `false`, so
+  // the state never changed, the copy stayed in the sheet for good and no later ask (fonts, width) measured again.
+  useLayoutEffect(() => setMeasure(true), fitDeps); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let w = window.innerWidth;
     const again = () => window.innerWidth !== w && ((w = window.innerWidth), setMeasure(true)); // a keyboard changes the height, not the width
@@ -2985,7 +3003,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if ((!measure && fitFor === onItems) || !g || !head) return; // no sheet yet (closed) or the keyboard is up: stays due
     const rows = [...g.querySelectorAll<HTMLElement>('.a-body')].map((e) => e.offsetHeight);
     // sheet = top border + header + the tallest row panel
-    if (rows.length) setHalfFitH(Math.ceil(1 + head.offsetHeight + Math.max(...rows)));
+    const btn = head.querySelector<HTMLElement>('.a-exp'); // always there while the header is
+    const cs = getComputedStyle(head);
+    const headH = btn ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + btn.offsetHeight : head.offsetHeight;
+    if (rows.length) setHalfFitH(Math.ceil(1 + headH + Math.max(...rows)));
     setMeasure(false);
     setFitFor(onItems);
   }, [measure, kb, open, onItems]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2994,7 +3015,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       {[
         ...(onItems || !cr ? [<Fragment key="p">{cr ? cr.items() : photosH}</Fragment>] : []),
         ...(cr ? [] : [<Fragment key="c">{colourBody}</Fragment>]), // a Creator post's colour lives inside its Look panel
-        ...(cr ? (onItems ? [] : cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>)) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x)}</Fragment>)),
+        ...(cr ? (onItems ? [] : cr.subs.map((x) => <Fragment key={x}>{cr.look(true, x)}</Fragment>)) : (lookSubs.length ? lookSubs : (['filter'] as Sub[])).map((x) => <Fragment key={x}>{lookHalf(x, true)}</Fragment>)),
       ].map((n, i) => (
         <div className="a-scroll" key={i}>
           <div className="h-panel hz a-body">{n}</div>
@@ -3078,7 +3099,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // A tool starts at its first row: the body is one element for every tool, so it kept the last tool's scrollTop and the new tool's first row sat cut under
   // the sheet title. (A detent change keeps the person's own scroll: the browser clamps it when the body no longer overflows.)
   useLayoutEffect(() => {
-    const sc = sheetRef.current?.querySelector<HTMLElement>('.a-scroll');
+    const sc = sheetRef.current?.querySelector<HTMLElement>(':scope > .a-scroll'); // not the measuring copy's
     if (sc) sc.scrollTop = 0;
   }, [tool, open, howOpen]);
   // Pulling the body down while it is scrolled to the top (mostly vertical) drags the sheet too. All listeners are passive: a non-passive touchmove
@@ -3086,7 +3107,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // Nothing needs preventDefault: at scrollTop 0 a downward pull scrolls nothing (.a-scroll has overscroll-behavior-y: none: no glow, no chain),
   // and while the sheet is being dragged the body is frozen with overflow hidden so a drag back up cannot scroll it too.
   useEffect(() => {
-    const sc = sheetRef.current?.querySelector<HTMLElement>('.a-scroll');
+    const sc = sheetRef.current?.querySelector<HTMLElement>(':scope > .a-scroll'); // not the measuring copy's
     if (!sc) return;
     let t0: { x: number; y: number } | null = null;
     let on = false;
@@ -3127,7 +3148,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // A body that scrolls inside the half sheet fades out at its bottom edge while there is more below (the cue Type, Words and a Reel's Look rely on).
   useEffect(() => {
     const el = sheetRef.current;
-    const sc = el?.querySelector<HTMLElement>('.a-scroll');
+    const sc = el?.querySelector<HTMLElement>(':scope > .a-scroll');
     if (!el || !sc || !open || desktop) return;
     const mark = () => (sc.scrollHeight - sc.clientHeight - sc.scrollTop > 2 ? el.setAttribute('data-more', '') : el.removeAttribute('data-more'));
     mark();
@@ -3282,7 +3303,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
               </div>
             ))}
           </div>
-          <p className="hint">{emptySpots(d) > 0 || canAdd(d) ? t2.place : s.spareNoRoom}</p>
+          <p className="hint">{placeSpare(d, 0, wordSet(d)) ? t2.place : noRoom()}</p>
         </>
       )}
       <div className="pgrid">
