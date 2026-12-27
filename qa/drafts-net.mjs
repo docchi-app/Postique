@@ -105,7 +105,7 @@ async function flow(url, feature) {
     if (await p.locator('.note-wrap .note').count()) await p.locator('.note .secondary').click();
   };
   const addAndEdit = async () => {
-    await openCard(p, 0);
+    await openCard(p, 'Album pages'); // the card that leads Home has no text field to fill
     await p.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(0, 4));
     await p.waitForTimeout(2000);
     await p.locator('.v2-bar .v2-tool:nth-child(2)').click();
