@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+/*
+ * Small faults, round 2, part A (features/small-fixes-2.md A1 to A4), with real touch.
+ * URL=<dev server: npx vite> node qa/small-editor.mjs tips|twice|swap|undo (all four without a part)    W=360|412 (both without it)
+ * The dev server is needed: the drafts are read through its modules.
+ */
+import { launch, makeChecker, photos, URL_ } from './drafts-lib.mjs';
+
+const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'twice', 'swap', 'undo'];
+const { st, check } = makeChecker();
+const SIZES = [[360, 640], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
+const WORDS = 'Our own words';
+
+for (const [w, h] of SIZES) for (const part of PARTS) {
+  const { page, errors, close } = await launch({ w, h, dpr: 2 });
+  const cdp = await page.context().newCDPSession(page);
+  const pause = (ms = 700) => page.waitForTimeout(ms);
+  const t = (name, ok, extra) => check(`${w} ${part}: ${name}`, ok, extra);
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  const press = async (x, y) => (await touch('touchStart', [[x, y]]), await pause(40), await touch('touchEnd', []), await pause());
+  /** A finger on the middle of this. */
+  const tap = async (loc) => {
+    await loc.scrollIntoViewIfNeeded();
+    const b = await loc.boundingBox();
+    await press(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  const chips = page.locator('.pchip[aria-pressed]:not(.tog)');
+  const slide = () => chips.evaluateAll((l) => l.findIndex((b) => b.classList.contains('on')));
+  const goSlide = async (i) => (await tap(chips.nth(i)), await pause(900));
+  const btn = (n) => page.getByRole('button', { name: n }).first();
+  const editor = async () => (await page.waitForSelector('.editor.v2 .a-sheet'), await pause(2500));
+  /** Home's "Start with your photos". */
+  const start = async (n) => {
+    await page.goto(URL_);
+    await page.waitForSelector('.grid .card');
+    await page.setInputFiles('input[data-start-photos]', photos.slice(0, n));
+    await editor();
+  };
+  const leave = async () => (await tap(page.locator('.v2-back')), await page.waitForSelector('.grid .card'), await pause(2500));
+  /** The stored posts: design, words and how many photos each owns. */
+  const drafts = () => page.evaluate(async () => (await (await import('/src/drafts/db.ts')).listDrafts()).map((r) => ({ id: r.id, tpl: r.tplId, status: r.status, photos: r.photoIds.length, text: Object.values(JSON.parse(r.json).text ?? {}) })));
+  const brief = (l) => l.map((r) => `${r.tpl}:${r.photos}${r.text.includes(WORDS) ? ':worded' : ''}`).join(' ');
+
+  if (part === 'tips') {
+    // Tips keeps spares, and its pages hold no photo: the only photo place is the portrait. It sits on Home's Creator side.
+    await page.goto(URL_);
+    await page.evaluate(() => localStorage.setItem('postique.homeSide', 'creator'));
+    await page.goto(URL_);
+    await page.waitForSelector('.grid .card');
+    await page.locator('.grid .card', { hasText: 'Tips carousel' }).first().click();
+    await page.waitForSelector('.editor.v2 .h-add:visible');
+    await pause(2500);
+    await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(0, 2));
+    await pause(3000);
+    const spare = page.locator('.a-sheet .h-thumb.spare');
+    const slides = await chips.count();
+    t('the portrait is filled and one photo is spare', (await spare.count()) === 1, `${await spare.count()} spare, ${slides} slides`);
+    // Low and left: the thumbnail's own "let go" button covers its upper right quarter, the centre included.
+    const sb = await spare.first().boundingBox();
+    await press(sb.x + sb.width * 0.25, sb.y + sb.height * 0.75);
+    const said = await page.getByText(/No empty spot/).filter({ visible: true }).first().isVisible().catch(() => false);
+    await pause(900);
+    t('a tap on the spare photo adds no slide', (await chips.count()) === slides, `${slides} to ${await chips.count()}`);
+    t('the photo stays under "Not in your post"', (await spare.count()) === 1, `${await spare.count()} spare`);
+    t('and the person is told', said);
+    const hint = await page.locator('.pgrid-wrap .hint').allTextContents();
+    t('the grid does not offer to place it', hint.length === 1 && /No empty spot/.test(hint[0]), hint.join('|'));
+  }
+
+  if (part === 'twice') {
+    const head = async () => (await page.locator('.editor.v2 header').first().innerText()).split('\n').filter((l) => l.length > 1)[0];
+    const field = () => page.locator('.editor.v2 .words textarea, .editor.v2 .words input[type=text]').first();
+    const tool = async (i) => (await tap(page.locator('.v2-bar .v2-tool').nth(i)), await pause(900));
+    /** A post from photos with words of the person's, then Another design. */
+    const worded = async () => {
+      await page.evaluate(async () => {
+        const db = await import('/src/drafts/db.ts');
+        await db.deleteDrafts((await db.listDrafts()).map((r) => r.id));
+      });
+      await start(5);
+      await tool(1);
+      await field().fill(WORDS);
+      await field().blur();
+      await pause(900);
+      await tool(0);
+      const before = await head();
+      await tap(btn(/Another design/));
+      await pause(7000);
+      t('Another design changes the design and keeps the first as a draft', (await head()) !== before && (await drafts()).length === 2, brief(await drafts()));
+      return before;
+    };
+    const hist = async (name) => (await tap(btn(new RegExp('^' + name))), await pause(1500));
+    await page.goto(URL_);
+    await page.waitForSelector('.grid .card');
+
+    const first = await worded();
+    await hist('Undo');
+    t('Undo brings the design before back', (await head()) === first);
+    await leave();
+    let l = await drafts();
+    t('after Undo there is one post', l.length === 1, brief(l));
+    t('with the typed words and all its photos', l.some((r) => r.text.includes(WORDS) && r.photos === 5), brief(l));
+    t('and Home shows one', (await page.locator('.dc').count()) === 1, `${await page.locator('.dc').count()} cards`);
+    await tap(page.locator('.dc-open').first());
+    await editor();
+    t('which opens with every photo', !(await page.locator('.h-panel.hz .slot-tag').count()) && (await head()) === first);
+
+    await worded();
+    await hist('Undo');
+    await hist('Redo');
+    await leave();
+    l = await drafts();
+    t('Undo then Redo keeps both posts, the words in them', l.length === 2 && new Set(l.map((r) => r.tpl)).size === 2 && l.every((r) => r.photos === 5 && r.text.includes(WORDS)), brief(l));
+
+    await worded();
+    await hist('Undo');
+    await tap(btn(/Another design/));
+    await pause(7000);
+    await leave();
+    l = await drafts();
+    t('Undo then Another design leaves two posts, not three, the words in them', l.length === 2 && new Set(l.map((r) => r.tpl)).size === 2 && l.every((r) => r.photos === 5 && r.text.includes(WORDS)), brief(l));
+
+    // A post already saved to the phone keeps that mark when its copy goes.
+    await page.evaluate(async () => {
+      const db = await import('/src/drafts/db.ts');
+      const all = await db.listDrafts();
+      await db.deleteDrafts(all.slice(1).map((r) => r.id));
+      await db.putDraft({ ...all[0], status: 'saved' });
+    });
+    await page.goto(URL_);
+    await tap(page.locator('.dc-open').first());
+    await editor();
+    // Words typed now: a step to undo, and words of the person's.
+    await tool(1);
+    await field().fill(WORDS + ' again');
+    await field().blur();
+    await pause(900);
+    await tool(0);
+    await tap(btn(/Another design/));
+    await pause(7000);
+    await hist('Undo');
+    await leave();
+    l = await drafts();
+    t('one post again after Undo on a reopened draft', l.length === 1, brief(l));
+  }
+
+  if (part === 'swap') {
+    await start(8);
+    await goSlide(1);
+    const picked = () => page.locator('.a-sheet .h-thumb.on').count();
+    const asking = () => page.locator('.swap-ask').count();
+    const ring = () => page.evaluate(() => !!document.querySelector('.pick-ring path')?.getAttribute('d'));
+    const pick = async () => {
+      const b = await page.locator('.preview .live').first().boundingBox();
+      // Designs put their photo at different heights.
+      for (const spot of [0.42, 0.3, 0.62, 0.75]) {
+        await press(b.x + b.width / 2, b.y + b.height * spot);
+        if (await ring()) return true;
+      }
+      return false;
+    };
+    t('a photo is picked', await pick());
+    await tap(page.locator('button.chip:visible', { hasText: 'Swap' }).first());
+    await goSlide(2);
+    t('Swap waits on another slide', (await asking()) === 1 && (await slide()) === 2);
+    await page.goBack();
+    await pause(900);
+    t('one Back ends Swap', !(await asking()));
+    t('and lets the photo go', !(await picked()), `${await picked()} still picked`);
+    t('in the editor', (await page.locator('.editor.v2').count()) === 1);
+
+    await goSlide(1);
+    await pick();
+    await tap(page.locator('button.chip:visible', { hasText: 'Swap' }).first());
+    await page.goBack();
+    await pause(900);
+    t('on its own slide Back ends Swap and keeps the photo picked', !(await asking()) && (await picked()) === 1 && (await ring()));
+    await page.goBack();
+    await pause(900);
+    t('and the next Back lets it go', !(await picked()) && (await page.locator('.editor.v2').count()) === 1);
+  }
+
+  if (part === 'undo') {
+    await start(3);
+    await leave();
+    const cards = () => page.locator('.dc').count();
+    const offer = () => page.locator('.undo-toast.show button');
+    const seen = (v) => page.evaluate((v) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, v);
+    const del = async () => {
+      await tap(page.locator('.dc-m').first());
+      await tap(page.getByRole('menuitem', { name: /Delete/ }));
+    };
+    t('one draft on Home', (await cards()) === 1);
+    await del();
+    t('deleting it offers Undo', (await offer().count()) === 1 && !(await cards()));
+    await seen('hidden');
+    await pause(800);
+    await seen('visible');
+    await pause(300);
+    const there = await offer().count();
+    if (there) await tap(offer());
+    await pause(1500);
+    const back = await cards();
+    t('back from the background, Undo works or is gone', !there || back === 1, there ? `offered, ${back} drafts after the tap` : 'not offered');
+
+    // Without the background it brings the draft back, as before.
+    await start(3);
+    await leave();
+    const n = await cards();
+    await del();
+    await tap(offer());
+    await pause(1500);
+    t('Undo brings a deleted draft back', (await cards()) === n, `${await cards()}/${n}`);
+  }
+
+  t('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
+  await close();
+}
+console.log(`${st.n - st.bad}/${st.n} ok`);
+process.exit(st.bad ? 1 : 0);
