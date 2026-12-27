@@ -22,6 +22,14 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 - Birthday, Tips and Product carousel **stay** (owner, 25 Dec). Proofs B, C, D, E, F were not chosen: pictures only, on their branches (`feat/proof-b/c/d/f`, `feat/design-fog`).
 - Out all day, known and small: at 3 slides only the cover photo is left; two photos touch at a join at 8 and 10 slides; a title can cover the body of somebody low on the left; a slice may move by ~3 % of the photo when the same draft opens its photos at another size (nobody gets cut). Figures are looked for on the editor's 1280 px copy, kept per photo.
 
+## Running now (27 Dec; owner: "Start with next things what's in the list??")
+Four builders, all Sonnet at high effort, all from main 85f10857, each on its own branch:
+- `design/weak-a`, session_01DKV8riTJ3TThgfcgQAjHHe: new copies of Two cities, Window seat and Bombay for 4 photos (d-two-cities-d, d-window-seat-c, d-sea-line-b).
+- `design/weak-b`, session_01DKV8rkMXLQqokcHmxykEGj: Two days in Udaipur and Just one photo made to work with 4 photos, no repeats (new ids ending in -b).
+- `fix/editor-small`, session_01DKV8rferEHAHgJvrCYRX5d: keyboard closing when the phone turns, "Put back" off screen, "Remove words" half hidden, the "Sample photos" badge over words, "1 images".
+- `fix/photo-pan`, session_01DKV8rj7sXU7rL2ro9Hda83: which failing photo-pan parts are real bugs and which are old tests.
+The carousels go live only after the owner's yes with pictures (then the release lists and old ids to retired.ts). The bug fixes: Review DA, join, one merge, then tell the owner. After that: full app check as a first-time user.
+
 ## Running: next things, in this order (owner: "start with next things what's in the list")
 Owner, 25 Dec: "No add text for now, just turning text. Yes put them. Start the designs also in parallel" (D-126).
 - **3b. Carousel faults:** 3 and 4 photos done (item 10). Still weak at 4, each needs a new id and the owner's yes with pictures: two-days-udaipur and just-one-photo repeat, so they are not offered; Two cities has an empty dark half; Bombay's "stop" slide; Window seat's two on the "FIRST" slide stay small; Out all day is offered at some counts only. Then: Photo on photo cuts a face at the far right; prints over faces; long Hindi captions end in "…"; Hindi native read; real phone pass (open cold, scroll Home at once).
@@ -36,7 +44,6 @@ Notes: owner-test-list.md; state of word moving in features/edit-place-handoff.m
 Open: painting only the slide itself halves saving time but changes pixels on 4 of 8 designs; measure first. Live designs are frozen: changed photo spots or word keys need a new id.
 
 ## Open small things
-- **Web updates, emergency reset can miss a start** (seen once, run 51768689737 attempt 1): the page loaded twice at a cold start, cause unknown, no plugin reload in the log. The first page uses up `coldStart` and `applyAtColdStart` (src/platform/ota.ts) clears RESET_KEY before `reset()` has run, so the second page does not reset. The check sets the flag again, so the next cold start should do it. A downloaded update can wait one start longer the same way. Fix idea: clear the flag only once the built-in bundle runs, and let the second page finish the job. No ota or Android code changed since the last green run.
 - Words: "Remove words" half hidden at 360 px on the Words sheet. `qa/undo.mjs` fails the same before and after turning words: old test or real bug, not looked into. `qa/design-engine/words.mjs` covers 6 designs only. A lab must call every template's `ready` first: a design with its own face draws no word before that.
 Photo carousels batch 1, basic editing, next release list: features/open-list.md (moved out of here 25 Dec to keep this file short).
 
