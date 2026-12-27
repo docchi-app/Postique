@@ -46,10 +46,8 @@ async function run(name, mine) {
   await page.locator('.v2-preview').tap();
   await page.waitForSelector('.pv');
   await sleep(600);
-  await page.locator('.pv-actions .primary').tap();
+  await page.locator('.pv-actions button:not(.primary)').tap(); // Share: the file is made by itself and not saved, so the card says "Made"
   await anyway(page);
-  await page.waitForSelector('.kind-sub');
-  await page.locator('.sheet .primary.wide').first().tap();
   await page.waitForSelector('.sound-status', { timeout: 120000 });
   await sleep(500);
   const status = (await page.locator('.sound-status').innerText()).replace(/\n/g, ' | ');
