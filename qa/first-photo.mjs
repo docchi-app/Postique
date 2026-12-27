@@ -342,6 +342,24 @@ for (const [w, h] of SIZES) {
     await pause(2500);
     t('AC6 nor do photos that reach a full post another way', kept(four, await thumbs()));
 
+    // Tips keeps spares, and its pages hold no photo: the only photo place is the avatar.
+    // It sits on Home's Creator side.
+    const side = (v) => page.evaluate((v) => localStorage.setItem('postique.homeSide', v), v);
+    await side('creator');
+    await page.goto(URL_);
+    await page.waitForSelector('.grid .card');
+    await page.locator('.grid .card', { hasText: /Tips carousel/ }).first().click();
+    await page.waitForSelector('.editor.v2 .h-add:visible');
+    await pause(2500);
+    await pickVia(photos.slice(0, 1));
+    const face = await thumbs();
+    const two = await pickVia(photos.slice(1, 3), /2 did not fit: kept as spare/, 'full-tips');
+    t('AC6 Tips: two more on the one photo are both spare', (await spare()) === 2, `${await spare()} spare`);
+    t('AC6 Tips: and the line says so', two.said);
+    const after = await thumbs();
+    t('AC6 Tips: and nothing is replaced', face.length === 1 && after.length === 1 && after[0] === face[0], `${face.length} to ${after.length}`);
+    await side('personal');
+
     // A post of many slides: it grows, then keeps spares.
     await start(12);
     const twelve = await thumbs();

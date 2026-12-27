@@ -905,7 +905,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
     const free = reading.filter((i) => !at.raw[i]).length;
     if (!seqOn && !free) return swpToast(t2.postFull);
-    const list = files.slice(0, seqOn ? maxSlots(at) : free);
+    // A post that keeps spares takes as many as "Start with your photos" at least: Tips has one photo place, the rest must not be dropped.
+    const list = files.slice(0, seqOn ? Math.max(maxSlots(at), 20) : free);
     if (d.creator && !ownPhotosOnly(d.creator.job)) void rememberCreatorPhotos(list); // Creator Recent (the kit store), best effort
     const fill = (rd: number[], raw: (Img | null)[]) => rd.filter((i) => !raw[i]).slice(0, list.length);
     setBusy(fill(reading, at.raw));
