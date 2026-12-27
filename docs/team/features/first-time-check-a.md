@@ -46,10 +46,10 @@ Both files downloaded; the "Ready" sheet did not change. Picture 07.
 ## Fine
 Portrait, landscape and tiny photos (the small-photo warning is clear); change, remove, undo remove; clearing a
 title; emoji; fonts, effect, text colour; saved JPG matched the preview; delete draft and Undo; reload in the middle
-of typing kept the word (lands on Home with the draft); 9 swipes on a carousel all turned pages (no stuck swipe seen).
+of typing kept the word (lands on Home with the draft); 9 swipes on a carousel, none stuck (it stops at the last slide).
 Drafts offer Delete only: I found no rename or copy.
 
 ## Not covered
-Real Android keyboard and Back gesture; Share (no share sheet here); Crop; add/remove slide; saving a carousel or a
+Real Android keyboard and Back gesture; Share (no share sheet here); the Replace button; Crop; add/remove slide; saving a carousel or a
 story; words and photos inside a story or a template carousel beyond opening it and swiping; Creator, brand kit,
 settings; the rest of "Start with your photos" (only "Another design", which exists nowhere else); Hindi; prices.
