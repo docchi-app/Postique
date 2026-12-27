@@ -32,3 +32,18 @@
 ## Not tested
 A phone or emulator (share was failed by the fake Android bridge; the website's share never answers 'failed'), Hindi for the new line,
 a screen reader, the silent copy. No app-saves run (no change to drawing or saved files).
+
+## Added after review (job 2b, commit before this one)
+- `ExportSheet.tsx`: `save()` and `share()` take out of `pending` only the files really written; before, pictures never written were
+  reported as saved once a video was saved (after a Cancel or a failed save).
+- `save-now.mjs` part `rest` (web): 12/12 at 360; with ffee0254's `ExportSheet.tsx` 8/12 (both "then video saved" cases fail; the
+  cancelled-video case passes there too). The video is cancelled while being MADE: on the web one file cannot be cancelled while saving.
+- Rerun: save-now 82/82 at 360 and 412; nativesave 75 ok, the same 4 old FAIL.
+- `tsc` ran inside `build:native`: ok. example-words not rerun (its files did not change).
+
+## NOT done (context limit)
+- 2b case in the app build (`nativesave.mjs`). The app writes last file first: `save()` slices for that, read in code only.
+- 2c: a failed video still hides the pictures and their Share / Download.
+- 2d: double tap on "Save to phone" can hit "Change them". Plan: in `ExampleWords.tsx` `Sheet`, keep the opening time and ignore the two
+  buttons and backdrop for 400 ms; `qa/anyway.mjs` must then wait ~450 ms before its click (all save checks use it), and check
+  `android/ci/` for a driver that taps the reminder at once. Check line: `dispatchEvent('click')` on "Change them" right after it appears.
