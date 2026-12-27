@@ -43,3 +43,13 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - A WAV song on the Flash-cut Reel can say "isn't on this phone any more" (Reels are hidden).
 - A reopened Creator Items post with a photo can be shorter and scroll (Creator is off).
 - `qa/keyboard.mjs` creator b2 "a tap on a photo / an empty spot lets go" fails on the live version too.
+
+## From save and first (28 Dec), can wait
+- At 360x640 Share is partly below the fold in the Save sheet when both notes show (soft photos and empty spots).
+- The Save sheet's ✕ shows but does nothing while files are being written; Cancel works. On the website this is new.
+- The silent copy's three short messages can lie over the sheet's buttons; `someSaved` already uses a top place.
+- Cancel in the few ms while the app checks for the person's own song does not stop the video (ExportSheet.tsx, `start`).
+- A lone word such as "down" (In the car) reads oddly in the example-words reminder. The reminder has no ✕.
+- A video that fails hides the pictures already made, with their Share and Download (review point 2, ExportSheet.tsx ~497).
+- A double tap on "Save to phone" can land on "Change them" in the reminder: ignore its buttons for the first 400 ms (review point 3). `qa/anyway.mjs` clicks at once and must then wait; check android/ci too (save-tidy-handoff.md).
+- `qa/nativesave.mjs` has no case for "stopped after 2, then a video" in the app; its 4 "discard prompt" lines are old and need new words.
