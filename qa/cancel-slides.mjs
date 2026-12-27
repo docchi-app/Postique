@@ -79,9 +79,11 @@ async function cancelAt(page, ms, go = save) {
  */
 async function files(page) {
   const t0 = Date.now();
+  // Either the slides are done ("Make a video too" is offered) or a video is (already asked for).
+  await page.waitForSelector('.sheet .video-too, .sheet .result video', { timeout: 300000 });
   if (!(await page.locator('.sheet .result video').count())) {
     await video(page);
-    await page.waitForSelector('.sheet .result video, .sheet .warn:has-text("wrong")', { timeout: 300000 });
+    await page.waitForSelector('.sheet .result video', { timeout: 300000 });
   }
   await page.waitForSelector('.sheet .result, .sheet .warn', { timeout: 300000 });
   console.log(`(this save took ${Math.round((Date.now() - t0) / 1000)} s)`);
