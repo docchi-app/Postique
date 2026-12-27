@@ -281,6 +281,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     copy.current = null;
     if (kept === 'full') return told.full();
     if (!kept) throw new Error('The first draft was not saved');
+    // This post is in Drafts now as it stands: after Undo, the next press needs no second copy of it.
+    left(at);
     const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind)));
     // One step like any other: Undo brings the design before back, typed words and all.
     set(() => made);

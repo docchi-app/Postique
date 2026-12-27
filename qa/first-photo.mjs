@@ -184,6 +184,25 @@ for (const [w, h] of SIZES) {
       await redo.click();
       await pause(1500);
       t('AC8 Redo goes forward again', (await head()) === after);
+      /** The posts in Drafts, each as its design and words. */
+      const kept = async () => (await pause(2500), (await readDb(page)).drafts.map((x) => (typeof x.json === 'string' ? JSON.parse(x.json) : x.json)).map((j) => JSON.stringify([j.tpl ?? j.tplId, j.text])));
+      const worded = (l) => l.filter((x) => x.includes('Our own words')).length;
+      await undo.click();
+      await pause(1500);
+      const was = await kept();
+      await btn(/Another design/).click();
+      await pause(7000);
+      const now = await kept();
+      t('AC8 again after Undo: no second copy of the same draft', now.length === was.length && new Set(now).size === now.length, `${was.length} to ${now.length}`);
+      t('AC8 again after Undo: no typed word lost', worded(now) === now.length && now.length >= 2, `${worded(now)}/${now.length}`);
+      t('AC8 a new step: Redo is off, Undo is on', !(await redo.isEnabled()) && (await undo.isEnabled()));
+      const third = await head();
+      await undo.click();
+      await pause(1500);
+      t('AC8 and Undo comes back from it', (await head()) === before);
+      await redo.click();
+      await pause(1500);
+      t('AC8 and Redo goes to it', (await head()) === third);
     }
     await shot('undo');
   }
