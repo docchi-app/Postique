@@ -104,7 +104,7 @@ function fakeAndroid() {
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 /** One editor session: a template with a photo, exported as an image, on the "ready" screen. */
-async function session(lang, sim, run) {
+async function session(lang, sim, run, tap = '.pv-actions .primary') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -119,13 +119,12 @@ async function session(lang, sim, run) {
   await page.waitForTimeout(500);
   await page.locator('input[type=file][multiple]').first().setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
   await page.waitForTimeout(1200);
-  // Editor v2: no Save button in the editor. Preview (header pill) > "Save to phone" opens the Save sheet.
+  // Editor v2: no Save button in the editor. Preview (header pill) > "Save to phone" opens the Save sheet, which makes the files and
+  // saves them by itself; "Share" there makes them and opens the share list without saving.
   await page.locator('.v2-top .v2-preview').click();
   await page.waitForTimeout(600);
-  await page.locator('.pv-actions .primary').click();
+  await page.locator(tap).click();
   await anyway(page);
-  await page.waitForTimeout(500);
-  await page.locator('.sheet .primary.wide').click();
   await page.waitForSelector('.result', { timeout: 90000 });
   const ui = {
     // The editor now has other role=status nodes (save signal, sheet title), so pick the one the toast sets opacity on.
@@ -149,12 +148,12 @@ async function session(lang, sim, run) {
   }
 }
 
-const button = (page, n) => page.locator('.sheet .row button').nth(n); // 0 = Share, 1 = Download
+const button = (page, n) => page.locator('.sheet .row button').nth(n); // 0 = Share, 1 = Try again (the row is there after a save that did not work)
+const SHARE = '.pv-actions button:has-text("Share")';
 
-console.log('== Download (Save to gallery) ==');
+console.log('== Save to gallery ==');
 await session('en', { saveDelay: 700 }, async (page, ui) => {
   const files = await page.locator('.result img, .result video').count();
-  await button(page, 1).click();
   await page.waitForTimeout(500);
   const text = await page.locator('.sheet .making').innerText();
   // The approved save loader has no percentage: progress is the slides going into the sleeve, so it must be on screen and moving.
@@ -167,9 +166,9 @@ await session('en', { saveDelay: 700 }, async (page, ui) => {
     poses.push(await pose());
   }
   check('progress shown while saving ("Saving…" and the save loader, moving)', /Saving…/.test(text) && visible && !poses.includes('') && new Set(poses).size > 1, text.replace(/\s+/g, ' '));
-  check('the buttons give way to the bar', (await page.locator('.sheet .row').count()) === 0);
+  check('the buttons give way to the bar', (await page.locator('.sheet .done, .sheet .primary.wide').count()) === 0);
   await ui.shot('saving-en');
-  await page.waitForSelector('.sheet .row', { timeout: 30000 });
+  await page.waitForSelector('.sheet .done', { timeout: 30000 });
   check('...and the save loader is gone after the save', (await page.locator('.sheet .bl-sk.save').count()) === 0);
   const g = await page.evaluate(() => window.__gallery);
   const type = (x) => (/\.jpg$/.test(x.name) ? 'image/jpeg' : /\.mp4$/.test(x.name) ? 'video/mp4' : '?');
@@ -177,7 +176,7 @@ await session('en', { saveDelay: 700 }, async (page, ui) => {
   check('...every JPEG is a real one (FF D8 FF), every file is large', g.every((x) => (type(x) !== 'image/jpeg' || x.head.join() === '255,216,255') && x.size > 20000), g.map((x) => x.size).join(' '));
   const w = await page.evaluate(() => window.__writes);
   check('chunks are at most ~1.4 MB of base64 each', Math.max(...w) <= 1.4 * 1024 * 1024, `${w.length} write(s), largest ${Math.max(...w)}`);
-  check('toast "Saved to gallery"', (await ui.toast()) === 'Saved to gallery', await ui.toast());
+  check('toast "Saved to your gallery"', (await ui.toast()) === 'Saved to your gallery', await ui.toast());
   check('haptic fired', (await page.evaluate(() => window.__vibrations)) >= 2);
   check('the staging folder was removed', (await page.evaluate(() => window.__sim.rmdirs)) >= 1);
   await ui.shot('saved-en');
@@ -188,23 +187,21 @@ await session('en', { saveDelay: 700 }, async (page, ui) => {
 console.log('== Download stops halfway: nothing is left behind, a retry is clean ==');
 await session('en', { saveFailOnce: 3 }, async (page, ui) => {
   const files = await page.locator('.result img, .result video').count();
-  await button(page, 1).click();
   await page.waitForSelector('.sheet .row', { timeout: 30000 });
   check(`the 3rd of ${files} files rejects: no rows remain in the gallery`, files >= 3 && (await page.evaluate(() => window.__gallery.length)) === 0, `${await page.evaluate(() => window.__deleted)} removed again`);
   check('...2 files had been saved and were removed again', (await page.evaluate(() => window.__deleted)) === 2);
   check('...the toast says it could not save', (await ui.toast()) === "Couldn't save — try Share", await ui.toast());
   await button(page, 1).click();
-  await page.waitForSelector('.sheet .row', { timeout: 30000 });
+  await page.waitForSelector('.sheet .done', { timeout: 30000 });
   const all = await page.evaluate(() => window.__gallery.map((g) => g.name));
   check(`retry: all ${files} files are there once each`, all.length === files && new Set(all).size === files, all.join(' '));
-  check('retry: toast "Saved to gallery"', (await ui.toast()) === 'Saved to gallery', await ui.toast());
+  check('retry: toast "Saved to your gallery"', (await ui.toast()) === 'Saved to your gallery', await ui.toast());
   await ui.leave();
   check('retry: no discard prompt afterwards', !(await ui.discardUp()));
 });
 
 console.log('== Download fails ==');
 await session('en', { saveError: { message: 'boom', code: 'SAVE_FAILED' } }, async (page, ui) => {
-  await button(page, 1).click();
   await page.waitForTimeout(800);
   check('toast "Couldn\'t save — try Share"', (await ui.toast()) === "Couldn't save — try Share", await ui.toast());
   check('the buttons are back', (await page.locator('.sheet .row button').count()) === 2);
@@ -214,7 +211,6 @@ await session('en', { saveError: { message: 'boom', code: 'SAVE_FAILED' } }, asy
 
 console.log('== Download, permission refused (Android 9 and older) ==');
 await session('en', { saveError: { message: 'Storage permission denied', code: 'PERMISSION_DENIED' } }, async (page, ui) => {
-  await button(page, 1).click();
   await page.waitForTimeout(800);
   check('toast "Allow storage to save, or use Share"', (await ui.toast()) === 'Allow storage to save, or use Share', await ui.toast());
   await ui.leave();
@@ -223,7 +219,6 @@ await session('en', { saveError: { message: 'Storage permission denied', code: '
 
 console.log('== Share ==');
 await session('en', {}, async (page, ui) => {
-  await button(page, 0).click();
   await page.waitForTimeout(1000);
   const files = await page.locator('.result img, .result video').count();
   const shared = await page.evaluate(() => window.__sim.shared);
@@ -231,35 +226,31 @@ await session('en', {}, async (page, ui) => {
   check('files stay in the cache after sharing (the other app reads them later)', (await page.evaluate(() => window.__sim.rmdirs)) === 0);
   await ui.leave();
   check('AC5: no discard prompt after a completed share', !(await ui.discardUp()));
-});
+}, SHARE);
 await session('en', { shareError: 'Share canceled' }, async (page, ui) => {
-  await button(page, 0).click();
   await page.waitForTimeout(1000);
   check('no toast when the share sheet is dismissed', (await ui.toast()) === '', await ui.toast());
   await ui.leave();
   check('AC5: discard prompt after a cancelled share', await ui.discardUp());
-});
+}, SHARE);
 await session('en', { shareError: 'Something broke' }, async (page, ui) => {
-  await button(page, 0).click();
   await page.waitForTimeout(1000);
   check('toast "Couldn\'t share — try Download"', (await ui.toast()) === "Couldn't share — try Download", await ui.toast());
   await ui.leave();
   check('discard prompt after a failed share', await ui.discardUp());
-});
+}, SHARE);
 
 console.log('== Hindi ==');
 await session('hi', { saveDelay: 700 }, async (page, ui) => {
-  await button(page, 1).click();
   await page.waitForTimeout(500);
   await ui.shot('saving-hi');
   const text = await page.locator('.sheet .making').innerText();
   check('Hindi progress label', /सेव हो रहा है…/.test(text), text.replace(/\s+/g, ' '));
-  await page.waitForSelector('.sheet .row', { timeout: 30000 });
+  await page.waitForSelector('.sheet .done', { timeout: 30000 });
   check('Hindi toast', (await ui.toast()) === 'गैलरी में सेव हो गया', await ui.toast());
   await ui.shot('saved-hi');
 });
 await session('hi', { saveError: { message: 'x', code: 'PERMISSION_DENIED' } }, async (page, ui) => {
-  await button(page, 1).click();
   await page.waitForTimeout(800);
   check('Hindi denied toast', (await ui.toast()) === 'सेव करने के लिए स्टोरेज की अनुमति दें, या शेयर करें', await ui.toast());
   await ui.shot('denied-hi');

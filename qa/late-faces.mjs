@@ -82,14 +82,16 @@ async function save(page, video = false, tapped = () => {}) {
   await page.locator('.v2-top .v2-preview').click();
   await page.locator('.pv-actions .primary').click();
   await anyway(page);
-  const make = page.locator('.sheet-body .primary.wide');
-  await make.waitFor();
-  const vid = page.locator('button.kind.tick', { hasText: 'Swipe video' });
-  if ((await vid.count()) && ((await vid.getAttribute('aria-checked')) === 'true') !== video) await vid.click();
+  // The sheet makes the pictures by itself; the swipe video is "Make a video too" on the result.
   const t = Date.now();
-  await make.click();
   await tapped();
   await page.waitForSelector('.sheet-body .result', { timeout: 100000 });
+  await page.locator('.sheet .done').waitFor({ timeout: 100000 });
+  if (video && (await page.locator('.sheet .video-too').count())) {
+    await page.locator('.sheet .video-too').click();
+    await page.waitForSelector('.sheet-body .result video', { timeout: 100000 });
+    await page.locator('.sheet .done').waitFor({ timeout: 100000 });
+  }
   const ms = Date.now() - t;
   const shots = await page.evaluate(() => window.late.shots);
   for (const x of ['.sheet > * .ghost', '.pv .v2-back']) {

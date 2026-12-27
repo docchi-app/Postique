@@ -54,11 +54,16 @@ async function open(mode) {
   await addPhotos(L.page, 7);
   return L;
 }
+/** Up to the last tap before a save: "Save to phone" in the preview starts it. */
 async function toSheet(page) {
   await page.click('.v2-top .v2-preview');
+  await page.waitForSelector('.pv-actions .primary');
+}
+/** Starts a save: from the preview, or (after a Cancel) with the sheet's one button. Pictures: what the sheet makes by itself. */
+async function save(page) {
+  if (await page.locator('.sheet').count()) return page.click('.sheet .primary.wide');
   await page.click('.pv-actions .primary');
   await anyway(page);
-  await page.waitForSelector('.sheet .kinds');
 }
 const shots = {};
 for (const mode of ['0', '8', 'abort', 'never'].filter((m) => !only || m === only)) {
@@ -67,19 +72,17 @@ for (const mode of ['0', '8', 'abort', 'never'].filter((m) => !only || m === onl
   await toSheet(page);
   // Pictures only: a swipe video is recorded in real time here, which says nothing about the wait.
   if (mode === 'never') {
-    await page.click('.sheet .primary.wide');
+    await save(page);
     await sleep(1000);
     check(`${mode}: the progress shows during the wait`, await page.locator('.sheet .bl-mk.making').isVisible());
     const t = Date.now();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await page.waitForSelector('.sheet .kinds', { timeout: 20000 });
+    await page.waitForSelector('.sheet .primary.wide', { timeout: 20000 });
     check(`${mode}: Cancel during the wait`, Date.now() - t < 1500, `${Date.now() - t} ms`);
   }
-  const video = page.locator('.sheet .kinds button', { hasText: /video/i }).first();
-  if (await video.count()) await video.click();
   await page.evaluate(() => (window.__words = { all: 0, bad: {} }));
   const at = Date.now();
-  await page.click('.sheet .primary.wide');
+  await save(page);
   await page.waitForSelector('.sheet .result img, .sheet .result video, .sheet .warn', { timeout: 90000 }).catch(() => undefined);
   const w = await page.evaluate(() => window.__words);
   const files = await page.locator('.sheet .result img, .sheet .result video').count();

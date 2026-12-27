@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /*
- * Cancel while a carousel is being saved ("Save and share": slides + swipe video). Taps Cancel some time into the save and times how long the sheet takes to
- * come back (.kinds). Then: save, cancel, save again, and the files must be byte-equal to a save nobody cancelled; no errors, the draft keeps its photos.
+ * Cancel while a carousel is being saved. A save is two makes: the slides (they start by themselves on "Save to phone") and "Make a video too".
+ * Taps Cancel some time into each and times how long the sheet takes to come back (slides: its one "Save to phone" button; video: the result with the
+ * slides). Then: save, cancel, save again, and the files must be byte-equal to a save nobody cancelled; no errors, the draft keeps its photos.
  *   npm run build && npx vite preview --port 4173, then   node qa/cancel-slides.mjs
  *   STUB=1 REPS=0 node qa/cancel-slides.mjs   against the dev server (npx vite, port 5173): the video is made frame by frame, so its bytes are compared too
  * env: URL, REPS (8; 0 = only the file checks), DELAYS (100,500,1000,2000 ms), LIMIT (1000 ms, the longest median that passes), WORST (2500 ms, the longest single answer), TIME_ONLY=1,
@@ -27,12 +28,13 @@ const init = () => {
   addEventListener('click', (e) => {
     const b = e.target.closest?.('button');
     if (b?.closest('.slow-path')) Object.assign(window.__c, { tap: e.timeStamp, handled: performance.now(), pct: document.querySelector('.sheet .making .bl-line2')?.textContent });
-    else if (b?.matches('.sheet .primary.wide')) window.__c = { start: performance.now(), long: 0 };
+    else if (b?.matches('.pv-actions .primary, .sheet .primary.wide, .sheet .video-too')) window.__c = { start: performance.now(), long: 0, video: b.matches('.video-too') };
   }, true);
   new MutationObserver(() => {
     const c = window.__c;
     if (!c.tap || c.end) return;
-    const how = document.querySelector('.sheet .kinds') ? 'back' : document.querySelector('.sheet .result') ? 'result' : '';
+    const q = (x) => document.querySelector('.sheet ' + x);
+    const how = q('.making') ? '' : c.video ? (q('.result video') ? 'result' : q('.video-too') ? 'back' : '') : q('.result') ? 'result' : q('.primary.wide') ? 'back' : '';
     if (how) Object.assign(c, { end: performance.now(), how });
   }).observe(document, { childList: true, subtree: true });
   new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__c.long = Math.max(window.__c.long || 0, e.duration)))).observe({ type: 'longtask' });
@@ -48,16 +50,20 @@ async function open() {
   await openCard(L.page, 2);
   await addPhotos(L.page, 7);
   await L.page.click('.v2-top .v2-preview');
-  await L.page.click('.pv-actions .primary');
-  await anyway(L.page);
-  await L.page.waitForSelector('.sheet .kinds');
   if (THROTTLE > 1) await (await L.ctx.newCDPSession(L.page)).send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   return L;
 }
-const save = (page) => page.click('.sheet .primary.wide');
+/** Starts the slides: from the preview, or (after a Cancel) with the sheet's one button. */
+async function save(page) {
+  if (await page.locator('.sheet').count()) return page.click('.sheet .primary.wide');
+  await page.click('.pv-actions .primary');
+  await anyway(page);
+}
+/** "Make a video too", on the result of the slides (it comes back when they have been saved). */
+const video = (page) => page.click('.sheet .video-too', { timeout: 300000 });
 
-async function cancelAt(page, ms) {
-  await save(page);
+async function cancelAt(page, ms, go = save) {
+  await go(page);
   await sleep(ms);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.waitForFunction(() => window.__c.end, null, { timeout: 180000 });
@@ -73,6 +79,10 @@ async function cancelAt(page, ms) {
  */
 async function files(page) {
   const t0 = Date.now();
+  if (!(await page.locator('.sheet .result video').count())) {
+    await video(page);
+    await page.waitForSelector('.sheet .result video, .sheet .warn:has-text("wrong")', { timeout: 300000 });
+  }
   await page.waitForSelector('.sheet .result, .sheet .warn', { timeout: 300000 });
   console.log(`(this save took ${Math.round((Date.now() - t0) / 1000)} s)`);
   return page.$$eval('.sheet .result img, .sheet .result video', (els, all) =>
@@ -84,15 +94,18 @@ async function files(page) {
     })), STUB);
 }
 
-const all = new Map(DELAYS.map((d) => [d, []]));
-for (let i = 0; i < REPS; i++) {
+const STAGES = [['slides', save], ['video', video]];
+const all = new Map(STAGES.flatMap(([w]) => DELAYS.map((d) => [`${w} ${d}`, []])));
+for (const [what, go] of STAGES) for (let i = 0; i < REPS; i++) {
   // A new page each round; the order of the delays turns, so each one is also the first save of a page.
   let L = await open();
   for (let k = 0; k < DELAYS.length; k++) {
     const d = DELAYS[(i + k) % DELAYS.length];
-    const r = await cancelAt(L.page, d);
-    all.get(d).push(r);
-    console.log(`round ${i + 1}, ${d} ms: ${r.how} after ${r.ms} ms (tap handled after ${r.seen}, tapped at ${r.at} ms, ${r.pct}; longest freeze ${r.long})`);
+    if (what === 'video' && !(await L.page.locator('.sheet .video-too').count())) await save(L.page);
+    if (what === 'video') await L.page.waitForSelector('.sheet .video-too', { timeout: 300000 });
+    const r = await cancelAt(L.page, d, go);
+    all.get(`${what} ${d}`).push(r);
+    console.log(`${what}, round ${i + 1}, ${d} ms: ${r.how} after ${r.ms} ms (tap handled after ${r.seen}, tapped at ${r.at} ms, ${r.pct}; longest freeze ${r.long})`);
     if (r.how !== 'back') {
       errors.push(...L.errors);
       await L.close();
@@ -120,17 +133,21 @@ if (!process.env.TIME_ONLY) {
   await A2.close();
   console.log('no cancel      ', plain.join(' | '));
   check('two saves without a cancel are the same files', plain.join() === plain2.join(), plain2.join(' | '));
-  for (const d of DELAYS) {
+  for (const [what, go] of STAGES) for (const d of DELAYS) {
     const B = await open();
     const before = await readDb(B.page);
-    const r = await cancelAt(B.page, d);
-    check(`${d} ms: cancelled, no error shown`, r.how === 'back' && (await B.page.locator('.sheet .warn').count()) === 0);
+    if (what === 'video') {
+      await save(B.page);
+      await B.page.waitForSelector('.sheet .video-too', { timeout: 300000 });
+    }
+    const r = await cancelAt(B.page, d, go);
+    check(`${what} ${d} ms: cancelled, no error shown`, r.how === 'back' && (await B.page.locator('.sheet .warn:not(:has-text("WebM"))').count()) === 0);
     // Straight away: whatever the cancelled save left running must not reach into this one.
-    await save(B.page);
+    await go(B.page);
     const again = await files(B.page);
-    check(`${d} ms: the save after a cancel gives the same files`, again.join() === plain.join(), again.join() === plain.join() ? `${again.length} files` : again.join(' | '));
+    check(`${what} ${d} ms: the save after a cancel gives the same files`, again.join() === plain.join(), again.join() === plain.join() ? `${again.length} files` : again.join(' | '));
     const after = await readDb(B.page);
-    check(`${d} ms: the draft is still there with its photos`, after.drafts?.length === 1 && after.photos.length === before.photos.length && after.photos.length === 7, `${after.drafts?.length} draft, ${after.photos?.length} photos`);
+    check(`${what} ${d} ms: the draft is still there with its photos`, after.drafts?.length === 1 && after.photos.length === before.photos.length && after.photos.length === 7, `${after.drafts?.length} draft, ${after.photos?.length} photos`);
     errors.push(...B.errors);
     await B.close();
   }
@@ -138,6 +155,8 @@ if (!process.env.TIME_ONLY) {
 if (!process.env.TIME_ONLY) {
   // The last moment: every file is made and the bar is filling up. Still a cancel, not a result.
   const L = await open();
+  await save(L.page);
+  await L.page.waitForSelector('.sheet .video-too', { timeout: 300000 });
   await L.page.evaluate(() => {
     const id = setInterval(() => {
       // The loader's second line is "Slide 2 of 5" first, then the percentage.
@@ -146,7 +165,7 @@ if (!process.env.TIME_ONLY) {
       document.querySelector('.slow-path .link')?.click();
     }, 5);
   });
-  await save(L.page);
+  await video(L.page);
   await L.page.waitForFunction(() => window.__c.end, null, { timeout: 300000 });
   const c = await L.page.evaluate(() => window.__c);
   check('Cancel at the last moment goes back to the start', c.how === 'back', `${c.how}, tapped at ${c.pct}`);
