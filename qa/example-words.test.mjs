@@ -12,6 +12,8 @@ const { exampleWords, copyText } = await vite.ssrLoadModule('/src/engine/example
 const { plainOf } = await vite.ssrLoadModule('/src/engine/design/compile.ts');
 const { defaultSeq, seqFields } = await vite.ssrLoadModule('/src/engine/seq.ts');
 const { layoutOf } = await vite.ssrLoadModule('/src/engine/layout.ts');
+const { slotMap } = await vite.ssrLoadModule('/src/engine/seq.ts');
+const { savedDraft } = await vite.ssrLoadModule('/src/ui/seqEdit.ts');
 
 /** A new post of `tpl`, as the editor opens it (no photos). */
 function draft(tpl, set = 'en', over = {}) {
@@ -86,14 +88,30 @@ test('a counted sentence follows the same rules', () => {
 });
 
 test('a slide that is not saved does not count', () => {
-  // A post with its own photos drops the slides that have neither a photo nor words of the person's.
-  const t = PERSONAL.find((x) => x.seq?.own && x.seq.body.some((b) => b.slots) && !x.design);
-  if (!t) return;
-  const d = draft(t);
-  const all = exampleWords(d).map((w) => w.key);
-  d.raw = [{ width: 10, height: 10 }, ...Array.from({ length: t.slots - 1 }, () => null)];
-  const some = exampleWords(d).map((w) => w.key);
-  assert.ok(some.length <= all.length);
+  // A post with its own photos drops the body slides that have neither a photo nor words of the person's.
+  const bodies = (t, d) => slotMap(t, d.seq).bodies.filter((b) => b.count > 0);
+  const on = (d, b) => exampleWords(d).filter((w) => w.key.startsWith(`${b.id}.`));
+  /** A post of `t` with a photo in every spot but those of `b`. */
+  const filled = (t, b) => {
+    const d = draft(t);
+    d.raw = Array.from({ length: slotMap(t, d.seq).reading.length }, (_, i) =>
+      b && i >= b.start && i < b.start + b.count ? null : { width: 10, height: 10 },
+    );
+    return d;
+  };
+  let tried = 0;
+  for (const t of PERSONAL.filter((x) => x.seq?.own)) {
+    for (const b of bodies(t, draft(t))) {
+      const named = on(filled(t), b);
+      if (!named.length) continue;
+      const d = filled(t, b);
+      // Only where the files really leave the slide out (a post keeps its fewest slides).
+      if (savedDraft(d).seq.some((x) => x.id === b.id)) continue;
+      tried++;
+      assert.deepEqual(on(d, b), [], `${t.id} ${b.id}: words of a slide that is left out`);
+    }
+  }
+  assert.ok(tried > 0, 'no slide with example words is ever left out: this test checks nothing');
 });
 
 test('a Creator post is never asked', () => {
