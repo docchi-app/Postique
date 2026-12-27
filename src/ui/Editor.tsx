@@ -1171,7 +1171,12 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // Swap, waiting for the other photo: the one it was asked for. Choosing anything else lets it go.
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const swapping = sel !== null && swapFrom === sel;
-  useBack(swapping, () => setSwapFrom(null));
+  const swapAt = useRef(0); // the slide Swap was asked on
+  useBack(swapping, () => {
+    setSwapFrom(null);
+    // Away from where it was asked, or a photo picked off screen (its thumbnail): the same Back lets the photo go.
+    if (slide !== swapAt.current || (seqOn && sel !== back && !pgs[slide]?.some((p) => p.slots.includes(sel!)))) setSel(null);
+  });
   useEffect(() => {
     if (swapFrom !== null && (!swapping || tool !== 'photos')) setSwapFrom(null);
   }, [swapFrom, swapping, tool]);
@@ -1187,7 +1192,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (swapping) return setSwapFrom(null);
     // Two photos: there is only one to swap with.
     const real = order.filter((i) => d.raw[i]);
-    if (real.length > 2) return setSwapFrom(sel);
+    if (real.length > 2) {
+      swapAt.current = slide;
+      return setSwapFrom(sel);
+    }
     swap(sel!, real.find((i) => i !== sel) ?? order[(order.indexOf(sel!) + 1) % order.length]);
   };
   const [replay, setReplay] = useState({ k: 0, from: 0 });
