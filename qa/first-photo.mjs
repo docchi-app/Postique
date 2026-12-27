@@ -2,9 +2,10 @@
 /*
  * The photo faults of the first-time-user check (features/first-time-fixes.md F1 to F3), with real touch.
  * URL=<server> node qa/first-photo.mjs pick|undo|full    W=360|412 (both without it); SHOTS=1 writes qa/shots/first-photo/
+ * `full` needs the dev server (npx vite): it makes a Creator draft through its modules.
  */
 import fs from 'node:fs';
-import { launch, makeChecker, photos, URL_ } from './drafts-lib.mjs';
+import { launch, makeChecker, photos, readDb, URL_ } from './drafts-lib.mjs';
 
 const part = process.argv[2] || 'pick';
 const { st, check } = makeChecker();
@@ -185,6 +186,90 @@ for (const [w, h] of SIZES) {
       t('AC8 Redo goes forward again', (await head()) === after);
     }
     await shot('undo');
+  }
+  if (part === 'full') {
+    const add = () => page.locator('.h-add:visible').first();
+    /** The photos in the tray's spots, as drawn. */
+    const thumbs = () => page.locator('.a-sheet .h-slot .h-thumb:not(.spare) canvas:visible').evaluateAll((l) => l.map((c) => c.toDataURL()));
+    const spare = async () => +((await page.locator('.spare-badge:visible').allInnerTexts())[0]?.match(/\d+/)?.[0] ?? 0);
+    const sees = (re) => page.getByText(re).first().waitFor({ timeout: 6000 }).then(() => true, () => false);
+    /** Taps the Add tile and picks, where a picker opens. `line`: what should then be said. */
+    const pickVia = async (files, line, name) => {
+      const asked = page.waitForEvent('filechooser', { timeout: 2000 }).catch(() => null);
+      await add().click();
+      const c = await asked;
+      if (c) await c.setFiles(files);
+      const said = line ? await sees(line) : true;
+      if (name) await pause(300), await shot(name);
+      await pause(2500);
+      return { opened: !!c, said };
+    };
+    const kept = (a, b, n = a.length) => a.slice(0, n).every((x, i) => x === b[i]);
+
+    // A post that keeps no spare photos.
+    await page.goto(URL_);
+    await page.waitForSelector('.grid .card');
+    await page.locator('.grid .card', { hasText: 'Photo booth strip' }).first().click();
+    await page.waitForSelector('.editor.v2 .h-add:visible');
+    await pause(2500);
+    await pickVia(photos.slice(0, 1));
+    const one = await thumbs();
+    const some = await pickVia(photos.slice(1, 7), /3 left out/);
+    const four = await thumbs();
+    t('AC7 more than fit: the free places fill', one.length === 4 && kept(one, four, 1) && four.slice(1).every((x, i) => x !== one[i + 1]));
+    t('AC7 the line says how many were left out', some.said);
+    t('AC7 the full tile is not an add button', !/add/i.test(await add().innerText()) && !(await add().locator('svg').count()), (await add().innerText()).replace(/\n/g, ' '));
+    await shot('full');
+    const onFull = await pickVia(photos.slice(7, 9), /Tap a photo, then Replace/, 'full-line');
+    t('AC6 Add on a full post says it is full', onFull.said);
+    t('AC6 and replaces nothing', kept(four, await thumbs()));
+    // The other ways in to the same picker.
+    await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(9, 11));
+    await pause(2500);
+    t('AC6 nor do photos that reach a full post another way', kept(four, await thumbs()));
+
+    // A post of many slides: it grows, then keeps spares.
+    await start(12);
+    const twelve = await thumbs();
+    // More than the post can ever hold beside the twelve it has.
+    const more = await pickVia(photos.slice(12, 36), /kept as spare/);
+    const grown = await thumbs();
+    const set = await spare();
+    const [filled, places] = (await add().locator('em').innerText()).split('/').map(Number);
+    t('AC7 fewer free places than picked: they fill and the rest is spare', twelve.every((x) => grown.includes(x)) && filled === places && set > 0 && set === 36 - filled, `${filled}/${places}, ${set} spare`);
+    t('AC7 the line says how many did not fit', more.said);
+    t('AC7 the full tile is not an add button (with spares)', !/add/i.test(await add().innerText()) && !(await add().locator('svg').count()), (await add().innerText()).replace(/\n/g, ' '));
+    await shot('full-spare');
+    await pickVia(photos.slice(36, 38));
+    t('AC6 a full post that keeps spares: the new ones become spare', (await spare()) === set + 2, `${await spare()}`);
+    t('AC6 and replaces nothing there', kept(grown, await thumbs()));
+
+    // A Creator draft that keeps no spares (the Offer Reel) goes through the same code. Its draft is made through the dev server.
+    await page.evaluate(() => (localStorage.setItem('postique.dev.creator', '1'), localStorage.setItem('postique.homeSide', 'creator')));
+    await page.goto(URL_);
+    await pause(1500);
+    await page.evaluate(async (src) => {
+      const { createCreatorDraft } = await import('/src/creator/draft.ts');
+      const ph = await Promise.all(src.map(async (u) => ({ blob: await (await fetch(u)).blob(), ow: 3000, oh: 4000 })));
+      await createCreatorDraft({ job: 'cr-reel', fmt: 'reel916', photos: ph });
+    }, photos.slice(0, 2).map((p) => '/samples/full/' + p.split('/').pop()));
+    await page.reload();
+    await page.locator('.dr .dc:not(.broken) .dc-open').first().click();
+    await page.waitForSelector('.editor.v2 .a-sheet');
+    await pause(2000);
+    /** The photo file in each spot of the newest draft. */
+    const raw = async () => {
+      await pause(2500);
+      const top = (await readDb(page)).drafts.sort((a, b) => b.updated - a.updated)[0];
+      return (typeof top.json === 'string' ? JSON.parse(top.json) : top.json).raw.map((r) => (r ? JSON.stringify(r) : ''));
+    };
+    const input = page.locator('input[type=file][multiple]:not([data-start-photos])').first();
+    await input.setInputFiles(photos.slice(2, 40));
+    const full = await raw();
+    t('AC7 Creator: the free places fill', full.every(Boolean), `${full.filter(Boolean).length}/${full.length}`);
+    await input.setInputFiles(photos.slice(40, 42));
+    const said = await sees(/Tap a photo, then Replace/);
+    t('AC6 Creator: a full draft says so and replaces nothing', said && (await raw()).join() === full.join(), `${said}`);
   }
   t('no page errors', !errors.length, errors[0]?.slice(0, 120));
   await close();

@@ -336,6 +336,11 @@ export const V2S = {
     resize: 'Resize panel',
     replay: 'Replay',
     spare: (n: number) => `${n} spare`,
+    full: 'Full',
+    postFull: 'Post is full. Tap a photo, then Replace.',
+    leftOut: (n: number) => `Post is full: ${n} left out.`,
+    keptSpare: (n: number) => `${n} did not fit: kept as spare.`,
+    spareAndOut: (k: number, n: number) => `${k} kept as spare, ${n} left out.`,
     rmEnds: "The cover and the last slide can't be removed",
     prev: 'Previous box',
     next: 'Next box',
@@ -389,6 +394,11 @@ export const V2S = {
     resize: 'पैनल का आकार',
     replay: 'फिर चलाएँ',
     spare: (n: number) => `${n} अलग`,
+    full: 'भर गई',
+    postFull: 'पोस्ट भरी है। फ़ोटो पर टैप करें, फिर ‘बदलें’।',
+    leftOut: (n: number) => `पोस्ट भर गई: ${n} फ़ोटो छूट गईं।`,
+    keptSpare: (n: number) => `${n} फ़ोटो जगह न होने से अलग रखीं।`,
+    spareAndOut: (k: number, n: number) => `${k} अलग रखीं, ${n} छूट गईं।`,
     rmEnds: 'पहली और आख़िरी स्लाइड हटाई नहीं जा सकतीं',
     prev: 'पिछला बॉक्स',
     next: 'अगला बॉक्स',
@@ -725,6 +735,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const order = useMemo(() => (seqOn ? [...slotMap(d.tpl, d.seq!).reading, ...(back < 0 ? [] : [back])] : Array.from({ length: shown }, (_, i) => i)), [seqOn, d.tpl, d.seq, shown, back]);
   /** Which word set new slides take: Hinglish while the post is on it, Hindi when the cover is in Devanagari, else English. */
   const wordSet = (x: Draft) => setOf(x, copySetOf(x.tpl, x.text, layoutOf(x.tpl, x.grid?.layout), x.seq) === 'hinglish');
+  /** No free place and no slide left to add one: the Add tiles say "Full". A post that keeps spares still takes photos there. */
+  const postFull = userCount > 0 && (seqOn ? !emptySpots(d) && !growFor(d, 1, wordSet(d)).added : d.raw.slice(0, cap).every(Boolean));
+  const pickMore = () => (postFull && !seqOn ? (haptic(), swpToast(t2.postFull)) : multiRef.current?.click());
   // Anything keyed by photo spot (busy shimmers, the soft-photo note) means something else once slides come or go.
   const clearSlotState = () => {
     setBusy([]);
@@ -887,17 +900,14 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         set((x) => growFor(x, Math.min(files.length, maxSlots(x)), wordSet(x)).d);
       }
     }
-    // Photos beyond the spots the post can offer are kept as "Not in your post", never laid over a photo already placed.
-    const list = files.slice(0, seqOn ? maxSlots(at) : cap);
-    if (d.creator && !ownPhotosOnly(d.creator.job)) void rememberCreatorPhotos(list); // Creator Recent (the kit store), best effort
+    // Add fills free places only, never over a photo already placed. A variable-slide post keeps the rest as "Not in your post";
+    // any other post takes what fits and says so.
     const reading = seqOn ? slotMap(at.tpl, at.seq!).reading : d.raw.map((_, i) => i).filter((i) => i < cap);
-    // A post whose pages hold no photo (Tips: one avatar) has a fixed set of spots: a new pick replaces them in order, and the photo it
-    // replaces is kept as spare. Otherwise a variable-slide pick fills empty spots only, and the rest waits as spare.
-    const fixedSpots = !!d.tpl.seq && d.tpl.seq.body.every((b) => !b.slots);
-    const fill = (rd: number[], raw: (Img | null)[]) => {
-      const empty = rd.filter((i) => !raw[i]);
-      return seqOn && !fixedSpots ? empty.slice(0, list.length) : [...empty, ...rd.filter((i) => !empty.includes(i))].slice(0, list.length);
-    };
+    const free = reading.filter((i) => !at.raw[i]).length;
+    if (!seqOn && !free) return swpToast(t2.postFull);
+    const list = files.slice(0, seqOn ? maxSlots(at) : free);
+    if (d.creator && !ownPhotosOnly(d.creator.job)) void rememberCreatorPhotos(list); // Creator Recent (the kit store), best effort
+    const fill = (rd: number[], raw: (Img | null)[]) => rd.filter((i) => !raw[i]).slice(0, list.length);
     setBusy(fill(reading, at.raw));
     if (d.creator) setWant(fill(reading, at.raw)[0] ?? null);
     setLoadError(false);
@@ -913,20 +923,22 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         // Slides may have come or gone while the photos were opening: work the spots out again from the draft as it is now.
         const targets = fill(x.seq ? slotMap(x.tpl, x.seq).reading : reading, x.raw);
         const rest: Spare[] = [];
-        const replaced: number[] = [];
         imgs.forEach((img, k) => {
           if (!img) return;
           const slot = targets[k];
           if (slot !== undefined && slot < raw.length) {
-            if (seqOn && raw[slot]) rest.push({ img: raw[slot]!, crop: crop[slot] ?? 'auto' });
-            if (raw[slot]) replaced.push(slot);
             raw[slot] = img;
             crop[slot] = freshCrop(x);
           } else if (seqOn) rest.push({ img, crop: 'auto' });
         });
-        return hold(applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) }), ...replaced);
+        return hold(applyAuto({ ...x, raw, crop, ...(rest.length ? { spare: [...(x.spare ?? []), ...rest] } : {}) }));
       });
-      if (added.length) offerUndo(s.slidesAdded(added.length));
+      // What did not fit, in one line.
+      const kept = seqOn ? Math.max(0, list.length - free) : 0;
+      const out = files.length - list.length;
+      const line = out ? (kept ? t2.spareAndOut(kept, out) : t2.leftOut(out)) : kept ? t2.keptSpare(kept) : '';
+      if (added.length) offerUndo(line || s.slidesAdded(added.length));
+      else if (line) swpToast(line);
     } finally {
       setBusy([]);
     }
@@ -2662,9 +2674,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
             <span className="h-sep" />
           </>
         )}
-        <button className="h-add" onClick={() => multiRef.current?.click()}>
-          <Ico n="plus" />
-          <span>{t2.add}</span>
+        <button className={'h-add' + (postFull ? ' full' : '')} onClick={pickMore}>
+          {!postFull && <Ico n="plus" />}
+          <span>{postFull ? t2.full : t2.add}</span>
           {/* The header's own two numbers (and the tray's spots), not the most the design could ever take. */}
           {userCount > 0 && <em>{d.creator ? `${Math.min(userCount, cap)}/${cap}` : `${filledCounted}/${counted}`}</em>}
         </button>
@@ -3232,9 +3244,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
             );
           });
         })()}
-        <button className="pg-add" onClick={() => multiRef.current?.click()}>
-          <Ico n="plus" />
-          <span>{t2.add2}</span>
+        <button className={'pg-add' + (postFull ? ' full' : '')} onClick={pickMore}>
+          {!postFull && <Ico n="plus" />}
+          <span>{postFull ? t2.full : t2.add2}</span>
         </button>
       </div>
       {!(sel !== null && d.raw[sel]) && userCount === 0 && <p className="hint pg-hint">{t2.sampleOnly}</p>}
