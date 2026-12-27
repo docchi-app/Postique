@@ -56,7 +56,7 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     await page.screenshot({ path: tag('flashcut-preview') });
     await page.locator('.pv-actions .primary').tap();
     await anyway(page);
-    await page.waitForSelector('.kind-sub');
+    await page.waitForSelector('.sheet .result video', { timeout: 120000 }); // the sheet starts by itself
     await page.waitForTimeout(700);
     await page.screenshot({ path: tag('flashcut-save-sheet-long') });
     await L.close();
