@@ -48,19 +48,14 @@ async function withApp(fn) {
   }
 }
 
-/** A post with `n` photos on the first card, with the Save sheet open. */
+/** A post with `n` photos on the first card, in the preview. "Save to phone" there opens the Save sheet, which starts by itself. */
 async function toSheet(page, n, card = 0) {
   await openCard(page, card);
   await addPhotos(page, n);
   await page.locator('.v2-top .v2-preview').click();
-  if (!(await page.locator('.sheet').count())) await page.locator('.pv-actions button.primary, .pv-actions button').last().click();
-  await page.locator('.sheet').waitFor();
+  await page.locator('.pv-actions').waitFor();
 }
-const make = (page) => page.locator('.sheet-body .primary.wide').click();
-const slidesOnly = async (page) => {
-  const v = page.locator('.sheet .kind.tick').nth(1);
-  if ((await v.count()) && (await v.getAttribute('aria-checked')) === 'true') await v.click();
-};
+const make = (page) => page.locator('.pv-actions button.primary').click();
 /** Lets go of what the sheet itself holds before counting. */
 const mark = (page) => page.evaluate(() => Object.assign(__qa, { on: true, bitmaps: [], canvases: [], calls: 0 }));
 
@@ -68,7 +63,6 @@ parts.bitmaps = async () => {
   for (const kind of ['slides', 'failing photo']) {
     await withApp(async (page) => {
       await toSheet(page, 4);
-      await slidesOnly(page);
       await page.waitForTimeout(800);
       await mark(page);
       if (kind === 'failing photo') await page.evaluate(() => (__qa.decode = async (n) => { if (n === 3) { __qa.broken = true; throw new Error('qa'); } }));
@@ -92,7 +86,8 @@ parts.cancel = async () => {
     await page.waitForFunction(() => window.__fail);
     await page.locator('.sheet .slow-path button').click();
     await page.evaluate(() => window.__fail());
-    await page.locator('.sheet-body .kinds').waitFor({ timeout: 20000 });
+    // Back to the start: the one button that begins again.
+    await page.locator('.sheet-body .primary.wide').waitFor({ timeout: 20000 });
     await page.waitForTimeout(600);
     const err = await page.locator('.sheet-body .warn').allInnerTexts();
     check('cancel: a photo that fails after Cancel shows no error', !err.length, err.join(' '));
@@ -104,6 +99,8 @@ parts.one = async () => {
     // Designs that leave empty slides out are the ones that can save very few images.
     const names = await page.evaluate(async () => (await import('/src/ui/homeSplit.ts')).SPLIT.personal.filter((c) => c.t.seq?.own).map((c) => c.name[0]));
     await toSheet(page, 1, names[0]);
+    await make(page);
+    await page.locator('.sheet .result').waitFor({ timeout: 120000 });
     const text = await page.locator('.sheet').innerText();
     check('one: the Save sheet never says "1 images"', !/(^|\D)1 images/.test(text), (text.match(/\d+ images?/g) || []).join(', '));
   });
@@ -204,7 +201,6 @@ parts.silent = async () => {
       await page.locator('.ms-use:visible').first().click();
       await page.waitForTimeout(1500);
       await page.locator('.v2-top .v2-preview').click();
-      if (!(await page.locator('.sheet').count())) await page.locator('.pv-actions button.primary, .pv-actions button').last().click();
       await make(page);
       await page.locator('.sheet .silent-copy button').waitFor({ timeout: 250000 });
       // The copy has no sound, so it is made the normal way (the slow path looks at Cancel once more by itself, which would hide what is tested here).
