@@ -44,7 +44,7 @@ type Props = {
   s: Strings;
   strings: { title: string; close: string; save: string; share: string; replay: string; frame: string };
   onClose: () => void;
-  onExport: () => void;
+  onExport: (how: 'save' | 'share') => void;
 };
 
 export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, music, s, strings: t, onClose, onExport }: Props) {
@@ -64,7 +64,7 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
   const ms = mr();
   const startSound = sound.start;
   // The Save sheet opens over this screen: the song stops, so it does not play through the export.
-  const saveNow = () => (sound.stop(), onExport());
+  const saveNow = (how: 'save' | 'share') => (sound.stop(), onExport(how));
   const canPlay = !!music && music.state === 'ready' && !!music.m && music.m.vol > 0;
   useEffect(() => {
     if (canPlay) void startSound();
@@ -143,10 +143,10 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
         </div>
       )}
       <footer className="pv-actions">
-        <button className="primary wide" onClick={saveNow}>
+        <button className="primary wide" onClick={() => saveNow('save')}>
           {t.save}
         </button>
-        <button className="chip wide" onClick={saveNow}>
+        <button className="chip wide" onClick={() => saveNow('share')}>
           {t.share}
         </button>
       </footer>
