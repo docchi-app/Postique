@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-27 02:20 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
+Updated 2026-12-27 18:55 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS.
 
 ## Live on main
 **R1 released 22 Dec ~18:05 IST, main 28907b45** (Creator, transitions, music lengths, 4 new templates, round 5). CI judged on the same app code: transcode passed on b8f848be, smoke on 48359b1e (superset), video and ota on 38755342 (superset); the emulator jobs hung on the re-run. Still owed: Hindi native read.
@@ -23,10 +23,11 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 - Out all day, known and small: at 3 slides only the cover photo is left; two photos touch at a join at 8 and 10 slides; a title can cover the body of somebody low on the left; a slice may move by ~3 % of the photo when the same draft opens its photos at another size (nobody gets cut). Figures are looked for on the editor's 1280 px copy, kept per photo.
 
 ## Running now (27 Dec; owner: "Start with next things what's in the list??")
-Four builders, all Sonnet at high effort, all from main 85f10857, each on its own branch:
+The four builders (Sonnet, high effort) are done; each branch below:
 - `design/weak-a` @ 7e5c769: DONE. d-two-cities-d, d-window-seat-c, d-sea-line-b. Pictures of all five (weak-a and weak-b) sent to the owner 27 Dec, waiting for yes or no per design. At release: old ids to retired.ts, release lists; pages.test.mjs is 7/7 with weak-a's three old ids retired. Known: these copies fail the judge's Lookalike against their own old versions; window-seat-c also fails "crosses a join" and "same outline" on purpose (windows stay inside their slides).
 - `design/weak-b` @ 1b76f7cb: DONE, waits to be shown to the owner with weak-a. d-two-days-udaipur-b and d-just-one-photo-b, 4 photos, no repeats; pictures in qa/shots/weak-b/. At release: live.json, and pages.test.mjs P5 counts for 3/4/5 photos become 15/16/18 with these two.
-- `fix/editor-small`, session_01DKV8rgrWywc34NfHu3rVed (second builder; the first is done): keyboard on turning and "Put back" FIXED; "1 images" already right on main; "Remove words" not seen again so far. Left: the "Sample photos" badge over words, the last "Remove words" cases, 412 checks. Then a Review DA and one merge with `fix/photo-pan`.
+- `fix/editor-small` @ 8865973 DONE, builders archived: keyboard on turning or swapping, "Put back", a tap within 500 ms of the keyboard closing, and the "Sample photos" label (now in the header, on a phone in place of "0 of N photos" until the first photo) FIXED; "1 images" already right on main; "Remove words" half hidden could not be reproduced, no code change.
+- `fix/editor-join` @ 3a28b906 = editor-small + photo-pan. Review DA (Opus) at work: session_01DKV8rffuzDSwJsMKKPGcPy. Clean: one merge to main, watch Pages, touch-check and Android, tell the owner.
 - `fix/photo-pan` @ b7cd880d DONE, builder archived: no real bug in photo moving, only old checks (qa/photo-pan changed, no app code). For the review: `layout` no longer opens a carousel card; add one if any has Layout choices. Leftovers: features/open-list.md.
 - `release/five` (lead): weak-a and weak-b joined, old five retired, all lists updated. WAITS for the owner's yes. Red on purpose: T3 (arrange.test) and P5 (pages.test), because with 17-18 photos 3 carousels are offered instead of 4 and with 19-20 only 1 instead of 3 (new Udaipur holds 9 photos, old 14; new Just one photo 8, old 16). Not run yet: build, plain.mjs, retired.mjs, notify checks. `worker/first-seen.json` has the day of preparing: set it to the release day.
 The carousels go live only after the owner's yes with pictures (then the release lists and old ids to retired.ts). The bug fixes: Review DA, join, one merge, then tell the owner. After that: full app check as a first-time user.
