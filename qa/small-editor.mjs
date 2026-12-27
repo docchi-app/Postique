@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /*
  * Small faults, round 2, part A (features/small-fixes-2.md A1 to A4), with real touch,
- * and `x`: the small ✕ on a thumbnail.
- * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|undo (all five without a part)    W=360|412 (both without it)
+ * `x`: the small ✕ on a thumbnail, and `panel`: the sheet's own panel, not the hidden copy that measures the half height
+ * (no copy left behind; a tool starts at its first row; a pull on the body moves the sheet; the fade that says there is more).
+ * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|undo|panel (all six without a part)    W=360|412 (both without it)
  * The dev server is needed: the drafts are read through its modules.
  */
 import { launch, makeChecker, photos, URL_ } from './drafts-lib.mjs';
 
-const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'undo'];
+const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'undo', 'panel'];
 const { st, check } = makeChecker();
 const SIZES = [[360, 640], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
 const WORDS = 'Our own words';
@@ -338,6 +339,87 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     await tap(offer());
     await pause(1500);
     t('Undo brings a deleted draft back', (await cards()) === n, `${await cards()}/${n}`);
+  }
+
+  if (part === 'panel') {
+    /** The sheet's own panel: the hidden copy that measures the half height has panels of the same class. */
+    const panel = () => page.evaluate(() => {
+      const sh = document.querySelector('.a-sheet');
+      const sc = sh?.querySelector(':scope > .a-scroll');
+      return sc ? { top: Math.round(sc.scrollTop), over: sc.scrollHeight - sc.clientHeight, fade: sh.hasAttribute('data-more') } : null;
+    });
+    /** A finger on the panel, moved by `dy` and held still before it lifts; `mid` is read while it is down. */
+    const swipe = async (dy, mid) => {
+      const b = await page.locator('.a-sheet > .a-scroll').boundingBox();
+      const x = b.x + b.width / 2;
+      const y = dy < 0 ? b.y + b.height - 12 : b.y + 12;
+      await touch('touchStart', [[x, y]]);
+      for (let i = 1; i <= 10; i++) (await touch('touchMove', [[x, y + (dy * i) / 10]]), await pause(30));
+      await pause(200);
+      const seen = await mid?.();
+      await touch('touchEnd', []);
+      await pause(900);
+      return seen;
+    };
+    const sheetTop = () => page.evaluate(() => document.querySelector('.a-sheet')?.getBoundingClientRect().top ?? innerHeight);
+    /** A single post has the hidden copy, a carousel has none. */
+    const singleIds = ['photos', 'words', 'look', 'colour', 'type'];
+    for (const [kind, card, ids] of [['single post', 'Photo dump story', singleIds], ['carousel', 'Till the lights came on', singleIds.filter((x) => x !== 'colour')]]) {
+      await page.goto(URL_);
+      await page.waitForSelector('.grid .card');
+      await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: card }) }).first().click();
+      await page.waitForSelector('.editor.v2 .a-sheet');
+      await pause(2500);
+      const left = await page.locator('.a-ghost').count();
+      t(`${kind}: no hidden copy left 2.5 s after opening`, !left, `${left} left`);
+      const tool = async (id) => {
+        await tap(page.locator('.v2-bar .v2-tool').nth(ids.indexOf(id)));
+        await pause(900);
+        const on = await page.locator('.a-sheet').getAttribute('data-tool');
+        if (on !== id) throw new Error(`asked for ${id}, got ${on}`);
+      };
+      // (c) The fade at the bottom edge, with Words and Type at the half height.
+      let scrolling = 0;
+      for (const id of ['words', 'type']) {
+        await tool(id);
+        const p = await panel();
+        scrolling += p.over > 2;
+        t(`${kind}: (c) ${id} shows the fade exactly when there is more below`, p.fade === p.over > 2, `${p.over}px below, fade ${p.fade}`);
+      }
+      t(`${kind}: (c) Words and Type both have more below, so the fade was looked for`, scrolling === 2, `${scrolling} of 2`);
+      // (a) Scroll Type, then open Words: it starts at its first row.
+      await swipe(-90);
+      const was = await panel();
+      t(`${kind}: (a) a finger scrolls Type`, was.top > 0, `at ${was.top}px`);
+      await tool('words');
+      const now = await panel();
+      t(`${kind}: (a) Words then starts at its first row`, now.top === 0 && now.over > 2, `at ${now.top}px of ${now.over}`);
+      // (b) At the first row, a pull down on the body takes the sheet with it.
+      await page.locator('.a-sheet > .a-scroll').evaluate((e) => (e.scrollTop = 0));
+      await pause(300);
+      const from = await sheetTop();
+      const held = await swipe(150, sheetTop);
+      t(`${kind}: (b) a pull on the body moves the sheet`, held - from > 60, `moved ${Math.round(held - from)}px`);
+      const shut = !(await page.locator('.a-sheet').count());
+      t(`${kind}: (b) and closes it from the half height`, shut);
+    }
+    // The half height is measured again after a later change (here the width): the same as a post opened at that size.
+    const open = async () => {
+      await page.goto(URL_);
+      await page.waitForSelector('.grid .card');
+      await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: 'Photo dump story' }) }).first().click();
+      await page.waitForSelector('.editor.v2 .a-sheet');
+      await pause(2500);
+    };
+    const height = () => page.locator('.a-sheet').evaluate((e) => e.offsetHeight);
+    const [w2, h2] = w === 360 ? [412, 915] : [360, 640];
+    await open();
+    await page.setViewportSize({ width: w2, height: h2 });
+    await pause(2500);
+    const after = await height();
+    await open();
+    const fresh = await height();
+    t(`at ${w2} px wide the half height is measured again`, after === fresh, `${after}px, opened at that size ${fresh}px`);
   }
 
   t('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
