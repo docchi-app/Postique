@@ -3,12 +3,16 @@ import * as P from './ui.mjs';
 
 export async function run(check) {
   const shots = [];
+  // Where each card stands, read off the English home: titles are translated, the order is not.
+  const en = await P.open();
+  const at = {};
+  for (const [label, name] of Object.entries(P.CARD)) at[label] = await en.page.locator('.grid .card').evaluateAll((els, name) => els.findIndex((e) => e.innerText.split('\n').includes(name)), name);
+  await en.close();
   for (const [lang, w, h] of [['en', 390, 844], ['hi', 390, 844], ['hi', 360, 800]]) {
     for (const label of ['story', 'carousel', 'reel']) {
       const s = await P.open({ lang });
       await s.page.setViewportSize({ width: w, height: h });
-      // By title: the same in both languages.
-      await P.homeCard(s.page, P.CARD[label]).click();
+      await s.page.locator('.grid .card').nth(at[label]).click();
       await s.page.waitForSelector('.v2-bar');
       await P.sleep(800);
       await P.U.addPhotosFrom(s.page, 6);

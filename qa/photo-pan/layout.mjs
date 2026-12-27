@@ -3,8 +3,8 @@ import * as P from './ui.mjs';
 
 export async function run(check) {
   // Home cards whose design has Layout choices.
-  for (const [kind, cardAt] of (process.env.CARDS || 'carousel:16,carousel:18,story:25,story:28').split(',').map((v) => v.split(':'))) {
-    P.CARD[kind] = +cardAt;
+  for (const [kind, cardAt] of (process.env.CARDS || 'story:Photo dump story,festive:Festive card').split(',').map((v) => v.split(':'))) {
+    P.CARD[kind] = cardAt;
     const s = await P.open({ reduce: true });
     const { page } = s;
     const files = [];
