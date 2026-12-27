@@ -23,6 +23,7 @@ import { type CountWarn, countWarnings, defaultSeq, groundAt, seqFields, seqRang
 import { addSlide, canAdd, canRemove, countedSpots, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
+import { samePage, savedView } from './savedPhotos';
 import { boundsOf, canPlace, carryPlaces, clampBox, clampTurned, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, roomAlong, sizeNow, sizeRange, slidesOfKey, snapBox, snapTurn, turnBy, turned, unturn, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
@@ -3455,6 +3456,19 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     saveSafe(true, id as SafePreset);
   };
   useBack(previewOpen, () => setPreviewOpen(false));
+  // The preview shows what would be saved (savedPhotos.ts): no "+" boxes, and no slide that is left out of the files. Where
+  // slides are left out its page numbers are its own, so it keeps its own page while it is open.
+  const saved = useMemo(() => (previewOpen ? savedView(d, filtered) : null), [previewOpen, d, filtered]);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!previewOpen) setSavedAt(null);
+  }, [previewOpen]);
+  const savedPages = saved && carousel ? inputPages({ template: saved.d.tpl, grid: saved.d.grid, seq: saved.d.seq, text: saved.d.text }) : pages;
+  const savedSlide = saved && carousel ? Math.min(savedPages - 1, savedAt ?? samePage(d, saved.d, slide)) : slide;
+  const goSaved = (i: number) => {
+    if (saved) setSavedAt(i);
+    go(saved ? samePage(saved.d, d, i) : i);
+  };
   // Reviewing photos from the Save sheet closes the preview too.
   useEffect(() => {
     if (reviewKey) setPreviewOpen(false);
@@ -3588,13 +3602,13 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       {musicOn && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
       {previewOpen && (
         <Preview
-          input={{ ...draftInput(d, true), photos: previewPhotos, watermark: d.watermark, reel: reelOf(d, mctx.beat) }}
+          input={{ ...(saved ? draftInput(saved.d) : draftInput(d, true)), photos: saved?.photos ?? previewPhotos, watermark: d.watermark, reel: reelOf(d, mctx.beat) }}
           music={d.tpl.beat ? mctx : undefined}
           ar={carousel ? sv.w / sv.h : frameAr}
           carousel={carousel}
-          pages={pages}
-          slide={slide}
-          onSlide={go}
+          pages={savedPages}
+          slide={savedSlide}
+          onSlide={goSaved}
           profile={profile}
           formats={previewFormats}
           overlay={safeOn ? <SafeOverlay preset={safePreset} boxes={lint} s={s} /> : undefined}
