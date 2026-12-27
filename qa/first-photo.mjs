@@ -53,11 +53,18 @@ for (const [w, h] of SIZES) {
     await drag([[x + 70 * d, y]], [[x - 70 * d, y]]);
     return (await slide()) !== was;
   };
-  /** What the photo shows, well inside its outline. */
+  /** What the photo shows. The outline is kept out of it: on a small screen it is within the 100px. */
   const look = async () => {
     const [x, y] = await mid();
-    return (await page.screenshot({ clip: { x: x - 50, y: y - 50, width: 100, height: 100 } })).toString('base64');
+    return (await page.screenshot({ clip: { x: x - 50, y: y - 50, width: 100, height: 100 }, style: '.pick-ring { visibility: hidden }' })).toString('base64');
   };
+  /** Where the outline is, on the screen; null without one. */
+  const ringBox = () => page.evaluate(() => {
+    const p = document.querySelector('.pick-ring path');
+    if (!p?.getAttribute('d')) return null;
+    const r = p.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+  });
   /** Home's "Start with your photos". */
   const start = async (n) => {
     await page.goto(URL_);
@@ -108,11 +115,24 @@ for (const [w, h] of SIZES) {
       await tap(s.x + 3, s.y + 6);
     });
     await outside('a tap on the paper', async () => {
-      const b = await box();
-      await tap(b.x + 4, b.y + 4);
+      // The part of the picture that shows (a small screen crops it): halfway from its top to the photo.
+      const v = await page.locator('.v2-prev').boundingBox();
+      const r = await ringBox();
+      const [x, y] = [(r.left + r.right) / 2, (v.y + r.top) / 2];
+      t('the tap on the paper is on the picture, clear of the photo', r.top - v.y > 16 && (await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.live'), [x, y])));
+      await tap(x, y);
     });
     await outside('Back', () => page.goBack());
     t('AC2 Back stays in the editor', (await page.locator('.editor.v2').count()) === 1);
+
+    // The next slide's photo peeks in at the right: a tap there takes the pick over.
+    await goSlide(1);
+    await pick();
+    const one = await ringBox();
+    const v = await page.locator('.v2-prev').boundingBox();
+    await tap(v.x + v.width - 20, (one.top + one.bottom) / 2);
+    const other = await ringBox();
+    t('AC2 a tap on another photo picks that one and lets the first go', !!other && other.left > one.right && (await slide()) === 1);
 
     await goSlide(1);
     await pick();
