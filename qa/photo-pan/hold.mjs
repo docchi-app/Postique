@@ -49,7 +49,8 @@ export async function run(check) {
     // Somewhere on the card that is not the picked photo: a hold or swipe there is not a drag of it.
     await P.sleep(900);
     c = await P.card(page);
-    const off = [c.x + c.width * 0.5, c.y + c.height * +(process.env.OFF || 0.85)];
+    // The carousel card has its full-width photo along the bottom: the bare paper is above the title.
+    const off = [c.x + c.width * 0.5, c.y + c.height * (kind === 'carousel' ? 0.12 : 0.85)];
     check(`${kind}: the point off the photo is on the post`, await page.evaluate((o) => document.elementFromPoint(...o)?.tagName === 'CANVAS', off), off.map(Math.round).join(' '));
     const h1 = await hold(off);
     check(`${kind}, one picked: hold off the photo shows the original`, h1.ok, say(h1));

@@ -2,8 +2,10 @@
 /*
  * Checks for drag and zoom of a photo in its frame (basic editing, slice 2). Runs in parts, about a minute each:
  *   node qa/photo-pan.mjs pixels <baseDir>   every template, this tree against a checkout of the commit before the feature
- *   node qa/photo-pan.mjs sheet|strip|limits|outputs|follow|join|hold|layout|perf|misc   the editor, on the built app:
+ *   node qa/photo-pan.mjs limits carousel|story|reel|creator    one kind a run: all four together take over 500 s
+ *   node qa/photo-pan.mjs sheet|strip|outputs|follow|join|hold|layout|perf|misc   the editor, on the built app:
  *     npx vite build && npx vite preview --port 4173      (SHOTS=<dir> for the pictures)
+ *     outputs, follow, hold, layout and limits also open a Creator post through /src: use a dev server, URL=http://localhost:5173
  */
 import fs from 'node:fs';
 import path from 'node:path';

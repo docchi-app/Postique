@@ -23,7 +23,7 @@ const full = (page) =>
   });
 
 export async function run(check) {
-  for (const kind of (process.env.KIND || 'carousel,story,reel,creator').split(',')) {
+  for (const kind of (process.argv[3] || 'carousel,story,reel,creator').split(',')) {
     for (const [shape, w, h] of [['wide', 1600, 1000], ['tall', 1000, 1600]]) {
       if (kind === 'creator' && shape === 'tall') continue;
       const s = await P.open({ reduce: true });

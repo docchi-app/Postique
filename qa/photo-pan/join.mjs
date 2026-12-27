@@ -92,7 +92,7 @@ export async function run(check) {
   const s = await P.open({ reduce: true });
   const { page } = s;
   const files = [];
-  for (let i = 0; i < +(process.env.PHOTOS || 14); i++) files.push(await photo(page, `${P.SC}/j${i}.jpg`, i));
+  for (let i = 0; i < +(process.env.PHOTOS || 15); i++) files.push(await photo(page, `${P.SC}/j${i}.jpg`, i));
   await P.U.goHome(page, P.BASE);
   await page.locator('.grid .card', { hasText: process.env.CARD_NAME || 'Prints on photos' }).first().click();
   await page.waitForSelector('.v2-bar', { timeout: 15000 });
