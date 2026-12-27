@@ -83,17 +83,25 @@ peak.heap = peak.rss = 0;
 // Editor v2: the Save sheet is reached through Preview (header pill, then "Save to phone").
 await page.locator('.v2-top .v2-preview').click();
 await page.waitForTimeout(600);
+// The sheet starts by itself and saves what it makes, so the downloads are caught from before the tap.
+const saved = [];
+page.on('download', async (d) => {
+  const f = path.join(keep || '/tmp', d.suggestedFilename());
+  await d.saveAs(f);
+  saved.push(f);
+});
+const t0 = Date.now();
 await page.locator('.pv-actions .primary').click();
 await anyway(page);
 await page.waitForTimeout(800);
-if (videoStr === '0') {
-  // slides only: untick the swipe video
-  const vid = page.locator('.kind.tick', { hasText: /Swipe video/i });
-  if ((await vid.count()) && (await vid.getAttribute('aria-checked')) === 'true') await vid.click();
+const done = () => page.locator('.sheet h2', { hasText: /^(Ready|Downloaded)$/ }).waitFor({ timeout: 600000 });
+await done();
+if (videoStr !== '0') {
+  // the swipe video as well as the slides
+  await page.locator('.sheet .video-too').click();
+  await page.locator('.sheet video').waitFor({ timeout: 600000 });
+  await done();
 }
-const t0 = Date.now();
-await page.getByRole('button', { name: /^Make \d+ files?$|^Make it$/ }).click();
-await page.locator('.sheet h2', { hasText: /^Ready$/ }).waitFor({ timeout: 600000 });
 const took = (Date.now() - t0) / 1000;
 await page.waitForTimeout(500);
 console.log(`saving: ${took.toFixed(1)} s; peak JS heap ${peak.heap.toFixed(0)} MB, peak renderer ${peak.rss.toFixed(0)} MB`);
@@ -106,19 +114,8 @@ const made = await page.evaluate(async () => {
 console.log(`sheet shows ${made.length} previews`);
 const names = await page.evaluate(() => [...document.querySelectorAll('.sheet [download], .sheet a')].map((a) => a.getAttribute('download') || a.textContent));
 if (names.length) console.log('files:', names.join(', '));
-// Download them all to see the names and sizes.
-const saved = [];
-page.on('download', async (d) => {
-  const f = path.join(keep || '/tmp', d.suggestedFilename());
-  await d.saveAs(f);
-  saved.push(f);
-});
-// Scoped to the Save sheet: the Preview behind it has its own "Save to phone" button.
-const saveBtn = page.getByRole('dialog', { name: 'Save and share' }).getByRole('button', { name: /^(Save|Download)/ }).first();
-if (await saveBtn.count()) {
-  await saveBtn.click();
-  await page.waitForTimeout(350 * (slides + 3));
-}
+// All of them were downloaded by the sheet itself: their names and sizes.
+await page.waitForTimeout(350 * (slides + 3));
 saved.sort();
 for (const f of saved) {
   let extra = '';

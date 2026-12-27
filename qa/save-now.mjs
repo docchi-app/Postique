@@ -5,6 +5,7 @@
  *   W=360|412 (screen width)   SHOTS=1 (390x844 pictures into qa/shots/save-now/)
  */
 import './shell-on.mjs';
+import { anyway } from './anyway.mjs';
 import { addPhotos, launch, makeChecker, openCard } from './drafts-lib.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:5173';
@@ -286,6 +287,33 @@ parts.fail = () =>
     await page.getByRole('button', { name: 'Try again' }).click();
     await saved(page);
     check('retry: saved', (await files(page)).length > 1);
+  });
+
+// A Reel draft (a design with a beat): the video is made by itself, no picture is offered, Cancel works. Reels are hidden on Home;
+// shell-on.mjs (above) shows them.
+parts.reel = () =>
+  withApp(async (page) => {
+    await openCard(page, 'Flash-cut');
+    await addPhotos(page, 5);
+    await page.waitForTimeout(600);
+    await page.locator('.v2-top .v2-preview').click();
+    await page.locator('.pv-actions').waitFor();
+    await hold(page);
+    await saveBtn(page).click();
+    await anyway(page);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await release(page);
+    await page.locator('.sheet-body .primary.wide').waitFor({ timeout: 60000 });
+    await page.waitForTimeout(1500);
+    check('reel: cancel while making: nothing saved', !(await files(page)).length);
+    check('reel: cancel while making: nothing alarming', !(await page.locator('.sheet .warn, .toast').count()));
+    await page.locator('.sheet-body .primary.wide').click();
+    await saved(page);
+    const f = await files(page);
+    check('reel: one video saved by itself, no picture', f.length === 1 && videos(f) === 1, f.join(', '));
+    check('reel: the result is the video, with no picture', (await page.locator('.sheet .result video').count()) === 1 && !(await page.locator('.sheet .result img').count()));
+    check('reel: no choice screen and no other kind offered', !(await page.locator('.sheet .kind, .sheet .video-too').count()));
+    await shot(page, 'reel');
   });
 
 const want = process.argv.slice(2);

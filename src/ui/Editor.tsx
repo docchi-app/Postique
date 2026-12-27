@@ -2975,7 +2975,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // The Items panel (strip + per-frame) is taller than one Look row: on Items the half fits Items, on the other tools it fits the Look rows (no empty band under either).
   const onItems = !!cr && tool === 'items';
   const fitDeps = [lang, !!layoutBody, fitCover, onItems];
-  useEffect(() => setMeasure(true), fitDeps); // eslint-disable-line react-hooks/exhaustive-deps
+  // A layout effect, ahead of the measuring one: as a passive effect it asked again on mount before React had rendered the measure's `false`, so
+  // the state never changed, the copy stayed in the sheet for good and no later ask (fonts, width) measured again.
+  useLayoutEffect(() => setMeasure(true), fitDeps); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let w = window.innerWidth;
     const again = () => window.innerWidth !== w && ((w = window.innerWidth), setMeasure(true)); // a keyboard changes the height, not the width
@@ -3082,7 +3084,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // A tool starts at its first row: the body is one element for every tool, so it kept the last tool's scrollTop and the new tool's first row sat cut under
   // the sheet title. (A detent change keeps the person's own scroll: the browser clamps it when the body no longer overflows.)
   useLayoutEffect(() => {
-    const sc = sheetRef.current?.querySelector<HTMLElement>('.a-scroll');
+    const sc = sheetRef.current?.querySelector<HTMLElement>(':scope > .a-scroll'); // not the measuring copy's
     if (sc) sc.scrollTop = 0;
   }, [tool, open, howOpen]);
   // Pulling the body down while it is scrolled to the top (mostly vertical) drags the sheet too. All listeners are passive: a non-passive touchmove
@@ -3090,7 +3092,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // Nothing needs preventDefault: at scrollTop 0 a downward pull scrolls nothing (.a-scroll has overscroll-behavior-y: none: no glow, no chain),
   // and while the sheet is being dragged the body is frozen with overflow hidden so a drag back up cannot scroll it too.
   useEffect(() => {
-    const sc = sheetRef.current?.querySelector<HTMLElement>('.a-scroll');
+    const sc = sheetRef.current?.querySelector<HTMLElement>(':scope > .a-scroll'); // not the measuring copy's
     if (!sc) return;
     let t0: { x: number; y: number } | null = null;
     let on = false;
@@ -3131,7 +3133,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // A body that scrolls inside the half sheet fades out at its bottom edge while there is more below (the cue Type, Words and a Reel's Look rely on).
   useEffect(() => {
     const el = sheetRef.current;
-    const sc = el?.querySelector<HTMLElement>('.a-scroll');
+    const sc = el?.querySelector<HTMLElement>(':scope > .a-scroll');
     if (!el || !sc || !open || desktop) return;
     const mark = () => (sc.scrollHeight - sc.clientHeight - sc.scrollTop > 2 ? el.setAttribute('data-more', '') : el.removeAttribute('data-more'));
     mark();

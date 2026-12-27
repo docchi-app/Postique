@@ -354,15 +354,14 @@ for (const [w, h, lang] of [[360, 640, 'en'], [412, 915, 'hi']]) {
   const save = async () => {
     await page.locator('.v2-preview').click();
     await pause(2500);
-    await page.getByRole('button', { name: 'Save to phone' }).click();
-    await anyway(page);
-    await pause(1500);
-    // The image (a video file is not the same byte for byte from one run to the next).
-    await page.locator('button:visible', { hasText: 'Image' }).first().click();
-    await page.getByRole('button', { name: 'Make it' }).click();
-    const down = page.getByRole('button', { name: 'Download', exact: true });
-    await down.waitFor({ timeout: 60000 });
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), down.click()]);
+    // The save starts by itself and downloads by itself (the picture: this design has no beat, so no video is made).
+    const [dl] = await Promise.all([
+      page.waitForEvent('download', { timeout: 60000 }),
+      (async () => {
+        await page.getByRole('button', { name: 'Save to phone' }).click();
+        await anyway(page);
+      })(),
+    ]);
     const file = [dl.suggestedFilename(), fs.readFileSync(await dl.path())];
     await pause(800);
     return file;
