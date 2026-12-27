@@ -215,6 +215,97 @@ async function sheetShot(name, shots) {
   }
 }
 
+/* ── F5: words that are cut or made smaller are said so; a full box says so ──────────────────────────────────────── */
+
+const CUT = 'Too long: end is cut off';
+const SMALLER = 'Made smaller to fit';
+const LONG = 'Goa trip with the whole gang and more ok'; // 40 letters
+/** Card, field, then [what is typed, the note under the box]. */
+const WORDS = [
+  { id: 'd-just-one-photo', side: 'personal', key: 'title', say: [['Goa', ''], ['Goa trip with the gang', SMALLER], [LONG, CUT], ['Goa', '']], shot: 'words-cut' },
+  { id: 'd-sold-by-noon', side: 'creator', key: 'title', say: [['Goa', ''], ['Goa trip with the gang', SMALLER], [LONG, CUT]] },
+  // a fixed number of letters in the header, with no "…"
+  { id: 'w1-birthday', side: 'personal', key: 'handle', say: [['asha', ''], [LONG, CUT]] },
+  // spaced letters: they shrink and all stay
+  { id: 'd-window-seat-b', side: 'personal', key: 'title', say: [['GOA', ''], [LONG, SMALLER]] },
+];
+
+/** The Words tool with the box of `key` focused and the screen as short as with a keyboard. */
+async function typeIn(page, key) {
+  await page.locator('.v2-bar .v2-tool', { hasText: /Words|शब्द/ }).click();
+  await pause(page, 600);
+  const box = page.locator(`.a-sheet [data-key="${key}"]`);
+  await box.focus();
+  await page.setViewportSize({ width: W, height: 500 });
+  await pause(page, 800);
+  return box;
+}
+
+const notes = (page) =>
+  page.evaluate(() => {
+    const text = (q) => document.querySelector(q)?.textContent ?? '';
+    return { line: text('.wstat'), full: text('.wfull') };
+  });
+
+parts.words = async () => {
+  for (const c of WORDS) {
+    await withApp(URL_, async (page) => {
+      await open(page, c.id, c.side);
+      await addPhotos(page, 3);
+      const box = await typeIn(page, c.key);
+      for (const [typed, want] of c.say) {
+        await box.fill(typed);
+        await pause(page, 800);
+        const got = await notes(page);
+        const said = got.line.split(' · ')[1] ?? '';
+        check(`${c.id}: ${typed.length} letters say "${want || 'nothing'}"`, /^Line \d+ of \d+/.test(got.line) && said === want, JSON.stringify(got.line));
+        check(`${c.id}: ${typed.length} letters, ${typed.length >= 40 ? 'the box is full and says so' : 'no full-box line'}`, got.full === (typed.length >= 40 ? 'No more room: 40 letters at most' : ''), JSON.stringify(got.full));
+        if (process.env.SHOTS && c.shot && want === CUT) {
+          fs.mkdirSync(shotDir, { recursive: true });
+          await page.screenshot({ path: path.join(shotDir, `${c.shot}-${W}.jpg`), type: 'jpeg', quality: 70 });
+        }
+      }
+      // keyboard put away: the full-box line stays with the box
+      await box.fill(LONG);
+      await page.evaluate(() => document.activeElement.blur());
+      await page.setViewportSize({ width: W, height: H });
+      await pause(page, 900);
+      const under = await page.locator(`.a-sheet label.field:has([data-key="${c.key}"]) .count-warn`).allTextContents();
+      check(`${c.id}: keyboard away, the full box still says so`, under.includes('No more room: 40 letters at most'), JSON.stringify(under));
+    });
+  }
+  // the box of 90 letters, and Hindi
+  await withApp(URL_, async (page) => {
+    await open(page, 'w3-threelights', 'personal');
+    await addPhotos(page, 3);
+    const box = await typeIn(page, 'c1');
+    await box.fill('mango '.repeat(15).slice(0, 89));
+    await pause(page, 800);
+    check('90-letter box: 89 letters, no full-box line', (await notes(page)).full === '');
+    await box.press('End');
+    await box.pressSequentially('abc');
+    await pause(page, 800);
+    const got = await notes(page);
+    check('90-letter box: stops at 90 and says so', (await box.inputValue()).length === 90 && got.full === 'No more room: 90 letters at most', JSON.stringify(got));
+  });
+  await withApp(URL_, async (page) => {
+    await page.evaluate(() => (localStorage.setItem('postique.dev.hindi', '1'), localStorage.setItem('postique.lang', 'hi')));
+    await page.reload();
+    await page.waitForSelector('.grid .card');
+    await page.evaluate(() => localStorage.setItem('postique.homeSide', 'personal'));
+    await page.reload();
+    await page.locator('.grid .card').first().waitFor();
+    const name = await page.evaluate(async () => (await import('/src/ui/homeSplit.ts')).SPLIT.personal.find((c) => c.t.id === 'd-just-one-photo').name[1]);
+    await openCard(page, name);
+    await addPhotos(page, 3);
+    const box = await typeIn(page, 'title');
+    await box.fill(LONG);
+    await pause(page, 800);
+    const got = await notes(page);
+    check('Hindi: the cut and the full box are said in Hindi', got.line.includes('बहुत लंबा: आख़िरी हिस्सा कटा') && got.full === 'जगह पूरी: ज़्यादा से ज़्यादा 40 अक्षर', JSON.stringify(got));
+  });
+};
+
 for (const p of only.length ? only : Object.keys(parts)) await parts[p]();
 console.log(`\n${st.bad ? st.bad + ' FAILED' : 'all passed'} of ${st.n} checks (width ${W})`);
 process.exit(st.bad ? 1 : 0);
