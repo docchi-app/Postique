@@ -282,11 +282,13 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       } finally {
         release(photos);
       }
+      // Cancel pressed while the last bit of the video was being finished: it is still a cancel, no copy is saved.
+      if (ac.signal.aborted) throw new CancelledError();
       const r = await downloadAll([{ ...o, name: o.name.replace(/(\.\w+)$/, '-silent$1') }], (p) => setSilent(0.85 + 0.15 * p));
-      toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
+      if (r === 'saved' || !ac.signal.aborted) toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
     } catch (e) {
-      // Cancelled by the person: nothing to say.
-      if (!(e instanceof CancelledError)) {
+      // Cancelled by the person: nothing to say, also when something else failed after Cancel.
+      if (!(ac.signal.aborted || e instanceof CancelledError)) {
         console.error(e);
         toast(e instanceof PhotoGone ? s.photoGone(e.file) : s.saveFailed);
       }

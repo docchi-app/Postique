@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /*
  * Small faults, saving and opening (docs/team/features/small-fixes-2.md B1-B4).
- *   URL=http://localhost:5173 node qa/small-save.mjs [bitmaps] [cancel] [one] [jump]     (dev server; default: all)
+ *   URL=http://localhost:5173 node qa/small-save.mjs [bitmaps] [cancel] [one] [jump] [silent]     (dev server; default: all)
  *   W=360|412 (screen width)
  */
 import './shell-on.mjs';
 import { addPhotos, launch, makeChecker, openCard } from './drafts-lib.mjs';
+import { installTranscodeStub } from './slowstub.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:5173';
 const W = Number(process.env.W || 360);
@@ -115,6 +116,13 @@ parts.jump = async () => {
     await page.waitForTimeout(2500);
     // Where Home's first button is in every frame from the first one that shows it.
     await page.addInitScript(() => {
+      // How often the whole drafts list is read.
+      const all = IDBObjectStore.prototype.getAll;
+      window.__reads = 0;
+      IDBObjectStore.prototype.getAll = function (...a) {
+        if (this.name === 'drafts') window.__reads++;
+        return all.apply(this, a);
+      };
       const seen = (window.__tops = []);
       const look = () => {
         const s = document.querySelector('.home .starts');
@@ -123,13 +131,107 @@ parts.jump = async () => {
       };
       requestAnimationFrame(look);
     });
-    await page.goto(URL_);
+    await page.reload();
     await page.waitForSelector('.home [data-draft]', { timeout: 20000 });
     await page.waitForTimeout(1500);
+    check('jump: there is no opening after a reload', await page.evaluate(() => !window.__pqOpening));
+    const { reads, dev } = await page.evaluate(() => ({ reads: window.__reads, dev: !!document.querySelector('script[src*="@vite/client"]') }));
+    // The dev server runs effects twice, which reads once more.
+    check('jump: the drafts list is read once at a start', reads === (dev ? 2 : 1), `${reads} reads${dev ? ', dev server' : ''}`);
     const tops = await page.evaluate(() => window.__tops);
     const move = Math.max(...tops) - Math.min(...tops);
     check('jump: Home does not move when the drafts arrive (reload)', tops.length > 0 && move === 0, `${move} px, first ${tops[0]}, last ${tops.at(-1)}`);
+
+    // A database that never answers: Home still comes, no later than the cap (300 ms) on top of what it takes today.
+    await page.addInitScript(() => {
+      const look = () => (document.querySelector('.home') ? (window.__shown ??= performance.now()) : requestAnimationFrame(look));
+      requestAnimationFrame(look);
+    });
+    const shown = async () => {
+      await page.reload();
+      await page.waitForFunction(() => window.__shown, null, { timeout: 15000 }).catch(() => {});
+      return page.evaluate(() => Math.round(window.__shown ?? -1));
+    };
+    const usual = await shown();
+    await page.addInitScript(() => (indexedDB.open = () => ((window.__hung = true), {})));
+    const hung = await shown();
+    const asked = await page.evaluate(() => !!window.__hung);
+    // 200 ms of room for the noise of one reload.
+    check('jump: a database that never answers still shows Home', asked && hung >= 0 && hung <= usual + 300 + 200, `${hung} ms, usual ${usual} ms`);
   });
+};
+
+/** A song as a WAV file (20 s, stereo, a click twice a second), for "My songs". */
+const wav = () => {
+  const RATE = 44100;
+  const n = RATE * 20;
+  const b = Buffer.alloc(44 + n * 4);
+  b.write('RIFF', 0), b.writeUInt32LE(36 + n * 4, 4), b.write('WAVEfmt ', 8), b.writeUInt32LE(16, 16), b.writeUInt16LE(1, 20), b.writeUInt16LE(2, 22);
+  b.writeUInt32LE(RATE, 24), b.writeUInt32LE(RATE * 4, 28), b.writeUInt16LE(4, 32), b.writeUInt16LE(16, 34), b.write('data', 36), b.writeUInt32LE(n * 4, 40);
+  for (let i = 0; i < n; i++) {
+    const v = Math.round(32767 * (0.2 * Math.sin((2 * Math.PI * 220 * i) / RATE) + ((i / RATE) % 0.5 < 0.003 ? 0.7 : 0)));
+    b.writeInt16LE(v, 44 + i * 4), b.writeInt16LE(v, 46 + i * 4);
+  }
+  return { name: 'qa-song.wav', mimeType: 'audio/wav', buffer: b };
+};
+
+// The silent copy. The test browser cannot encode sound, so the Reel with sound is made by the slow path with its stand-in transcoder (qa/slowstub.mjs,
+// needs ffmpeg and the dev server). The copy itself is then made the normal way.
+parts.silent = async () => {
+  for (const when of ['the video is being finished', 'a photo then fails']) {
+    const L = await launch({ w: W, h: W === 360 ? 800 : 915, dpr: 2, init: spy });
+    try {
+      const { page } = L;
+      await installTranscodeStub(page);
+      await page.addInitScript(() => {
+        const flush = VideoEncoder.prototype.flush;
+        VideoEncoder.prototype.flush = async function () {
+          await flush.call(this);
+          if (window.__hold) await new Promise((go) => (window.__go = go));
+        };
+      });
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto(`${URL_}/?vrung=b`);
+      await page.waitForSelector('.grid .card');
+      await openCard(page, 'Flash-cut Reel');
+      await addPhotos(page, 2);
+      await page.locator('.v2-bar .v2-tool', { hasText: 'Music' }).click();
+      await page.locator('.mu-add:visible, .mu-row .mu-btn:visible').first().click();
+      await page.getByRole('tab', { name: /My songs/ }).click();
+      await page.locator('input[type=file][accept*="audio"]').setInputFiles(wav());
+      await page.locator('button[aria-label*="qa-song"]:visible').first().click();
+      await page.locator('.ms-use:visible').first().click();
+      await page.waitForTimeout(1500);
+      await page.locator('.v2-top .v2-preview').click();
+      if (!(await page.locator('.sheet').count())) await page.locator('.pv-actions button.primary, .pv-actions button').last().click();
+      await make(page);
+      await page.locator('.sheet .silent-copy button').waitFor({ timeout: 250000 });
+      // The copy has no sound, so it is made the normal way (the slow path looks at Cancel once more by itself, which would hide what is tested here).
+      await page.evaluate(async (atEnd) => {
+        (await import('/src/engine/export.ts')).forceRung(null);
+        window.__pqTranscode = null;
+        if (atEnd) window.__hold = true;
+        else Object.assign(__qa, { on: true, decode: () => new Promise((_, no) => (window.__go = () => ((__qa.broken = true), no(new Error('qa'))))) });
+      }, when === 'the video is being finished');
+      await page.locator('.sheet .silent-copy button').click();
+      await page.waitForFunction(() => window.__go, null, { timeout: 120000 });
+      await page.locator('.sheet .progress ~ button.link, .sheet button.link', { hasText: 'Cancel' }).first().click();
+      const before = downloads;
+      await page.evaluate(() => window.__go());
+      await page.locator('.sheet .silent-copy button').waitFor({ timeout: 20000 });
+      // A message waits while the sheet is open: close it, then read what shows.
+      await page.waitForTimeout(600);
+      await page.locator('.sheet button', { hasText: '✕' }).first().click();
+      await page.locator('.sheet').waitFor({ state: 'detached', timeout: 5000 });
+      await page.waitForTimeout(900);
+      const toasts = await page.evaluate(() => [...document.querySelectorAll('body > [role=status]')].filter((t) => t.style.opacity !== '0').map((t) => t.textContent).filter(Boolean));
+      check(`silent copy: Cancel while ${when}: nothing saved`, downloads === before, `${downloads - before} downloads`);
+      check(`silent copy: Cancel while ${when}: nothing said`, !toasts.length, toasts.join(' | '));
+    } finally {
+      await L.close();
+    }
+  }
 };
 
 const only = process.argv.slice(2);

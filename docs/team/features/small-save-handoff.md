@@ -1,11 +1,9 @@
-# Small faults part B: handoff (builder stopped near its context limit)
-Branch `fix/small-save`. Check: `qa/small-save.mjs`.
-- B1, B2 done in `src/ui/ExportSheet.tsx`.
-- B2 silent copy: NOT changed. `silentCopy` does not look at Cancel between `exportVideo` and `downloadAll` (seen in the code).
-  The test browser saves the Reel without sound, so the "silent copy" button never shows. Its catch also still toasts a failure that follows Cancel.
+# Small faults part B: handoff
+Branch `fix/small-save`. Check: `qa/small-save.mjs` (dev server; part `silent` needs ffmpeg).
+- B1, B2 done in `src/ui/ExportSheet.tsx`, silent copy included. No file is written before its Cancel check (the video is in memory).
+  Left as is: Cancel pressed during the app's gallery save itself still saves (a failure then says nothing).
 - B3: not reproduced. The sheet says "1 image" already (commit 3fcbb175).
-- B4: NOT built. `node qa/small-save.mjs jump` is red: 142 px at 360 and 412, after a reload.
-  Cause: a cold start has the opening, which waits for the drafts (`src/brand/opening.ts`, `readDraftsEarly`). A reload or Back has no
-  opening (`index.html`, `op-skip`), so React draws Home before the list is read.
-  Idea, untried: in `src/main.tsx`, when there is no opening, call `readDraftsEarly()` once, next to the font wait, and render after both
-  (with a time cap). Call it once only: a second call reads twice. Measure "Home shown" first; it must not get later.
+- B4 (Home jumps 142 px after a reload): NOT shipped, `node qa/small-save.mjs jump` stays red on that one line. Lead to decide.
+  Tried: in `src/main.tsx`, when `!openingOn()`, wait for `readDraftsEarly()` (cap 300 ms) together with the font wait. Jump 0 px,
+  one read in a build, a hung database still shows Home. But "Home shown" with 5 drafts at 4x CPU, W=360, median of 7 reloads:
+  476→512, 456→529, 438→492 ms (limit: 50 ms later). The other cases were within it. The drafts row itself is on screen sooner (762→492).
