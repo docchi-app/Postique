@@ -43,3 +43,9 @@ Now presses "Save to phone" in the preview, then the other draft's reminder is t
 ## Not tested
 W=412 for job 1, swp-* and scroll-lock. The other parts of swp-late, scroll-lock's `ask` part (app build). Video files.
 The app's gallery save against the live code (job 1 is the browser download).
+
+## Lead's answer on scroll-lock.mjs:208 (27 Dec): OLD, depends on the machine's speed
+Built sites, first draft made, then Back. At normal speed live and new both land at 2814 and the tapped card sits 142 px lower than before
+(check green, 9/9 on both). With the CPU 3x or 6x slower live and new both land at 2956 and the card is exactly where it was (check red).
+So the red line is the better result for the person. The check should ask "is the tapped card where it was?", and Home should do that at
+every speed: on the open list, for later.
