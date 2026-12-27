@@ -50,11 +50,10 @@ const PARTS = {
     await openCard(page, 'Solo cover');
     await addPhotos(page, 1);
     await page.click('.v2-top .v2-preview');
+    const early = await waiting(page);
+    // The sheet makes the picture(s) by itself from this tap.
     await page.click('.pv-actions .primary');
     await anyway(page);
-    await page.locator('.sheet .kinds button', { hasText: /^\W*Image/ }).click();
-    const early = await waiting(page);
-    await page.click('.sheet .primary.wide');
     await page.waitForSelector('.sheet .result img', { timeout: 60000 });
     const files = await page.evaluate(() => Promise.all([...document.querySelectorAll('.sheet .result img')].map(async (i) => window.__sha(await (await fetch(i.src)).blob()))));
     return { L, early, files };

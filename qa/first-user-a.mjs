@@ -188,12 +188,13 @@ tests[4] = () =>
     await pause(page, 900);
     await page.getByRole('button', { name: /Save to phone/ }).first().click();
     await anyway(page);
-    await pause(page, 1500);
+    // The sheet makes and saves by itself; the notes are on its result.
+    await page.locator('.sheet .done').waitFor({ timeout: 120000 });
     const note = (await page.locator('.empty-note').textContent()) ?? '';
     console.log('     ' + note);
     const out = +(note.match(/(\d+) empty pages? (?:is|are) left out/)?.[1] ?? 0);
-    const images = +((await page.locator('.kind-sub').allTextContents()).join(' ').match(/(\d+) images?/)?.[1] ?? 0);
-    check('#4 the note says how many pages are left out', out > 0 && !/Empty pages are left out\./.test(note) && (!images || images === 7 - out), `out ${out}, images ${images}`);
+    const images = await page.locator('.sheet .result img').count();
+    check('#4 the note says how many pages are left out', out > 0 && !/Empty pages are left out\./.test(note) && images === 7 - out, `out ${out}, images ${images}`);
   });
 
 /* #8 the header shows the design's whole name. */

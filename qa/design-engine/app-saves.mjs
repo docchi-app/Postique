@@ -37,16 +37,14 @@ async function saveAll(page, dir, n) {
   const got = [];
   page.on('download', (d) => got.push(d));
   await page.locator('.v2-top .v2-preview').click();
-  await page.locator('.pv-actions .primary').click();
+  const tap = page.locator('.pv-actions .primary');
+  await tap.waitFor();
+  if (!/save|make/i.test(await tap.innerText())) throw new Error('the preview button says ' + (await tap.innerText()));
+  // The sheet makes and saves the pictures by itself from this tap.
+  await tap.click();
   await anyway(page);
-  const make = page.locator('.sheet-body .primary.wide');
-  await make.waitFor();
-  const vid = page.locator('button.kind.tick[aria-checked=true]', { hasText: 'Swipe video' });
-  if (await vid.count()) await vid.click();
-  if (!/save|make/i.test(await make.innerText())) throw new Error('the Save sheet says ' + (await make.innerText()));
-  await make.click();
   await page.waitForSelector('.sheet-body .result', { timeout: 70000 });
-  await page.locator('.sheet-body .secondary.wide').click();
+  await page.locator('.sheet .done').waitFor({ timeout: 70000 });
   for (let i = 0; i < 20 && got.length < n; i++) await page.waitForTimeout(500);
   await page.waitForTimeout(500);
   const out = [];

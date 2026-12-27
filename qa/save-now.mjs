@@ -80,6 +80,11 @@ async function toPreview(page, kind, photos) {
 }
 const saveBtn = (page) => page.locator('.pv-actions button').first();
 const shareBtn = (page) => page.locator('.pv-actions button').last();
+// The post may still show our example words: then the reminder stands between the tap and the sheet.
+const tap = async (page, button) => {
+  await button.click();
+  await anyway(page);
+};
 const result = (page) => page.locator('.sheet .result').waitFor({ timeout: 120000 });
 /** The result, its save finished. */
 const saved = async (page) => {
@@ -109,7 +114,7 @@ parts.single = () =>
     if (SHOTS) await page.waitForTimeout(7000);
     await shot(page, '1-preview-switch');
     await hold(page);
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await page.locator('.sheet').waitFor();
     check('single: Cancel is there from the start', await page.getByRole('button', { name: 'Cancel' }).isVisible());
     check('single: the switch is not in the sheet', !(await page.locator('.sheet .toggle').count()));
@@ -137,7 +142,7 @@ parts.switch = () =>
   withApp(async (page) => {
     await toPreview(page, 'single', 4);
     const canvas = async () => (await page.locator('.pv-clip').screenshot()).toString('base64');
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await saved(page);
     const on = (await hashes(page))[0];
     await page.getByRole('button', { name: 'Done' }).click();
@@ -150,7 +155,7 @@ parts.switch = () =>
     await page.waitForTimeout(1500);
     check('switch: off', !(await page.locator('.pv-mark input').isChecked()));
     check('switch: the preview shows it at once', (await canvas()) !== before);
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await saved(page);
     const last = (await hashes(page)).at(-1);
     check('switch: the saved picture follows it', !!on && !!last && last !== on);
@@ -159,7 +164,7 @@ parts.switch = () =>
 parts.carousel = () =>
   withApp(async (page) => {
     await toPreview(page, 'carousel', 4);
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await saved(page);
     let f = await files(page);
     const n = await page.locator('.sheet .result img').count();
@@ -176,7 +181,7 @@ parts.carousel = () =>
 parts.one = () =>
   withApp(async (page) => {
     await toPreview(page, 'own', 1);
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await saved(page);
     const f = await files(page);
     const t = await sheetText(page);
@@ -187,7 +192,7 @@ parts.one = () =>
 parts.puzzle = () =>
   withApp(async (page) => {
     await toPreview(page, 'puzzle', 4);
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await saved(page);
     const f = await files(page);
     const n = await page.locator('.sheet .result.tiles img').count();
@@ -199,7 +204,7 @@ parts.cancel = () =>
   withApp(async (page) => {
     await toPreview(page, 'carousel', 4);
     await hold(page);
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await page.getByRole('button', { name: 'Cancel' }).click();
     await release(page);
     await page.locator('.sheet-body .primary.wide').waitFor({ timeout: 60000 });
@@ -226,7 +231,7 @@ parts.share = () =>
   withApp(async (page) => {
     await toPreview(page, 'carousel', 3);
     await page.evaluate(() => (__qa.share = 'refuse'));
-    await shareBtn(page).click();
+    await tap(page, shareBtn(page));
     await result(page);
     await page.locator('.sheet-body .done').waitFor();
     await page.waitForTimeout(1500);
@@ -240,7 +245,7 @@ parts.share = () =>
     await page.getByRole('button', { name: 'Done' }).click();
     await page.locator('.sheet').waitFor({ state: 'detached' });
     await page.evaluate(() => (__qa.shares = []));
-    await shareBtn(page).click();
+    await tap(page, shareBtn(page));
     await result(page);
     await page.waitForTimeout(2000);
     check('share allowed: the share list opens by itself, exactly once', await page.evaluate(() => __qa.shares.length === 1), await page.evaluate(() => String(__qa.shares.length)));
@@ -250,7 +255,7 @@ parts.share = () =>
 parts.none = () =>
   withApp(async (page) => {
     await toPreview(page, 'single', 0);
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await page.locator('.sheet').waitFor();
     await page.waitForTimeout(1500);
     check('no photos: add photos first, nothing made', /Add your photos first/.test(await sheetText(page)) && !(await files(page)).length && !(await page.locator('.sheet .result, .sheet .making').count()));
@@ -270,7 +275,7 @@ parts.soft = () =>
     await page.locator('input[type=file][multiple]').first().setInputFiles([{ name: 'small.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(small, 'base64') }]);
     await page.waitForTimeout(1500);
     await page.locator('.v2-top .v2-preview').click();
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await saved(page);
     check('soft photo: saved anyway', (await files(page)).length === 1);
     check('soft photo: said on the result, with its link', /may look soft/.test(await sheetText(page)) && (await page.locator('.sheet .soft-note .link').count()) === 1);
@@ -280,7 +285,7 @@ parts.fail = () =>
   withApp(async (page) => {
     await toPreview(page, 'carousel', 3);
     await page.evaluate(() => (__qa.decode = async () => ((__qa.broken = true), Promise.reject(new Error('qa')))));
-    await saveBtn(page).click();
+    await tap(page, saveBtn(page));
     await page.locator('.sheet-body .warn').waitFor({ timeout: 60000 });
     check('failure: a warning and Try again, nothing saved', (await page.getByRole('button', { name: 'Try again' }).count()) === 1 && !(await files(page)).length, await page.locator('.sheet-body .warn').innerText());
     await page.evaluate(() => Object.assign(__qa, { decode: null, broken: false }));
