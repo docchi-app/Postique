@@ -1264,7 +1264,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   };
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 900px)');
-    const on = () => setDesktop(mq.matches);
+    // A phone on its side can be wide enough for the desktop layout. That one is built anew, so it waits until the keyboard is gone.
+    const on = () => up || setDesktop(mq.matches);
     mq.addEventListener('change', on);
     const vp = window.visualViewport;
     let base = window.innerHeight;
@@ -1272,12 +1273,15 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     // A text box had the keyboard. Android can hide it and leave the focus: the box gives it up then, or a tap would not bring it back.
     let up = false;
     let late = 0;
+    // The keyboard looks gone. Believed only once it stays so: turning the phone or swapping keyboards takes it away for a moment.
+    let gone = 0;
     const measure = () => {
       const h = vp?.height ?? window.innerHeight;
       // A rotation or a resize of the window starts the "tallest height seen" over: it is only a reference for the keyboard.
+      // With the keyboard up the new full height is not on screen: the old width is about that much.
       if (window.innerWidth !== baseW) {
+        base = up ? Math.max(h, baseW) : h;
         baseW = window.innerWidth;
-        base = h;
       }
       if (h > base) base = h;
       const ae = document.activeElement;
@@ -1287,13 +1291,24 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       setVv((v) => (v.h === h && v.top === top ? v : { h, top }));
       const short = h < base - 140;
       clearTimeout(late);
+      if (up && !short && typingBox()) {
+        gone ||= window.setTimeout(() => {
+          gone = 0;
+          up = false;
+          setKb(false);
+          typingBox()?.blur();
+          on();
+        }, 500);
+        return;
+      }
+      clearTimeout(gone);
+      gone = 0;
       if (typing && short) setKb(true);
       // Left the box with the keyboard still there: the layout waits for it to go, so nothing is squeezed into the short screen.
       else if (short) late = window.setTimeout(() => setKb(false), 300);
       else setKb(false);
-      const was = up;
-      up = short && (was || !!typingBox());
-      if (was && !short) typingBox()?.blur();
+      up = short && (up || !!typingBox());
+      on();
     };
     measure();
     vp?.addEventListener('resize', measure);
@@ -1303,6 +1318,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     document.addEventListener('focusout', measure);
     return () => {
       clearTimeout(late);
+      clearTimeout(gone);
       mq.removeEventListener('change', on);
       vp?.removeEventListener('resize', measure);
       vp?.removeEventListener('scroll', measure);
