@@ -153,7 +153,10 @@ export function deleteWithUndo(ids: string[], s: Strings, message?: string) {
   undoToast(message ?? (ids.length === 1 ? s.toastDeleted : s.toastDeletedN(ids.length)), s.undo, undo);
 }
 
-/** Name of a template the way Home's cards say it. */
+/**
+ * A design's name, wherever one is shown (the editor's title, the draft lists, messages): Home's name where it has a card, else the template's own.
+ * `plain` is a post begun from photos, which goes by the design's plain name.
+ */
 export function templateName(tplId: string, hi: boolean, plain?: boolean) {
   const own = plain ? templateOf(tplId) : undefined;
   if (own) return hi ? plainOf(own).nameHi : plainOf(own).name;

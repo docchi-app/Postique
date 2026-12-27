@@ -8,7 +8,7 @@ import { defaultGrid, layoutOf, layoutSlots, suggestLayout, type GridStyle, type
 import { placeholderImg } from '../engine/placeholder';
 import { PROFILE_SIZE } from '../engine/profile';
 import { loadSample, onSamples, planTiers, releaseSamples, sampleImg, sampleImgs, sampleVersion, type Tier } from '../engine/samples';
-import { fitRuns, shrinkLog } from '../templates/wave0/kit';
+import { fitRuns, shrinkLog, wordCuts } from '../templates/wave0/kit';
 import { chipFamily, chipText, COLOURS, DEFAULT_TYPE, EFFECTS, loadChipFonts, loadPack, MOTIONS, normalizeType, PACKS, packLoaded, packOf, type Effect, type Motion, type PackId, type TextColour, type TypeSel } from '../engine/typestyle';
 import { onMeasured } from '../engine/quality';
 import { probeSlots, verdictsOf } from '../engine/softphotos';
@@ -23,6 +23,7 @@ import { type CountWarn, countWarnings, defaultSeq, groundAt, seqFields, seqRang
 import { addSlide, canAdd, canRemove, countedSpots, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
+import { samePage, savedView } from './savedPhotos';
 import { boundsOf, canPlace, carryPlaces, clampBox, clampTurned, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, roomAlong, sizeNow, sizeRange, slidesOfKey, snapBox, snapTurn, turnBy, turned, unturn, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
@@ -39,6 +40,7 @@ import { arriving } from '../brand/arrive';
 import { toast } from '../platform/toast';
 import { sameEdit } from '../engine/placed';
 import { useAgain } from './useAgain';
+import { templateName } from '../drafts/store';
 import type { LineRow } from '../engine/design/line';
 import { Thumb } from './Thumb';
 import { refreshDateCopy } from '../templates/datecopy';
@@ -273,6 +275,9 @@ function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout, seq?: Se
   return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish, ...look?.hinglish };
 }
 
+/** The most letters a field's box takes. */
+const maxOf = (f: { multiline?: boolean }) => (f.multiline ? 90 : 40);
+
 /** Every field of the post, in reading order: the template's own, or for a variable-slide carousel the ones its slides have. */
 const fieldsOf = (d: Draft) => (d.tpl.seq && d.seq ? seqFields(d.tpl, d.seq) : d.tpl.fields);
 
@@ -347,8 +352,9 @@ export const V2S = {
     back: 'Back',
     howGot: 'Got it',
     lineOf: (n: number, m: number) => `Line ${n} of ${m}`,
-    fits: 'Fits',
-    shrinks: 'Shrinking',
+    cut: 'Too long: end is cut off',
+    smaller: 'Made smaller to fit',
+    full: (n: number) => `No more room: ${n} letters at most`,
     howBest: 'Works best with',
     howGeneric: ['Add your photos: tap Photos, then Add.', 'Tap a word on the card to type your own.', 'Try a look, then Preview to save.'],
     coachA: 'Tap a photo or a word on the card to change it.',
@@ -400,8 +406,9 @@ export const V2S = {
     back: 'वापस',
     howGot: 'समझ गया',
     lineOf: (n: number, m: number) => `पंक्ति ${n} / ${m}`,
-    fits: 'ठीक बैठा',
-    shrinks: 'छोटा हो रहा',
+    cut: 'बहुत लंबा: आख़िरी हिस्सा कटा',
+    smaller: 'बिठाने के लिए छोटा किया',
+    full: (n: number) => `जगह पूरी: ज़्यादा से ज़्यादा ${n} अक्षर`,
     howBest: 'इनके लिए सबसे अच्छा',
     howGeneric: ['फ़ोटो जोड़ने के लिए फ़ोटो खोलें, फिर जोड़ें।', 'अपने शब्द लिखने के लिए कार्ड पर शब्द पर टैप करें।', 'एक लुक चुनें, फिर प्रीव्यू में सेव करें।'],
     coachA: 'कार्ड पर फ़ोटो या शब्द पर टैप करके बदलें।',
@@ -482,7 +489,7 @@ export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'hal
  */
 export function OpeningShell({ tpl, d, s, lang, onBack }: { tpl: Draft['tpl']; d?: Draft; s: Strings; lang: Lang; onBack: () => void }) {
   const t2 = V2S[lang];
-  const name = (lang === 'hi' ? tpl.nameHi : tpl.name).replace(/ \((post|Reel)\)$/, '');
+  const name = templateName(tpl.id, lang === 'hi', tpl.design?.isPlain).replace(/ \((post|Reel)\)$/, '');
   const tools = d?.creator ? creatorToolIds(d) : tpl.id.startsWith('cr-') ? [] : ownTools(tpl);
   return (
     <>
@@ -800,7 +807,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   );
   // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
   const placesNew = () => (clearSlotState(), setSel(null));
-  const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
+  const nameOf = (t: Template) => templateName(t.id, lang === 'hi', t.design?.isPlain);
   /** What the two buttons say, when it is not an Undo line. At half sheet on the sheet's own status line: a toast would cover the chips or the card. With the full sheet a toast over its first photos; on a computer the usual toast. */
   const swpToast = (message: string) => {
     const sheet = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
@@ -1041,7 +1048,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     el?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, [seqOn, tab, slide]);
 
-  const name = lang === 'hi' ? d.tpl.nameHi : d.tpl.name;
+  const name = templateName(d.tpl.id, lang === 'hi', d.tpl.design?.isPlain);
   const setGrid = (patch: Partial<GridStyle & { auto: boolean }>) => set((x) => (x.grid ? { ...x, grid: { ...x.grid, ...patch } } : x));
   /** A look chip: the layout, and (looks with their own colour or words) the new look's defaults where the person has not changed the old look's. */
   const chooseLayout = (l: Layout) => {
@@ -1144,8 +1151,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   });
   const [hint, setHint] = useState<string | null>(null);
   const [activeBox, setActiveBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  /** The words being edited, as the card draws them: where each wrapped line ends (0..1 of the text) and whether the card had to shrink the type to fit them. */
-  const [wordLines, setWordLines] = useState<{ key: string; ends: number[]; shrink: boolean | null } | null>(null);
+  /** The words being edited, as the card draws them: where each wrapped line ends (0..1 of the text), and whether the card cut them or shrank the type to fit them. */
+  const [wordLines, setWordLines] = useState<{ key: string; ends: number[]; fit: 'cut' | 'smaller' | null } | null>(null);
   const [caret, setCaret] = useState(0);
   const [introBoxes, setIntroBoxes] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
   const [introPhotos, setIntroPhotos] = useState<CSSProperties[]>([]);
@@ -1902,14 +1909,18 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     }));
   // The box of the words being edited, outlined on the card in every state (the card never zooms: with the keyboard up it just fits the room left).
   const normTxt = (x: string) => x.replace(/[“”"✦…\s]+/g, ' ').trim().toLowerCase();
-  /** A dry render of the card with these words; `shrunk` counts what the fit code had to shrink (wave0 kit's shrinkLog). */
+  /** A dry render of the card with these words; `shrunk` counts what the fit code had to shrink (wave0 kit's shrinkLog), `cut` what was
+   *  left out: a painted string with a "…" nobody typed, or a painter that says so itself (wordCuts). */
   const dry = (text: Record<string, string>) => {
-    const runs0 = fitRuns.n;
+    const [runs0, cuts0] = [fitRuns.n, wordCuts.n];
     const kept = shrinkLog.splice(0); // the log is shared (QA reads it): hand it back as found
-    const boxes = textBoxes({ ...draftInput(d, true), photos: base, text, watermark: false }).filter((t) => t.user);
+    const painted = textBoxes({ ...draftInput(d, true), photos: base, text, watermark: false });
     const shrunk = shrinkLog.splice(0).length;
     shrinkLog.push(...kept);
-    return { boxes, shrunk, tracked: fitRuns.n > runs0 };
+    const bare = (x: string) => x.replace(/[“”"✦\s]+/g, ' ').trim().toLowerCase();
+    const typed = Object.values(text).map(bare);
+    const cut = wordCuts.n - cuts0 + painted.filter((t) => t.text.includes('…') && !typed.some((v) => v.includes(bare(t.text)))).length;
+    return { boxes: painted.filter((t) => t.user), shrunk, cut, tracked: fitRuns.n > runs0 };
   };
   /** The ring round all lines of wrapped words: from the first line on, each next piece of the same words that sits right under it. */
   const wrapped = <B extends { x: number; y: number; w: number; h: number; text: string }>(boxes: B[], first: B, val: string) => {
@@ -1932,7 +1943,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const f = fieldsOf(d).find((x) => x.key === wordKeyOk);
     const val = normTxt(d.text[f?.key ?? ''] ?? '');
     if (!f || !val) return undefined;
-    const { boxes: drawn, shrunk, tracked } = dry(d.text);
+    const { boxes: drawn, shrunk, cut, tracked } = dry(d.text);
     const mine = placing ? findHomes(wordSlide).find((b) => fieldOfKey(b.key) === f.key) : undefined;
     // On the strip, as everything here.
     const X = wordSlide * SLIDE_W;
@@ -1961,9 +1972,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const sum = lens.reduce((a, n) => a + n, 0) || 1;
     let run = 0;
     const ends = (lens.length ? lens : [1]).map((n) => (run += n) / sum);
-    // Only a template whose fit code reports shrinking (fitRuns) can say Fits / Shrinking; the others show the line count alone.
-    const shrink = tracked ? shrunk > 0 && shrunk > dry({ ...d.text, [f.key]: '' }).shrunk : null;
-    return { box: own ?? (box && wrapped(boxes, box, val)), ends, shrink, key: f.key };
+    // These words' own doing: the card cuts or shrinks less without them. Only a fit code that reports shrinking (fitRuns) can say "smaller".
+    const without = cut > 0 || (tracked && shrunk > 0) ? dry({ ...d.text, [f.key]: '' }) : null;
+    const fit = !without ? null : cut > without.cut ? ('cut' as const) : tracked && shrunk > without.shrunk ? ('smaller' as const) : null;
+    return { box: own ?? (box && wrapped(boxes, box, val)), ends, fit, key: f.key };
   };
   // Another field whose words sit on another slide of a carousel: the strip scrolls there once (the camera's own ease) and stays while typing; no zoom.
   const scrolledFor = useRef<string | null>(null);
@@ -1984,7 +1996,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       const b = info?.box;
       ringT.current = -1;
       setActiveBox(b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null);
-      setWordLines(info ? { key: info.key, ends: info.ends, shrink: info.shrink } : null);
+      setWordLines(info ? { key: info.key, ends: info.ends, fit: info.fit } : null);
       if (!b || scrolledFor.current === wordKeyOk) return;
       scrolledFor.current = wordKeyOk;
       if (!carousel || whole) return;
@@ -2305,7 +2317,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                             ref={f.multiline ? undefined : growBox}
                             enterKeyHint={takesEnter(d.tpl.id, f) ? 'enter' : undefined}
                             value={d.text[f.key] ?? ''}
-                            maxLength={f.multiline ? 90 : 40}
+                            maxLength={maxOf(f)}
                             autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
                             placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             data-key={f.key}
@@ -2320,7 +2332,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                             id={`${wordId}-${f.key}`}
                             // an older draft may hold a break here: an input would drop it and glue the words
                             value={(d.text[f.key] ?? '').replace(/[\r\n]+/g, ' ')}
-                            maxLength={40}
+                            maxLength={maxOf(f)}
                             placeholder={cr ? crHint(d, f, lang === 'hi') : f.placeholder}
                             autoCapitalize={f.placeholder?.startsWith('@') ? 'none' : undefined}
                             data-key={f.key}
@@ -2335,7 +2347,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                               e.preventDefault();
                               const el = e.currentTarget;
                               const [from, to] = [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
-                              const add = clip.replace(/\s*[\r\n]+\s*/g, ' ').slice(0, Math.max(0, 40 - el.value.length + (to - from)));
+                              const add = clip.replace(/\s*[\r\n]+\s*/g, ' ').slice(0, Math.max(0, maxOf(f) - el.value.length + (to - from)));
                               el.setRangeText(add, from, to, 'end');
                               setCaret(from + add.length);
                               editText(f.key, el.value);
@@ -2344,6 +2356,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                           />
                         )}
                         {warn && <em className="count-warn">{countWarnText(warn)}</em>}
+                        {!kb && wordKeyOk === f.key && !off && (d.text[f.key] ?? '').length >= maxOf(f) && <em className="count-warn">{t2.full(maxOf(f))}</em>}
                       </label>
                       {placing && !kb && wordKeyOk === f.key && anyPlaced && (
                         <div className="w-acts">
@@ -2771,6 +2784,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         }
         return wordsMeter(d, soloKey, { label: f ? (lang === 'hi' ? f.labelHi : f.label) : '', line, lineOf: t2.lineOf });
       })()}
+      {wordSolo && (() => {
+        const f = fields.find((x) => x.key === wordKeyOk);
+        if (!f || (d.text[f.key] ?? '').length < maxOf(f)) return null;
+        return <p className="wfull" role="status">{t2.full(maxOf(f))}</p>;
+      })()}
       {wordSolo && !cr && wordLines && wordLines.key === wordKeyOk && (() => {
         const v = d.text[wordKeyOk] ?? '';
         const r = normTxt(v.slice(0, caret)).length / Math.max(1, normTxt(v).length);
@@ -2778,10 +2796,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         return (
           <p className="wstat" role="status" aria-live="polite">
             {t2.lineOf(at < 0 ? wordLines.ends.length : at + 1, wordLines.ends.length)}
-            {wordLines.shrink !== null && (
+            {wordLines.fit && (
               <>
                 {' · '}
-                <span className={wordLines.shrink ? 'shr' : 'fit'}>{wordLines.shrink ? t2.shrinks : t2.fits}</span>
+                <span className="shr">{wordLines.fit === 'cut' ? t2.cut : t2.smaller}</span>
               </>
             )}
           </p>
@@ -3455,6 +3473,19 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     saveSafe(true, id as SafePreset);
   };
   useBack(previewOpen, () => setPreviewOpen(false));
+  // The preview shows what would be saved (savedPhotos.ts): no "+" boxes, and no slide that is left out of the files. Where
+  // slides are left out its page numbers are its own, so it keeps its own page while it is open.
+  const saved = useMemo(() => (previewOpen ? savedView(d, filtered) : null), [previewOpen, d, filtered]);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!previewOpen) setSavedAt(null);
+  }, [previewOpen]);
+  const savedPages = saved && carousel ? inputPages({ template: saved.d.tpl, grid: saved.d.grid, seq: saved.d.seq, text: saved.d.text }) : pages;
+  const savedSlide = saved && carousel ? Math.min(savedPages - 1, savedAt ?? samePage(d, saved.d, slide)) : slide;
+  const goSaved = (i: number) => {
+    if (saved) setSavedAt(i);
+    go(saved ? samePage(saved.d, d, i) : i);
+  };
   // Reviewing photos from the Save sheet closes the preview too.
   useEffect(() => {
     if (reviewKey) setPreviewOpen(false);
@@ -3588,13 +3619,13 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       {musicOn && <AddMusicSheet open={addOpen} onClose={() => setAddOpen(false)} onUse={(song) => void useSong(song)} suggest={suggestVibes(d.tpl.id)} lang={lang === 'hi' ? 'hi' : 'en'} />}
       {previewOpen && (
         <Preview
-          input={{ ...draftInput(d, true), photos: previewPhotos, watermark: d.watermark, reel: reelOf(d, mctx.beat) }}
+          input={{ ...(saved ? draftInput(saved.d) : draftInput(d, true)), photos: saved?.photos ?? previewPhotos, watermark: d.watermark, reel: reelOf(d, mctx.beat) }}
           music={d.tpl.beat ? mctx : undefined}
           ar={carousel ? sv.w / sv.h : frameAr}
           carousel={carousel}
-          pages={pages}
-          slide={slide}
-          onSlide={go}
+          pages={savedPages}
+          slide={savedSlide}
+          onSlide={goSaved}
           profile={profile}
           formats={previewFormats}
           overlay={safeOn ? <SafeOverlay preset={safePreset} boxes={lint} s={s} /> : undefined}
