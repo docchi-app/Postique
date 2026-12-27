@@ -44,8 +44,8 @@ const spy = () => {
   });
 };
 
-async function withApp(fn) {
-  const L = await launch({ w: W, h: H, dpr: 2, init: spy });
+async function withApp(fn, opts = {}) {
+  const L = await launch({ w: W, h: H, dpr: 2, init: spy, ...opts });
   try {
     await L.page.goto(URL_);
     await L.page.waitForSelector('.grid .card');
@@ -105,6 +105,7 @@ parts.single = () =>
     const sw = page.locator('.pv-mark');
     check('single: the preview has the Made with Postique switch', (await sw.count()) === 1 && /Made with Postique/.test(await sw.innerText()));
     check('single: the switch is at least 44 px tall', await tall(page, sw));
+    if (SHOTS) await page.waitForTimeout(7000);
     await shot(page, '1-preview-switch');
     await hold(page);
     await saveBtn(page).click();
@@ -128,10 +129,19 @@ parts.single = () =>
     await page.getByRole('button', { name: 'Done' }).click();
     await page.locator('.sheet').waitFor({ state: 'detached' });
     check('single: Done closes the sheet, the preview stays', (await page.locator('.pv-actions').count()) === 1);
+  });
 
-    // The switch: off changes the preview at once and the saved picture.
+// The switch: off changes the preview at once and the saved picture. Reduced motion holds the preview still, so two looks can be compared.
+parts.switch = () =>
+  withApp(async (page) => {
+    await toPreview(page, 'single', 4);
     const canvas = async () => (await page.locator('.pv-clip').screenshot()).toString('base64');
-    await page.waitForTimeout(6000);
+    await saveBtn(page).click();
+    await saved(page);
+    const on = (await hashes(page))[0];
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+    await page.waitForTimeout(3000);
     const before = await canvas();
     await page.waitForTimeout(700);
     check('switch: the preview is still before the tap', (await canvas()) === before);
@@ -139,12 +149,11 @@ parts.single = () =>
     await page.waitForTimeout(1500);
     check('switch: off', !(await page.locator('.pv-mark input').isChecked()));
     check('switch: the preview shows it at once', (await canvas()) !== before);
-    const on = (await hashes(page))[0];
     await saveBtn(page).click();
     await saved(page);
     const last = (await hashes(page)).at(-1);
-    check('switch: the saved picture follows it', !!last && last !== on);
-  });
+    check('switch: the saved picture follows it', !!on && !!last && last !== on);
+  }, { reduce: true });
 
 parts.carousel = () =>
   withApp(async (page) => {

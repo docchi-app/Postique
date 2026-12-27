@@ -686,6 +686,9 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
                       {s.videoToo}
                     </button>
                   )}
+                  <button className="link center done" onClick={close}>
+                    {s.done}
+                  </button>
                   <p className="hint">{s.shareNote}</p>
                   {silent !== null ? (
                     <>
@@ -707,9 +710,6 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
                       </div>
                     )
                   )}
-                  <button className="link center done" onClick={close}>
-                    {s.done}
-                  </button>
                 </>
               )}
             </>
