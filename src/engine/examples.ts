@@ -89,3 +89,12 @@ export function exampleWords(d: Draft): ExampleWord[] {
   }
   return out.sort((a, b) => Number(b.strong) - Number(a.strong));
 }
+
+/** The most words the reminder writes out; the rest are counted. */
+const SHOWN = 3;
+
+/** One word left over is written out rather than counted: "and N more" is only for 2 or more. */
+export function written(texts: string[]): { list: string[]; more: number } {
+  const n = texts.length === SHOWN + 1 ? texts.length : SHOWN;
+  return { list: texts.slice(0, n), more: Math.max(0, texts.length - n) };
+}

@@ -8,7 +8,7 @@ import { createServer } from 'vite';
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' });
 after(() => vite.close());
 const { TEMPLATES } = await vite.ssrLoadModule('/src/templates/index.ts');
-const { exampleWords, copyText } = await vite.ssrLoadModule('/src/engine/examples.ts');
+const { exampleWords, copyText, written } = await vite.ssrLoadModule('/src/engine/examples.ts');
 const { plainOf } = await vite.ssrLoadModule('/src/engine/design/compile.ts');
 const { defaultSeq, seqFields } = await vite.ssrLoadModule('/src/engine/seq.ts');
 const { layoutOf } = await vite.ssrLoadModule('/src/engine/layout.ts');
@@ -133,4 +133,9 @@ test('the table of all templates', () => {
   if (!process.env.WRITE_TABLE) return;
   const head = `# Example words, every template at its default words\n\nWritten by \`WRITE_TABLE=1 node --test qa/example-words.test.mjs\`. English set. **Bold**: a price or a contact (listed first). Creator posts are never asked and are not listed. ${rows.length} templates.\n\n| id | words that count | words that do not |\n|---|---|---|\n`;
   writeFileSync(new URL('../docs/team/features/example-words-table.md', import.meta.url), head + rows.join('\n') + '\n');
+});
+
+test('the reminder writes up to three words, or all four; "and N more" is for 2 or more', () => {
+  const of = (n) => written(['a', 'b', 'c', 'd', 'e'].slice(0, n));
+  assert.deepEqual([1, 3, 4, 5].map((n) => [of(n).list.length, of(n).more]), [[1, 0], [3, 0], [4, 0], [3, 2]]);
 });
