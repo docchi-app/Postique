@@ -271,6 +271,8 @@ const parts = {
       const n = (await p.records()).length;
       if (!p.answered(x) || (act !== 'during' && (isNew(x) !== copies || !x.changed)) || n !== count) bad.push(`#${i + 1} ${act}: ${show(x)}; ${n} drafts, ${count} told, copy wanted ${copies}`);
       if (x.changed && act !== 'during') put.push((await now()).sig);
+      // A post a press saved a copy of is in Drafts as it stands: no second copy is wanted of it.
+      if (isNew(x)) put.push(at.sig);
     }
     check('mix: 20 presses: answered, a draft only after a change, none stray', !bad.length, bad.slice(0, 4).join(' | '));
     const kept = (await p.records()).flatMap((r) => r.text);

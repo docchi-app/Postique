@@ -1288,6 +1288,14 @@ html[lang='hi'] .h-add svg {
   width: 22px;
   height: 22px;
 }
+/* A full post: the tile no longer looks like an add button. */
+.h-add.full {
+  border: 1.5px solid var(--line);
+  color: var(--muted);
+}
+.pg-add.full {
+  box-shadow: none;
+}
 .pg-x {
   position: absolute;
   isolation: isolate;
