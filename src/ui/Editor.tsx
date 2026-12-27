@@ -40,6 +40,7 @@ import { arriving } from '../brand/arrive';
 import { toast } from '../platform/toast';
 import { sameEdit } from '../engine/placed';
 import { useAgain } from './useAgain';
+import { templateName } from '../drafts/store';
 import type { LineRow } from '../engine/design/line';
 import { Thumb } from './Thumb';
 import { refreshDateCopy } from '../templates/datecopy';
@@ -488,7 +489,7 @@ export type EditorUi = { tool?: string; slide?: number; detent?: 'closed' | 'hal
  */
 export function OpeningShell({ tpl, d, s, lang, onBack }: { tpl: Draft['tpl']; d?: Draft; s: Strings; lang: Lang; onBack: () => void }) {
   const t2 = V2S[lang];
-  const name = (lang === 'hi' ? tpl.nameHi : tpl.name).replace(/ \((post|Reel)\)$/, '');
+  const name = templateName(tpl.id, lang === 'hi', tpl.design?.isPlain).replace(/ \((post|Reel)\)$/, '');
   const tools = d?.creator ? creatorToolIds(d) : tpl.id.startsWith('cr-') ? [] : ownTools(tpl);
   return (
     <>
@@ -806,7 +807,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   );
   // A post begun with photos: its two buttons, its line and Check again (useAgain.ts).
   const placesNew = () => (clearSlotState(), setSel(null));
-  const nameOf = (t: Template) => (lang === 'hi' ? t.nameHi : t.name);
+  const nameOf = (t: Template) => templateName(t.id, lang === 'hi', t.design?.isPlain);
   /** What the two buttons say, when it is not an Undo line. At half sheet on the sheet's own status line: a toast would cover the chips or the card. With the full sheet a toast over its first photos; on a computer the usual toast. */
   const swpToast = (message: string) => {
     const sheet = desktop ? 0 : (sheetRef.current?.getBoundingClientRect().top ?? 0);
@@ -1047,7 +1048,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     el?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, [seqOn, tab, slide]);
 
-  const name = lang === 'hi' ? d.tpl.nameHi : d.tpl.name;
+  const name = templateName(d.tpl.id, lang === 'hi', d.tpl.design?.isPlain);
   const setGrid = (patch: Partial<GridStyle & { auto: boolean }>) => set((x) => (x.grid ? { ...x, grid: { ...x.grid, ...patch } } : x));
   /** A look chip: the layout, and (looks with their own colour or words) the new look's defaults where the person has not changed the old look's. */
   const chooseLayout = (l: Layout) => {

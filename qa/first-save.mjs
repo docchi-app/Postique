@@ -9,7 +9,7 @@ import './shell-on.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { addPhotos, launch, makeChecker, openCard } from './drafts-lib.mjs';
+import { addPhotos, launch, makeChecker, openCard, readDb } from './drafts-lib.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:5173';
 const BASE = process.env.BASE;
@@ -303,6 +303,49 @@ parts.words = async () => {
     await pause(page, 800);
     const got = await notes(page);
     check('Hindi: the cut and the full box are said in Hindi', got.line.includes('बहुत लंबा: आख़िरी हिस्सा कटा') && got.full === 'जगह पूरी: ज़्यादा से ज़्यादा 40 अक्षर', JSON.stringify(got));
+  });
+};
+
+/* ── F6: one name on Home, in the editor and on the draft ────────────────────────────────────────────────────────── */
+
+parts.names = async () => {
+  await withApp(URL_, async (page) => {
+    const all = await cards(page);
+    const bad = [];
+    for (const c of all) {
+      await open(page, c.id, c.side);
+      const title = (await page.locator('.editor.v2 .title-name').innerText()).trim();
+      await addPhotos(page, 1);
+      let draft;
+      for (let i = 0; i < 40 && !draft; i++) {
+        draft = (await readDb(page)).drafts.find((d) => d.tplId === c.id);
+        if (!draft) await pause(page, 250);
+      }
+      await page.goto(URL_);
+      await page.waitForSelector('.grid .card');
+      const row = draft ? page.locator(`.dc[data-draft="${draft.id}"] .n`) : null;
+      const saved = row ? (await row.innerText({ timeout: 5000 }).catch(() => '')).trim() : '';
+      if (title !== c.name || saved !== c.name) bad.push(`${c.side} ${c.id}: card "${c.name}", editor "${title}", draft "${saved}"`);
+      // The next card starts with no drafts, so the cap on them never gets in the way.
+      await page.evaluate(
+        () =>
+          new Promise((res) => {
+            const r = indexedDB.open('postique-drafts');
+            r.onsuccess = () => {
+              const t = r.result.transaction(['drafts', 'photos'], 'readwrite');
+              t.objectStore('drafts').clear();
+              t.objectStore('photos').clear();
+              t.oncomplete = () => (r.result.close(), res());
+            };
+          }),
+      );
+    }
+    check(`all ${all.length} cards: one name on Home, in the editor and on the draft`, all.length > 0 && !bad.length, `${bad.length} differ\n  ${bad.join('\n  ')}`);
+    for (const side of ['personal', 'creator']) {
+      const names = all.filter((c) => c.side === side).map((c) => c.name);
+      const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+      check(`${side}: no two cards share a name`, !twice.length, twice.join(', '));
+    }
   });
 };
 
