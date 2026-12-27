@@ -235,7 +235,8 @@ await session('en', { shareError: 'Share canceled' }, async (page, ui) => {
 }, SHARE);
 await session('en', { shareError: 'Something broke' }, async (page, ui) => {
   await page.waitForTimeout(1000);
-  check('toast "Couldn\'t share — try Download"', (await ui.toast()) === "Couldn't share — try Download", await ui.toast());
+  check('toast "Couldn\'t share — try again"', (await ui.toast()) === "Couldn't share — try again", await ui.toast());
+  check('...and Share is there to try again with', (await page.locator('.sheet').getByRole('button', { name: 'Share', exact: true }).count()) === 1);
   await ui.leave();
   check('discard prompt after a failed share', await ui.discardUp());
 }, SHARE);
