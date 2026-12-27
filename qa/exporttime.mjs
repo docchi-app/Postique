@@ -30,7 +30,8 @@ for (let r = 0; r < runs; r++)
       await sleep(800);
       // Timed from the tap that starts the make (the last tap before it) to the result on screen, so both sheets are asked the same thing.
       await page.evaluate(() => {
-        document.addEventListener('click', () => (window.__t0 = performance.now()), true);
+        // Real taps only: the branch's sheet starts a download (an anchor click made by the app) before the result is drawn.
+        document.addEventListener('click', (e) => e.isTrusted && (window.__t0 = performance.now()), true);
         new MutationObserver((_, o) => document.querySelector('.result') && (o.disconnect(), (window.__t = performance.now() - window.__t0))).observe(document.body, { childList: true, subtree: true });
       });
       await page.locator('.pv-actions .primary').click();
