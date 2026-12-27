@@ -45,8 +45,7 @@ for (const [w, h, dpr] of [[360, 780, 3], [390, 844, 2]]) {
   await sleep(600);
   await page.locator('.pv-actions .primary').tap();
   await anyway(page);
-  await page.waitForSelector('.kind-sub');
-  await page.locator('.sheet .primary.wide').first().tap();
+  // The sheet starts making the video by itself (after waiting for the song): there is nothing to tap.
   const tag = `${w}x${h}`;
   // the first moment of the save (photos and song still being prepared): Cancel is already there
   await page.locator('.slow-path .link').waitFor({ timeout: 3000 });
@@ -80,13 +79,14 @@ for (const [w, h, dpr] of [[360, 780, 3], [390, 844, 2]]) {
   check(`${tag}: Cancel is on screen during the transcode (${await pct()} %)`, bx.onScreen && bx.b.height >= 44, JSON.stringify(bx.b));
   if (OUT) await page.screenshot({ path: `${OUT}/${tag}-transcode.png` });
   await cancel.tap();
-  await page.waitForSelector('.kinds', { timeout: 15000 });
+  // Back at the start: the sheet's one button, no result.
+  await page.waitForSelector('.sheet .primary.wide:text-is("Save to phone")', { timeout: 15000 });
   check(`${tag}: a tap on Cancel goes back to the start, no error`, (await page.locator('.warn').count()) === 0);
   // Cancel pressed straight away (while photos and the song are prepared): the save stops, the sheet is back at the start, and a new save still works
-  await page.waitForSelector('.kinds');
+  await page.waitForSelector('.sheet .primary.wide:text-is("Save to phone")');
   await page.locator('.sheet .primary.wide').first().tap();
   await page.locator('.slow-path .link').tap();
-  await page.waitForSelector('.kinds', { timeout: 30000 });
+  await page.waitForSelector('.sheet .primary.wide:text-is("Save to phone")', { timeout: 30000 });
   check(`${tag}: Cancel at the very start goes back, no error`, (await page.locator('.warn').count()) === 0);
   await L.close();
 }
