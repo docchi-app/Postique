@@ -24,7 +24,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Running now (27 Dec; owner: "Start with next things what's in the list??")
 Four builders, all Sonnet at high effort, all from main 85f10857, each on its own branch:
-- `design/weak-a`, session_01DKV8riTJ3TThgfcgQAjHHe: new copies of Two cities, Window seat and Bombay for 4 photos (d-two-cities-d, d-window-seat-c, d-sea-line-b).
+- `design/weak-a`: new copies of Two cities, Window seat and Bombay for 4 photos (d-two-cities-d, d-window-seat-c, d-sea-line-b). First builder done at 9c3610ef; lead looked: Two cities and Bombay good, Window seat's window runs over the slide edge. session_01DKV8rgrevFQrwsu8qEumqH fixes that and looks at 3, 5 and 8 photos.
 - `design/weak-b`, session_01DKV8rkMXLQqokcHmxykEGj: Two days in Udaipur and Just one photo made to work with 4 photos, no repeats (new ids ending in -b).
 - `fix/editor-small`, session_01DKV8rferEHAHgJvrCYRX5d: keyboard closing when the phone turns, "Put back" off screen, "Remove words" half hidden, the "Sample photos" badge over words, "1 images".
 - `fix/photo-pan`, session_01DKV8rj7sXU7rL2ro9Hda83: which failing photo-pan parts are real bugs and which are old tests.
