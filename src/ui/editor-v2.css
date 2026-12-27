@@ -915,6 +915,11 @@ html[lang='hi'] .v2-tool .lbl {
 .h-actions .seg {
   min-width: 240px;
 }
+/* Replace, Remove, Swap and Put back are all on screen without sliding, on a narrow phone too. */
+@media (max-width: 400px) {
+  .a-body.hz .hrow.h-actions { --row-gap: var(--sp-2); }
+  .editor.v2 .h-actions > .chip { padding-inline: 10px; }
+}
 /* One recipe for every sideways row of the half sheet (Photos, Look tabs / layouts / filters, Colour, Type):
    - starts and ends on the 16 px side margin: a spacer after the last tile (the scrollbar-free flex padding-end is not honoured by every WebView),
      and scroll-padding, so scrollIntoView (the selected tile) rests on that margin too;

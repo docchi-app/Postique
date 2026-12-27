@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /*
  * Small editor bugs, by real touch. Against the dev server:
- *   npx vite --port 5199 ; URL=http://localhost:5199 node qa/editor-small.mjs 360|412 [kb|putback|remove|badge|count]
+ *   npx vite --port 5199 ; URL=http://localhost:5199 node qa/editor-small.mjs 360|390|412 [kb|putback|remove|badge|count]
  * SHOTS=<dir> writes a picture of each place.
  */
 import './shell-on.mjs';
-import { launch, makeChecker, openCard, URL_ } from './drafts-lib.mjs';
+import { addPhotos, launch, makeChecker, openCard, URL_ } from './drafts-lib.mjs';
 
 const { st, check } = makeChecker();
 const w = Number(process.argv[2] || 360);
-const h = w === 360 ? 640 : 915;
+const h = w === 360 ? 640 : w === 390 ? 844 : 915;
 const only = process.argv[3];
 
 let page;
@@ -58,11 +58,74 @@ async function typingOn(key, what) {
   ok(`${what}: the text box is in view`, s.seen, s.box);
 }
 
+const drag = async (x, y, dx, dy) => {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  await touch('touchStart', [{ x, y }]);
+  for (let i = 1; i <= 8; i++) (await touch('touchMove', [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8 }]), await pause(20));
+  await touch('touchEnd', []);
+  await pause(1100);
+};
+/** How much of the control is on screen and on top: its corners just inside, and its middle. */
+const whole = (q) =>
+  page.evaluate((q) => {
+    // (the .a-ghost copy of a panel is never on screen)
+    const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length && !x.closest('.a-ghost'));
+    if (!e) return { there: false };
+    // Below the fold of the half sheet is a scroll away; sideways is what this looks at, so the row is never slid.
+    const panel = e.closest('.a-scroll');
+    const under = panel ? e.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom : 0;
+    if (under > 0) panel.scrollTop += under + 2;
+    const r = e.getBoundingClientRect();
+    const hit = (x, y) => {
+      const t = document.elementFromPoint(x, y);
+      return t === e || e.contains(t);
+    };
+    const pts = [[0.5, 0.5], [0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]].map(([a, b]) => hit(r.x + a * r.width, r.y + b * r.height));
+    return { there: true, all: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && pts.every(Boolean), at: `x ${r.left | 0}..${r.right | 0}, y ${r.top | 0}..${r.bottom | 0} of ${innerWidth}x${innerHeight}` };
+  }, q);
+
 const GROUPS = {
+  /** "Put back" on the photo sheet, after a photo was moved. */
+  async putback() {
+    for (const [card, n] of [['Birthday wish', 1], ['Birthday wish', 3], ['Album pages', 4]]) {
+      await open(card);
+      await addPhotos(page, n);
+      await pause(1500);
+      const pv = await page.locator('.v2 .preview').boundingBox();
+      // A tap selects the photo, a drag moves it: then there is something to put back.
+      const [fx, fy] = card === 'Album pages' ? [0.5, 0.35] : [0.5, 0.62];
+      const x = pv.x + fx * pv.width;
+      const y = pv.y + fy * pv.height;
+      await page.touchscreen.tap(x, y);
+      await pause(1100);
+      await drag(x, y, 40, 45);
+      await shot(`putback-${card.split(' ')[0]}-${n}`);
+      const s = await whole('.v2 .chip.put-back');
+      ok(`${card}, ${n} photo(s): "Put back" is whole on the screen`, s.there && s.all, s.there ? s.at : 'no button');
+    }
+  },
+
+  /** "Remove words" on the Words sheet. */
+  async remove() {
+    for (const [card, key] of [['Birthday wish', 'name'], ['Album pages', 'title']]) {
+      await open(card);
+      await words();
+      await page.locator(`.v2 [data-key="${key}"]`).first().focus();
+      await pause(400);
+      await page.evaluate(() => document.activeElement.blur());
+      await pause(1200);
+      await shot(`remove-${card.split(' ')[0]}`);
+      const s = await whole('.v2 .w-acts .chip.danger');
+      ok(`${card}: "Remove words" is whole on the screen`, s.there && s.all, s.there ? s.at : 'no button');
+    }
+  },
+
+
   /** The phone turned, the keyboard resized or swapped, while typing. */
   async kb() {
     const key = 'name';
-    const tall = w === 360 ? 640 : 915;
+    const tall = h;
     const up = tall - 290;
     const side = w - 190; // keyboard up on a phone on its side
     const type = async () => {
