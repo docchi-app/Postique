@@ -3556,8 +3556,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const examples = useExampleWords(d, previewOpen, onExport, ({ key }) => {
     setPreviewOpen(false);
     pickTool('words', false);
-    const on = slidesOfKey(wordInput, key)[0];
-    if (carousel && !seqOn && on !== undefined) setSlide(on);
+    // The whole strip would show no selection. The word's own slide: chooseWords (slide lists) or the ring's measure (fixed pages).
+    setWhole(false);
     setWordKey(key);
     chooseWords(key, 'picked');
     measureHomes();

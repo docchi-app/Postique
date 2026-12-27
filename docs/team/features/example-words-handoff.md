@@ -25,3 +25,13 @@ Branch `feat/example-words` (from `fix/small-2`). Stopped at the context limit: 
 - A draft whose example date was made in an earlier month no longer matches, so it is not asked about.
 - A split title can name half ("planned" in d-nothing-planned).
 - The sheet's strings are English only; it has no closing animation.
+
+## Second session (stopped at the context limit)
+- New `qa/example-words.mjs` (parts gate, change, done, close, again, never, layout, shots). Only `gate change` were run, once, at 360, BEFORE the fixes below: 32/44.
+- Passed then: every gate line; Change them on design posts Dabba and Roll 3 (closes, right word selected, keyboard down; Roll 3 visible).
+- Fault found and fixed (NOT re-run): single post and older carousel threw in `slidesOfKey` (slide-list templates only) on Change them.
+- Fixed, NOT re-run: Change them now closes the whole-strip view, which hid the selection.
+- Open: Dabba slide 7 (price, what, order) gets no outline, also when the box is tapped by hand with no reminder involved (title on slide 1 does). So it looks like an older editor fault (WordBox not drawn on that slide), cause not found. The "visible" line stays red for it.
+- Another design only offers any-photo designs, whose words never count: the `again` part uses the festive card's other occasion instead (selectors there are guesses, never run). Add-a-slide is not covered.
+- Not run at all: done, close, again, never, layout, shots; W=412; old checks (job 3); small-save.mjs; unit test fix (job 2); pictures (job 4).
+- Run: `npx vite --port 5191`, then `URL=http://localhost:5191 W=360 node qa/example-words.mjs <part>` (one or two parts per command).
