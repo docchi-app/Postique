@@ -301,7 +301,14 @@ parts.never = async () => {
     }
   });
   await withApp(async (page) => {
+    // Home reads the side as it starts, so it is set before a reload.
+    // Creator is behind a dev flag.
+    await page.evaluate(() => (localStorage.setItem('postique.homeSide', 'creator'), localStorage.setItem('postique.dev.creator', '1')));
+    await page.reload();
+    await page.waitForSelector('.grid .card');
     await openCard(page, 0, 'creator');
+    const cls = await page.locator('.editor').getAttribute('class');
+    check('never: the card opened is a Creator post', /\bcr-/.test(cls), cls);
     const top = page.locator('.v2-top .v2-preview');
     await top.tap();
     await page.waitForTimeout(1500);
