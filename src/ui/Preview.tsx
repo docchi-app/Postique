@@ -1,7 +1,7 @@
 /**
  * Full-screen preview (editor v2, owner O1): the post plays as it will look, in the frame of the app it is going to
- * (Story · Status · Reels), and the export actions live here. "Save to phone" and "Share" both open the Save sheet (ExportSheet),
- * which keeps its own Video / Image choice and progress.
+ * (Story · Status · Reels), and the export actions live here. "Save to phone" and "Share" open the Save sheet (ExportSheet),
+ * which starts that job by itself.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LiveCanvas } from './LiveCanvas';
@@ -44,10 +44,13 @@ type Props = {
   s: Strings;
   strings: { title: string; close: string; save: string; share: string; replay: string; frame: string };
   onClose: () => void;
-  onExport: (how: 'save' | 'share') => void;
+  /** Which button was pressed. */
+  onExport: (mode: 'save' | 'share') => void;
+  /** "Made with Postique", switched before saving. Absent where the post has no such choice. */
+  watermark?: { on: boolean; set: (v: boolean) => void };
 };
 
-export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, music, s, strings: t, onClose, onExport }: Props) {
+export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, formats, overlay, music, s, strings: t, onClose, onExport, watermark }: Props) {
   useBack(true, onClose);
   useScrollLock();
   // The emulator smoke test (android/ci/smoke.sh) waits for these lines, like the screen lines of App.tsx.
@@ -64,7 +67,7 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
   const ms = mr();
   const startSound = sound.start;
   // The Save sheet opens over this screen: the song stops, so it does not play through the export.
-  const saveNow = (how: 'save' | 'share') => (sound.stop(), onExport(how));
+  const send = (mode: 'save' | 'share') => (sound.stop(), onExport(mode));
   const canPlay = !!music && music.state === 'ready' && !!music.m && music.m.vol > 0;
   useEffect(() => {
     if (canPlay) void startSound();
@@ -142,11 +145,18 @@ export function Preview({ input, ar, carousel, pages, slide, onSlide, profile, f
           ))}
         </div>
       )}
+      {watermark && (
+        <label className="toggle pv-mark">
+          <input type="checkbox" checked={watermark.on} onChange={(e) => (haptic(), watermark.set(e.target.checked))} />
+          <span className="knob" />
+          <span>{s.watermark}</span>
+        </label>
+      )}
       <footer className="pv-actions">
-        <button className="primary wide" onClick={() => saveNow('save')}>
+        <button className="primary wide" onClick={() => send('save')}>
           {t.save}
         </button>
-        <button className="chip wide" onClick={() => saveNow('share')}>
+        <button className="chip wide" onClick={() => send('share')}>
           {t.share}
         </button>
       </footer>
