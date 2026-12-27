@@ -24,3 +24,14 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 - Print shadows of the older templates (`src/engine/draw.ts` ~453, blur 16 and offset 6 in device pixels) do not scale: the small preview shows them heavier than the saved picture. Fix the PREVIEW only (scale by preview width / saved width); saved files must stay as they are. Many templates do the same (`grep shadowBlur src/templates`).
 - On a carousel, tapping a photo's thumbnail does not show the slide it is on.
 - `qa/photo-pan.mjs perf` fails when run beside another suite: run it alone. Part `pixels` was not run.
+
+## From the first-time check and its fixes (27 Dec)
+Same on main before the fixes unless it says otherwise. "Read" = seen in the code only, not reproduced.
+- The "Too long" line for a cut title under 40 letters shows only while typing; with the keyboard away nothing says it (new line, limit accepted).
+- Tips with its portrait filled: tapping a spare photo adds a tip slide, which has no photo place, so the photo stays spare (`placeSpare` in `src/ui/seqEdit.ts`; `growFor` already guards against this). Read.
+- Another design after a word change, then Undo: the open post and its copy in Drafts are the same post twice. Read.
+- Swap waiting on another slide: Back ends Swap, the photo stays picked, a second Back lets it go. Read.
+- `qa/editor-v2.mjs` stops at line 120 (taps a tool the design does not have); the checks after it never run. Same on main.
+- Preview byte-compare is not stable for Album (main against main: 0 of 3 equal) and once for Six yards at 412: do not read a difference there as a fault.
+- Exported file names still use the template's own name, not the card's name.
+- Preview against saved file with a filter, motion or music on: not checked. Preview speed and memory: not checked.
