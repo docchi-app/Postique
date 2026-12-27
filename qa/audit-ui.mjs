@@ -256,6 +256,8 @@ async function run(key) {
       await page.waitForTimeout(900);
       await page.locator('.pv-actions button').first().click();
       await anyway(page);
+      // The sheet starts by itself: wait for the result, which is what stays on screen (Back does nothing while it makes).
+      await page.waitForSelector('.sheet .result', { timeout: 90000 });
       await shot('ed-export', { wait: 900 });
       await chain('export', cfg.w / 2, 100);
       // Export sits on top of Preview: Back (up to three times) until neither is open and the editor is reachable.
