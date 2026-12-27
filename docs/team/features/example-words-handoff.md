@@ -26,12 +26,13 @@ Branch `feat/example-words` (from `fix/small-2`). Stopped at the context limit: 
 - A split title can name half ("planned" in d-nothing-planned).
 - The sheet's strings are English only; it has no closing animation.
 
-## Second session (stopped at the context limit)
-- New `qa/example-words.mjs` (parts gate, change, done, close, again, never, layout, shots). Only `gate change` were run, once, at 360, BEFORE the fixes below: 32/44.
-- Passed then: every gate line; Change them on design posts Dabba and Roll 3 (closes, right word selected, keyboard down; Roll 3 visible).
-- Fault found and fixed (NOT re-run): single post and older carousel threw in `slidesOfKey` (slide-list templates only) on Change them.
-- Fixed, NOT re-run: Change them now closes the whole-strip view, which hid the selection.
-- Open: Dabba slide 7 (price, what, order) gets no outline, also when the box is tapped by hand with no reminder involved (title on slide 1 does). So it looks like an older editor fault (WordBox not drawn on that slide), cause not found. The "visible" line stays red for it.
-- Another design only offers any-photo designs, whose words never count: the `again` part uses the festive card's other occasion instead (selectors there are guesses, never run). Add-a-slide is not covered.
-- Not run at all: done, close, again, never, layout, shots; W=412; old checks (job 3); small-save.mjs; unit test fix (job 2); pictures (job 4).
+## Second session (checks finished)
+- `qa/example-words.mjs` is green at 360 and at 412, 86/86 each: gate 13, change 35, done 2, close 6, again 2, never 12, layout 16. `shots` not run.
+- Fixed: single post and older carousel threw on Change them (`slidesOfKey`); Change them closes the whole-strip view.
+- Fixed (older editor fault, not the reminder's): words on any carousel's end slide got no selection or outline (Dabba slide 7). `slidesOf` makes the end slides anew, so `pageOfKey` in `Editor.tsx` returned -1 for them.
+- Also checked once, by a throwaway script at 360: end-slide words of Dabba, Window seat and Bombay, by the sea are outlined, selected by a tap, and the canvas does not change.
+- Fixed: at 130% text the longest example word (78 letters) was clamped at two lines; `.exw li` now allows three.
+- Script fix: the Creator line in `never` had opened a Personal post. It now sets the dev flag, reloads, and checks a Creator editor opened.
+- Seen, left alone: a tap in the space between words of a widely spaced title selects nothing (Window seat, "LAST STOP").
+- Not tested: a real phone and its own large-text setting (`layout` scales the sheet's sizes); Add-a-slide; older `qa/` checks against the `Editor.tsx` change; `shots`.
 - Run: `npx vite --port 5191`, then `URL=http://localhost:5191 W=360 node qa/example-words.mjs <part>` (one or two parts per command).
