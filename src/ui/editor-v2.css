@@ -1186,7 +1186,7 @@ html[lang='hi'] .h-add svg {
   border-radius: 999px;
   padding: var(--sp-1) var(--sp-3);
 }
-/* The ✕ on a spare keeps a small look but gets a 44 px hit area. */
+/* The ✕ on a spare keeps a small look but gets a hit area of 44 px or more each way. */
 .h-x {
   position: absolute;
   isolation: isolate;
@@ -1195,6 +1195,7 @@ html[lang='hi'] .h-add svg {
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  pointer-events: none;
   color: #fff;
   font-size: 11px;
   display: grid;
@@ -1212,10 +1213,13 @@ html[lang='hi'] .h-add svg {
   background: #000;
   box-shadow: 0 0 0 1px var(--line);
 }
+/* The ::after alone takes the touch (the round button under it would reach a pixel further). It stops 7 px short of the 72 px thumbnail's centre, so
+   a tap in the middle of the photo never drops it. The row cuts it off 6 px above the thumbnail: it reaches 38 px down to keep 44. */
 .h-x::after {
   content: '';
   position: absolute;
-  inset: -9px;
+  inset: -9px -9px -8px 1px;
+  pointer-events: auto;
 }
 .h-sep {
   flex: none;
