@@ -149,7 +149,8 @@ async function saveOld(page, c) {
   await sheet.waitFor();
   const toggle = sheet.locator('.toggle input');
   check(`${c.what}: old sheet has the Made with Postique switch`, (await toggle.count()) === 1);
-  if (c.mark === false) await toggle.uncheck();
+  if (c.mark === false) await sheet.locator('.toggle').click();
+  check(`${c.what}: old mark is ${c.mark === false ? 'off' : 'on'}`, (await toggle.isChecked()) === (c.mark !== false));
   const video = sheet.locator('.kind.tick').nth(1);
   if ((await video.count()) && (await video.getAttribute('aria-checked')) === 'true') await video.click();
   const image = sheet.locator('.kind:not(.tick)', { hasText: 'Image' });
@@ -166,7 +167,8 @@ async function saveNew(page, c) {
   const mark = page.locator('.pv-mark input');
   check(`${c.what}: new preview has the Made with Postique switch`, (await mark.count()) === 1);
   // A draft the old version saved keeps its own choice; a fresh post has the mark on.
-  if (c.mark === false) await mark.uncheck();
+  if (c.mark === false) await page.locator('.pv-mark').click();
+  check(`${c.what}: new mark is ${c.mark === false ? 'off' : 'on'}`, (await mark.isChecked()) === (c.mark !== false));
   await pause(page, 500);
   return collect(page, async () => {
     await page.locator('.pv-actions button.primary').click();
