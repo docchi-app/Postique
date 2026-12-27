@@ -2,13 +2,14 @@
 /*
  * Small faults, round 2, part A (features/small-fixes-2.md A1 to A4), with real touch,
  * `x`: the small ✕ on a thumbnail, and `panel`: the sheet's own panel, not the hidden copy that measures the half height
- * (no copy left behind; a tool starts at its first row; a pull on the body moves the sheet; the fade that says there is more).
- * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|undo|panel (all six without a part)    W=360|412 (both without it)
+ * (no copy left behind; a tool starts at its first row; a pull on the body moves the sheet; the fade that says there is more),
+ * and `endwords`: words on a carousel's end slide are selected by a tap, outlined, shown in the panel and typed into there.
+ * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|undo|panel|endwords (all seven without a part)    W=360|412 (both without it)
  * The dev server is needed: the drafts are read through its modules.
  */
 import { launch, makeChecker, photos, URL_ } from './drafts-lib.mjs';
 
-const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'undo', 'panel'];
+const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'undo', 'panel', 'endwords'];
 const { st, check } = makeChecker();
 const SIZES = [[360, 640], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
 const WORDS = 'Our own words';
@@ -420,6 +421,124 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     await open();
     const fresh = await height();
     t(`at ${w2} px wide the half height is measured again`, after === fresh, `${after}px, opened at that size ${fresh}px`);
+  }
+
+  if (part === 'endwords') {
+    const ring = page.locator('.v2-outline');
+    const tool = async (i) => (await tap(page.locator('.v2-bar .v2-tool').nth(i)), await pause(900));
+    const box = (k) => page.locator(`.editor.v2 .a-sheet [data-key="${k}"]`).first();
+    const picture = async () => `data:image/png;base64,${(await page.locator('.editor.v2 .preview').first().screenshot()).toString('base64')}`;
+    /** Where two pictures of the preview differ, on the screen. */
+    const differs = async (a, b) => {
+      const r = await page.locator('.editor.v2 .preview').first().boundingBox();
+      const d = await page.evaluate(async ([a, b]) => {
+        const px = async (u) => {
+          const i = new Image();
+          i.src = u;
+          await i.decode();
+          const c = new OffscreenCanvas(i.width, i.height).getContext('2d');
+          c.drawImage(i, 0, 0);
+          return c.getImageData(0, 0, i.width, i.height);
+        };
+        const [x, y] = [await px(a), await px(b)];
+        let [l, t, r, u] = [Infinity, Infinity, -1, -1];
+        for (let k = 0; k < x.data.length; k += 4) {
+          if (Math.abs(x.data[k] - y.data[k]) + Math.abs(x.data[k + 1] - y.data[k + 1]) + Math.abs(x.data[k + 2] - y.data[k + 2]) < 60) continue;
+          const [cx, cy] = [(k / 4) % x.width, Math.floor(k / 4 / x.width)];
+          [l, t, r, u] = [Math.min(l, cx), Math.min(t, cy), Math.max(r, cx), Math.max(u, cy)];
+        }
+        return r < 0 ? null : { l: l / x.width, t: t / x.height, r: (r + 1) / x.width, b: (u + 1) / x.height };
+      }, [a, b]);
+      return d && { x: r.x + d.l * r.width, y: r.y + d.t * r.height, width: (d.r - d.l) * r.width, height: (d.b - d.t) * r.height };
+    };
+    /** The words of field `k` as the panel's box puts them, with nothing picked after, on slide `i`. */
+    const put = async (k, i, words) => {
+      await tool(1);
+      await box(k).fill(words);
+      await box(k).blur();
+      await pause(900);
+      await tool(0);
+      await goSlide(i);
+      await pause(1500);
+    };
+    /** A finger on the words of field `k` on slide `i`. Where they are comes from the picture, not from the editor's own ring. */
+    const onWords = async (name, k, i) => {
+      const words = 'Our own words';
+      await put(k, i, 'mmmm mmmm');
+      const a = await picture();
+      await put(k, i, words);
+      const at = await differs(a, await picture());
+      t(`${name}: the words are on slide ${i + 1}`, !!at && (await slide()) === i, `slide ${(await slide()) + 1}`);
+      if (!at) return;
+      const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+      t(`${name}: nothing is picked before the tap`, !(await ring.count()));
+      await press(x, y);
+      await pause(900);
+      const r = (await ring.count()) ? await ring.first().boundingBox() : null;
+      t(`${name}: a tap on the words selects and outlines them`, !!r && x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.height, r ? `ring ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}, tap ${Math.round(x)},${Math.round(y)}` : 'no ring');
+      const cur = page.locator('.editor.v2 .a-sheet .field.cur [data-key]');
+      const shown = (await cur.count()) ? `${await cur.first().getAttribute('data-key')}: ${await cur.first().inputValue()}` : 'no field';
+      t(`${name}: the panel shows those words`, shown === `${k}: ${words}`, shown);
+      t(`${name}: and the strip stays on their slide`, (await slide()) === i, `slide ${(await slide()) + 1}`);
+      if (!r) return;
+      // A second tap on the picked words brings the box to type in.
+      const r2 = await ring.first().boundingBox();
+      const before = await picture();
+      await press(r2.x + r2.width / 2, r2.y + r2.height / 2);
+      const typing = await page.evaluate(() => document.activeElement?.getAttribute('data-key'));
+      t(`${name}: a second tap types into them`, typing === k, `${typing}`);
+      if (typing !== k) return;
+      await page.keyboard.press('End');
+      await page.keyboard.type(' now');
+      await pause(900);
+      const value = await box(k).inputValue();
+      await box(k).blur();
+      await pause(900);
+      await tool(0);
+      await goSlide(i);
+      await pause(1500);
+      const changed = await differs(before, await picture());
+      t(`${name}: typing changes them there`, value === `${words} now` && !!changed && changed.y < at.y + at.height && changed.y + changed.height > at.y, `${value}, ${changed ? `changed at y ${Math.round(changed.y)}, words at ${Math.round(at.y)}` : 'nothing changed'}`);
+    };
+    /** The design's end slide words, and the first body slide's words with their slide. */
+    const fieldsFor = (id) => page.evaluate(async (id) => {
+      const { TEMPLATES } = await import('/src/templates/index.ts');
+      const { tailOf } = await import('/src/engine/seq.ts');
+      const spec = TEMPLATES.find((x) => x.id === id).seq;
+      return { tail: tailOf(spec, {}).at(-1).fields.map((f) => f.key), head: spec.head.length };
+    }, id);
+    let bodies = 0;
+    for (const id of ['w5-album', 'd-two-days-udaipur', 'w0-tips']) {
+      const lengths = [];
+      // Tips holds one photo (its portrait): the two counts are for the carousels of photos.
+      for (const n of id === 'w0-tips' ? [1] : [8, 20]) {
+        await page.goto(URL_);
+        await page.evaluate((side) => localStorage.setItem('postique.homeSide', side), id === 'w0-tips' ? 'creator' : 'personal');
+        await page.goto(URL_);
+        await page.waitForSelector('.grid .card');
+        await page.locator(`.grid .card[data-tid="${id}"]`).first().click();
+        await page.waitForSelector('.editor.v2 .a-sheet');
+        await pause(1500);
+        await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(0, n));
+        await pause(3500);
+        const f = await fieldsFor(id);
+        const last = (await chips.count()) - 1;
+        lengths.push(last + 1);
+        for (const k of f.tail) await onWords(`${id}, ${n} photos, end slide, ${k}`, k, last);
+        await tool(1);
+        const inBody = await page.locator('.editor.v2 .a-sheet [data-key*="."]').evaluateAll((l) => l.map((e) => e.dataset.key));
+        await tool(0);
+        if (inBody.length) {
+          bodies++;
+          const ids = [...new Set(inBody.map((k) => k.split('.')[0]))];
+          // the second body slide, so a slide off by one shows
+          const j = Math.min(1, ids.length - 1);
+          await onWords(`${id}, ${n} photos, body slide, ${inBody.find((k) => k.startsWith(`${ids[j]}.`))}`, inBody.find((k) => k.startsWith(`${ids[j]}.`)), f.head + j);
+        }
+      }
+      if (lengths.length > 1) t(`${id}: the two photo counts make posts of different length`, lengths[0] !== lengths[1], `${lengths.join(' and ')} slides`);
+    }
+    t('words on a body slide were tried too', bodies > 0, `${bodies} times`);
   }
 
   t('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
