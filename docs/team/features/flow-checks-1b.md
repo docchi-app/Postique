@@ -12,7 +12,7 @@ Branch `qa/flow-1b` (from `qa/flow-1`). src/ changed only for job 1b (src/ui/Exp
 | font-late `still` | 4/4 green | not reproduced (main 1/1 green, same file hash) | neither app nor tap order: the check needs the save tapped within 8 s of page load; here it is tapped at 3.6-4.0 s. A loaded machine could miss that |
 
 ## A gallery write that fails (what a person sees)
-"Couldn't save — try Share" as a toast and as a line on the sheet, with "Share" and "Try again". Files already written are removed, and "Try again"
+"Couldn't save — try Share" as a line on the sheet (a toast too before job 1b), with "Share" and "Try again". Files already written are removed, and "Try again"
 saves each file once. Checked in the browser with the fake Android bridge, not on a phone.
 
 ## Job 1b: no toast over the result sheet's buttons (done)
