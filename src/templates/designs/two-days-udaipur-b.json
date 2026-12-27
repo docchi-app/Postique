@@ -12,19 +12,19 @@
   "pulledClear": true,
   "slides": [
     { "parts": [
-      {"kind": "photo", "frame": "print", "x": -12, "y": -12, "w": 392, "h": 334, "rot": -0.022},
+      {"kind": "photo", "frame": "print", "x": -12, "y": -12, "w": 362, "h": 334, "rot": -0.022},
       {"kind": "sheet", "x": 24, "y": 298, "w": 232, "h": 128, "col": "#F4EAD2", "rot": 0.025, "paper": true, "shadow": true, "over": true},
       {"kind": "tape", "x": 108, "y": 286, "w": 66, "h": 20, "rot": -0.04},
       {"kind": "word", "key": "title", "label": ["Title", "टाइटल"], "text": {"en": "two days in Udaipur", "hinglish": "Udaipur mein do din", "hindi": "उदयपुर में दो दिन"}, "plain": {"en": "a few I had to keep", "hinglish": "kuch jo rakhni thi", "hindi": "कुछ जो रखनी थीं"}, "x": 42, "y": 348, "w": 200, "size": 42, "face": "hand", "lines": 2, "col": "#1D3D36", "rot": 0.025, "lead": 0.92, "min": 26, "weight": 700}
     ] },
     { "parts": [
-      {"kind": "photo", "frame": "instant", "x": 52, "y": 36, "w": 304, "h": 372, "rot": 0.03},
-      {"kind": "tape", "x": 170, "y": 26, "w": 70, "h": 20, "rot": -0.05},
-      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Saturday", "hinglish": "Shanivaar", "hindi": "शनिवार"}, "plain": {"en": "to start", "hinglish": "shuruaat", "hindi": "शुरुआत"}, "x": 199, "y": 394, "w": 220, "size": 26, "face": "hand", "min": 14, "align": "center", "col": "#1D3D36", "rot": 0.03}
+      {"kind": "photo", "frame": "instant", "x": 28, "y": 36, "w": 304, "h": 372, "rot": 0.03},
+      {"kind": "tape", "x": 146, "y": 26, "w": 70, "h": 20, "rot": -0.05},
+      {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "Saturday", "hinglish": "Shanivaar", "hindi": "शनिवार"}, "plain": {"en": "to start", "hinglish": "shuruaat", "hindi": "शुरुआत"}, "x": 175, "y": 394, "w": 220, "size": 26, "face": "hand", "min": 14, "align": "center", "col": "#1D3D36", "rot": 0.03}
     ] },
     { "parts": [
-      {"kind": "photo", "frame": "print", "x": 40, "y": 70, "w": 344, "h": 282, "rot": -0.02},
-      {"kind": "tape", "x": 74, "y": 62, "w": 70, "h": 20, "rot": -0.5},
+      {"kind": "photo", "frame": "print", "x": 14, "y": 70, "w": 332, "h": 276, "rot": -0.02},
+      {"kind": "tape", "x": 48, "y": 62, "w": 70, "h": 20, "rot": -0.5},
       {"kind": "word", "key": "note", "label": ["Caption", "कैप्शन"], "text": {"en": "we just sat there till seven", "hinglish": "saat baje tak bas baithe rahe", "hindi": "सात बजे तक बस बैठे रहे"}, "plain": {"en": "not deleting this one, ever", "hinglish": "ye wali kabhi delete nahi hogi", "hindi": "ये वाली कभी डिलीट नहीं होगी"}, "x": 44, "y": 400, "w": 300, "size": 26, "face": "hand"}
     ] },
     { "parts": [
