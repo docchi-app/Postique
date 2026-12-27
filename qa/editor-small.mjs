@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Small editor bugs, by real touch. Against the dev server:
- *   npx vite --port 5199 ; URL=http://localhost:5199 node qa/editor-small.mjs 360|390|412 [kb|putback|remove|badge|count]
+ *   npx vite --port 5199 ; URL=http://localhost:5199 node qa/editor-small.mjs 360|390|412 [kb|wide|putback|remove|badge]
  * SHOTS=<dir> writes a picture of each place.
  */
 import './shell-on.mjs';
@@ -208,6 +208,48 @@ const GROUPS = {
     await size(w, tall);
     const left = await page.evaluate(() => ({ box: document.activeElement?.dataset.key ?? null, kb: !!document.querySelector('.editor.v2.kb') }));
     ok('keyboard closed with Back: the box lets go', !left.box && !left.kb, JSON.stringify(left));
+    // Back twice, fast: the keyboard, then the selection.
+    await type();
+    await size(w, tall, 100);
+    await page.goBack();
+    await pause(700);
+    ok('Back right after the keyboard closed lets go of the words', !(await page.locator('.v2 .v2-outline').count()));
+  },
+
+  /** A tablet turned or put in split screen while typing: once the keyboard is gone nothing may go on as if it were there. */
+  async wide() {
+    const type = async () => {
+      await open('Birthday wish');
+      await size(1280, 752);
+      await words();
+      await page.locator('.v2 [data-key="name"]:visible').first().tap();
+      await pause(300);
+      await size(1280, 400);
+    };
+    const free = async (what) => {
+      const s = await page.evaluate(() => ({ box: document.activeElement?.dataset.key ?? null, kb: !!document.querySelector('.editor.v2.kb'), wide: !!document.querySelector('.editor.v2.wide') }));
+      ok(`${what}: the box lets go, the layout is the narrow one`, !s.box && !s.kb && !s.wide, JSON.stringify(s));
+      await page.evaluate(() => ((window.__focus = 0), document.addEventListener('focusin', () => window.__focus++)));
+      const r = await page.locator('.v2 .v2-outline').first().boundingBox();
+      await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+      await pause(300);
+      ok(`${what}: a tap on the words brings the keyboard`, (await page.evaluate(() => window.__focus)) > 0);
+    };
+    // The browser's own bars take 169 of the 1280.
+    await type();
+    await size(800, 760);
+    await size(800, 1111, 1500);
+    await free('tablet turned upright, then the keyboard closed');
+    await type();
+    await size(800, 1111, 1500);
+    await free('tablet turned upright, the keyboard gone with it');
+    await type();
+    await size(640, 400);
+    await size(640, 752, 1500);
+    await free('split screen, then the keyboard closed');
+    await type();
+    await size(640, 752, 1500);
+    await free('split screen, the keyboard gone with it');
   },
 };
 

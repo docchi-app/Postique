@@ -16,8 +16,9 @@ const OUT = process.argv[2] || 'qa-shots/b041/sweep';
 fs.mkdirSync(OUT, { recursive: true });
 const app = await serve(process.env.DIST || 'dist-native', Number(process.env.PORT || 4174));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const CFGS = [[390, 844, 'en'], [360, 800, 'en'], [360, 800, 'hi'], [390, 844, 'hi'], [360, 640, 'en'], [360, 640, 'hi']];
-const TPLS = { carousel: 0, reel: 1, story: 9 }; // Home grid order (Personal side)
+const CFGS = [[390, 844, 'en'], [360, 800, 'en'], [360, 800, 'hi'], [390, 844, 'hi'], [360, 640, 'en'], [360, 640, 'hi']].filter((c) => !process.env.CFG || c.join() === process.env.CFG); // CFG=360,640,hi: one of them, and no keyboard pass
+const [carousel, reel, story] = await U.places(app.url, ['Album pages', 'Flash-cut Reel', 'Photo dump story']);
+const TPLS = { carousel, reel, story };
 const out = [];
 for (const [w, h, lang] of CFGS) {
   const { page, close } = await launch({ w, h, lang, dpr: Number(process.env.DPR || 1) });
@@ -94,7 +95,7 @@ for (const [w, h, lang] of CFGS) {
   await close();
 }
 // Keyboard pass (X1): Words with the keyboard up (the viewport cut to 55 %): the field being typed in stays on screen and not under the tool bar, the sheet fits, en + hi.
-for (const [w, h, lang] of [[390, 844, 'en'], [360, 640, 'en'], [360, 640, 'hi']]) {
+for (const [w, h, lang] of process.env.CFG ? [] : [[390, 844, 'en'], [360, 640, 'en'], [360, 640, 'hi']].filter((c) => !process.env.KB || c.join() === process.env.KB)) {
   const { page, close } = await launch({ w, h, lang, dpr: 1 });
   await U.goHome(page, app.url);
   for (const [tpl, idx] of Object.entries(TPLS)) {
