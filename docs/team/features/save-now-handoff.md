@@ -20,9 +20,11 @@ Branch `feat/save-now`. `npx tsc -b` and `npm run build` clean.
 - The count after Cancel says "files" (it may be tiles, slides or a video).
 
 ## Checks
-- `qa/save-now.mjs` (new): green, all parts at 360 and 412 (the `switch` part last ran at 360 and 412; the last layout change,
-  Done moved above the share note, was re-run for `single` and `carousel` at 390 only). On the old code `carousel` and `share` fail.
-  Pictures: `SHOTS=1`, in `qa/shots/save-now/`.
+- `qa/save-now.mjs` (new): green on the final code, all ten parts: 48/48 at 360. 412: 48/48, run before Done was moved above
+  the share note. On the old code `carousel` and `share` fail (the other parts were not run there). Pictures: `SHOTS=1`, in
+  `qa/shots/save-now/`.
+- Gap in part `one`: the card with empty-slide dropping saved 2 pictures from 1 photo, so its wording check (no "Slides",
+  "1 images", "carousel" for a one-slide carousel) did not run. A single-picture post is checked in part `single`.
 - `qa/small-save.mjs` parts bitmaps, cancel, one, silent: green (412: bitmaps cancel one; 360: all four). `jump` not run.
   Changed taps: the sheet opens with "Save to phone" (was: the last preview button, then Make) and starts by itself, so
   `make` is that tap; the unticking of "Swipe video" is gone (slides are the default); after Cancel it waits for the one
