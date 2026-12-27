@@ -33,3 +33,9 @@
 - One message per finished thing; done or blocked only; questions batched (≤4) with a recommendation; say "created/updated", never "published". Think deeply before showing plans.
 - New features need the owner's OK before main. Small fixes: one review round at most.
 - (22 Dec) The Counter worker deploy hung 6 h and was cancelled on every run from 16 Dec: trending tests read the repo's own "off" block file, failed, and left a test server open, so `node --test` never ended. Tests now use their own file, servers are unref'd, the job has a 10 min limit. After a release check worker.yml too, not only Pages.
+
+## From small faults round 2 (28 Dec)
+- The hidden copy that measures the panel's height has the same class names as the real panel: look things up inside the real one. A measurement must not depend on which tool is open or on thumbnails that arrive late.
+- `slidesOf` makes the end slides anew on every call: compare them by id, never by object.
+- `qa/drafts.mjs` runs only on a built site (`vite build` + `vite preview`); `qa/save-now.mjs`, `qa/first-save.mjs` and `qa/small-editor.mjs` only on the dev server (they import `/src/...`).
+- `qa/design-engine/words.mjs` needs `URL` with a slash at the end.

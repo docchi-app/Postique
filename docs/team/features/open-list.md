@@ -31,7 +31,15 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - Tips with its portrait filled: tapping a spare photo adds a tip slide, which has no photo place, so the photo stays spare (`placeSpare` in `src/ui/seqEdit.ts`; `growFor` already guards against this). Read.
 - Another design after a word change, then Undo: the open post and its copy in Drafts are the same post twice. Read.
 - Swap waiting on another slide: Back ends Swap, the photo stays picked, a second Back lets it go. Read.
-- `qa/editor-v2.mjs` stops at line 120 (taps a tool the design does not have); the checks after it never run. Same on main.
 - Preview byte-compare is not stable for Album (main against main: 0 of 3 equal) and once for Six yards at 412: do not read a difference there as a fault.
 - Exported file names still use the template's own name, not the card's name.
 - Preview against saved file with a filter, motion or music on: not checked. Preview speed and memory: not checked.
+
+## From round 2 (28 Dec), can wait
+- 130% text and a draft that can't open: Home still moves 12 px (DraftRow.tsx ~105). A drafts list slower than 2 s moves Home twice (~102).
+- A second quick tap on Undo, or a tap where Undo was after coming back from the background, opens the card under it (undoToast.ts ~27; the first is old).
+- Sideways at 130% text a carousel's tool panel has no body height (old).
+- After the first draft is made, Back to Home on a fast phone shows the tapped card 142 px lower (old). `qa/scroll-lock.mjs` ~208 passes or fails by speed for that reason; it should ask "is the tapped card where it was?".
+- A WAV song on the Flash-cut Reel can say "isn't on this phone any more" (Reels are hidden).
+- A reopened Creator Items post with a photo can be shorter and scroll (Creator is off).
+- `qa/keyboard.mjs` creator b2 "a tap on a photo / an empty spot lets go" fails on the live version too.
