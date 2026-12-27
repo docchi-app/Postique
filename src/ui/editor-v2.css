@@ -2114,3 +2114,37 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .hl-pic canvas { display: block; width: 100%; height: auto; }
 .hl-pic i { position: absolute; box-sizing: border-box; border: 1.5px dashed #e0592a; border-radius: 4px; pointer-events: none; }
 .ci-photo .chip { min-height: 44px; }
+
+/* "Still our example words" (ExampleWords.tsx): the words as written, then two full-width buttons. */
+.exw h2 {
+  margin: 0 0 var(--sp-3);
+  font-size: 20px;
+  font-weight: 600;
+}
+.exw ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.exw li {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-2);
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 15px;
+}
+.exw p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.exw .wide {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--sp-3);
+}

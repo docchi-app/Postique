@@ -19,11 +19,13 @@ import { slotBoxes } from '../engine/luma';
 import './editor-v2.css';
 import { designSize, isCarousel, isPuzzle, SLIDE_H, SLIDE_W, STORY_H, type CropBias, type CropPick, type Img, type Pan, type SeqSlide, type Template } from '../engine/types';
 import { inputPages, STILL_TIME } from '../engine/render';
-import { type CountWarn, countWarnings, defaultSeq, groundAt, seqFields, seqRange, seqText, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
+import { type CountWarn, countWarnings, defaultSeq, groundAt, seqFields, seqRange, slideList, slidesOf, slotMap, slideOfKey } from '../engine/seq';
 import { addSlide, canAdd, canRemove, countedSpots, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
 import { samePage, savedView } from './savedPhotos';
+import { copyText } from '../engine/examples';
+import { useExampleWords } from './ExampleWords';
 import { boundsOf, canPlace, carryPlaces, clampBox, clampTurned, fieldOfKey, hasRows, hasSides, isLockedNow, isOnPrint, liesOnWords, linedUp, placeAt, placedBox, placeLayout, placeOf, pulled, resized, roomAlong, sizeNow, sizeRange, slidesOfKey, snapBox, snapTurn, turnBy, turned, unturn, widthRange, withPlace, wordAt, wordBoxes, type Box, type Edit, type Placed, type WordBox as Words } from '../engine/placed';
 import { useHistory } from './history';
 import type { Lang, Strings } from '../i18n';
@@ -264,17 +266,6 @@ export const picker = { open: null as null | (() => void) };
 /** Which example-copy set the text is on: one of the template's sets as it stands, or `custom` once any word was changed. */
 type CopySet = 'en' | 'hinglish' | 'custom';
 
-/**
- * The text of one example-copy set: every field's English default, with the set's own words laid over it. A look that has
- * its own words (the festive card's occasions, `Layout.text` / `Layout.hinglish`) lays them over the template's. A
- * variable-slide carousel's words come from its slides (`seq`).
- */
-function copyText(tpl: Template, set: 'en' | 'hinglish', look?: Layout, seq?: SeqSlide[]): Record<string, string> {
-  if (tpl.seq && seq) return seqText(tpl, seq, set);
-  const en = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), ...look?.text };
-  return set === 'en' ? en : { ...en, ...tpl.copy?.hinglish, ...look?.hinglish };
-}
-
 /** The most letters a field's box takes. */
 const maxOf = (f: { multiline?: boolean }) => (f.multiline ? 90 : 40);
 
@@ -469,7 +460,8 @@ type Props = {
   s: Strings;
   lang: Lang;
   onBack: () => void;
-  onExport: () => void;
+  /** The preview says which of its buttons it was (the Creator header button says nothing). */
+  onExport: (how?: 'save' | 'share') => void;
   /** Changes when the Save sheet asks to look at the photos again. */
   reviewKey?: number;
   /** Autosave state, driven by App (feat/drafts). 'idle' shows nothing. */
@@ -734,7 +726,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const pgs = useMemo(() => (seqOn ? slidesOf(d.tpl, d.seq!, d.text) : []), [seqOn, d.tpl, d.seq, d.text]);
   const pageOfKey = (x: Draft, k: string) => {
     const i = slideOfKey(x.tpl, x.seq!, k);
-    return i < 0 ? -1 : pgs.findIndex((g) => g.includes(placed[i]));
+    if (i < 0) return -1;
+    // `slidesOf` makes the end slides anew for the post's words, so those are matched by their slide.
+    const p = placed[i];
+    return pgs.findIndex((g) => g.some((q) => q === p || (p.kind === 'tail' && q.kind === 'tail' && q.slide === p.slide)));
   };
   const cur = pgs[slide]?.[0];
   const onBody = cur?.kind === 'body';
@@ -3560,6 +3555,16 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     saveSafe(true, id as SafePreset);
   };
   useBack(previewOpen, () => setPreviewOpen(false));
+  // Example words still there: asked before the Save sheet. "Change them" selects the first one on its slide, keyboard down.
+  const examples = useExampleWords(d, previewOpen, onExport, ({ key }) => {
+    setPreviewOpen(false);
+    pickTool('words', false);
+    // The whole strip would show no selection. The word's own slide: chooseWords (slide lists) or the ring's measure (fixed pages).
+    setWhole(false);
+    setWordKey(key);
+    chooseWords(key, 'picked');
+    measureHomes();
+  });
   // The preview shows what would be saved (savedPhotos.ts): no "+" boxes, and no slide that is left out of the files. Where
   // slides are left out its page numbers are its own, so it keeps its own page while it is open.
   const saved = useMemo(() => (previewOpen ? savedView(d, filtered) : null), [previewOpen, d, filtered]);
@@ -3723,9 +3728,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           s={s}
           strings={{ title: t2.preview, close: t2.close, save: cta?.label ?? t2.saveToPhone, share: t2.share, replay: t2.replay, frame: t2.previewAs }}
           onClose={() => setPreviewOpen(false)}
-          onExport={onExport}
+          onExport={examples.go}
         />
       )}
+      {examples.sheet}
     </div>
   );
 }
