@@ -2129,7 +2129,7 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .exw li {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   overflow-wrap: anywhere;
   padding: var(--sp-2) var(--sp-3);
