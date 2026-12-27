@@ -24,7 +24,7 @@ Text editing without zoom, Season 1 (D-062). ShareKit. Trending OFF until launch
 
 ## Running now (27 Dec; owner: "Start with next things what's in the list??")
 Four builders, all Sonnet at high effort, all from main 85f10857, each on its own branch:
-- `design/weak-a`: new copies of Two cities, Window seat and Bombay for 4 photos (d-two-cities-d, d-window-seat-c, d-sea-line-b). First builder done at 9c3610ef; lead looked: Two cities and Bombay good, Window seat's window runs over the slide edge. session_01DKV8rgrevFQrwsu8qEumqH fixes that and looks at 3, 5 and 8 photos.
+- `design/weak-a` @ 7e5c769: DONE. d-two-cities-d, d-window-seat-c, d-sea-line-b. Pictures of all five (weak-a and weak-b) sent to the owner 27 Dec, waiting for yes or no per design. At release: old ids to retired.ts, release lists; pages.test.mjs is 7/7 with weak-a's three old ids retired. Known: these copies fail the judge's Lookalike against their own old versions; window-seat-c also fails "crosses a join" and "same outline" on purpose (windows stay inside their slides).
 - `design/weak-b` @ 1b76f7cb: DONE, waits to be shown to the owner with weak-a. d-two-days-udaipur-b and d-just-one-photo-b, 4 photos, no repeats; pictures in qa/shots/weak-b/. At release: live.json, and pages.test.mjs P5 counts for 3/4/5 photos become 15/16/18 with these two.
 - `fix/editor-small`, session_01DKV8rferEHAHgJvrCYRX5d: keyboard closing when the phone turns, "Put back" off screen, "Remove words" half hidden, the "Sample photos" badge over words, "1 images".
 - `fix/photo-pan`, session_01DKV8rj7sXU7rL2ro9Hda83: which failing photo-pan parts are real bugs and which are old tests.
