@@ -1264,7 +1264,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   };
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 900px)');
-    const on = () => setDesktop(mq.matches);
+    // A phone on its side can be wide enough for the desktop layout. That one is built anew, so it waits until the keyboard is gone.
+    const on = () => up || setDesktop(mq.matches);
     mq.addEventListener('change', on);
     const vp = window.visualViewport;
     let base = window.innerHeight;
@@ -1272,14 +1273,27 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     // A text box had the keyboard. Android can hide it and leave the focus: the box gives it up then, or a tap would not bring it back.
     let up = false;
     let late = 0;
+    // The keyboard looks gone. Believed only once it stays so: turning the phone or swapping keyboards takes it away for a moment.
+    let gone = 0;
+    // `base` is a guess since the window changed its width with the keyboard up: the least height seen since then. 0 = `base` was seen.
+    let low = 0;
     const measure = () => {
       const h = vp?.height ?? window.innerHeight;
       // A rotation or a resize of the window starts the "tallest height seen" over: it is only a reference for the keyboard.
+      // With the keyboard up the new full height is not on screen: the old width is about that much, less the browser's bars on a tall screen.
+      // The same full height at another width is a split screen, and the keyboard is gone.
       if (window.innerWidth !== baseW) {
+        const guess = up && h !== base;
+        base = guess ? Math.max(h, Math.min(baseW, baseW * 0.8 + 140)) : h;
+        low = guess ? h : 0;
         baseW = window.innerWidth;
-        base = h;
       }
-      if (h > base) base = h;
+      // Too tall a guess (split screen) would keep a keyboard that is gone: a rise by a whole keyboard says this is the full height.
+      if (h > base || (low && h > low + 140)) {
+        base = h;
+        low = 0;
+      }
+      if (low) low = Math.min(low, h);
       const ae = document.activeElement;
       const typing = !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
       const top = vp?.offsetTop ?? 0;
@@ -1287,13 +1301,31 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       setVv((v) => (v.h === h && v.top === top ? v : { h, top }));
       const short = h < base - 140;
       clearTimeout(late);
+      kbLost.current = up && !short && !!typingBox();
+      if (kbLost.current) {
+        gone ||= window.setTimeout(() => {
+          gone = 0;
+          kbLost.current = false;
+          up = false;
+          setKb(false);
+          typingBox()?.blur();
+          on();
+        }, 500);
+        return;
+      }
+      clearTimeout(gone);
+      gone = 0;
       if (typing && short) setKb(true);
       // Left the box with the keyboard still there: the layout waits for it to go, so nothing is squeezed into the short screen.
-      else if (short) late = window.setTimeout(() => setKb(false), 300);
+      else if (short)
+        late = window.setTimeout(() => {
+          up = false;
+          setKb(false);
+          on();
+        }, 300);
       else setKb(false);
-      const was = up;
-      up = short && (was || !!typingBox());
-      if (was && !short) typingBox()?.blur();
+      up = short && (up || !!typingBox());
+      on();
     };
     measure();
     vp?.addEventListener('resize', measure);
@@ -1303,6 +1335,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     document.addEventListener('focusout', measure);
     return () => {
       clearTimeout(late);
+      clearTimeout(gone);
       mq.removeEventListener('change', on);
       vp?.removeEventListener('resize', measure);
       vp?.removeEventListener('scroll', measure);
@@ -1421,7 +1454,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   /** Back, one step: the keyboard, then the selection. False when there was neither. */
   const stepWords = () => {
     const box = typingBox();
-    if (box) box.blur();
+    // `kbLost`: this Back comes right after the one that closed the keyboard.
+    if (box && !kbLost.current) box.blur();
     else if (chosen) letGo();
     else return false;
     return true;
@@ -1448,6 +1482,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     if (box && box.dataset.key !== k) box.blur();
     setWsel((w) => (w.key === k && w.at !== 'none' ? w : { at: 'picked', key: k }));
   };
+  const kbLost = useRef(false);
   /** The keyboard for these words. Its box is focused at once when it is on screen, else after the next render. */
   const typeInBox = (k: string) => {
     const el = document.querySelector<HTMLElement>(`.v2 [data-key="${k}"]`);
@@ -1455,8 +1490,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       focusAfter.current = k;
       return chooseWords(k, 'picked');
     }
-    // Focused already and no keyboard: only a new focus brings one.
-    if (el === document.activeElement && !kb) el.blur();
+    // Focused already and no keyboard: only a new focus brings one. `kbLost`: it has just gone and `kb` does not say so yet.
+    if (el === document.activeElement && (!kb || kbLost.current)) el.blur();
     el.focus();
   };
   const moveWord = (delta: number) => {
@@ -2536,7 +2571,6 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 stopLabel={LOOK_STR[lang === 'hi' ? 'hi' : 'en'].stopMotion}
               />
             )}
-            {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
             {placing && !whole && wordSlide === (seqOn ? slide : 0) && (
               <WordBox store={wordStore} box={picked && wordsOpen ? placedBox(picked, placeNow(picked.key)) : null} turn={picked && placeNow(picked.key)?.r} at={(b, pad) => boxStyle({ ...b, x: b.x + wordSlide * SLIDE_W }, pad)}>
@@ -3498,6 +3532,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           <span className={'title-name' + (name.replace(/ \((post|Reel)\)$/, '').length > 18 ? ' long' : '')}>{name.replace(/ \((post|Reel)\)$/, '')}</span>
           <span className="v2-sub">
             <b aria-live="polite">{s.photoCount(filledCounted, mustFill(d, counted, filledCounted))}</b>
+            {/* Here and not on the picture: a design's words can be anywhere on it. */}
+            {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {saveSignal}
           </span>
         </span>

@@ -4,8 +4,8 @@
  *   - every sideways row can scroll to its end and the last tile then rests on the side margin (>= 16 px from the screen edge, not under the fade)
  *   - the selected tile's ring (4 px + its grow) has room inside its scroller on every side: nothing is clipped
  *   - the first row starts at the same distance under the header in every tool (Photos, Look, Colour, Type) and the rows sit inside the sheet (no big hole under them)
- *   - the "Sample photos" pill is fully inside the picture
- *   node qa/polish-check.mjs      (env URL = website build, default http://localhost:4173)
+ *   - the "Sample photos" pill is on screen and off the picture
+ *   node qa/polish-check.mjs [390|412|360] [en|hi]      (env URL = website build, default http://localhost:4173)
  */
 import './shell-on.mjs';
 import { launch, makeChecker } from './drafts-lib.mjs';
@@ -17,16 +17,18 @@ const SIZES = [
   [390, 844],
   [412, 915],
   [360, 640],
-];
+].filter(([w]) => !process.argv[2] || +process.argv[2] === w);
+// Cards with all five tools.
+const [STORY, CAROUSEL] = await U.places(URL, ['Photo dump story', 'Album pages']);
 const CASES = [
-  ['story', 8, 2],
-  ['sample', 8, 0],
-  ['carousel', 0, 5],
+  ['story', STORY, 2],
+  ['sample', STORY, 0],
+  ['carousel', CAROUSEL, 5],
 ];
 const TOOLS = ['photos', 'look', 'colour', 'type'];
 
 
-for (const lang of ['en', 'hi']) {
+for (const lang of process.argv[3] ? [process.argv[3]] : ['en', 'hi']) {
   for (const [w, h] of SIZES) {
     for (const [label, tpl, photos] of CASES) {
       const tag = `${w}x${h} ${lang} ${label}`;
@@ -103,9 +105,9 @@ for (const lang of ['en', 'hi']) {
         const pill = await page.evaluate(() => {
           const c = document.querySelector('.sample-chip')?.getBoundingClientRect();
           const p = document.querySelector('.v2-prev .preview, .editor.v2 .preview')?.getBoundingClientRect();
-          return c && p ? { top: c.top - p.top, left: c.left - p.left, right: p.right - c.right } : null;
+          return c && p ? { above: p.top - c.bottom, left: c.left, right: innerWidth - c.right } : null;
         });
-        check(`${tag}: the Sample photos pill is fully inside the picture`, !!pill && pill.top >= 0 && pill.left >= 0 && pill.right >= 0, JSON.stringify(pill));
+        check(`${tag}: the Sample photos pill is on screen and off the picture`, !!pill && pill.above >= 0 && pill.left >= 0 && pill.right >= 0, JSON.stringify(pill));
       }
       await L.close();
     }

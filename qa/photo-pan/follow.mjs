@@ -41,12 +41,21 @@ async function main(check) {
   // Swap.
   await thumb(k);
   const swapBtn = page.locator('button.chip:visible', { hasText: '⇄' }).first();
+  // With more than two photos Swap asks which one: nothing moves until the other photo is tapped.
+  // Thumbnails run in reading order, not slot order, so the photo is followed by its own id.
+  const id = (i) => d.data.raw[i]?.p;
+  const mine = id(k);
   await swapBtn.click();
   d = await P.stored(page);
-  check('swap: the place goes with the photo', at(d) === k + 1 && pans(d)[k + 1] === value, pans(d).join(' '));
-  await swapBtn.click();
+  check('swap waits for the other photo', at(d) === k && pans(d)[k] === value && id(k) === mine, pans(d).join(' '));
+  await thumb(k + 1);
   d = await P.stored(page);
-  check('swap back', at(d) === k && pans(d)[k] === value, pans(d).join(' '));
+  const j = at(d);
+  check('swap: the place goes with the photo', j >= 0 && j !== k && id(j) === mine && id(k) !== mine && pans(d)[j] === value, `slot ${k} -> ${j} ${pans(d).join(' ')}`);
+  await swapBtn.click();
+  await thumb(k);
+  d = await P.stored(page);
+  check('swap back', at(d) === k && id(k) === mine && pans(d)[k] === value, pans(d).join(' '));
   await unpick();
 
   // Replace.
