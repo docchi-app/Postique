@@ -49,7 +49,9 @@ async function open() {
       postMessage(m, l) { if (!(this.pick && window.hold.worker && m.job)) super.postMessage(m, l); }
     };
     window.said = [];
-    new MutationObserver(() => { const t = [...document.querySelectorAll('body > div[role=status], .a-title.status')].map((x) => x.textContent).join('|'); if (t && window.said.at(-1) !== t) window.said.push(t); }).observe(document, { subtree: true, childList: true, characterData: true });
+    // Only a message that newly comes up is told: one still up from the press before is not told again.
+    window.up = '';
+    new MutationObserver(() => { const t = [...document.querySelectorAll('body > div[role=status], .a-title.status')].map((x) => x.textContent).join('|'); if (t === window.up) return; window.up = t; if (t && window.said.at(-1) !== t) window.said.push(t); }).observe(document, { subtree: true, childList: true, characterData: true });
   });
   const p = {
     page, ctx, errors,
@@ -95,8 +97,9 @@ async function open() {
       const ms = Date.now() - t0;
       await page.waitForTimeout(150);
       // A message that was already up stays up: it is what the person reads.
-      const said = await page.evaluate(() => window.said.join(' / ') || [...document.querySelectorAll('body > div[role=status], .a-title.status')].map((x) => x.textContent).join('|'));
-      return { busy, ms, said, changed: before !== (await p.tpl()) };
+      const told = await page.evaluate(() => window.said.join(' / '));
+      const said = told || await page.evaluate(() => [...document.querySelectorAll('body > div[role=status], .a-title.status')].map((x) => x.textContent).join('|'));
+      return { busy, ms, said, told, changed: before !== (await p.tpl()) };
     },
     /** The person's own change on screen: another crop for one photo. */
     crop: async () => {
@@ -119,7 +122,7 @@ async function open() {
   return p;
 }
 const show = (x) => `${x.ms} ms ${x.busy ? 'STILL BUSY' : x.changed ? 'new design' : 'same design'}: ${x.said.slice(0, 90) || 'nothing said'}`;
-const isNew = (x) => !x.busy && /as a new draft/.test(x.said);
+const isNew = (x) => !x.busy && /as a new draft/.test(x.told ?? x.said);
 
 const parts = {
   /** The owner's steps with 7 to 10 drafts on the phone: typed words, several presses, go back, come again. */
