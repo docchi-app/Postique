@@ -173,7 +173,8 @@ async function previewOf(url, post) {
 }
 
 parts.preview = async () => {
-  for (const post of POSTS.slice(0, Number(process.env.N || POSTS.length))) {
+  // N=<first n posts> or POST=<start of a post's name> to run a part of it.
+  for (const post of POSTS.slice(0, Number(process.env.N || POSTS.length)).filter((p) => p.what.startsWith(process.env.POST || ''))) {
     const got = await previewOf(URL_, post);
     const name = `${W} preview: ${post.what}`;
     check(`${name}: as many slides as files`, got.pages === got.files.length, `${got.pages} shown, ${got.files.length} saved`);
