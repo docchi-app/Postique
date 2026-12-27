@@ -45,7 +45,7 @@ for (const [w, h, lang] of CFGS) {
           const sheet = R(document.querySelector('.a-sheet'));
           const det = (document.querySelector('.a-sheet')?.className.match(/\b(half|full)\b/) ?? [])[1];
           if (prev && hdr && prev.top < hdr.bottom + 4) issues.push(`MUST picture top ${Math.round(prev.top)} < header bottom ${Math.round(hdr.bottom)} + 4`);
-          if (chip && prev && chip.top < prev.top + 2) issues.push(`MUST sample chip clipped: chip ${Math.round(chip.top)}..${Math.round(chip.bottom)} vs picture top ${Math.round(prev.top)}`);
+          if (chip && prev && chip.bottom > prev.top + 1 && chip.top < prev.bottom) issues.push(`MUST sample label on the picture: label ${Math.round(chip.top)}..${Math.round(chip.bottom)} vs picture top ${Math.round(prev.top)}`);
           if (sheet && bar && sheet.bottom > bar.top + 1) issues.push(`sheet bottom ${Math.round(sheet.bottom)} under tool bar ${Math.round(bar.top)}`);
           if (!sc) return { det, issues };
           const max = sc.scrollHeight - sc.clientHeight;

@@ -243,7 +243,8 @@ html[lang='hi'] .v2-preview {
     white-space: nowrap;
   }
   /* One thing at a time under the title: while saving has something to say, the photo count steps aside. */
-  .v2-sub:has(.v2-sig) > b {
+  .v2-sub:has(.v2-sig) > b,
+  .v2-sub:has(.v2-sig) > .sample-chip {
     display: none;
   }
 }

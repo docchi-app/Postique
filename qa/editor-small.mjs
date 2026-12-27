@@ -106,6 +106,40 @@ const GROUPS = {
     }
   },
 
+  /** "Sample photos" is said outside the picture, so it can cover no word; the picture stays put. */
+  async badge() {
+    const read = () =>
+      page.evaluate(() => {
+        const R = (q) => document.querySelector(q)?.getBoundingClientRect();
+        const c = R('.sample-chip');
+        const p = R('.v2-prev');
+        const t = R('.v2-title');
+        const e = document.querySelector('.sample-chip');
+        const b = document.querySelector('.v2-sub b');
+        return {
+          chip: !!c,
+          whole: !!c && c.width > 40 && c.left >= t.left - 1 && c.right <= t.right + 1 && c.top >= t.top - 1 && c.bottom <= R('.v2-top').bottom && document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2) === e,
+          off: !!c && (c.bottom <= p.top || c.top >= p.bottom),
+          at: c && `label ${c.left | 0}..${c.right | 0} x ${c.top | 0}..${c.bottom | 0}, title ${t.left | 0}..${t.right | 0}, picture from ${p.top | 0}`,
+          pic: [p.x, p.y, p.width, p.height].map(Math.round).join(','),
+          count: b.getBoundingClientRect().width,
+        };
+      });
+    // one post, a carousel, and the longest name (two lines in the header)
+    for (const card of ['Birthday wish', 'Album pages', '2026 in twelve frames', 'Everyone stayed']) {
+      await open(card);
+      const s = await read();
+      await shot(`badge-${card.split(' ')[0]}`);
+      ok(`${card}: "Sample photos" is whole and not on the picture`, s.whole && s.off, s.at ?? 'no label');
+      await addPhotos(page, 1);
+      await pause(1500);
+      // "Saved ✓" has the line to itself for a moment, as before.
+      await page.waitForFunction(() => !document.querySelector('.v2-sig'), null, { timeout: 8000 }).catch(() => {});
+      const after = await read();
+      ok(`${card}: with a photo the label is gone, the count shows, the picture has not moved`, !after.chip && after.count > 20 && after.pic === s.pic, `${s.pic} then ${after.pic}, count ${after.count | 0} px`);
+    }
+  },
+
   /** "Remove words" on the Words sheet. */
   async remove() {
     for (const [card, key] of [['Birthday wish', 'name'], ['Album pages', 'title']]) {

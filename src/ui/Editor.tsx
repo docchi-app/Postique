@@ -2552,7 +2552,6 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 stopLabel={LOOK_STR[lang === 'hi' ? 'hi' : 'en'].stopMotion}
               />
             )}
-            {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {safeOn && <SafeOverlay preset={safePreset} boxes={lint} s={s} />}
             {placing && !whole && wordSlide === (seqOn ? slide : 0) && (
               <WordBox store={wordStore} box={picked && wordsOpen ? placedBox(picked, placeNow(picked.key)) : null} turn={picked && placeNow(picked.key)?.r} at={(b, pad) => boxStyle({ ...b, x: b.x + wordSlide * SLIDE_W }, pad)}>
@@ -3514,6 +3513,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
           <span className={'title-name' + (name.replace(/ \((post|Reel)\)$/, '').length > 18 ? ' long' : '')}>{name.replace(/ \((post|Reel)\)$/, '')}</span>
           <span className="v2-sub">
             <b aria-live="polite">{s.photoCount(filledCounted, mustFill(d, counted, filledCounted))}</b>
+            {/* Here and not on the picture: a design's words can be anywhere on it. */}
+            {sampling && <span className="sample-chip">{s.sampleChip}</span>}
             {saveSignal}
           </span>
         </span>
