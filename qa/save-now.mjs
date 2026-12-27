@@ -20,6 +20,10 @@ const spy = () => {
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
     if (this.download) {
+      if (q.failAt === q.files.length) {
+        q.failAt = undefined;
+        throw new Error('qa');
+      }
       const f = { name: this.download, hash: '' };
       q.files.push(f);
       fetch(this.href).then((r) => r.arrayBuffer()).then((b) => crypto.subtle.digest('SHA-256', b)).then((d) => (f.hash = [...new Uint8Array(d)].join('.')));
@@ -110,6 +114,7 @@ parts.single = () =>
     await shot(page, '1-preview-switch');
     await hold(page);
     await saveBtn(page).click();
+    await anyway(page);
     await page.locator('.sheet').waitFor();
     check('single: Cancel is there from the start', await page.getByRole('button', { name: 'Cancel' }).isVisible());
     check('single: the switch is not in the sheet', !(await page.locator('.sheet .toggle').count()));
@@ -138,6 +143,7 @@ parts.switch = () =>
     await toPreview(page, 'single', 4);
     const canvas = async () => (await page.locator('.pv-clip').screenshot()).toString('base64');
     await saveBtn(page).click();
+    await anyway(page);
     await saved(page);
     const on = (await hashes(page))[0];
     await page.getByRole('button', { name: 'Done' }).click();
@@ -151,6 +157,7 @@ parts.switch = () =>
     check('switch: off', !(await page.locator('.pv-mark input').isChecked()));
     check('switch: the preview shows it at once', (await canvas()) !== before);
     await saveBtn(page).click();
+    await anyway(page);
     await saved(page);
     const last = (await hashes(page)).at(-1);
     check('switch: the saved picture follows it', !!on && !!last && last !== on);
@@ -160,6 +167,7 @@ parts.carousel = () =>
   withApp(async (page) => {
     await toPreview(page, 'carousel', 4);
     await saveBtn(page).click();
+    await anyway(page);
     await saved(page);
     let f = await files(page);
     const n = await page.locator('.sheet .result img').count();
@@ -177,6 +185,7 @@ parts.one = () =>
   withApp(async (page) => {
     await toPreview(page, 'own', 1);
     await saveBtn(page).click();
+    await anyway(page);
     await saved(page);
     const f = await files(page);
     const t = await sheetText(page);
@@ -188,6 +197,7 @@ parts.puzzle = () =>
   withApp(async (page) => {
     await toPreview(page, 'puzzle', 4);
     await saveBtn(page).click();
+    await anyway(page);
     await saved(page);
     const f = await files(page);
     const n = await page.locator('.sheet .result.tiles img').count();
@@ -200,6 +210,7 @@ parts.cancel = () =>
     await toPreview(page, 'carousel', 4);
     await hold(page);
     await saveBtn(page).click();
+    await anyway(page);
     await page.getByRole('button', { name: 'Cancel' }).click();
     await release(page);
     await page.locator('.sheet-body .primary.wide').waitFor({ timeout: 60000 });
@@ -227,6 +238,7 @@ parts.share = () =>
     await toPreview(page, 'carousel', 3);
     await page.evaluate(() => (__qa.share = 'refuse'));
     await shareBtn(page).click();
+    await anyway(page);
     await result(page);
     await page.locator('.sheet-body .done').waitFor();
     await page.waitForTimeout(1500);
@@ -241,6 +253,7 @@ parts.share = () =>
     await page.locator('.sheet').waitFor({ state: 'detached' });
     await page.evaluate(() => (__qa.shares = []));
     await shareBtn(page).click();
+    await anyway(page);
     await result(page);
     await page.waitForTimeout(2000);
     check('share allowed: the share list opens by itself, exactly once', await page.evaluate(() => __qa.shares.length === 1), await page.evaluate(() => String(__qa.shares.length)));
@@ -251,6 +264,7 @@ parts.none = () =>
   withApp(async (page) => {
     await toPreview(page, 'single', 0);
     await saveBtn(page).click();
+    await anyway(page);
     await page.locator('.sheet').waitFor();
     await page.waitForTimeout(1500);
     check('no photos: add photos first, nothing made', /Add your photos first/.test(await sheetText(page)) && !(await files(page)).length && !(await page.locator('.sheet .result, .sheet .making').count()));
@@ -271,6 +285,7 @@ parts.soft = () =>
     await page.waitForTimeout(1500);
     await page.locator('.v2-top .v2-preview').click();
     await saveBtn(page).click();
+    await anyway(page);
     await saved(page);
     check('soft photo: saved anyway', (await files(page)).length === 1);
     check('soft photo: said on the result, with its link', /may look soft/.test(await sheetText(page)) && (await page.locator('.sheet .soft-note .link').count()) === 1);
@@ -281,6 +296,7 @@ parts.fail = () =>
     await toPreview(page, 'carousel', 3);
     await page.evaluate(() => (__qa.decode = async () => ((__qa.broken = true), Promise.reject(new Error('qa')))));
     await saveBtn(page).click();
+    await anyway(page);
     await page.locator('.sheet-body .warn').waitFor({ timeout: 60000 });
     check('failure: a warning and Try again, nothing saved', (await page.getByRole('button', { name: 'Try again' }).count()) === 1 && !(await files(page)).length, await page.locator('.sheet-body .warn').innerText());
     await page.evaluate(() => Object.assign(__qa, { decode: null, broken: false }));
@@ -314,6 +330,61 @@ parts.reel = () =>
     check('reel: the result is the video, with no picture', (await page.locator('.sheet .result video').count()) === 1 && !(await page.locator('.sheet .result img').count()));
     check('reel: no choice screen and no other kind offered', !(await page.locator('.sheet .kind, .sheet .video-too').count()));
     await shot(page, 'reel');
+  });
+
+// A carousel of one slide (a one-picture post in the carousel shape): the words are about one picture.
+parts.oneslide = () =>
+  withApp(async (page) => {
+    const name = await page.evaluate(async () => {
+      const { SPLIT } = await import('/src/ui/homeSplit.ts');
+      const { isCarousel } = await import('/src/engine/types.ts');
+      const { inputPages } = await import('/src/engine/render.ts');
+      return SPLIT.personal.find((c) => isCarousel(c.t) && !c.t.seq && inputPages({ template: c.t }) === 1).name[0];
+    });
+    await openCard(page, name);
+    await addPhotos(page, 4);
+    await page.waitForTimeout(600);
+    await page.locator('.v2-top .v2-preview').click();
+    await page.locator('.pv-actions').waitFor();
+    await hold(page);
+    await saveBtn(page).click();
+    await anyway(page);
+    await page.locator('.sheet .bl-mk').getByText(/Making your picture/).first().waitFor({ timeout: 10000 }).catch(() => {});
+    const making = await sheetText(page);
+    check('one slide: while making, it says one picture', /Making your picture…/.test(making) && !/slides|images|tiles|1 of 1/i.test(making), making.replace(/\s+/g, ' ').slice(0, 120));
+    await release(page);
+    await saved(page);
+    const f = await files(page);
+    const t = await sheetText(page);
+    check('one slide: one picture saved, once, and one in the result', f.length === 1 && pictures(f) === 1 && (await page.locator('.sheet .result img').count()) === 1, `${name}: ${f.join(', ')}`);
+    check('one slide: says Downloaded', (await page.locator('.sheet h2').innerText()) === 'Downloaded');
+    check('one slide: no "slides", "images", "files", "tiles" or "carousel"', !/slides|images|files|tiles|carousel/i.test(t), t.replace(/\s+/g, ' ').slice(0, 160));
+  });
+
+// A save that fails (the download throws), before the first file and after it: a message, Try again, and every file once.
+parts.failsave = () =>
+  withApp(async (page) => {
+    await toPreview(page, 'carousel', 3);
+    for (const at of [0, 1]) {
+      const when = at ? 'after one file' : 'before any file';
+      await page.evaluate((at) => Object.assign(__qa, { files: [], failAt: at }), at);
+      await saveBtn(page).click();
+      await anyway(page);
+      await saved(page);
+      const warn = page.locator('.sheet-body .warn').filter({ hasText: 'save' });
+      check(`save fails ${when}: says so`, (await warn.count()) === 1 && (await warn.innerText()) === "Couldn't save — try Share");
+      check(`save fails ${when}: not called saved, Try again is there`, (await page.locator('.sheet h2').innerText()) === 'Ready' && (await tall(page, page.getByRole('button', { name: 'Try again' }))));
+      check(`save fails ${when}: ${at} file(s) out`, (await files(page)).length === at, (await files(page)).join(', '));
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await page.locator('.sheet h2').getByText('Downloaded').waitFor({ timeout: 30000 });
+      await page.waitForTimeout(1500);
+      const f = await files(page);
+      const n = await page.locator('.sheet .result img').count();
+      check(`save fails ${when}: Try again saves every file once`, f.length === n && new Set(f).size === n && n > 1, `${n} in the result, saved: ${f.join(', ')}`);
+      check(`save fails ${when}: the message is gone`, !(await warn.count()));
+      await page.getByRole('button', { name: 'Done' }).click();
+      await page.locator('.sheet').waitFor({ state: 'detached' });
+    }
   });
 
 const want = process.argv.slice(2);
