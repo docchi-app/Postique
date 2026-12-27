@@ -32,10 +32,14 @@ export type DraftItem = {
  */
 const hidden = new Set<string>();
 let commitTimer = 0;
+/** Takes away the offer to undo a delete: once the drafts are removed for good it would bring nothing back. */
+let endOffer: (() => void) | undefined;
 export async function commitDeletes() {
   clearTimeout(commitTimer);
   const ids = [...hidden];
   if (!ids.length) return;
+  endOffer?.();
+  endOffer = undefined;
   ids.forEach((id) => saver.forget(id));
   try {
     await db.deleteDrafts(ids);
@@ -150,7 +154,7 @@ export function useDrafts() {
 /** Deletes drafts with an Undo toast (`message` overrides the default "Draft deleted" / "N drafts deleted"). */
 export function deleteWithUndo(ids: string[], s: Strings, message?: string) {
   const undo = softDelete(ids);
-  undoToast(message ?? (ids.length === 1 ? s.toastDeleted : s.toastDeletedN(ids.length)), s.undo, undo);
+  endOffer = undoToast(message ?? (ids.length === 1 ? s.toastDeleted : s.toastDeletedN(ids.length)), s.undo, undo);
 }
 
 /**
