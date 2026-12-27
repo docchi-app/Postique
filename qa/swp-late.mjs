@@ -108,15 +108,12 @@ const B = { id: 'tapB', tplId: 'w1-birthday', have: 0, total: 8, updatedAgo: 20 
 const ten = (saved = 0) => Array.from({ length: 10 }, (_, i) => ({ id: 'f' + i, tplId: 'w1-trip', have: 1, total: 8, updatedAgo: i + 1, status: i >= 10 - saved ? 'saved' : 'draft' }));
 const settle = (a, ms = 2500) => U.pause(a.p, ms);
 
-/** Preview, Save, then Share: Android's share sheet is up. */
+/** Preview, then Share: the files are made (nothing is saved) and Android's share sheet is up. */
 const share = async (a) => {
   await a.p.locator('.v2-top .v2-preview').click();
   await U.pause(a.p, 500);
-  await a.p.locator('.pv-actions .primary').click();
+  await a.p.locator('.pv-actions button').last().click();
   await anyway(a.p);
-  // The save runs by itself; Share is the result's main button.
-  await a.p.waitForSelector('.sheet .result .done, .sheet .done', { timeout: 60000 });
-  await a.p.locator('.sheet .sheet-body .primary.wide').click();
   await wait(() => a.p.evaluate(() => !!window.__sharing));
 };
 
