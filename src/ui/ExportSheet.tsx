@@ -9,9 +9,8 @@ import { isNative } from '../platform';
 import { toast } from '../platform/toast';
 import { groundAt } from '../engine/seq';
 import { applyFilter, exportSide, exportSideMany, forExport, IMAGE_SIDE, PhotoGone, VIDEO_SIDE } from '../engine/photo';
-import { neutralImg, nearestFilled } from '../engine/neutral';
 import { placeholderImg } from '../engine/placeholder';
-import { inputPages, isLightInput } from '../engine/render';
+import { inputPages } from '../engine/render';
 import { softVerdicts } from '../engine/softphotos';
 import { ensurePack } from '../engine/typestyle';
 import type { Img } from '../engine/types';
@@ -24,6 +23,7 @@ import { slideView, STILL_TIME } from '../engine/render';
 import { SLIDE_H, TILE_H, TILE_W } from '../engine/types';
 import { picker, visibleSlots, type Draft } from './Editor';
 import { countedSpots, savedDraft } from './seqEdit';
+import { fillEmptySpots } from './savedPhotos';
 import { haptic, useEased } from './motion';
 import { useScrollLock } from './useScrollLock';
 import { draftInput } from './draftInput';
@@ -172,7 +172,6 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
     const used = visibleSlots(sv);
     const back = sv.seq ? groundAt(sv.tpl, sv.seq) : -1;
     const side = sideOf(base, back < 0 ? used : back);
-    const filled = Array.from({ length: used }, (_, i) => i !== back && !!sv.raw[i]);
     // A photo repeated by `savedDraft` is prepared once: both spots draw the same copy.
     const made = new Map<string, Img>();
     const ids = new Map<Img, number>();
@@ -204,9 +203,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
       made.set(key, out);
       report(++done / used);
     }
-    const light = isLightInput({ template: d.tpl, photos: [], text: sv.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: sv.seq });
-    for (let k = 0; k < used; k++) if (!photos[k]) photos[k] = neutralImg(photos[nearestFilled(k, filled)] ?? null, light, d.accent);
-    return photos;
+    return fillEmptySpots(sv, photos);
   }
 
   /** Frees the big copies once a file set is made, so the next one has room (phones are tight). */
@@ -433,9 +430,7 @@ export function ExportSheet({ d, setWatermark, s, onClose, onReview, onSaved }: 
 
   // What the loaders show: the slides (or puzzle tiles) being made, else the one picture.
   const stillInput = () => {
-    const filled = sv.raw.map((r) => !!r);
-    const light = isLightInput({ template: d.tpl, photos: [], text: sv.text, accent: d.accent, watermark: false, grid: d.grid, type: d.type, seq: sv.seq });
-    return { ...draftInput(sv), watermark: d.watermark, photos: Array.from({ length: visibleSlots(sv) }, (_, i) => sv.raw[i] ?? neutralImg(sv.raw[nearestFilled(i, filled)] ?? null, light, d.accent)) };
+    return { ...draftInput(sv), watermark: d.watermark, photos: fillEmptySpots(sv, sv.raw) };
   };
   /** The slides are being made now (not a video). */
   const slidesShare = swipe && makeVideo ? 0.3 : 1;

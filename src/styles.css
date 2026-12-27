@@ -567,6 +567,21 @@ button:disabled {
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
+/* The outline of the picked photo: the look of the selected words. */
+.pick-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pick-ring path {
+  fill: none;
+  stroke: var(--accent-fill, #d7ff3d);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
 .preview .live {
   height: 100%;
   width: auto;

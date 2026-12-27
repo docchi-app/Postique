@@ -24,6 +24,8 @@ export const TAU = Math.PI * 2;
 export const shrinkLog: string[] = [];
 /** How many times the fit code ran: a template that never bumps it does not report shrinking (the editor then shows no Fits / Shrinking). */
 export const fitRuns = { n: 0 };
+/** Times a painter left words out without writing "…" (a fixed cap, letters running off the slide): the editor's hint reads it. */
+export const wordCuts = { n: 0 };
 
 /** One line at `size`, shrunk (to no less than `min`) only if it does not fit `maxW`. Sets ctx.font; returns the size. */
 export function fit(ctx: CanvasRenderingContext2D, make: (s: number) => string, text: string, maxW: number, size: number, min: number, tag: string) {

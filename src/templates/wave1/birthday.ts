@@ -14,7 +14,7 @@ import { photoShape } from '../../engine/luma';
 import { hprog, isDevanagari, paintText } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { ANTON, SERIF, f } from '../fonts';
-import { M, SH, SW, TAU, accentOn, fitLines, ground, header, onColour, onScreen, paintLines, printAt, rise, seeded, softShadow } from '../wave0/kit';
+import { M, SH, SW, TAU, accentOn, fitLines, ground, header, onColour, onScreen, paintLines, printAt, rise, seeded, softShadow, wordCuts } from '../wave0/kit';
 
 const N = 4;
 const W = SW * N;
@@ -134,6 +134,7 @@ export const birthdayW1Tpl: Template = {
       sprinkles(ctx, 0, 1, [accent, '#F4B9CB', '#B9C0CF'], 34, (px, py) => py > 56 && px > 32 && px < 328);
       // The header names whose birthday it is when a handle is given, else the date, else just "BIRTHDAY".
       const who = text.handle ? 'FOR ' + text.handle : text.date || 'BIRTHDAY';
+      if (who.length > 22 || (text.age || '').length > 3) wordCuts.n++;
       header(ctx, 0, (isDevanagari(who) ? who : who.toUpperCase()).slice(0, 22), 1, N, ink, label);
       const age = (text.age || '').slice(0, 3);
       const nk = prog(t, 0.05, 0.7, easeBack);
