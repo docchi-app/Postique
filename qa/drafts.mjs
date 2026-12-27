@@ -21,6 +21,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { launch, readDb, seed, clearDb, addPhotos, tmpProfile, makeChecker, photos, URL_ } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
+import { anyway } from './anyway.mjs';
 
 const { st, check } = makeChecker();
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
@@ -735,6 +736,7 @@ await section('MISC1', async () => {
   await sp.locator('.v2-top .v2-preview').click();
   await U.pause(sp, 600);
   await sp.locator('.pv-actions .primary').click();
+  await anyway(sp);
   await U.pause(sp, 600);
   await sp.locator('.sheet .primary.wide').click();
   await sp.waitForSelector('.sheet .result', { timeout: 60000 });

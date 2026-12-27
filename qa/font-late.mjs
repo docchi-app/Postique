@@ -7,6 +7,7 @@
  *   URL=http://localhost:4173 node qa/font-late.mjs still|draft      URL=http://localhost:5173 node qa/font-late.mjs creator
  */
 import { launch, openCard, addPhotos, makeChecker, URL_ } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 const { st, check } = makeChecker();
 const part = process.argv[2];
 // A draft's first picture comes about 8 s after the start, so its fonts must be later than that.
@@ -50,6 +51,7 @@ const PARTS = {
     await addPhotos(page, 1);
     await page.click('.v2-top .v2-preview');
     await page.click('.pv-actions .primary');
+    await anyway(page);
     await page.locator('.sheet .kinds button', { hasText: /^\W*Image/ }).click();
     const early = await waiting(page);
     await page.click('.sheet .primary.wide');

@@ -6,6 +6,7 @@
 import './shell-on.mjs';
 import { openOld } from './drafts-lib.mjs';
 import { createRequire } from 'node:module';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -287,6 +288,7 @@ for (const lang of ['en', 'hi']) {
   check('Preview covers the screen', pvr.w >= 389 && pvr.h >= 843);
   check('Preview has Story·Status·Reels', (await page.locator('.pv .fmt-b').count()) >= 3);
   await page.locator('.pv-actions .primary').tap();
+  await anyway(page);
   await page.waitForTimeout(900);
   const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 40)?.closest('.sheet-wrap, .pv')?.className ?? '');
   check('Save sheet opens above the Preview', /sheet-wrap/.test(top), top);

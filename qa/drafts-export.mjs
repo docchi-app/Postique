@@ -25,6 +25,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { launch, makeChecker, openCard, photos, readDb, seed, tmpProfile } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL = process.env.URL || 'http://localhost:4173';
 const DIST = process.env.DIST || '/tmp/pqB-dist';
@@ -217,6 +218,7 @@ async function doExport(p, dir, outDir, tag, throttle = 1) {
     await p.locator('.v2-top .v2-preview').click();
     await p.waitForTimeout(800);
     await p.locator('.pv-actions .primary').click();
+    await anyway(p);
     await p.waitForTimeout(800);
   } else if (await p.locator('.sheet-body .result').count()) {
     await p.locator('.sheet-body button.link.center').click(); // "Make again"

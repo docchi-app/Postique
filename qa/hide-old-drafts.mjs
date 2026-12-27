@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -327,6 +328,7 @@ async function run(browser, id, who, data) {
       r.looks.push(await shot('pv' + (k + 1), page.locator('.pv .pv-clip')));
     }
   await page.locator('.pv-actions .primary').click();
+  await anyway(page);
   await page.waitForSelector('.sheet-body .primary.wide');
   await sleep(600);
   r.sheet = (await page.locator('.sheet-body').innerText()).replace(/\n+/g, ' | ');

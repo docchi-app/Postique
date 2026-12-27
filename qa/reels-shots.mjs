@@ -9,6 +9,7 @@
  */
 import './shell-on.mjs';
 import fs from 'node:fs';
+import { anyway } from './anyway.mjs';
 // drafts-lib reads URL when it loads, so the default is set first.
 process.env.URL ||= 'http://localhost:5173';
 const { launch, home, openCard, addPhotos } = await import('./drafts-lib.mjs');
@@ -54,6 +55,7 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
     await page.waitForTimeout(900);
     await page.screenshot({ path: tag('flashcut-preview') });
     await page.locator('.pv-actions .primary').tap();
+    await anyway(page);
     await page.waitForSelector('.kind-sub');
     await page.waitForTimeout(700);
     await page.screenshot({ path: tag('flashcut-save-sheet-long') });

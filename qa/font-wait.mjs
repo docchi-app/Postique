@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { launch, openCard, addPhotos, makeChecker, URL_ } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 const { st, check } = makeChecker();
 const only = process.argv[2];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,6 +57,7 @@ async function open(mode) {
 async function toSheet(page) {
   await page.click('.v2-top .v2-preview');
   await page.click('.pv-actions .primary');
+  await anyway(page);
   await page.waitForSelector('.sheet .kinds');
 }
 const shots = {};

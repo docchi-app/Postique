@@ -11,6 +11,7 @@ import path from 'node:path';
 import { seed } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 import { launchApp, serve } from './notify-mock.mjs';
+import { anyway } from './anyway.mjs';
 
 const OUT = process.argv[2] || 'qa-shots/audit';
 fs.mkdirSync(OUT, { recursive: true });
@@ -254,6 +255,7 @@ async function run(key) {
       await page.locator('.v2-top .v2-preview').click();
       await page.waitForTimeout(900);
       await page.locator('.pv-actions button').first().click();
+      await anyway(page);
       await shot('ed-export', { wait: 900 });
       await chain('export', cfg.w / 2, 100);
       // Export sits on top of Preview: Back (up to three times) until neither is open and the editor is reachable.

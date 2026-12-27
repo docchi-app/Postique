@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { anyway } from './anyway.mjs';
 process.env.URL ||= 'http://localhost:5173';
 const { launch, home, openCard, addPhotos, makeChecker } = await import('./drafts-lib.mjs');
 const OUT = process.argv[2] || '';
@@ -40,6 +41,7 @@ async function reel(init, lang, vol) {
   await page.waitForSelector('.pv');
   await sleep(600);
   await page.locator('.pv-actions .primary').tap();
+  await anyway(page);
   await page.waitForSelector('.kind-sub');
   return L;
 }
@@ -117,6 +119,7 @@ for (const lang of ['en', 'hi']) {
   await L.page.goBack();
   await L.page.waitForSelector('.kind-sub', { state: 'detached', timeout: 5000 }).catch(() => {});
   await L.page.locator('.pv-actions .primary').tap();
+  await anyway(L.page);
   await L.page.waitForSelector('.kind-sub');
   await sleep(500);
   const reopened = (await L.page.locator('.kind-sub').allInnerTexts()).join(' | ');

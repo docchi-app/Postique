@@ -11,6 +11,7 @@
  *   pan    a photo the person has placed stays where it is when the answer comes after reopening
  */
 import { launch, readDb } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 const app = process.env.URL || 'http://localhost:4173';
 const want = (process.argv[2] || 'mid,video,soon,never,error,closed,gone,noface,faces,pan').split(',');
 const name = process.argv[3] || 'Long view';
@@ -80,6 +81,7 @@ async function save(page, video = false, tapped = () => {}) {
   await page.evaluate(() => (window.late.shots = []));
   await page.locator('.v2-top .v2-preview').click();
   await page.locator('.pv-actions .primary').click();
+  await anyway(page);
   const make = page.locator('.sheet-body .primary.wide');
   await make.waitFor();
   const vid = page.locator('button.kind.tick', { hasText: 'Swipe video' });

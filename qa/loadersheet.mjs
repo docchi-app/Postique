@@ -4,6 +4,7 @@
  * video's frames, reduced motion, a page blocked for 2 s.   npm run build && npx vite preview --port 4173; node qa/loadersheet.mjs OUT
  */
 import fs from 'node:fs';
+import { anyway } from './anyway.mjs';
 const { launch, home, openCard, addPhotos, makeChecker } = await import('./drafts-lib.mjs');
 const { CAPTIONS } = await import('../src/brand/captions.ts');
 const OUT = process.argv[2];
@@ -21,6 +22,7 @@ async function sheet(w, reduce = false) {
   await page.locator('.v2-top .v2-preview').click();
   await sleep(800);
   await page.locator('.pv-actions .primary').click();
+  await anyway(page);
   await sleep(800);
   return L;
 }

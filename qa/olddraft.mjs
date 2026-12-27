@@ -6,6 +6,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 process.env.URL = 'http://localhost:4177';
 const { launch, home, openCard, addPhotos, readDb, makeChecker, tmpProfile, URL_ } = await import('./drafts-lib.mjs');
 const mainDir = process.argv[2];
@@ -64,6 +65,7 @@ if (shots) await page.screenshot({ path: `${shots}/olddraft-editor.png` });
 await page.locator('.v2-top .v2-preview').click();
 await sleep(1200);
 await page.locator('.pv-actions .primary').click();
+await anyway(page);
 await sleep(600);
 await page.locator('.sheet .primary.wide').click();
 await page.waitForSelector('.result video', { timeout: 240000 });

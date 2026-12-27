@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { anyway } from './anyway.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -83,6 +84,7 @@ peak.heap = peak.rss = 0;
 await page.locator('.v2-top .v2-preview').click();
 await page.waitForTimeout(600);
 await page.locator('.pv-actions .primary').click();
+await anyway(page);
 await page.waitForTimeout(800);
 if (videoStr === '0') {
   // slides only: untick the swipe video

@@ -5,6 +5,7 @@
  */
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { anyway } from './anyway.mjs';
 process.env.URL = 'http://localhost:4178';
 const { launch, home, openCard, addPhotos, URL_ } = await import('./drafts-lib.mjs');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -27,6 +28,7 @@ for (let r = 0; r < runs; r++)
       await page.locator('.v2-top .v2-preview').click();
       await sleep(800);
       await page.locator('.pv-actions .primary').click();
+      await anyway(page);
       await sleep(800);
       if (job === 'slides') await page.locator('.kinds button', { hasText: 'Swipe video' }).click();
       const t = await page.evaluate(

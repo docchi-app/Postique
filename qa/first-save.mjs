@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { addPhotos, launch, makeChecker, openCard, readDb } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const URL_ = process.env.URL || 'http://localhost:5173';
 const BASE = process.env.BASE;
@@ -163,6 +164,7 @@ async function previewOf(url, post) {
     }
     await pause(page, 1000);
     await page.locator('.pv-actions .primary').click();
+    await anyway(page);
     const files = await save(page);
     if (process.env.DUMP) seen.forEach((b, i) => (fs.writeFileSync(`${process.env.DUMP}/seen${i}.png`, b), files[i] && fs.writeFileSync(`${process.env.DUMP}/file${i}.jpg`, files[i].bytes)));
     const diffs = [];

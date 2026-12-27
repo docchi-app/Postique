@@ -15,6 +15,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { FILES } from './files.mjs';
+import { anyway } from '../anyway.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2);
 const shots = args.includes('--shots') ? args.splice(args.indexOf('--shots'), 2)[1] : undefined;
@@ -37,6 +38,7 @@ async function saveAll(page, dir, n) {
   page.on('download', (d) => got.push(d));
   await page.locator('.v2-top .v2-preview').click();
   await page.locator('.pv-actions .primary').click();
+  await anyway(page);
   const make = page.locator('.sheet-body .primary.wide');
   await make.waitFor();
   const vid = page.locator('button.kind.tick[aria-checked=true]', { hasText: 'Swipe video' });
