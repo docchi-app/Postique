@@ -14,24 +14,24 @@
  "keepTop": true,
  "pulledClear": true,
  "samples": [
-  "shore-hug",
-  "dume-cliffs",
   "selfie-best",
-  "train-red-shoes",
-  "walk-sea",
-  "shore-blanket",
-  "shore-walk",
   "friends-citylights",
-  "friends-roadtrip",
-  "train-red-seats",
-  "goa-beach-wide",
-  "shore-picnic",
-  "shore-hands",
+  "walk-sea",
+  "dume-cliffs",
+  "friends-sunset-backs",
   "friends-beach-backs",
-  "selfie-shout",
-  "walk-rocks",
+  "walk-go",
+  "train-red-seats",
+  "train-red-shoes",
+  "saree-walk",
   "sunset-tall",
-  "friends-sunset-backs"
+  "walk-rocks",
+  "shore-walk",
+  "friends-two-now",
+  "shore-picnic",
+  "goa-beach-wide",
+  "beach-walk-hands",
+  "shore-hug"
  ],
  "slides": [
   {
@@ -40,17 +40,21 @@
      "kind": "photo",
      "frame": "full",
      "x": 0,
-     "y": 0,
-     "w": 400,
-     "h": 330
+     "y": 194,
+     "w": 348,
+     "h": 256
     },
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 214,
-     "y": 336,
-     "w": 186,
-     "h": 114
+     "frame": "thin",
+     "x": 258,
+     "y": 0,
+     "w": 222,
+     "h": 186,
+     "lone": [
+      0,
+      360
+     ]
     },
     {
      "kind": "word",
@@ -65,12 +69,13 @@
       "hindi": "poora ka poora"
      },
      "x": 22,
-     "y": 388,
-     "w": 178,
-     "size": 42,
-     "face": "serif",
+     "y": 84,
+     "w": 224,
+     "size": 48,
+     "face": "sans",
      "lines": 2,
-     "lead": 1.0
+     "lead": 1.0,
+     "weight": 700
     }
    ]
   },
@@ -79,26 +84,34 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 46,
+     "x": 0,
+     "y": 194,
+     "w": 174,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 182,
+     "y": 194,
+     "w": 526,
+     "h": 256,
+     "lone": [
+      0,
+      360
+     ]
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 128,
      "y": 0,
-     "w": 354,
-     "h": 312
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 46,
-     "y": 318,
-     "w": 150,
-     "h": 132
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 202,
-     "y": 318,
-     "w": 198,
-     "h": 132
+     "w": 360,
+     "h": 186,
+     "lone": [
+      0,
+      360
+     ]
     }
    ],
    "needs": [
@@ -109,11 +122,15 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 46,
+     "frame": "thin",
+     "x": 136,
      "y": 0,
-     "w": 354,
-     "h": 450
+     "w": 344,
+     "h": 186,
+     "lone": [
+      0,
+      360
+     ]
     }
    ],
    "needs": [
@@ -125,34 +142,38 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 46,
+     "x": 0,
+     "y": 194,
+     "w": 204,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 212,
+     "y": 326,
+     "w": 136,
+     "h": 124
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 212,
+     "y": 194,
+     "w": 136,
+     "h": 124
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 128,
      "y": 0,
-     "w": 178,
-     "h": 268
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 46,
-     "y": 274,
-     "w": 178,
-     "h": 176
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 230,
-     "y": 0,
-     "w": 170,
-     "h": 170
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 230,
-     "y": 176,
-     "w": 170,
-     "h": 274
+     "w": 352,
+     "h": 186,
+     "lone": [
+      0,
+      360
+     ]
     }
    ]
   },
@@ -161,26 +182,22 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 46,
-     "y": 0,
-     "w": 160,
-     "h": 132
+     "x": 0,
+     "y": 194,
+     "w": 120,
+     "h": 256
     },
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 212,
+     "frame": "thin",
+     "x": 128,
      "y": 0,
-     "w": 188,
-     "h": 132
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 46,
-     "y": 138,
-     "w": 354,
-     "h": 312
+     "w": 378,
+     "h": 450,
+     "lone": [
+      0,
+      360
+     ]
     }
    ],
    "needs": [
@@ -192,29 +209,22 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 46,
-     "y": 72,
-     "w": 354,
-     "h": 378
+     "x": 154,
+     "y": 194,
+     "w": 194,
+     "h": 256
     },
     {
-     "kind": "word",
-     "key": "mid",
-     "label": [
-      "Words",
-      "शब्द"
-     ],
-     "text": {
-      "en": "one of those days",
-      "hinglish": "un dino mein se ek",
-      "hindi": "un dino mein se ek"
-     },
-     "x": 70,
-     "y": 44,
-     "w": 276,
-     "size": 22,
-     "face": "serif",
-     "italic": true
+     "kind": "photo",
+     "frame": "thin",
+     "x": 154,
+     "y": 0,
+     "w": 326,
+     "h": 186,
+     "lone": [
+      0,
+      360
+     ]
     }
    ],
    "needs": [
@@ -226,26 +236,30 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 46,
+     "x": 0,
+     "y": 194,
+     "w": 170,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 128,
      "y": 0,
-     "w": 354,
-     "h": 168
+     "w": 352,
+     "h": 186,
+     "lone": [
+      0,
+      360
+     ]
     },
     {
      "kind": "photo",
      "frame": "full",
-     "x": 46,
-     "y": 174,
-     "w": 168,
-     "h": 276
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 220,
-     "y": 174,
-     "w": 180,
-     "h": 276
+     "x": 178,
+     "y": 194,
+     "w": 170,
+     "h": 256
     }
    ]
   },
@@ -254,10 +268,10 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 46,
-     "y": 0,
-     "w": 314,
-     "h": 366
+     "x": 0,
+     "y": 194,
+     "w": 360,
+     "h": 256
     },
     {
      "kind": "word",
@@ -271,11 +285,14 @@
       "hinglish": "bas, itna hi tha",
       "hindi": "bas, itna hi tha"
      },
-     "x": 70,
-     "y": 416,
-     "w": 268,
-     "size": 24,
-     "face": "serif"
+     "x": 150,
+     "y": 80,
+     "w": 188,
+     "size": 34,
+     "face": "sans",
+     "lines": 2,
+     "lead": 1.05,
+     "weight": 700
     }
    ]
   }
