@@ -244,6 +244,8 @@ export function App() {
   const idRef = useRef<string | null>(null);
   // The draft as it was when it was exported ("Saved ✓" while it still matches).
   const exported = useRef<Draft | null>(null);
+  /** The draft on screen was reopened with a picture older than its words (see `DraftRecord.snapAt`). */
+  const oldPicture = useRef<{ id: string; at: number } | null>(null);
   // The draft record was made in this editor session (not opened from the phone).
   const createdHere = useRef(false);
   const uiRef = useRef<EditorUi | undefined>(undefined);
@@ -313,6 +315,8 @@ export function App() {
     const id = idRef.current;
     if (!id) return;
     const ex = exported.current;
+    // Written again, so the queue makes its picture anew.
+    oldPicture.current = null;
     saver.save(id, d, uiRef.current, ex && sameEdits(d, ex) ? 'saved' : 'draft');
   };
 
@@ -509,6 +513,9 @@ export function App() {
   const drop = () => {
     endPost();
     if (idRef.current) saver.forget(idRef.current);
+    const old = oldPicture.current;
+    if (old && old.id === idRef.current && draftRef.current) saver.repicture(old.id, draftRef.current, old.at);
+    oldPicture.current = null;
     idRef.current = null;
     exported.current = null;
     noSave.current = false;
@@ -949,6 +956,8 @@ export function App() {
           draftsChanged(true);
         }
         show(d, id, status === 'saved' ? d : null, ui);
+        // Its picture on Home is older than its words: made anew when it is left.
+        oldPicture.current = !rec.snap || (rec.snapAt ?? 0) < rec.updated ? { id, at: rec.updated } : null;
       });
     } catch (e) {
       if (e instanceof CantOpen) markBroken(id);

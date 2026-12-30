@@ -111,6 +111,16 @@ class Saver {
     this.arm(Math.max(0, Math.min(DEBOUNCE, MAX_WAIT - (Date.now() - j.since))));
   }
 
+  /**
+   * A draft left unchanged whose picture is older than its words (the page was closed while typing): a new picture, made
+   * after the person has gone on. `at` is the record's `updated`; nothing but the picture is written.
+   */
+  repicture(id: string, draft: Draft, at: number) {
+    if (this.jobs.has(id)) return;
+    this.jobs.set(id, { id, draft, status: 'draft', dirty: false, snapDue: true, files: filesOf(draft), since: 0, onlyIfThere: true, at, wrote: at });
+    void this.snapAll();
+  }
+
   /** A new post opens: whatever the last one reported is not about this one. */
   clearState() {
     if (!this.pending) this.emit({ status: 'idle' });
@@ -342,7 +352,7 @@ class Saver {
   private async picture(id: string, at: number, b: Blob | null) {
     const j = this.jobs.get(id);
     if (!b || this.pictured.get(id) !== at || (j && (j.dirty || j.at !== at))) return;
-    await db.setSnap(id, b);
+    await db.setSnap(id, b, at);
     draftsChanged();
   }
 }

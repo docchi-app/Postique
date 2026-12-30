@@ -33,6 +33,8 @@ export type DraftRecord = {
   bytes: number;
   /** A small JPEG of the post for Home and Settings. */
   snap?: Blob;
+  /** The `updated` of the state `snap` was made from. Older than `updated`, or missing: the picture may be an old one. */
+  snapAt?: number;
   /** Photos this record uses (the others of this draft are orphans). */
   photoIds: string[];
   /** Photos made / filled, for the "4 of 6 photos" line. */
@@ -165,7 +167,7 @@ async function finishLast(db: IDBDatabase): Promise<void> {
             removed.push(saved.id);
             gaveWay = true;
           }
-          drafts.put(old?.snap ? { ...l.rec, snap: old.snap, bytes: l.rec.bytes + old.snap.size } : l.rec);
+          drafts.put(old?.snap ? { ...l.rec, snap: old.snap, snapAt: old.snapAt, bytes: l.rec.bytes + old.snap.size } : l.rec);
         }
       })().catch(() => {
         try {
@@ -241,7 +243,7 @@ export const putDraft = (r: DraftRecord, onlyIfThere = false) =>
     const old = (await wrap(t.objectStore('drafts').get(r.id))) as DraftRecord | undefined;
     if (onlyIfThere && !old) return false;
     const had = r.snap ? undefined : old?.snap;
-    t.objectStore('drafts').put(had ? { ...r, snap: had, bytes: r.bytes + had.size } : r);
+    t.objectStore('drafts').put(had ? { ...r, snap: had, snapAt: old!.snapAt, bytes: r.bytes + had.size } : r);
     const keep = new Set(r.photoIds);
     const keys = await wrap(t.objectStore('photos').index('draft').getAllKeys(r.id));
     for (const k of keys) if (!keep.has(String(k))) t.objectStore('photos').delete(k);
@@ -297,10 +299,10 @@ export const deleteDrafts = (ids: string[], forRoom = false) => {
 };
 
 /** Stores a fresh snapshot on a record without rewriting the draft (and keeps `bytes` right). */
-export const setSnap = (id: string, snap: Blob) =>
+export const setSnap = (id: string, snap: Blob, snapAt: number) =>
   tx(['drafts'], 'readwrite', async (t) => {
     const r = (await wrap(t.objectStore('drafts').get(id))) as DraftRecord | undefined;
-    if (r) t.objectStore('drafts').put({ ...r, snap, bytes: r.bytes - (r.snap?.size ?? 0) + snap.size });
+    if (r) t.objectStore('drafts').put({ ...r, snap, snapAt, bytes: r.bytes - (r.snap?.size ?? 0) + snap.size });
   });
 
 /**

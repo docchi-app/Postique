@@ -2,6 +2,7 @@
 /*
  * Faults two testers found using the app for the first time (docs/team/features/first-time-2-ui.md), with touch.
  *   URL=http://localhost:5173 node qa/first-time-2-ui.mjs [parts…]     (dev server; default: all parts)
+ *   URL=http://localhost:4173 node qa/first-time-2-ui.mjs picture      (this part needs a built site)
  *   SHOTS=dir   also saves pictures there
  */
 import './shell-on.mjs';
@@ -306,6 +307,54 @@ parts.back = async () => {
     await p.waitForTimeout(800);
     r = await at();
     check('the next Back leaves the list', r.list === 0, JSON.stringify(r));
+  });
+};
+
+// A page closed while typing keeps the words; the draft's picture on Home catches up when the draft is next left.
+parts.picture = async () => {
+  await withApp(async (p) => {
+    // The dev server runs every effect twice, which writes a reopened draft once more and hides the fault.
+    if (await p.locator('script[src*="@vite/client"]').count()) return console.log('skip picture: needs a built site (npm run build && npx vite preview)');
+    const rec = () =>
+      p.evaluate(
+        () =>
+          new Promise((res) => {
+            const r = indexedDB.open('postique-drafts');
+            r.onsuccess = () => {
+              const q = r.result.transaction('drafts').objectStore('drafts').getAll();
+              q.onsuccess = async () => {
+                const x = q.result[0];
+                r.result.close();
+                if (!x) return res(null);
+                const hash = x.snap ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', await x.snap.arrayBuffer()))].slice(0, 6).join('.') : '';
+                res({ words: JSON.parse(x.json).text?.dest ?? x.json.includes('LADAKH'), ladakh: x.json.includes('LADAKH'), updated: x.updated, hash });
+              };
+            };
+          }),
+      );
+    // The sample photos only: nothing else would write the draft again when it is opened.
+    await openCard(p, card('Trip ticket'));
+    await p.locator('.v2-bar .v2-tool', { hasText: 'Words' }).click();
+    await p.waitForTimeout(900);
+    await p.locator('.v2 .words [data-key="from"]').first().fill('DEL');
+    await p.waitForTimeout(5000);
+    const first = await rec();
+    await p.locator('.v2 .words [data-key="dest"]').first().fill('LADAKH');
+    // Gone before the save: what is left for the next start holds the words.
+    await p.reload();
+    await p.waitForSelector('.dr .dc-open');
+    await p.waitForTimeout(800);
+    const reopened = await rec();
+    check('the words are kept, and the picture is the old one', !!reopened && reopened.ladakh && reopened.hash === first.hash, JSON.stringify(reopened));
+    await p.locator('.dr .dc-open').first().click();
+    await p.waitForSelector('.editor.v2 .a-sheet');
+    await p.waitForTimeout(1500);
+    await p.locator('.v2-top button').first().click();
+    await p.waitForSelector('.dr .dc-open');
+    await p.waitForTimeout(2500);
+    const left = await rec();
+    check('opened and left: a new picture', !!left && left.hash !== first.hash, `${first.hash} then ${left?.hash}`);
+    check('and nothing else of the draft was written', !!left && left.ladakh && left.updated === reopened.updated, `${reopened.updated} ${left?.updated}`);
   });
 };
 
