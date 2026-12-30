@@ -1185,9 +1185,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   useEffect(() => {
     if (swapFrom !== null && (!swapping || tool !== 'photos')) setSwapFrom(null);
   }, [swapFrom, swapping, tool]);
-  /** A tap on a photo while Swap is waiting: the two change places, and the choice follows the photo. False when it was not that. */
+  /** A tap on a spot while Swap is waiting: the two change places (an empty spot takes the photo, and the old one is left empty), and the choice follows the photo. False when it was not that. */
   const takeSwap = (slot: number) => {
-    if (!swapping || slot === swapFrom || !d.raw[slot]) return false;
+    if (!swapping || slot === swapFrom) return false;
     swap(swapFrom!, slot);
     setSwapFrom(null);
     setSel(slot);
@@ -1962,8 +1962,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const tapSlot = (slot: number, empty: boolean) => {
     if (slot < 0 || slot >= shown) return setSel(null);
     setCoach(false);
-    if (empty || !d.raw[slot]) return openSlot(slot);
     if (takeSwap(slot)) return;
+    if (empty || !d.raw[slot]) return openSlot(slot);
     // A second tap on the picked photo lets it go.
     if (photoPicked && sel === slot) return setSel(null);
     setSel(slot);
@@ -2786,10 +2786,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 aria-label={i === back ? s.background : s.photoCount(pos + 1, counted)}
                 onClick={() => {
                   haptic();
+                  if (takeSwap(i)) return;
                   if (!d.raw[i]) {
                     slotRef.current = i;
                     oneRef.current?.click();
-                  } else if (!takeSwap(i)) {
+                  } else {
                     // (after goToPhoto: turning the strip lets a picked photo go)
                     if (sel !== i) goToPhoto(i);
                     setSel(sel === i ? null : i);
@@ -3337,10 +3338,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                   aria-pressed={sel === i}
                   onClick={() => {
                     haptic();
+                    if (takeSwap(i)) return;
                     if (!real) {
                       slotRef.current = i;
                       oneRef.current?.click();
-                    } else if (!takeSwap(i)) {
+                    } else {
                       if (sel !== i) goToPhoto(i);
                       setSel(sel === i ? null : i);
                     }

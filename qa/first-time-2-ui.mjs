@@ -358,6 +358,38 @@ parts.picture = async () => {
   });
 };
 
+// While Swap waits, an empty spot takes the photo: one Undo step, and no picker.
+parts.swap = async () => {
+  await withApp(async (p) => {
+    let pickers = 0;
+    p.on('filechooser', () => pickers++);
+    await openCard(p, card('In the car'));
+    await addPhotos(p, 3);
+    await p.waitForTimeout(1500);
+    const filled = () =>
+      p.locator('.h-slot .h-thumb:not(.spare)').evaluateAll((t) => t.map((e) => (e.querySelector('.slot-tag') ? '·' : e.getAttribute('aria-label'))).join('|'));
+    const pix = () => p.locator('.h-slot .h-thumb:not(.spare) canvas').evaluateAll((c) => c.map((e) => e.toDataURL().length));
+    const count = () => p.locator('.h-panel.hz em').first().textContent();
+    const thumbs = p.locator('.h-slot .h-thumb:not(.spare)');
+    const before = await pix();
+    const head = await count();
+    await thumbs.nth(0).click();
+    await p.locator('.h-actions').getByRole('button', { name: '⇄ Swap' }).click();
+    await p.waitForTimeout(500);
+    await thumbs.nth(3).scrollIntoViewIfNeeded();
+    await thumbs.nth(3).click();
+    await p.waitForTimeout(1200);
+    const after = await pix();
+    const moved = after[3] === before[0] && after[0] !== before[0] && after[1] === before[1] && after[2] === before[2];
+    check('an empty spot takes the photo, and its old spot is empty', moved && (await p.locator('.swap-ask').count()) === 0 && !pickers, `${before.slice(0, 4)} -> ${after.slice(0, 4)}, pickers ${pickers}`);
+    check('the count stays', (await count()) === head, `${head} / ${await count()}`);
+    await p.locator('.v2-hist button').first().click();
+    await p.waitForTimeout(1200);
+    const back = await pix();
+    check('one Undo puts it back', String(back.slice(0, 4)) === String(before.slice(0, 4)), `${back.slice(0, 4)}`);
+  });
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;
