@@ -27,7 +27,6 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 ## From the first-time check and its fixes (27 Dec)
 Same on main before the fixes unless it says otherwise. "Read" = seen in the code only, not reproduced.
 - The "Too long" line for a cut title under 40 letters shows only while typing; with the keyboard away nothing says it (new line, limit accepted).
-- Tips with its portrait filled: tapping a spare photo adds a tip slide, which has no photo place, so the photo stays spare (`placeSpare` in `src/ui/seqEdit.ts`; `growFor` already guards against this). Read.
 - Another design after a word change, then Undo: the open post and its copy in Drafts are the same post twice. Read.
 - Swap waiting on another slide: Back ends Swap, the photo stays picked, a second Back lets it go. Read.
 - Preview byte-compare is not stable for Album (main against main: 0 of 3 equal) and once for Six yards at 412: do not read a difference there as a fault.
@@ -63,7 +62,18 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - A tap where Undo was after coming back from the background, when the line has gone, opens the card under it.
 
 ## From photos left out (30 Dec, features/left-out-review.md), can wait
-- `qa/sheet-title.mjs` times out at line 56 (Remove after tapping a thumbnail, 320, English carousel). Same before this work.
-- "Only the first 20 photos are used." is not true when one of the 20 is left out (older).
-- Arrange again back to the first order after a spare was placed by hand: no line, though 1 photo is left out (older).
 - The shape check takes a `from` the design can never hold; "Check again" fails on a `from` design with fewer photos (no normal way there).
+
+## From small faults round 4 (30 Dec), can wait
+- 10 unfinished drafts, the "Delete an unfinished draft?" question up, then a reload: the words typed just before it are lost. Keeping them is small, but the post would come back at a later start: needs a decision.
+- The same loss one more way: 10 drafts, the only saved one has newer words of its own, and a new post waits for room when the page goes away. The draft and its words stay, the waiting post is lost without a word (`src/drafts/db.ts`, finishLast).
+- `check` in `src/ui/useAgain.ts`: a photo placed by hand within one redraw of the answer could still be lost (read, not seen). Closing it: leave the post alone in the update when it has a held slot.
+- The same question up: the words box keeps the focus, so typing still goes into the post behind it.
+- Two tabs: a Saved draft can go for a post that is then declined in the other tab.
+- The page dies right after a Saved draft was removed for room: the next start says nothing about it.
+- Over 20 picked: the line never says that faces were not checked, and there is no Check again.
+- Another design on a post with a photo behind it: "not checked" can show without the Check again button (read, not run).
+- The cross of a spare tile reaches about 5 px over the next tile; a tap on that edge drops the spare (Undo brings it back).
+- `qa/first-save.mjs` part words is out of date (`d-just-one-photo`, `d-window-seat-b` are not on Home's Personal side).
+- `qa/drafts-back.mjs` "add + remove a slide, Back: Home, no dialog" fails, same on main before this.
+- Tips with its portrait filled and a spare tapped: could not be made to add an empty slide; `seqEdit.ts` already guards it.

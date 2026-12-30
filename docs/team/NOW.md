@@ -2,9 +2,10 @@
 Updated 2026-12-30 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Everything older: archive/now-2026-12-30.md (full copy of this file before the trim).
 
 ## Live on main
+Small faults round 4 (30 Dec): a tap in the middle of a spare photo in the grid no longer drops it; Arrange again after a photo was placed by hand still says what did not fit; over 20 picked and one left out are said in one line; Check again is not shown while a photo placed by hand is held (it lost a photo); a new post cut off before room was made keeps its words, and the next start says when a saved draft gave way. Not tried on a real phone.
 Photos left out (30 Dec): the line under a post says photos did not fit before it says photos moved; when faces were not checked either, one line says both, with Check again; the Photos header says "19 in, 1 spare"; the chooser never drops over 2 photos more than needed; a design may say `from: N`. features/left-out.md, left-out-review.md.
 Small faults round 3 (30 Dec): after Undo on Home its place takes no tap for 400 ms, so a second tap can't open the card under it; a tap in the space between the words of a widely spaced title picks the title. Left out after review: tidying a double draft at app start (features/open-list.md).
-Before it, Save sheet small fixes, cc10f830 (30 Dec): a failed video keeps the pictures, a double tap on Save can't press the reminder, ✕ and Cancel work while files are made, a tap on a photo's thumbnail shows its slide. On the live site the double tap (390) and the thumbnail (360) were tried; the failed video and ✕ only on the dev server. features/sheet-small-handoff.md.
+Before it, Save sheet small fixes, cc10f830 (30 Dec): features/sheet-small-handoff.md. The failed video and ✕ were tried only on the dev server.
 Before it:
 Template page (30 Dec, D-133): a tap on a template opens its page (big picture, small description, "More like this", "Use this template"). features/template-page.md; review notes handoff/review-tpl-page.md. Later items: features/open-list.md.
 After it, def2cc83 (30 Dec): designs that tone their photos no longer keep the drawn stand-in once the sample photo has loaded (`src/engine/repaint.ts`, check `qa/design-engine/samples-slow.mjs`).
