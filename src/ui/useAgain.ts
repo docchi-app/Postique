@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { arrangeAgain, chooseDesigns, known, type Choice, type Choosing } from '../engine/design/choose';
 import { freeOf } from '../engine/design/again';
-import { lineAgain, lineOf, type Line } from '../engine/design/line';
+import { lineAgain, lineOf, stays, type Line } from '../engine/design/line';
 import { forAny, seqFor } from '../engine/design/rank';
 import { slotMap } from '../engine/seq';
 import { countedSpots } from './seqEdit';
@@ -34,7 +34,7 @@ function nowOf(d: Draft, photos: Img[]): number[] {
 
 /** Rows 1 and 2 are about the pick, so they stay true whatever design it is in. */
 const lineFor = (c: Choice, job: Choosing, before?: Draft['line']): Draft['line'] =>
-  before && before.row <= 2 ? { ...before } : (lineOf({ ...c, lost: job.lost, nulls: 0, over: 0, took: job.took }) ?? undefined);
+  before && before.row <= 2 ? stays(before as Line, c.unused.length) : (lineOf({ ...c, lost: job.lost, nulls: 0, over: 0, took: job.took }) ?? undefined);
 
 /** How long a press may stay unanswered, in time the page is on screen: after it the button says so and works again. */
 const END_MS = 7500;

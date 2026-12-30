@@ -5,8 +5,14 @@
 import type { Kind } from './arrange';
 
 export type LineRow = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
-/** `late`: only on a row 10 line, the photos whose faces were not checked. It is said beside the ones left out. */
-export type Line = { row: LineRow; n: number; late?: number };
+/**
+ * `late`: only on a row 10 line, the photos whose faces were not checked. It is said beside the ones left out.
+ * `out`: only on a row 2 line, those of the first 20 that did not fit. "Only the first 20 are used" alone would be untrue.
+ */
+export type Line = { row: LineRow; n: number; late?: number; out?: number };
+const firstTwenty = (n: number, out: number): Line => (out ? { row: 2, n, out } : { row: 2, n });
+/** Rows 1 and 2 stay with "Arrange again" and "Another design". What did not fit of the first 20 is counted for what is now on screen. */
+export const stays = (before: Line, out: number): Line => (before.row === 2 ? firstTwenty(before.n, out) : { ...before });
 
 type Found = { kind: Kind }[];
 export type LineIn = {
@@ -52,7 +58,7 @@ function movedRow({ was, left, doubt }: LineIn): LineRow {
 export function lineOf(v: LineIn): Line | null {
   const failed = v.lost.length + v.nulls;
   if (failed > 0) return { row: 1, n: failed };
-  if (v.over > 0) return { row: 2, n: v.over };
+  if (v.over > 0) return firstTwenty(v.over, v.unused.length);
   // Not checked must not hide left out: one line says both.
   if (v.took.late > 0) return v.unused.length > 0 ? { row: 10, n: v.unused.length, late: v.took.late } : { row: 3, n: v.took.late };
   // Before the moves: a photo that is not in the post matters more than one that changed its place.
@@ -73,8 +79,7 @@ export function lineOf(v: LineIn): Line | null {
  */
 export function lineAgain(v: { first: boolean; own?: Line; before?: Line; order: number[]; unused: number[]; unchecked: number }): Line | undefined {
   if (v.first && v.own) return { ...v.own };
-  // Rows 1 and 2 stay.
-  if (!v.first && v.before && v.before.row <= 2) return { ...v.before };
+  if (!v.first && v.before && v.before.row <= 2) return stays(v.before, v.unused.length);
   const late = v.before ? (v.before.row === 3 ? v.before.n : (v.before.late ?? 0)) : v.unchecked;
   return lineOf({ order: v.order, unused: v.unused, was: [], left: [], doubt: [0, 0, 0], moved: 0, lost: [], nulls: 0, over: 0, took: { late }, again: true }) ?? undefined;
 }

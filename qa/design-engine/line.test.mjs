@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { lineOf, lineAgain } = await server.ssrLoadModule('/src/engine/design/line.ts');
+const { lineOf, lineAgain, stays } = await server.ssrLoadModule('/src/engine/design/line.ts');
 const { STRINGS } = await server.ssrLoadModule('/src/i18n.ts');
 
 const f = (...kinds) => kinds.map((kind) => ({ kind, slots: [0] }));
@@ -51,6 +51,7 @@ test('rows 4 to 8 only when the one reason is gone for certain', () => {
 test('pairs of rows: the first true one only', () => {
   is({ lost: [3], over: 2 }, 1, 1);
   is({ over: 2, took: { late: 3 } }, 2, 2);
+  is({ over: 2, moved: 2, was: f('cut') }, 2, 2);
   is({ took: { late: 3 }, moved: 2, was: f('cut') }, 3, 3);
   is({ moved: 2, was: f('cut'), unused: [3] }, 10, 1);
   is({ unused: [3], order: [0, 1, 0] }, 10, 1);
@@ -61,7 +62,7 @@ test('photos left out are said before any move', () => {
   for (const was of [f('cut'), f('join'), f('word'), f('cover'), f('twice'), []]) is({ moved: 1, was, unused: [3, 4, 5] }, 10, 3);
   // Rows 1 and 2 stay first.
   is({ lost: [3], unused: [4] }, 1, 1);
-  is({ over: 2, unused: [4] }, 2, 2);
+  assert.deepEqual(lineOf(v({ over: 2, unused: [4] })), { row: 2, n: 2, out: 1 });
   // Faces not checked no longer hides them.
   assert.deepEqual(lineOf(v({ took: { late: 1 }, moved: 1, unused: [4] })), { row: 10, n: 1, late: 1 });
 });
@@ -76,7 +77,7 @@ test('photos left out and faces not checked: one line says both', () => {
   is({ took: { late: 6 } }, 3, 6);
   // Rows 1 and 2 still win.
   is({ lost: [3], took: { late: 6 }, unused: [4] }, 1, 1);
-  is({ over: 2, took: { late: 6 }, unused: [4] }, 2, 2);
+  assert.deepEqual(lineOf(v({ over: 2, took: { late: 6 }, unused: [4] })), { row: 2, n: 2, out: 1 });
   const { en, hi } = STRINGS;
   assert.equal(en.swp.line[10](1, 6), '1 did not fit, 6 not checked for faces.');
   assert.equal(en.swp.line[10](2, 1), '2 did not fit, 1 not checked for faces.');
@@ -106,9 +107,28 @@ test('Arrange again round to a first arrangement made by hand: the photo left ou
   // A line on screen carries its own count, and rows 1 and 2 stay.
   assert.deepEqual(lineAgain({ ...hand, before: { row: 10, n: 1, late: 4 }, unchecked: 9 }), { row: 10, n: 1, late: 4 });
   assert.deepEqual(lineAgain({ ...hand, first: false, before: { row: 10, n: 1 }, unchecked: 9 }), { row: 10, n: 1 });
-  assert.deepEqual(lineAgain({ ...hand, first: false, before: { row: 2, n: 5 } }), { row: 2, n: 5 });
+  assert.deepEqual(lineAgain({ ...hand, unused: [], first: false, before: { row: 2, n: 5 } }), { row: 2, n: 5 });
   // A first arrangement with a line of its own shows that one again, row 12 included.
   assert.deepEqual(lineAgain({ ...hand, own: { row: 12, n: 0 } }), { row: 12, n: 0 });
+});
+
+test('more than 20 picked and one of the 20 left out: one line says both', () => {
+  const { en, hi } = STRINGS;
+  const said = (l, words = en) => words.swp.line[l.row](l.n, l.late, l.out);
+  const both = lineOf(v({ over: 5, unused: [3] }));
+  assert.deepEqual(both, { row: 2, n: 5, out: 1 });
+  assert.equal(said(both), 'First 20 taken, 1 did not fit.');
+  assert.equal(said(lineOf(v({ over: 5, unused: [3, 4] }))), 'First 20 taken, 2 did not fit.');
+  // All 20 in: the line as it was.
+  assert.equal(said(lineOf(v({ over: 5 }))), 'Only the first 20 photos are used.');
+  // Hindi says what it said before.
+  assert.equal(said(both, hi), 'सिर्फ़ पहली 20 फ़ोटो ली गई हैं।');
+  // Arrange again and Another design keep the row and count the left out anew.
+  const again = { first: false, before: both, order: [0, 1], unchecked: 0 };
+  assert.deepEqual(lineAgain({ ...again, unused: [2, 3] }), { row: 2, n: 5, out: 2 });
+  assert.deepEqual(lineAgain({ ...again, unused: [] }), { row: 2, n: 5 });
+  assert.deepEqual(stays({ row: 2, n: 5 }, 3), { row: 2, n: 5, out: 3 });
+  assert.deepEqual(stays({ row: 1, n: 2 }, 3), { row: 1, n: 2 });
 });
 
 test('one photo and nothing else to say: no line', () => {

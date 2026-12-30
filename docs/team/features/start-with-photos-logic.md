@@ -96,7 +96,7 @@ One line under the strip. `moved` and the rest come from `Choice` (section 7, M3
 | # | True when (value in the code) | English (1 / more) | Hindi (as the app: Devanagari) |
 |---|---|---|---|
 | 1 | `lost.length + nulls` = N > 0 | 1 photo could not be opened. / N photos could not be opened. | 1 फ़ोटो नहीं खुली। / N फ़ोटो नहीं खुलीं। |
-| 2 | `over` > 0 | Only the first 20 photos are used. | सिर्फ़ पहली 20 फ़ोटो ली गई हैं। |
+| 2 | `over` > 0 | Only the first 20 photos are used. When M of those 20 did not fit: First 20 taken, M did not fit. | सिर्फ़ पहली 20 फ़ोटो ली गई हैं। (the same with or without M) |
 | 3 | `took.late` = N > 0 | Faces in 1 photo were not checked. / Faces in N photos were not checked. + button **Check again** | 1 फ़ोटो में चेहरे नहीं देखे गए। / N फ़ोटो में चेहरे नहीं देखे गए। + **फिर देखें** |
 | 4 | `moved` = N > 0, `gone` is exactly {face}, no cut or hid in `left`, `doubt[0]` = 0 | 1 photo moved to keep faces in the picture. / N photos moved … | चेहरे न कटें, इसलिए 1 फ़ोटो की जगह बदली। / … N फ़ोटो की जगह बदली। |
 | 5 | same, {join}, none in `left`, `doubt[1]` = 0 | 1 photo moved to keep faces off the edge between slides. / N photos … | चेहरा दो स्लाइड में न बँटे, इसलिए N फ़ोटो की जगह बदली। |
@@ -112,8 +112,8 @@ One line under the strip. `moved` and the rest come from `Choice` (section 7, M3
 - **"No face is cut" is never said.** The finder misses faces: in the group test set it sees 0 cut faces after arranging, by eye there are 51 (all 14 designs added up). Rows 4 to 6 say what the move was for, not that all is well.
 - **Two reasons at once are common** (2 to 7 of 10 draws from 5 photos on). Then row 9, because "4 moved for faces" would be untrue for some of them.
 - "Used more than once", not "twice": just-one-photo can show one three times.
-- After "Arrange again": rows 1 and 2 stay, the unchecked count stays (row 3, or the joint line with the new left-out count), then 10 and 11; rows 4 to 9 and 12 never, as the order is no longer the person's. If none is true: no line. The toast says what happened. "Back to the first" shows that arrangement's own line again, row 12 included: it is true again (lead, 24 Dec). A photo placed by hand takes the line away, so the arrangement made that way has none of its own: "Arrange again", on the way and back at it, counts it from what is on screen (rows 10 and 11, and the faces not checked from the photos that have no answer).
-- After "Another design": worked out afresh for that design.
+- After "Arrange again": rows 1 and 2 stay (row 2 with M counted anew), the unchecked count stays (row 3, or the joint line with the new left-out count), then 10 and 11; rows 4 to 9 and 12 never, as the order is no longer the person's. If none is true: no line. The toast says what happened. "Back to the first" shows that arrangement's own line again, row 12 included: it is true again (lead, 24 Dec). A photo placed by hand takes the line away, so the arrangement made that way has none of its own: "Arrange again", on the way and back at it, counts it from what is on screen (rows 10 and 11, and the faces not checked from the photos that have no answer).
+- After "Another design": worked out afresh for that design. Rows 1 and 2 stay, row 2 with M counted anew.
 - "You placed them all" is the text on the grey button, never this line.
 - **It goes away** when a photo is dragged, zoomed, swapped, added, removed or replaced, when a slide is added or removed, or on leaving the editor. It has no timer and is not saved. Typing words or changing the look leaves it. Undo brings back the line that belonged to that step.
 - **Check again:** `chooseDesigns(photos, [design on screen])`. The same design is arranged again with faces, as one Undo step. It never changes the design. Still no answer: the line stays.

@@ -153,9 +153,11 @@ const parts = {
     s = await p.state();
     check('b: 1 photo: only Another design', (await p.page.locator('.h-panel.hz .swp-b').count()) === 1, (await p.btn(0).innerText()) + ' ' + s.tpl);
     await p.begin(20, 5);
-    check('b: 25 files: the line', (await p.line()) === 'Only the first 20 photos are used.');
+    const k = (await p.state()).spare.length;
+    const twenty = k ? `First 20 taken, ${k} did not fit.` : 'Only the first 20 photos are used.';
+    check('b: 25 files: the line', k > 0 && (await p.line()) === twenty, await p.line());
     await p.press(1);
-    check('b: and it stays with another design', (await p.line()) === 'Only the first 20 photos are used.');
+    check('b: and it stays with another design', (await p.line()) === twenty, await p.line());
     // New photos for the finder: a page of its own.
     await p.start();
     await p.page.evaluate(() => (window.silent = true));
@@ -215,7 +217,7 @@ const parts = {
   },
   /** From Home: "Back to the first" shows the line of the first again. */
   async e() {
-    await Promise.all([['one of 4 does not open', 3, 1, '1 photo could not be opened.'], ['25 photos', 25, 0, 'Only the first 20 photos are used.'], ['7 photos', 7, 0, null]].map(async ([name, n, bad, want]) => {
+    await Promise.all([['one of 4 does not open', 3, 1, '1 photo could not be opened.'], ['25 photos', 25, 0, 'First 20 taken, 1 did not fit.'], ['7 photos', 7, 0, null]].map(async ([name, n, bad, want]) => {
       const p = await open();
       const files = [...Array(n).keys()].map((i) => ({ name: `p${i}.jpg`, mimeType: 'image/jpeg', buffer: fs.readFileSync(photos[i % photos.length]) }));
       for (let i = 0; i < bad; i++) files.push({ name: `bad${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from('no') });

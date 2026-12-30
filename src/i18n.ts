@@ -355,7 +355,7 @@ const en = {
     /** The row comes from engine/design/line.ts. */
     line: {
       1: (n) => (n === 1 ? '1 photo could not be opened.' : `${n} photos could not be opened.`),
-      2: () => 'Only the first 20 photos are used.',
+      2: (_, __, out) => (out ? `First 20 taken, ${out} did not fit.` : 'Only the first 20 photos are used.'),
       3: (n) => (n === 1 ? 'Faces in 1 photo were not checked.' : `Faces in ${n} photos were not checked.`),
       4: (n) => (n === 1 ? '1 photo moved to keep faces in the picture.' : `${n} photos moved to keep faces in the picture.`),
       5: (n) => (n === 1 ? '1 photo moved to keep faces off the edge between slides.' : `${n} photos moved to keep faces off the edge between slides.`),
@@ -367,7 +367,7 @@ const en = {
       10: (n, late) => (late ? `${n} did not fit, ${late} not checked for faces.` : n === 1 ? '1 photo did not fit. It is under Photos.' : `${n} photos did not fit. They are under Photos.`),
       11: (n) => (n === 1 ? '1 photo is used more than once.' : `${n} photos are used more than once.`),
       12: () => 'Your photos are in the order you picked.',
-    } as Record<LineRow, (n: number, late?: number) => string>,
+    } as Record<LineRow, (n: number, late?: number, out?: number) => string>,
   },
 };
 
