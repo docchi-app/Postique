@@ -88,6 +88,24 @@ test('P6: a photo for every spot: no page goes', () => {
     for (let m = n; m <= (t.seq.max === 1 ? n : Math.min(20, 2 * n)); m++) assert.deepEqual(pageSets(t, m), [all], `${t.id} ${m}`);
   }
 });
+test('P7: a set that leaves out over 2 photos more than the fullest one never wins', () => {
+  // 19 spots: 10 on the cover and end, 1, 4, 1, 1 and 2 on the five pages. Tied together here as in a design with few sets.
+  const t = named('d-december-kept-b');
+  const tied = (...groups) => ({ ...t, design: { ...t.design, needs: Object.fromEntries(groups.flatMap((g) => g.map((i) => [i, g.filter((k) => k !== i)]))) } });
+  const spots = (one, seq) => spotsOf(one, seq).length;
+  const picks = (one, m, faultFrom, stay) => spots(one, pickPages(one, m, (seq) => ({ order: [], left: spots(one, seq) >= faultFrom ? [{ kind: 'cut', slots: [0] }] : [] }), stay).seq);
+  // 17 photos: with a face cut in every full set, the short one (11 spots, 6 photos left out) is still not taken.
+  const short = tied([1, 2, 3, 4]);
+  assert.deepEqual([...new Set(pageSets(short, 17).map((q) => spots(short, q)))], [18, 19, 11]);
+  for (const stay of [false, true]) assert.ok(picks(short, 17, 18, stay) >= 18, `${stay}`);
+  // 18 photos: 2 more left out than by the fullest set may win, 5 may not.
+  const two = tied([0, 4], [1, 2, 3]);
+  assert.deepEqual(pageSets(two, 18).map((q) => spots(two, q)), [19, 16, 13]);
+  for (const stay of [false, true]) {
+    assert.equal(picks(two, 18, 17, stay), 16);
+    assert.ok(picks(two, 18, 16, stay) >= 16);
+  }
+});
 test('no set at all: december for few, a single post for another number', () => {
   for (const id of ['d-december-kept', 'd-december-kept-b']) assert.deepEqual(pageSets(named(id), 5), [], id);
   assert.deepEqual(LIST.flatMap((t) => pageSets(t, 0)), []);

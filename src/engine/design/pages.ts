@@ -28,22 +28,25 @@ function countsOf(tpl: Template, all: SeqSlide[]) {
  * again, most pages, then the one that taking pages off the end gives. Each has no more large spots than photos, at most two spots a photo (one at 4),
  * room for half the photos, and no page without those it `needs`. With a photo for every spot no page goes. Empty: the design cannot hold them.
  */
-export function pageSets(tpl: Template, m: number): SeqSlide[][] {
+export const pageSets = (tpl: Template, m: number): SeqSlide[][] => allowed(tpl, m).map((set) => set.seq);
+
+/** `pageSets`, each with the number of its photo spots. */
+function allowed(tpl: Template, m: number): { seq: SeqSlide[]; slots: number }[] {
   if (!tpl.seq || !m) return [];
   const all = defaultSeq(tpl.seq);
   const { ends, pages } = countsOf(tpl, all);
   const add = (on: boolean[], k: keyof Count) => pages.reduce((n, p, i) => n + (on[i] ? p[k] : 0), ends[k]);
   const whole = all.map(() => true);
   // A single post has no page to take out: it is only for as many photos as it shows.
-  if (tpl.seq.max === 1) return add(whole, 'slots') === m ? [all] : [];
+  if (tpl.seq.max === 1) return add(whole, 'slots') === m ? [{ seq: all, slots: m }] : [];
   const fits = (on: boolean[]) => {
     const slots = add(on, 'slots');
     // At exactly 4 photos every photo is shown once (D-119): 6 designs hold them that way, the other 2 are left out.
     return add(on, 'large') <= m && slots <= (m === 4 ? m : 2 * m) && slots * 2 >= m;
   };
-  if (add(whole, 'slots') <= m) return fits(whole) ? [all] : [];
+  if (add(whole, 'slots') <= m) return fits(whole) ? [{ seq: all, slots: add(whole, 'slots') }] : [];
   const needs = tpl.design?.needs ?? {};
-  const sets: { on: boolean[]; rank: number[] }[] = [];
+  const sets: { on: boolean[]; slots: number; rank: number[] }[] = [];
   // Counting down keeps the first pages first between equals.
   for (let bits = (1 << all.length) - 1; bits > 0; bits--) {
     const on = all.map((_, i) => !!((bits >> (all.length - 1 - i)) & 1));
@@ -51,10 +54,10 @@ export function pageSets(tpl: Template, m: number): SeqSlide[][] {
     if (count < tpl.seq.min || !fits(on) || on.some((yes, i) => yes && needs[i]?.some((k) => !on[k]))) continue;
     const slots = add(on, 'slots');
     const fromEnd = on.lastIndexOf(true) === count - 1;
-    sets.push({ on, rank: [Math.max(0, m - slots), Math.max(0, slots - m), -count, fromEnd ? 0 : 1] });
+    sets.push({ on, slots, rank: [Math.max(0, m - slots), Math.max(0, slots - m), -count, fromEnd ? 0 : 1] });
   }
   sets.sort((a, b) => a.rank.map((v, k) => v - b.rank[k]).find((v) => v) ?? 0);
-  return sets.map(({ on }) => all.filter((_, i) => on[i]));
+  return sets.map(({ on, slots }) => ({ seq: all.filter((_, i) => on[i]), slots }));
 }
 
 /**
@@ -63,6 +66,8 @@ export function pageSets(tpl: Template, m: number): SeqSlide[][] {
  */
 export const LOOK = 3;
 const FULL = 2;
+/** A set of pages may win over the fullest one only if it leaves out at most this many photos more: no fault is worth a much shorter post. */
+const SPARE = 2;
 
 const sum = (left: Fault[], face: boolean) => left.reduce((n, f) => n + (FACE.includes(f.kind) === face ? f.slots.length : 0), 0);
 
@@ -74,7 +79,10 @@ export type Paged = { seq: SeqSlide[]; made: Arranged };
 export function pickPages(tpl: Template, m: number, fit: (seq: SeqSlide[], stay: boolean) => Arranged, stay = false): Paged | null {
   const seen: (Paged & { at: number })[] = [];
   const best = (list: typeof seen) => [...list].sort((a, b) => sum(a.made.left, true) - sum(b.made.left, true) || sum(a.made.left, false) - sum(b.made.left, false) || a.at - b.at);
-  for (const [at, seq] of pageSets(tpl, m).slice(0, LOOK).entries()) {
+  const sets = allowed(tpl, m);
+  const out = (slots: number) => Math.max(0, m - slots);
+  // The fullest comes first. The others are taken out before `LOOK` cuts the list.
+  for (const [at, { seq }] of sets.filter((set) => out(set.slots) <= out(sets[0].slots) + SPARE).slice(0, LOOK).entries()) {
     const made = fit(seq, true);
     seen.push({ seq, made, at });
     if (!made.left.length) break;
