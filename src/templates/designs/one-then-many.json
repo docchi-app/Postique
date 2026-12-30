@@ -257,9 +257,9 @@
       "hindi": "phir ghar"
      },
      "x": 72,
-     "y": 360,
-     "w": 84,
-     "size": 22,
+     "y": 350,
+     "w": 120,
+     "size": 28,
      "face": "hand",
      "lines": 2,
      "lead": 1.1
