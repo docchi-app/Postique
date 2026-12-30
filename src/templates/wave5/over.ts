@@ -88,11 +88,13 @@ type Box = { x: number; y: number; w: number; h: number };
 /** `safe`: the copy in which the prints are smaller and lower, so faces show. The two differ in these numbers only. */
 function make(safe: boolean) {
   const at = (was: Box, now: Box) => (safe ? now : was);
+  /** A caption on a print's white foot. The smaller prints take it nearly edge to edge and let it shrink further, so 4 or 5 words stay whole. */
+  const caption = (p: Print, size: number) => onPrint(p, safe ? { size: 15, min: 9, w: p.w - 6 } : { size });
   const inst: Print = { s: 1, ...at({ x: 224, y: 254, w: 124, h: 158 }, { x: 250, y: 300, w: 98, h: 124 }), rot: 0.04, b: 7, bb: 30, bw: true };
   const one = page<G>(skin, {
     photos: [ground(0, 72, {}), inst],
     fields: [NOTE],
-    words: [onPrint(inst, { size: 16 })],
+    words: [caption(inst, 16)],
   });
 
   const cut = { x: 66, w: 104, b: 7, bb: 2, rot: 0.03 };
@@ -104,7 +106,7 @@ function make(safe: boolean) {
       { ...cut, x: 66.5, s: 3, y: 274, h: 142, bb: 26 },
     ],
     fields: [NOTE],
-    words: [onPrint({ ...cut, x: 66.5, y: 274, h: 142, bb: 26, s: 3 }, { size: 15 })],
+    words: [caption({ ...cut, x: 66.5, y: 274, h: 142, bb: 26, s: 3 }, 15)],
   });
 
   const wideP: Print = { s: 1, ...at({ x: 166, y: 262, w: 206, h: 158 }, { x: 222, y: 318, w: 150, h: 108 }), rot: -0.03, b: 9 };
@@ -119,7 +121,7 @@ function make(safe: boolean) {
   const tall = page<G>(skin, {
     photos: [ground(0, 36, { bw: true, dim: 0.2 }), tallP],
     fields: [NOTE],
-    words: [onPrint(tallP, { size: 15 })],
+    words: [caption(tallP, 15)],
   });
 
   return defineSeq({
