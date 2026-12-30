@@ -5,6 +5,9 @@
  *   W=360|412 (screen width)   SHOTS=1 (390x844 pictures into qa/shots/save-now/)
  */
 import './shell-on.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { anyway } from './anyway.mjs';
 import { addPhotos, launch, makeChecker, openCard } from './drafts-lib.mjs';
 
@@ -323,6 +326,57 @@ parts.reel = () =>
     check('reel: the result is the video, with no picture', (await page.locator('.sheet .result video').count()) === 1 && !(await page.locator('.sheet .result img').count()));
     check('reel: no choice screen and no other kind offered', !(await page.locator('.sheet .kind, .sheet .video-too').count()));
     await shot(page, 'reel');
+  });
+
+/** A 20 s song of the person's own: clicks at 120 bpm (a much shorter one is refused). */
+function ownSong() {
+  const sr = 22050;
+  const len = sr * 20;
+  const b = Buffer.alloc(44 + len * 2);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + len * 2, 4);
+  b.write('WAVEfmt ', 8);
+  [16, 1 | (1 << 16), sr, sr * 2, 2 | (16 << 16)].forEach((v, i) => b.writeUInt32LE(v >>> 0, 16 + i * 4));
+  b.write('data', 36);
+  b.writeUInt32LE(len * 2, 40);
+  for (let i = 0; i < len; i++) b.writeInt16LE(Math.round(Math.sin((i / sr) * 2 * Math.PI * 180) * Math.exp(-((i / sr) % 0.5) * 30) * 20000), 44 + i * 2);
+  const file = path.join(os.tmpdir(), 'save-now-song.wav');
+  fs.writeFileSync(file, b);
+  return file;
+}
+
+// A Reel with the person's own song: the silent copy's messages, done and failed, sit at the top, over none of the sheet's buttons.
+parts.silent = () =>
+  withApp(async (page) => {
+    await openCard(page, 'Flash-cut');
+    await addPhotos(page, 5);
+    await page.locator('.v2-bar .v2-tool', { hasText: /Music/ }).click();
+    await page.locator('.mu-add:visible, .mu-row .mu-btn:visible').first().click();
+    await page.getByRole('tab', { name: /My songs/ }).click();
+    await page.locator('input[type=file][accept*="audio"]').setInputFiles(ownSong());
+    await page.locator('button[aria-label*="save-now-song"]:visible').first().click({ timeout: 30000 });
+    await page.locator('.ms-use:visible').first().click();
+    await page.waitForTimeout(1500);
+    await page.locator('.v2-top .v2-preview').click();
+    await page.locator('.pv-actions').waitFor();
+    await tap(page, saveBtn(page));
+    await saved(page);
+    const copy = page.locator('.silent-copy button');
+    for (const [how, words] of [['saved', 'Silent copy saved'], ['not saved', "Couldn't save"], ['not made', "Couldn't save"]]) {
+      if (how === 'not saved') await page.evaluate(() => (__qa.failAt = __qa.files.length));
+      if (how === 'not made') await page.evaluate(() => (__qa.decode = async () => ((__qa.broken = true), Promise.reject(new Error('qa')))));
+      const before = (await files(page)).length;
+      await copy.click();
+      const msg = page.locator('body > [role=status]').filter({ hasText: words });
+      await msg.waitFor({ timeout: 120000 });
+      await copy.waitFor();
+      check(`silent copy ${how}: ${how === 'saved' ? 'one file more' : 'no file'}`, (await files(page)).length === before + (how === 'saved' ? 1 : 0));
+      const at = await msg.boundingBox();
+      const over = await page.locator('.sheet button').evaluateAll((l, a) => l.filter((b) => { const r = b.getBoundingClientRect(); return r.top < a.y + a.height && r.bottom > a.y && r.left < a.x + a.width && r.right > a.x; }).map((b) => b.innerText), at);
+      check(`silent copy ${how}: the message is at the top`, at.y < 40 && !over.length, `top ${Math.round(at.y)}, over: ${over.join(', ') || 'nothing'}`);
+      // Gone before the next run.
+      await msg.evaluate((e) => (e.textContent = ''));
+    }
   });
 
 // A carousel of one slide (a one-picture post in the carousel shape): the words are about one picture.

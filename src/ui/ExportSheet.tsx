@@ -48,6 +48,9 @@ type Kind = 'video' | 'image';
 export type ExportMode = 'save' | 'share';
 const isVideo = (o: Exported) => o.type.startsWith('video');
 
+/** Where a toast goes while the sheet is open: at the top, over none of its buttons. */
+const AT_TOP = { top: 'calc(12px + env(safe-area-inset-top))' };
+
 /** A label, a percentage and a bar, for making the files and for saving them. */
 function Progress({ label, value }: { label: string; value: number }) {
   return (
@@ -281,7 +284,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       // The gallery is written from the last file backwards (slide 1 gets the newest time); downloads go from the first.
       wrote(isNative ? files.slice(files.length - n) : files.slice(0, n));
       // These words are nowhere on the sheet, so they stay a toast, at the top where no button is.
-      if (n) toast(s.someSaved(n), 4000, { top: 'calc(12px + env(safe-area-inset-top))' });
+      if (n) toast(s.someSaved(n), 4000, AT_TOP);
       return;
     }
     if (r !== 'saved') {
@@ -336,12 +339,12 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       // Cancel pressed while the last bit of the video was being finished: it is still a cancel, no copy is saved.
       if (ac.signal.aborted) throw new CancelledError();
       const r = await downloadAll([{ ...o, name: o.name.replace(/(\.\w+)$/, '-silent$1') }], (p) => setSilent(0.85 + 0.15 * p));
-      if (r === 'saved' || !ac.signal.aborted) toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
+      if (r === 'saved' || !ac.signal.aborted) toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed, 4000, AT_TOP);
     } catch (e) {
       // Cancelled by the person: nothing to say, also when something else failed after Cancel.
       if (!(ac.signal.aborted || e instanceof CancelledError)) {
         console.error(e);
-        toast(e instanceof PhotoGone ? s.photoGone(e.file) : s.saveFailed);
+        toast(e instanceof PhotoGone ? s.photoGone(e.file) : s.saveFailed, 4000, AT_TOP);
       }
     } finally {
       abort.current = null;
