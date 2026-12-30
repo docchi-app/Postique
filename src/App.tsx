@@ -272,6 +272,13 @@ export function App() {
   useEffect(() => saver.subscribe(setSaveState), []);
   useEffect(() => {
     saver.onEvict = () => toast(sRef.current.toastEvict);
+    // One after another, once the page can be seen, and after "Saved to drafts" of a leave that is running.
+    let free = 0;
+    saver.onGone = (name) => {
+      const say = () => (leaving.current || document.hidden ? void setTimeout(say, 300) : toast(sRef.current.photoGone(name)));
+      setTimeout(say, Math.max(0, free - Date.now()));
+      free = Math.max(free, Date.now()) + 4200;
+    };
     // The same, when it was done at start for a post the last visit could not save: said once Home can be seen.
     let on = true;
     void db.madeRoom.then(() => afterOpening(() => on && toast(sRef.current.toastEvict)));

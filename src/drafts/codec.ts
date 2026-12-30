@@ -111,6 +111,13 @@ export class CantOpen extends Error {}
 const ids = new WeakMap<File, string>();
 export const photoIdOf = (f: File) => ids.get(f);
 export const rememberPhoto = (f: File, id: string) => void ids.set(f, id);
+/** The draft a file was read back from the database for: there it keeps the id it has, also one that older builds gave twice. */
+const readFor = new WeakMap<File, string>();
+/** A file's id is of the draft it goes into, so no draft is written with another's (deleting that one would take the photo). */
+export function nameFor(f: File, draftId: string) {
+  const id = ids.get(f);
+  if (!id || (!id.startsWith(draftId + '.') && readFor.get(f) !== draftId)) ids.set(f, draftId + '.' + Math.random().toString(36).slice(2, 8));
+}
 /** Stored photos of a draft that could not be decoded when it was opened: they stay in the database, so a later open can try again. */
 const kept = new Map<string, Set<string>>();
 export const keptPhotoIds = (draftId: string) => [...(kept.get(draftId) ?? [])];
@@ -269,6 +276,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
         const file = new File([rec.blob], rec.name, { type: rec.type, lastModified: rec.modified });
         rememberPhoto(file, rec.id);
         markStored(file);
+        readFor.set(file, rec.draftId);
         img = await loadFile(file, side).catch(() => null);
         if (!img) kept.set(rec.draftId, (kept.get(rec.draftId) ?? new Set()).add(rec.id));
         // What was learned about the photo last time (faces, sharpness) is put back, so the crop is the one that was on screen.

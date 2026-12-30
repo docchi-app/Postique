@@ -2,7 +2,7 @@ import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
 import { countedSpots } from '../ui/seqEdit';
 import * as db from './db';
-import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, dropStored, photoIdOf, rememberPhoto } from './codec';
+import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, dropStored, photoIdOf, nameFor } from './codec';
 import { snapshot } from './snap';
 import { fontsPending } from '../engine/fonts';
 import { draftsChanged } from './bus';
@@ -15,6 +15,7 @@ import { dropLast, putLast } from './last';
  * - Coalescing. Each draft id has one pending job holding its LATEST state; a burst of edits is one write.
  * - Debounce 800 ms after the last change, and chunked: a step waits for an idle moment between photos and the record.
  * - Photos are copied into the database once, as soon as they show up in a draft (before the debounce), then only referenced.
+ * - A photo whose file can no longer be read, with no copy in the database, is left out of the write: the words and the other photos are saved.
  * - Never blocks input: `save()` only stores a reference and arms a timer; all work is async and off the typing path.
  * - Before the page may go away, what is not written yet is also left in localStorage at once (last.ts): the database is too slow for that moment.
  * - Flush now (`flush()`) on leaving, on the app going to the background and before the photo picker opens.
@@ -41,6 +42,8 @@ type Job = {
   once?: boolean;
   /** Pictures of this job still being made. */
   making?: number;
+  /** The last write left these files out, and `draft` is what it stored. */
+  without?: { files: File[]; draft: Draft };
 };
 
 const DEBOUNCE = 800;
@@ -56,7 +59,15 @@ const idle = (ms = 120) =>
     else setTimeout(r, 0);
   });
 
-const rand = () => Math.random().toString(36).slice(2, 8);
+/** A picked photo that was deleted from the gallery, say, cannot be read any more: a byte of it is refused, or it has none. */
+const readable = (f: Blob) => f.slice(0, 1).arrayBuffer().then((b) => b.byteLength > 0, () => false);
+
+/** One picked file, also when a copy of a draft holds it as a new File. */
+const sameFile = (f: File) => [f.name, f.size, f.type, f.lastModified].join('/');
+
+/** The draft as it is stored when these files are gone: an empty spot, or one spare less. */
+const without = (d: Draft, gone: Set<File>): Draft =>
+  gone.size ? { ...d, raw: d.raw.map((i) => (i?.src && gone.has(i.src) ? null : i)), spare: d.spare?.filter((s) => !s.img.src || !gone.has(s.img.src)) } : d;
 
 /** The copy of a picked file as it is stored. The file has its id by now. */
 const photoOf = (f: File, draftId: string): db.PhotoRecord => ({ id: photoIdOf(f)!, draftId, blob: f, name: f.name, type: f.type, modified: f.lastModified });
@@ -68,6 +79,11 @@ class Saver {
   private lane: Promise<unknown> = Promise.resolve();
   private drainP: Promise<void> | null = null;
   private copies = new WeakMap<File, Promise<void>>();
+  /** Files that could not be read when last tried, with no copy in the database. */
+  private unread = new WeakSet<File>();
+  /** Per picked file (`sameFile`), an id it was copied under. */
+  private copiedAs = new Map<string, string>();
+  private told = new Set<string>();
   private queued = new WeakSet<File>();
   /** Per draft, the state its newest picture was begun from. */
   private pictured = new Map<string, number>();
@@ -80,6 +96,8 @@ class Saver {
   state: SaveState = { status: 'idle' };
   /** Told when the oldest "Saved ✓" draft was removed to make room (App shows the toast). */
   onEvict?: () => void;
+  /** Told the name of a photo that was left out of a draft because it cannot be read any more. */
+  onGone?: (name: string) => void;
 
   subscribe(fn: (s: SaveState) => void) {
     this.listeners.add(fn);
@@ -106,10 +124,11 @@ class Saver {
     if (j.scanned !== files) {
       j.scanned = files;
       for (const f of files) {
-        if (!photoIdOf(f)) rememberPhoto(f, id + '.' + rand());
+        nameFor(f, id);
         if (isStored(f) || this.copies.has(f) || this.queued.has(f)) continue;
         this.queued.add(f);
-        void this.run(() => this.copy(f, id))
+        // A file that cannot be read is noted at once: the copy left in localStorage does not wait for the write.
+        void this.run(() => this.copy(f, id).catch(() => this.look([f], new Set(), id)))
           .catch(() => undefined)
           .finally(() => this.queued.delete(f));
       }
@@ -147,6 +166,11 @@ class Saver {
     this.jobs.delete(id);
     this.unleave(id);
   }
+  /** A new draft there was no room for: it is not tried again, and what was copied for it goes. */
+  refuse(id: string) {
+    this.forget(id);
+    return this.run(() => db.deleteDrafts([id])).catch(() => undefined);
+  }
   /** Is anything waiting to be written? */
   get pending() {
     return [...this.jobs.values()].some((j) => j.dirty);
@@ -160,6 +184,8 @@ class Saver {
   /** Writes everything that is waiting, now. True when nothing is left unsaved. */
   async flush(): Promise<boolean> {
     clearTimeout(this.timer);
+    // A file the last write left out can be read after all (a slow cloud photo): it is written now.
+    for (const j of this.jobs.values()) if (!j.dirty && j.without && (await Promise.all(j.without.files.map(readable))).includes(true)) j.dirty = true;
     // A timer pass may be running (it writes each draft once): go round again until nothing is dirty or a write failed.
     for (let i = 0; i < 6; i++) {
       await this.drain();
@@ -190,9 +216,11 @@ class Saver {
   private leave(j: Pick<Job, 'id' | 'draft' | 'ui' | 'status' | 'at' | 'onlyIfThere'>, waits?: true) {
     if (!db.isOpen() || this.left.get(j.id) === j.at) return;
     try {
-      const files = filesOf(j.draft);
+      // A photo known to be gone does not hold the words back.
+      const gone = new Set(filesOf(j.draft).filter((f) => this.unread.has(f) && !isStored(f)));
+      const files = filesOf(j.draft).filter((f) => !gone.has(f));
       if (!files.every((f) => photoIdOf(f) && isStored(f))) return;
-      if (putLast({ rec: this.record(j, files), need: files.map((f) => photoIdOf(f)!), fresh: !j.onlyIfThere && !db.wasStored(j.id), waits })) this.left.set(j.id, j.at);
+      if (putLast({ rec: this.record({ ...j, draft: without(j.draft, gone) }, files), need: files.map((f) => photoIdOf(f)!), fresh: !j.onlyIfThere && !db.wasStored(j.id), waits })) this.left.set(j.id, j.at);
     } catch {
       // The usual save is still under way.
     }
@@ -246,7 +274,13 @@ class Saver {
     if (isStored(f)) return Promise.resolve();
     let p = this.copies.get(f);
     if (!p) {
-      p = db.putPhoto(photoOf(f, draftId)).then(() => markStored(f));
+      const rec = photoOf(f, draftId);
+      // A deleted file can also pass for an empty one, and the database would take that.
+      p = (f.size ? db.putPhoto(rec) : Promise.reject(new db.DbError('unavailable'))).then(() => {
+        this.unread.delete(f);
+        this.copiedAs.set(sameFile(f), rec.id);
+        markStored(f);
+      });
       this.copies.set(f, p);
       // Settled either way: a failed copy is tried again next time it is needed.
       p.then(
@@ -277,6 +311,38 @@ class Saver {
     return [...this.jobs.values()].find((j) => j.dirty);
   }
 
+  /**
+   * A copy or a write has failed: looks at the files themselves. One that cannot be read and has no copy in the database
+   * (its own, or one made for another draft of the same picked file) goes into `gone`. A full disk or a refused database
+   * leaves every file readable. True when another try may go differently.
+   */
+  private async look(files: File[], gone: Set<File>, draftId: string): Promise<boolean> {
+    let news = false;
+    for (const f of files) {
+      if (gone.has(f) || (await readable(f))) continue;
+      const id = photoIdOf(f)!;
+      const [own, other] = await db.getPhotos([id, this.copiedAs.get(sameFile(f)) ?? id]);
+      const twin = !own && other && (await readable(other.blob)) ? other : undefined;
+      if (own || twin) {
+        // The database has a copy: the record keeps the photo.
+        if (twin) await db.putPhoto({ ...twin, id, draftId });
+        if (twin || !isStored(f)) (markStored(f), (news = true));
+      } else {
+        dropStored([id]);
+        this.unread.add(f);
+        gone.add(f);
+        news = true;
+      }
+    }
+    return news;
+  }
+
+  private tell(f: File) {
+    if (this.told.has(sameFile(f))) return;
+    this.told.add(sameFile(f));
+    this.onGone?.(f.name);
+  }
+
   /** One draft: its photos (already there, or copied now), then the record. */
   private async write(j: Job): Promise<boolean> {
     const { draft, ui, status, at } = j;
@@ -284,16 +350,32 @@ class Saver {
     this.emit({ status: 'saving' });
     try {
       const files = filesOf(draft);
-      for (const f of files) {
-        if (!photoIdOf(f)) rememberPhoto(f, j.id + '.' + rand());
-        const real = !isStored(f);
-        await this.copy(f, j.id);
-        if (real) await idle();
+      files.forEach((f) => nameFor(f, j.id));
+      /** Left out of this write only: the next one tries them again. */
+      const gone = new Set<File>();
+      let shown = draft;
+      let there: false | string[];
+      for (;;) {
+        try {
+          const kept = files.filter((f) => !gone.has(f));
+          for (const f of kept) {
+            const real = !isStored(f);
+            await this.copy(f, j.id);
+            if (real) await idle();
+          }
+          shown = without(draft, gone);
+          const rec = this.record({ id: j.id, draft: shown, ui, status, at }, kept);
+          await this.makeRoom(j.id, rec.bytes, j.spare);
+          if (!this.jobs.has(j.id)) return true; // deleted while it waited
+          there = await db.putDraft(rec, j.onlyIfThere, kept.map((f) => photoOf(f, j.id)));
+          break;
+        } catch (e) {
+          // Only a file that cannot be read is worth another try without it; anything else fails as it is.
+          if (!(await this.look(files, gone, j.id).catch(() => false))) throw e;
+        }
       }
-      const rec = this.record({ id: j.id, draft, ui, status, at }, files);
-      await this.makeRoom(j.id, rec.bytes, j.spare);
-      if (!this.jobs.has(j.id)) return true; // deleted while it waited
-      const there = await db.putDraft(rec, j.onlyIfThere, files.map((f) => photoOf(f, j.id)));
+      j.without = gone.size ? { files: [...gone], draft: shown } : undefined;
+      if (there) gone.forEach((f) => this.tell(f));
       if (there) j.wrote = at;
       this.unleave(j.id, there ? at : Infinity);
       if (!there) return this.jobs.delete(j.id), true;
@@ -356,7 +438,8 @@ class Saver {
     try {
       const { id, at } = j;
       this.pictured.set(id, at);
-      const made = snapshot(j.draft);
+      // The card shows what is stored: a photo left out is not on it.
+      const made = snapshot(j.without?.draft ?? j.draft);
       const b = await Promise.race([made, new Promise<'late'>((r) => setTimeout(r, SNAP_WAIT, 'late'))]);
       // It is put in when it comes, also for a copy that is finished by then: `setSnap` writes only into a record that is there.
       if (b === 'late') {
