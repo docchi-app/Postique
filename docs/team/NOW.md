@@ -2,6 +2,9 @@
 Updated 2026-12-30 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Everything older: archive/now-2026-12-30.md (full copy of this file before the trim).
 
 ## Live on main
+Small faults round 3 (30 Dec): after Undo on Home its place takes no tap for 400 ms, so a second tap can't open the card under it; a tap in the space between the words of a widely spaced title picks the title. Left out after review: tidying a double draft at app start (features/open-list.md).
+Before it, Save sheet small fixes, cc10f830 (30 Dec): a failed video keeps the pictures, a double tap on Save can't press the reminder, ✕ and Cancel work while files are made, a tap on a photo's thumbnail shows its slide. On the live site the double tap (390) and the thumbnail (360) were tried; the failed video and ✕ only on the dev server. features/sheet-small-handoff.md.
+Before it:
 Template page (30 Dec, D-133): a tap on a template opens its page (big picture, small description, "More like this", "Use this template"). features/template-page.md; review notes handoff/review-tpl-page.md. Later items: features/open-list.md.
 After it, def2cc83 (30 Dec): designs that tone their photos no longer keep the drawn stand-in once the sample photo has loaded (`src/engine/repaint.ts`, check `qa/design-engine/samples-slow.mjs`).
 Before it, 3f153475 (30 Dec): the five redrawn carousels (Two cities, Window seat, Bombay by the sea, Two days in Udaipur, Just one photo) took the place of the old five (D-133); old ids are retired, old drafts still open. Looked at on the live site: all five on Home, no old one, all open. Known: with 17-18 photos 3 carousels are offered (was 4), with 19-20 only 1 (was 3).
@@ -10,8 +13,7 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 
 ## Running now
 - Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
-- Carousels for 17 to 20 photos ("the good days", "all of it"): both drawn. Builder session_01DKV8rhoXfzeyWgDYNSc75U on feat/big-sets-final (from feat/big-sets-live, clean off main) does the repairs in big-sets-round3.md and steps 4 to 8. Then Review DA, then the owner says yes or no from pictures. feat/big-sets and join/big-sets are old: do not merge them.
-- Six small Save sheet fixes: join/sheet-small, review said go live (review/sheet-small). Its two one-line should-fixes: builder session_01DKV8rhZhjXD5LN12yFsUkm on fix/sheet-small-2. Then merge.
+- Two carousels for 17 to 20 photos ("the good days"/One then many, "all of it"): built, feat/big-sets-round5 a30e535. Pictures sent 30 Dec, WAIT for the owner's yes. Review DA session_01DKV8rhGE1fRMyztN8Tfe4d on review/big-sets. After both: small fixes, speed numbers, switch on. Both stay in `WAITING`. feat/big-sets and join/big-sets are old: do not merge them.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)

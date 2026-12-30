@@ -52,9 +52,17 @@ test('pairs of rows: the first true one only', () => {
   is({ lost: [3], over: 2 }, 1, 1);
   is({ over: 2, took: { late: 3 } }, 2, 2);
   is({ took: { late: 3 }, moved: 2, was: f('cut') }, 3, 3);
-  is({ moved: 2, was: f('cut'), unused: [3] }, 4, 2);
+  is({ moved: 2, was: f('cut'), unused: [3] }, 10, 1);
   is({ unused: [3], order: [0, 1, 0] }, 10, 1);
   is({ moved: 2, order: [0, 1, 0] }, 9, 2);
+});
+
+test('photos left out are said before any move', () => {
+  for (const was of [f('cut'), f('join'), f('word'), f('cover'), f('twice'), []]) is({ moved: 1, was, unused: [3, 4, 5] }, 10, 3);
+  // Rows 1 to 3 stay first.
+  is({ lost: [3], unused: [4] }, 1, 1);
+  is({ over: 2, unused: [4] }, 2, 2);
+  is({ took: { late: 1 }, moved: 1, unused: [4] }, 3, 1);
 });
 
 test('after Arrange again the order is not spoken about', () => {

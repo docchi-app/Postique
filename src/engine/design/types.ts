@@ -155,6 +155,8 @@ export type Design = {
   plainName?: { en: string; hi: string };
   /** What its words are about. `any`: they are true of any photo, so it may open when a person starts from photos (D-105). A design whose words all have `plain` may too, whatever this says. Left out: something else. */
   about?: About;
+  /** The fewest photos a person starts with for this design to be offered to them. Opening it from Home takes no notice. Left out: any number. */
+  from?: number;
   paper: string;
   /** Paper fibres (default true) or a flat colour. */
   fibres?: boolean;
