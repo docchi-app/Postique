@@ -47,6 +47,8 @@ import twoCitiesD from './two-cities-d.json';
 import windowSeatC from './window-seat-c.json';
 import seaLineB from './sea-line-b.json';
 import twoDaysUdaipurB from './two-days-udaipur-b.json';
+import allOfIt from './all-of-it.json';
+import oneThenMany from './one-then-many.json';
 import justOnePhotoB from './just-one-photo-b.json';
 
 /** The designs the app has, as they are in their JSON files. Home lists the carousels in src/ui/homeSplit.ts. */
@@ -66,6 +68,8 @@ export const LIVE: unknown[] = [
   inTheCar, stillUp, nothingPlanned, closer, soldByNoon,
   // Made for 4 photos, each once: they take the place of five carousels that were weak at 4 (retired.ts).
   twoCitiesD, windowSeatC, seaLineB, twoDaysUdaipurB, justOnePhotoB,
+  // For 17 to 20 photos: hidden until the owner says yes (retired.ts).
+  allOfIt, oneThenMany,
 ];
 
 export const DESIGNS = compileLive(LIVE);
