@@ -64,7 +64,7 @@ export async function launch({ dir, w = 390, h = 844, dpr = 1, lang = 'en', redu
     }
   }, lang);
   // A built site has no VITE_TPL_PAGE: PAGE=0 sets the app's own switch, and cards open the editor directly.
-  if (process.env.PAGE === '0') await ctx.addInitScript(() => localStorage.setItem('postique.dev.page', '0'));
+  if (process.env.PAGE === '0') await ctx.addInitScript(() => { try { localStorage.setItem('postique.dev.page', '0'); } catch { /* about:blank */ } });
   if (init) await ctx.addInitScript(init);
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   if (!ctx.pages().includes(page)) track(page);
