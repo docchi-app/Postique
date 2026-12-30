@@ -35,10 +35,12 @@ const shot = (p, name) => SHOTS && p.screenshot({ path: `${SHOTS}/${name}.png` }
 const card = (name) => new RegExp(`^${name}$`);
 
 /** Editor → Preview → Save to phone, past the example-words reminder. */
-async function toSheet(p) {
+async function toSheet(p, on = true) {
   await p.locator('.v2-top .v2-preview').click();
   await p.locator('.pv-actions button.primary').click();
-  await anyway(p);
+  // `on`: past the reminder; else stop at whatever comes first.
+  if (on) await anyway(p);
+  else await p.locator('.exw [role=dialog], .sheet-wrap:not(.exw) .sheet').first().waitFor();
 }
 
 // The result of a save shows each picture in its own shape.
@@ -253,6 +255,33 @@ parts.title = async () => {
     check('the save was watched', seen.some((x) => x.endsWith('|saving')), seen.join(' > '));
     check('no "Ready" and no "Downloaded" over "Saving…"', !seen.some((x) => /^(Ready|Downloaded)\|saving/.test(x)), seen.join(' > '));
     check('it ends on "Downloaded" with the buttons', seen.at(-1) === 'Downloaded|buttons', seen.at(-1));
+  });
+};
+
+// Today's date, filled in by the app, is not one of "our example words".
+parts.today = async () => {
+  await withApp(async (p) => {
+    await openCard(p, card('Trip ticket'));
+    await addPhotos(p, 1);
+    await p.locator('.v2-bar .v2-tool', { hasText: 'Words' }).click();
+    await p.waitForTimeout(900);
+    const box = (key) => p.locator(`.v2 .words [data-key="${key}"]`).first();
+    const today = await box('date').inputValue();
+    // Everything but the date and the seat is made the person's own.
+    for (const [key, text] of [['dest', 'LEH'], ['from', 'DEL'], ['to', 'IXL'], ['name', 'ASHA']]) await box(key).fill(text);
+    await box('name').blur();
+    await p.waitForTimeout(700);
+    await toSheet(p, false);
+    const listed = await p.locator('.exw li').allTextContents();
+    check('the sheet still comes for a real example word, without today’s date', listed.length === 1 && listed[0] === '1A', `${listed.join(' · ')} (today ${today})`);
+    await p.waitForTimeout(500);
+    await p.locator('.exw button.primary').click();
+    await p.waitForTimeout(900);
+    await box('seat').fill('14C');
+    await box('seat').blur();
+    await p.waitForTimeout(700);
+    await toSheet(p, false);
+    check('with only today’s date left, Save goes straight on', !(await p.locator('.exw').count()) && (await p.locator('.sheet').count()) === 1);
   });
 };
 

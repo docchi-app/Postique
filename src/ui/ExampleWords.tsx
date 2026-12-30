@@ -4,12 +4,21 @@
  */
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { exampleWords, written, type ExampleWord } from '../engine/examples';
+import { dateCopy } from '../templates/datecopy';
 import { useBack } from '../platform/back';
 import { haptic } from './motion';
 import { useScrollLock } from './useScrollLock';
 import type { Draft } from './Editor';
 
 export type ExportHow = 'save' | 'share';
+
+/** A date field that holds today's date, as the templates write it: the app filled it in, so it is not an example of ours. */
+function isToday({ key, text }: ExampleWord): boolean {
+  const { day, dd, mm, dmy, yy, weekday, monthShort, monthHi } = dateCopy();
+  const month = monthShort[0] + monthShort.slice(1).toLowerCase();
+  const ways = [`${day} ${monthShort}`, `${weekday}, ${day} ${monthShort}`, `${day} ${month} '${yy}`, `${day} ${monthHi}`, `${dd} ${mm} '${yy}`, dmy];
+  return key.slice(key.indexOf('.') + 1) === 'date' && ways.includes(text.trim());
+}
 
 /** Taps on the reminder's buttons are ignored for this long after it appears. */
 const TAP_AFTER_MS = 400;
@@ -67,7 +76,7 @@ export function useExampleWords(d: Draft, open: boolean, onExport: (how: ExportH
     if (!open) setAsk(null);
   }, [open]);
   const go = (how: ExportHow) => {
-    const words = exampleWords(d);
+    const words = exampleWords(d).filter((w) => !isToday(w));
     if (words.every((w) => allowed.current.has(mark(w)))) return onExport(how);
     setAsk({ how, words });
   };
