@@ -1156,6 +1156,7 @@ export function App() {
           side={readSide()}
           depth={pages.length}
           from={top.from}
+          y={pageScroll.current[pages.length - 1] ?? 0}
           onUse={(el) => onPage(() => void openNew(newDraft(topTpl), true, el))}
           onOpen={openPage}
           onBack={() => onPage(() => void requestLeave())}

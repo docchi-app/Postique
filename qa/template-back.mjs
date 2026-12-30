@@ -109,6 +109,76 @@ await out(back);
 await is('Back from the editor', 'page', [f.id], nPage + 1, y1);
 check('Home is not mounted under the page after the editor', (await page.locator('.home').count()) === 0);
 
+// Far down, at the last related card: Back lands there again, and no frame shows the page anywhere else.
+const kept = () => page.evaluate(() => Math.round(scrollY));
+/** Notes the scroll of every frame that shows the page named `name`. */
+const watch = (name) =>
+  page.evaluate((n) => {
+    window.__seen = [];
+    const f = () => {
+      if (document.querySelector('.tp h1')?.textContent === n) window.__seen.push(Math.round(scrollY));
+      window.__raf = requestAnimationFrame(f);
+    };
+    cancelAnimationFrame(window.__raf);
+    window.__raf = requestAnimationFrame(f);
+  }, name);
+const noJump = async (what, y) => {
+  const seen = await page.evaluate(() => (cancelAnimationFrame(window.__raf), window.__seen));
+  check(`${what}: every frame at the kept scroll`, seen.length > 0 && seen.every((v) => Math.abs(v - y) <= 2), JSON.stringify({ want: y, seen: [...new Set(seen)] }));
+};
+const name = () => page.locator('.tp h1').textContent();
+const tapUse = async () => {
+  await use().tap();
+  await page.locator('.editor.v2 .a-sheet').waitFor();
+  await pause(1200);
+};
+const toLast = async () => {
+  await scrollTo(1e6);
+  const b = await page.locator('.tp .card[data-rid]').last().boundingBox();
+  check('the last related card is on screen', b.y < page.viewportSize().height && b.y + b.height > 0);
+  return kept();
+};
+
+const far = await toLast();
+const farName = await name();
+await tapUse();
+await watch(farName);
+await out(back);
+await is('Back from the editor, far down', 'page', [f.id], undefined, far);
+await noJump('Back from the editor, far down', far);
+
+await toLast();
+const g = await open(5);
+await watch(farName);
+await arrow();
+await is('arrow from the last related card', 'page', [f.id], undefined, g.y0);
+await noJump('arrow from the last related card', g.y0);
+await toLast();
+const h = await open(5);
+await watch(farName);
+await nativeBack();
+await is('Android Back from the last related card', 'page', [f.id], undefined, h.y0);
+await noJump('Android Back from the last related card', h.y0);
+
+// Android Back with a sheet open in the editor opened from a page: sheet, tool panel, editor, page, Home.
+await tapUse();
+const sheet = () => page.locator('.editor.v2 .a-sheet').getAttribute('class');
+await page.locator('.editor.v2 button.a-all').first().tap();
+await pause(700);
+check('the photo sheet is open', /\bfull\b/.test(await sheet()), await sheet());
+await nativeBack();
+await is('Android Back 1 (sheet)', 'editor', [f.id]);
+check('the sheet closed, the editor stayed', !/\bfull\b/.test(await sheet()), await sheet());
+// The tool panel is a level of its own, as in an editor opened any other way.
+await nativeBack();
+await is('Android Back 2 (tool panel)', 'editor', [f.id]);
+check('the tool panel closed', (await page.locator('.editor.v2 .a-sheet').count()) === 0);
+await nativeBack();
+await is('Android Back 3 (editor)', 'page', [f.id]);
+await nativeBack();
+await is('Android Back 4 (page)', 'home', [], undefined, f.y0);
+await open(2);
+
 // Refresh on the editor over a page, on page 1 and page 3.
 const reload = async (what) => {
   await page.reload();

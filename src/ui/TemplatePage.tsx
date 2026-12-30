@@ -35,6 +35,8 @@ type Props = {
   /** How many pages are open, this one included: handed back with onOpen. */
   depth: number;
   from: PageFrom;
+  /** Where this page was left, 0 for one that opens new. */
+  y: number;
   /** "Use this template"; `el` is the picture's canvas (the shown slide, with `data-off` when it is not the first). */
   onUse: (el: HTMLCanvasElement) => void;
   /** A card under "More like this" was tapped. */
@@ -75,7 +77,7 @@ function hold(ids: readonly string[]) {
   };
 }
 
-function Page({ c, side, depth, from, onUse, onOpen, onBack, onAll }: Props & { c: HomeCard }) {
+function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props & { c: HomeCard }) {
   const t = c.t;
   const lang: Lang = document.documentElement.lang === 'hi' ? 'hi' : 'en';
   const s = STRINGS[lang];
@@ -239,6 +241,12 @@ function Page({ c, side, depth, from, onUse, onOpen, onBack, onAll }: Props & { 
     [start],
   );
   const sized = !!size;
+  // The kept scroll is put in place again once the picture has its height, still before the first paint. App's own scroll comes while the picture
+  // is 0 high: the browser then pushes the page down by the picture's height, or cuts a position near the end.
+  const [keptY] = useState(y);
+  useLayoutEffect(() => {
+    if (sized) window.scrollTo(0, keptY);
+  }, [sized, keptY]);
   useLayoutEffect(() => {
     // Coming back, or no card to grow from: the page only fades in.
     if (!moving) root.current!.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: start.from ? 180 : 120, easing: 'ease-out' });
