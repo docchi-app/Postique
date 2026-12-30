@@ -607,7 +607,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       <div className="sheet" role="dialog" aria-label={s.exportTitle} onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2 aria-live="polite">{state !== 'ready' || held ? s.exportTitle : didSave ? (isNative ? s.savedToGallery : s.downloaded) : s.ready}</h2>
+          {/* While the files are being written (and while the loader still says so) the title says that too, not "Ready". */}
+          <h2 aria-live="polite">{state !== 'ready' || held ? s.exportTitle : busy || saving.shown ? (busyKind.current === 'save' ? s.saving : s.preparing) : didSave ? (isNative ? s.savedToGallery : s.downloaded) : s.ready}</h2>
           {/* While the files are being written, ✕ is that moment's Cancel. */}
           {state !== 'making' && !held && (
             <button className="ghost" onClick={() => (busy?.kind !== 'save' ? close() : !cancelling && cancel())} aria-label={s.close}>

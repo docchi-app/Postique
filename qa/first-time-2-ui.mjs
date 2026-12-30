@@ -230,6 +230,32 @@ parts.soft = async () => {
   }
 };
 
+// The result's title never says "Ready" or "Downloaded" while the loader still says "Saving…".
+parts.title = async () => {
+  await withApp(async (p) => {
+    await openCard(p, card('In the car'));
+    await addPhotos(p, 5);
+    await p.evaluate(() => {
+      window.__seen = [];
+      new MutationObserver(() => {
+        const h = document.querySelector('.sheet:not(.exw *) .sheet-head h2');
+        if (!h) return;
+        const loader = h.closest('.sheet').querySelector('.bl-mk.making')?.textContent ?? '';
+        const buttons = !!h.closest('.sheet').querySelector('.sheet-body .done');
+        const now = `${h.textContent}|${/Saving/.test(loader) ? 'saving' : buttons ? 'buttons' : ''}`;
+        if (window.__seen.at(-1) !== now) window.__seen.push(now);
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await toSheet(p);
+    await p.locator('.sheet .sheet-head h2', { hasText: 'Downloaded' }).waitFor({ timeout: 40000 });
+    await p.waitForTimeout(1500);
+    const seen = await p.evaluate(() => window.__seen);
+    check('the save was watched', seen.some((x) => x.endsWith('|saving')), seen.join(' > '));
+    check('no "Ready" and no "Downloaded" over "Saving…"', !seen.some((x) => /^(Ready|Downloaded)\|saving/.test(x)), seen.join(' > '));
+    check('it ends on "Downloaded" with the buttons', seen.at(-1) === 'Downloaded|buttons', seen.at(-1));
+  });
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;
