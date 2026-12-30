@@ -68,8 +68,6 @@ export const LIVE: unknown[] = [
   inTheCar, stillUp, nothingPlanned, closer, soldByNoon,
   // Made for 4 photos, each once: they take the place of five carousels that were weak at 4 (retired.ts).
   twoCitiesD, windowSeatC, seaLineB, twoDaysUdaipurB, justOnePhotoB,
-  // For 17 to 20 photos: hidden until the owner says yes (retired.ts).
-  allOfIt, oneThenMany,
 ];
 
 export const DESIGNS = compileLive(LIVE);
@@ -80,4 +78,5 @@ export const OFFERED = DESIGNS.filter((t) => !RETIRED.has(t.id));
  * Designs waiting for the owner's yes: in no list of the app, so not on Home, not in Trending and not in "new template" notices.
  * To switch one on, move it into LIVE and follow "Switch on" in docs/team/features/photo-singles-handoff.md.
  */
-export const WAITING: unknown[] = [];
+// For 17 to 20 photos: "All of it" and "One then many".
+export const WAITING: unknown[] = [allOfIt, oneThenMany];
