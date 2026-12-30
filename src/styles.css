@@ -1186,11 +1186,12 @@ input[type='range']::-moz-range-thumb {
   object-fit: cover;
   animation: pop var(--slow) var(--spring) both;
 }
-/* One picture: when it is wider than the sheet (4:5 on a narrow phone) it gets smaller, not cut. */
+/* One picture: its room is there from the first frame (--ar is the file's shape, so the sheet does not shrink and grow
+   while the file is read), and when it is wider than the sheet (4:5 on a narrow phone) it gets smaller, not cut. */
 .result:not(.many) img {
+  width: min(100%, calc(min(52dvh, 520px) * var(--ar, 0.5625)));
   height: auto;
-  max-height: min(52dvh, 520px);
-  max-width: 100%;
+  aspect-ratio: auto var(--ar, 0.5625);
   min-width: 0;
   align-self: center;
 }
