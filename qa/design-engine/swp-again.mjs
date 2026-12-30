@@ -170,6 +170,20 @@ const parts = {
       r = await p.state();
       check('b: Check again with an answer: same design, new line', r.tpl === s.tpl && r.line?.row !== 3, await p.line());
     }
+    // A spare put in by hand, then Arrange again round to that order: it has no line of its own, and what is still left out is said.
+    for (const silent of [false, true]) {
+      await p.start();
+      await p.page.evaluate((x) => (window.silent = x), silent);
+      await p.begin(12);
+      for (let i = 0; i < 8 && (await p.state()).spare.length < 2; i++) await p.press(1);
+      await p.page.locator('.h-panel.hz .h-thumb.spare').first().evaluate((x) => x.click());
+      await p.page.waitForTimeout(800);
+      const hand = await p.state();
+      let back = '';
+      for (let i = 0; i < 24 && !/Back to the first/.test(back); i++) back = await p.press(0);
+      const now = await p.state(), k = now.spare.length;
+      check(`b: placed by hand${silent ? ', faces not checked' : ''}: back to that order, the line says what did not fit`, /Back to the first/.test(back) && J(now.raw) === J(hand.raw) && k > 0 && now.line?.row === 10 && now.line.n === k && !!now.line.late === silent && !!(await p.line()), J([k, now.line]));
+    }
     check('b: no page errors', !p.errors.length, p.errors.join(' | '));
     await p.ctx.close();
   },

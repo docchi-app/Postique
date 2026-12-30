@@ -3,9 +3,9 @@
  * (docs/team/features/start-with-photos-logic.md, sections 3 to 5). A post without a `pick` gets none of it.
  */
 import { useEffect, useRef, useState } from 'react';
-import { arrangeAgain, chooseDesigns, type Choice, type Choosing } from '../engine/design/choose';
+import { arrangeAgain, chooseDesigns, known, type Choice, type Choosing } from '../engine/design/choose';
 import { freeOf } from '../engine/design/again';
-import { lineOf, type Line } from '../engine/design/line';
+import { lineAgain, lineOf, type Line } from '../engine/design/line';
 import { forAny, seqFor } from '../engine/design/rank';
 import { slotMap } from '../engine/seq';
 import { countedSpots } from './seqEdit';
@@ -243,11 +243,9 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     const order = got === 'first' ? mem.shown[0] : got.order;
     const unused = got === 'first' ? ph.map((_, i) => i).filter((i) => !order.includes(i)) : got.unused;
     // Rows 1 and 2 stay. Faces still not checked stay so (row 3, or `late`), and what did not fit is counted anew beside them.
-    const keep = at.line && at.line.row <= 2 ? { ...at.line } : undefined;
-    const late = at.line?.row === 3 ? at.line.n : (at.line?.late ?? 0);
-    const line: Line | null | undefined = first ? mem.line && ({ ...mem.line } as Line) : ((keep as Line) ?? lineOf({ order, unused, was: [], left: [], doubt: [0, 0, 0], moved: 0, lost: [], nulls: 0, over: 0, took: { late }, again: true }));
+    const line = lineAgain({ first, own: mem.line as Line | undefined, before: at.line as Line | undefined, order, unused, unchecked: ph.filter((p) => !known(p.info)).length });
     const next = got === 'first' ? { ...mem, k: 1, shown: [order] } : { ...mem, k: got.k, shown: [...mem.shown, order] };
-    set((x) => replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line: line ?? undefined, again: next }));
+    set((x) => replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next }));
     if (first) told.first(); else told.moved();
   });
 

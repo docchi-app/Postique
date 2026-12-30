@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
-const { lineOf } = await server.ssrLoadModule('/src/engine/design/line.ts');
+const { lineOf, lineAgain } = await server.ssrLoadModule('/src/engine/design/line.ts');
 const { STRINGS } = await server.ssrLoadModule('/src/i18n.ts');
 
 const f = (...kinds) => kinds.map((kind) => ({ kind, slots: [0] }));
@@ -92,6 +92,23 @@ test('after Arrange again the order is not spoken about', () => {
   is({ ...again, unused: [3] }, 10, 1);
   is({ ...again, order: [1, 0, 1] }, 11, 1);
   assert.equal(lineOf(v(again)), null);
+});
+
+test('Arrange again round to a first arrangement made by hand: the photo left out is still said', () => {
+  // A photo placed by hand takes the line away: that first arrangement has none of its own.
+  const hand = { first: true, order: [0, 1], unused: [2], unchecked: 0 };
+  assert.deepEqual(lineAgain(hand), { row: 10, n: 1 });
+  assert.deepEqual(lineAgain({ ...hand, unchecked: 3 }), { row: 10, n: 1, late: 3 });
+  assert.deepEqual(lineAgain({ ...hand, unused: [], unchecked: 3 }), { row: 3, n: 3 });
+  assert.equal(lineAgain({ ...hand, unused: [] }), undefined);
+  // The first press after the hand: no line on screen to carry the unchecked count.
+  assert.deepEqual(lineAgain({ ...hand, first: false, unchecked: 2 }), { row: 10, n: 1, late: 2 });
+  // A line on screen carries its own count, and rows 1 and 2 stay.
+  assert.deepEqual(lineAgain({ ...hand, before: { row: 10, n: 1, late: 4 }, unchecked: 9 }), { row: 10, n: 1, late: 4 });
+  assert.deepEqual(lineAgain({ ...hand, first: false, before: { row: 10, n: 1 }, unchecked: 9 }), { row: 10, n: 1 });
+  assert.deepEqual(lineAgain({ ...hand, first: false, before: { row: 2, n: 5 } }), { row: 2, n: 5 });
+  // A first arrangement with a line of its own shows that one again, row 12 included.
+  assert.deepEqual(lineAgain({ ...hand, own: { row: 12, n: 0 } }), { row: 12, n: 0 });
 });
 
 test('one photo and nothing else to say: no line', () => {
