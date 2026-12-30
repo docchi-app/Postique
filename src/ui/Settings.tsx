@@ -234,6 +234,9 @@ function DraftsManager({ s, lang, items, usage, free, currentId, onOpenDraft }: 
   const [confirmAll, setConfirmAll] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
   const sorted = useMemo(() => [...items].sort((a, b) => (sort === 'size' ? b.bytes - a.bytes : b.updated - a.updated)), [items, sort]);
+  // Back leaves Select first, and only then the page. A list that opened already selecting, to free room, has nothing of
+  // the person's to leave until something is ticked.
+  useBack(selecting && items.length > 0 && (!free || picked.size > 0), () => (setSelecting(false), setPicked(new Set())));
   // A draft that is gone (deleted, undone elsewhere) drops out of the selection.
   useEffect(() => setPicked((p) => (p.size ? new Set([...p].filter((id) => items.some((i) => i.id === id))) : p)), [items]);
   const deletable = sorted.filter((i) => i.id !== currentId);

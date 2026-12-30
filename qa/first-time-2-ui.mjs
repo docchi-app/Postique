@@ -6,7 +6,7 @@
  */
 import './shell-on.mjs';
 import { anyway } from './anyway.mjs';
-import { addPhotos, clearDb, launch, makeChecker, openCard, readDb } from './drafts-lib.mjs';
+import { addPhotos, launch, makeChecker, openCard, seed } from './drafts-lib.mjs';
 
 process.env.PAGE = '0';
 const URL_ = process.env.URL || 'http://localhost:5173';
@@ -282,6 +282,30 @@ parts.today = async () => {
     await p.waitForTimeout(700);
     await toSheet(p, false);
     check('with only today’s date left, Save goes straight on', !(await p.locator('.exw').count()) && (await p.locator('.sheet').count()) === 1);
+  });
+};
+
+// Back in the drafts list's Select mode leaves Select, not the page.
+parts.back = async () => {
+  await withApp(async (p) => {
+    await seed(p, [{ tplId: 'ticket' }, { tplId: 'ticket' }, { tplId: 'ticket' }]);
+    await p.reload();
+    await p.locator('.dr-h button').click();
+    await p.locator('.st-body.dm').waitFor();
+    await p.getByRole('button', { name: 'Select', exact: true }).click();
+    await p.locator('.dm .dm-bar').getByRole('button', { name: 'Done' }).waitFor();
+    await p.locator('.dm [role=checkbox]').first().click();
+    await p.waitForTimeout(400);
+    check('one draft is ticked', (await p.locator('.dm [role=checkbox][aria-checked=true]').count()) === 1);
+    const at = async () => ({ list: await p.locator('.st-body.dm').count(), selecting: await p.locator('.dm-bar').getByRole('button', { name: 'Done' }).count() });
+    await p.goBack();
+    await p.waitForTimeout(800);
+    let r = await at();
+    check('Back leaves Select and stays on the list', r.list === 1 && r.selecting === 0, JSON.stringify(r));
+    await p.goBack();
+    await p.waitForTimeout(800);
+    r = await at();
+    check('the next Back leaves the list', r.list === 0, JSON.stringify(r));
   });
 };
 
