@@ -118,6 +118,51 @@ async function typeTitle(words) {
   check('a title typed in between wins over the one before', next.some((x) => x.endsWith(want)) && !next.some((x) => x.endsWith('Typed by me')), next.join(', '));
 }
 
+{
+  // The hook itself, with a `set` that lets a photo placed by hand land just before the press's own change, as an edit not yet redrawn does.
+  await home(page);
+  await page.evaluate(() => document.body.append(Object.assign(document.createElement('input'), { type: 'file', multiple: true, id: 'ft2-pick' })));
+  await page.setInputFiles('#ft2-pick', photos.slice(0, 8));
+  for (const button of ['check', 'arrange']) {
+    const got = await page.evaluate(async (button) => {
+      const from = async (file, name) => (await (await fetch(file)).text()).match(new RegExp(`"([^"]*/deps/${name}\\.js[^"]*)"`))[1];
+      const React = (await import(await from('/src/ui/useAgain.ts', 'react'))).default;
+      const { createRoot } = (await import(await from('/src/main.tsx', 'react-dom_client'))).default;
+      const { loadFiles } = await import('/src/engine/photo.ts');
+      const { chooseDesigns } = await import('/src/engine/design/choose.ts');
+      const { forAny } = await import('/src/engine/design/rank.ts');
+      const { OFFERED } = await import('/src/templates/designs/index.ts');
+      const { openChoice } = await import('/src/ui/fromPhotos.ts');
+      const { useAgain } = await import('/src/ui/useAgain.ts');
+      const opened = await loadFiles([...document.querySelector('#ft2-pick').files]);
+      // Six spots for eight photos: two wait.
+      const first = await chooseDesigns(opened, forAny(OFFERED).filter((t) => t.id === 'd-roll-3')).first;
+      let api, post, hand, failed = 0;
+      /** A waiting photo put into the first spot. */
+      const place = (x) => ({ ...x, raw: [x.spare[0].img, ...x.raw.slice(1)], spare: [{ img: x.raw[0], crop: 'auto' }, ...x.spare.slice(1)], held: [0], line: undefined });
+      const none = () => {};
+      function Host() {
+        const [d, setD] = React.useState(() => openChoice(opened, first));
+        post = d;
+        const set = (fn) => { if (hand) { setD(hand); hand = null; } setD(fn); };
+        api = useAgain(d, set, () => null, { moved: none, first: none, design: none, copied: none, failed: () => failed++, full: none });
+        return null;
+      }
+      const root = createRoot(document.body.appendChild(document.createElement('div')));
+      root.render(React.createElement(Host));
+      await new Promise((r) => setTimeout(r, 100));
+      hand = place;
+      await (button === 'check' ? api.check() : api.arrange());
+      await new Promise((r) => setTimeout(r, 200));
+      const there = new Set([...post.raw.map((i) => i?.src), ...post.spare.map((x) => x.img.src)]);
+      const out = { pick: post.pick.length, there: post.pick.filter((f) => there.has(f)).length, held: String(post.held), pressed: !hand, failed };
+      root.unmount();
+      return out;
+    }, button);
+    check(`${button === 'check' ? 'Check again' : 'Arrange again'}: a photo placed by hand in that moment stays, and none is lost`, got.pressed && got.there === got.pick && got.held === '0', JSON.stringify(got));
+  }
+}
+
 check('no page errors', !errors.length, errors.join(' | '));
 await close();
 fs.rmSync(tmp, { recursive: true, force: true });

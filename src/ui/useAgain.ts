@@ -59,6 +59,12 @@ const madeOf = (i: Img | null) => (i ? [i.src ?? i.el, i.pan, i.bias, i.cut, i.c
 /** Did the person leave the post as it was? */
 const unchanged = (a: Draft, b: Draft) => sameEdits({ ...a, raw: b.raw }, b) && samePlaces(a, b) && a.raw.every((x, k) => madeOf(x).every((v, n) => v === madeOf(b.raw[k])[n]));
 
+/**
+ * `made`, unless the post was edited between `ok()` and this change being applied (an edit not yet redrawn): `made` was worked out without it, and a
+ * photo placed by hand in that moment would leave another one nowhere.
+ */
+const untouched = (at: Draft, x: Draft, made: Draft) => (unchanged(at, x) ? made : x);
+
 /** A job whose answer is kept: a press that gave up on it leaves it running, and the next one finds it. */
 type Kept<T> = { got: Promise<T>; cancel(): void; since: number; done: boolean };
 function keeping<T>(job: Choosing, answer: Promise<T>, failed: () => void): Kept<T> {
@@ -247,7 +253,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     // Rows 1 and 2 stay. Faces still not checked stay so (row 3, or `late`), and what did not fit is counted anew beside them.
     const line = lineAgain({ first, own: mem.line as Line | undefined, before: at.line as Line | undefined, order, unused });
     const next = got === 'first' ? { ...mem, k: 1, shown: [order] } : { ...mem, k: got.k, shown: [...mem.shown, order] };
-    set((x) => replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next }));
+    set((x) => untouched(at, x, replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next })));
     if (first) told.first(); else told.moved();
   });
 
@@ -339,7 +345,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!ok() || !c || c.order.length !== countedSpots(at) || job.took.late) return no();
     dropRing(ring.current);
     ring.current = null;
-    set((x) => replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined }));
+    set((x) => untouched(at, x, replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined })));
   });
 
   return { on, busy, again, another, checkable, arrange, other, check };
