@@ -414,6 +414,42 @@ parts.rest = async () => {
     });
 };
 
+// A video that fails leaves the pictures already made, with Share and Download, and can be tried again.
+parts.videofail = async () => {
+  for (const how of ['all saved', 'cancelled after 2'])
+    await withApp(async (page) => {
+      await toPreview(page, 'carousel', 4);
+      await tap(page, saveBtn(page));
+      if (how !== 'all saved') {
+        await page.waitForFunction(() => __qa.files.length === 2, null, { timeout: 120000 });
+        await page.getByRole('button', { name: 'Cancel' }).click();
+      }
+      await saved(page);
+      const n = await page.locator('.sheet .result img').count();
+      const title = await page.locator('.sheet h2').innerText();
+      await page.evaluate(() => (__qa.decode = async () => ((__qa.broken = true), Promise.reject(new Error('qa')))));
+      await page.getByRole('button', { name: 'Make a video too' }).click();
+      await page.locator('.sheet-body .warn').waitFor({ timeout: 60000 });
+      await page.waitForTimeout(1000);
+      const warn = await page.locator('.sheet-body .warn').innerText();
+      check(`video fails, ${how}: the pictures stay`, (await page.locator('.sheet .result img').count()) === n && n > 1, `${await page.locator('.sheet .result img').count()} of ${n}`);
+      check(`video fails, ${how}: with their Share`, await page.locator('.sheet').getByRole('button', { name: 'Share', exact: true }).isVisible());
+      const dl = await page.locator('.sheet').getByRole('button', { name: 'Download' }).count();
+      check(`video fails, ${how}: ${how === 'all saved' ? 'nothing left to download' : 'with Download for the rest'}`, dl === (how === 'all saved' ? 0 : 1), `${dl}`);
+      check(`video fails, ${how}: the line says it, the title is as before`, warn === 'Something went wrong. Try again.' && (await page.locator('.sheet h2').innerText()) === title, `"${warn}"`);
+      const seen = await page.locator('.sheet-body .warn').evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight + 1;
+      });
+      check(`video fails, ${how}: the line is in view`, seen);
+      await page.evaluate(() => Object.assign(__qa, { decode: null, broken: false }));
+      await page.getByRole('button', { name: 'Make a video too' }).click();
+      await page.waitForFunction(() => __qa.files.some((f) => /\.(mp4|webm)$/.test(f.name)), null, { timeout: 180000 });
+      await saved(page);
+      check(`video fails, ${how}: tried again, the video is made and the line is gone`, (await page.locator('.sheet .result video').count()) === 1 && (await page.locator('.sheet .result img').count()) === n && !(await page.locator('.sheet-body .warn').filter({ hasText: 'went wrong' }).count()));
+    });
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;

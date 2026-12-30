@@ -149,6 +149,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   const wrote = (files: Exported[]) => setPending((p) => p.filter((o) => !files.includes(o)));
   /** Today's words for a save (shown with Try again) or a share that did not work. */
   const [failed, setFailed] = useState<string | null>(null);
+  /** A video that failed with an earlier result on the sheet: the result stays, with the line about the failure. */
+  const [videoFailed, setVideoFailed] = useState(false);
   /** The Share button, which stands in one row with "Try again". */
   const shareEl = useRef<HTMLButtonElement>(null);
   /** A save or share is running: a second tap does nothing (the state behind the buttons is a render late). */
@@ -167,8 +169,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   const saving = useWait(!!busy, busyFailed, SHUT_MS);
   // On a short phone the buttons, and the line that says why, can be below the fold: a failure brings them into view, once the loader is gone.
   useEffect(() => {
-    if (failed && !saving.shown) shareEl.current?.scrollIntoView({ block: 'nearest' });
-  }, [failed, saving.shown]);
+    if ((failed || videoFailed) && !saving.shown && state === 'ready') shareEl.current?.scrollIntoView({ block: 'nearest' });
+  }, [failed, videoFailed, saving.shown, state]);
   /** The file is ready but the loader has not had its 0.3 s yet. */
   const held = state === 'ready' && making.shown;
   const urls = useMemo(() => outs.map((o) => URL.createObjectURL(o.blob)), [outs]);
@@ -254,6 +256,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     let n = 0;
     setCancelling(false);
     setFailed(null);
+    setVideoFailed(false);
     setBusyFailed(false);
     setBusy({ kind: 'save', p: 0 });
     let r: Awaited<ReturnType<typeof downloadAll>>;
@@ -352,6 +355,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     working.current = true;
     const track = (p: number) => isNative && setBusy({ kind: 'share', p });
     setFailed(null);
+    setVideoFailed(false);
     setBusyFailed(false);
     track(0);
     let r: Awaited<ReturnType<typeof shareOrDownload>>;
@@ -420,6 +424,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     setCancelling(false);
     setGone(null);
     setFailed(null);
+    setVideoFailed(false);
     void cleanOldExports();
     const ac = new AbortController();
     abort.current = ac;
@@ -502,7 +507,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       else {
         console.error(e);
         if (e instanceof PhotoGone) setGone(e.file);
-        setState('error');
+        setState(outs.length ? 'ready' : 'error');
+        setVideoFailed(outs.length > 0);
       }
     } finally {
       // A save that has started by now has its own controller.
@@ -526,6 +532,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   // A design with its own pages leaves the empty ones out and fills any other empty spot with a photo again (savedDraft).
   const spotsOut = d.raw.length - sv.raw.length;
   const pagesOut = d.seq && sv.seq ? d.seq.length - sv.seq.length : 0;
+
+  const makeError = gone === null ? s.error : s.photoGone(gone);
 
   const label = job === 'video' ? (swipe ? s.makingSwipe : s.making) : puzzle ? s.makingTiles : carousel && pages > 1 ? s.makingSlides : s.makingImg;
 
@@ -617,7 +625,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
             /* Only after Cancel, a failure, or the question about an own song: one button to start again. */
             <>
               {notes}
-              {state === 'error' && <p className="warn">{gone === null ? s.error : s.photoGone(gone)}</p>}
+              {state === 'error' && <p className="warn">{makeError}</p>}
               {askNet ? (
                 <div className="mu-banner" role="alertdialog" aria-label={mus.needNet(mctx.song?.title ?? '')}>
                   <span>{mus.needNet(mctx.song?.title ?? '')}</span>
@@ -689,6 +697,11 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
                 <>
                   {outs.some(isVideo) && fmt?.ext === 'webm' && <p className="warn">{s.webmNote}</p>}
                   {notes}
+                  {videoFailed && (
+                    <p className="warn" role="alert">
+                      {makeError}
+                    </p>
+                  )}
                   {failed && (
                     <p className="warn" role="alert">
                       {failed}
