@@ -22,7 +22,6 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 
 ## From the photo-moving check (27 Dec)
 - Print shadows of the older templates (`src/engine/draw.ts` ~453, blur 16 and offset 6 in device pixels) do not scale: the small preview shows them heavier than the saved picture. Fix the PREVIEW only (scale by preview width / saved width); saved files must stay as they are. Many templates do the same (`grep shadowBlur src/templates`).
-- On a carousel, tapping a photo's thumbnail does not show the slide it is on.
 - `qa/photo-pan.mjs perf` fails when run beside another suite: run it alone. Part `pixels` was not run.
 
 ## From the first-time check and its fixes (27 Dec)
@@ -46,12 +45,7 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 
 ## From save and first (28 Dec), can wait
 - At 360x640 Share is partly below the fold in the Save sheet when both notes show (soft photos and empty spots).
-- The Save sheet's ✕ shows but does nothing while files are being written; Cancel works. On the website this is new.
-- The silent copy's three short messages can lie over the sheet's buttons; `someSaved` already uses a top place.
-- Cancel in the few ms while the app checks for the person's own song does not stop the video (ExportSheet.tsx, `start`).
 - A lone word such as "down" (In the car) reads oddly in the example-words reminder. The reminder has no ✕.
-- A video that fails hides the pictures already made, with their Share and Download (review point 2, ExportSheet.tsx ~497).
-- A double tap on "Save to phone" can land on "Change them" in the reminder: ignore its buttons for the first 400 ms (review point 3). `qa/anyway.mjs` clicks at once and must then wait; check android/ci too (save-tidy-handoff.md).
 - `qa/nativesave.mjs` has no case for "stopped after 2, then a video" in the app; its 4 "discard prompt" lines are old and need new words.
 
 ## From the template page (30 Dec), can wait
@@ -59,3 +53,8 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - A "new designs" notification tapped while the editor is open lands on Home at the old scroll place (older; seen on the dev server only).
 - Product carousel, slide 4: an empty white pill when Handle is empty (older; the design is frozen, so it needs a new id).
 - `qa/drafts-back.mjs`: "untouched" fails because opening a draft rewrites its `updated` time (older).
+
+## From the Save sheet fixes (30 Dec), can wait
+- A second tap on the dark area round the example-words reminder still closes it.
+- ✕ and Cancel still differ in four places (sheet-small-handoff.md, "Where ✕ and Cancel still differ"): needs a decision.
+- A thumbnail tap ignores a strip of the photo narrower than a quarter of the photo or slide.
