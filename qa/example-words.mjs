@@ -158,9 +158,15 @@ parts.gate = async () => {
 // The second tap of a double tap on "Save to phone" lands on a button that has just appeared under the finger: it is ignored.
 parts.double = async () => {
   for (const [sel, name] of [['.exw button.primary', 'Change them'], ['.exw button.secondary', 'Save anyway']]) {
-    await withApp(async (page) => {
+    // On a busy machine this script's own tap can come later than the 0.4 s the app holds taps back. That was no double tap: try again.
+    let late = true;
+    for (let t = 1; late && t <= 5; t++) await withApp(async (page) => {
       await design(page, DABBA, 6);
       await preview(page);
+      await page.evaluate(() => {
+        new MutationObserver((_, o) => document.querySelector('.exw') && (o.disconnect(), (window.__up = performance.now()))).observe(document.body, { childList: true, subtree: true });
+        document.addEventListener('click', (e) => e.target.closest('.exw') && (window.__gap ??= e.timeStamp - window.__up), true);
+      });
       await page.locator('.pv-actions button.primary').tap();
       await page.locator(sel).waitFor();
       // A real tap at the button's middle, at once (the slide-in is jumped to its end, so the middle is where the button will be).
@@ -170,8 +176,11 @@ parts.double = async () => {
       const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.textContent, at);
       await page.touchscreen.tap(...at);
       await page.waitForTimeout(600);
+      const gap = await page.evaluate(() => window.__gap);
+      late = gap > 350;
+      if (late && t < 5) return console.log(`     tapped ${Math.round(gap)} ms after it appeared, too late to count: again`);
       let s = await state(page);
-      check(`double tap: "${name}" tapped as it appears does nothing`, hit === name && s.reminder === 1 && !s.save && s.preview === 1, `under the finger "${hit}"; ${say(s)}`);
+      check(`double tap: "${name}" tapped as it appears does nothing`, !late && hit === name && s.reminder === 1 && !s.save && s.preview === 1, `${Math.round(gap)} ms after it appeared, under the finger "${hit}"; ${say(s)}`);
       if (s.reminder) await press(page, sel);
       s = await state(page);
       check(`double tap: "${name}" works a moment later`, !s.reminder && (name === 'Save anyway' ? s.save === 1 : !s.preview), say(s));
