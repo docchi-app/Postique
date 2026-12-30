@@ -70,40 +70,6 @@ const cover = words.dated(
   }),
 );
 
-const inst: Print = { s: 1, x: 224, y: 254, w: 124, h: 158, rot: 0.04, b: 7, bb: 30, bw: true };
-const one = page<G>(skin, {
-  photos: [ground(0, 72, {}), inst],
-  fields: [NOTE],
-  words: [onPrint(inst, { size: 16 })],
-});
-
-const cut = { x: 66, w: 104, b: 7, bb: 2, rot: 0.03 };
-const strip = page<G>(skin, {
-  photos: [
-    ground(0, 90, { bw: true, dim: 0.14 }),
-    { ...cut, x: 74, s: 1, y: 34, h: 122 },
-    { ...cut, x: 70.5, s: 2, y: 156, h: 118 },
-    { ...cut, x: 66.5, s: 3, y: 274, h: 142, bb: 26 },
-  ],
-  fields: [NOTE],
-  words: [onPrint({ ...cut, x: 66.5, y: 274, h: 142, bb: 26, s: 3 }, { size: 15 })],
-});
-
-const wideP: Print = { s: 1, x: 166, y: 262, w: 206, h: 158, rot: -0.03, b: 9 };
-const wide = page<G>(skin, {
-  photos: [ground(0, 96), wideP],
-  fields: [],
-  words: [],
-});
-
-/** At the side: the middle of the ground is where its faces are. */
-const tallP: Print = { s: 1, x: 242, y: 236, w: 108, h: 156, rot: -0.02, b: 7, bb: 30 };
-const tall = page<G>(skin, {
-  photos: [ground(0, 36, { bw: true, dim: 0.2 }), tallP],
-  fields: [NOTE],
-  words: [onPrint(tallP, { size: 15 })],
-});
-
 const end = words.dated(
   page<G>(skin, {
     fixed: [3],
@@ -117,43 +83,85 @@ const end = words.dated(
   }),
 );
 
-export const overTpl = defineSeq({
-  id: 'w5-over',
-  name: 'Photo on photo',
-  nameHi: 'फ़ोटो पर फ़ोटो',
-  categories: ['carousel', 'friends', 'travel'],
-  light: false,
-  duration: 4,
-  accents: ['#14110E'],
-  seq: {
-    own: true,
-    head: [cover],
-    body: [one, strip, wide, tall],
-    tail: [end],
-    min: 1,
-    max: 8,
-    def: 4,
-    fixed: 4,
-    fixedSamples: ['friends-sunset-backs', 'friends-dhaba', 'friends-two-now', 'friends-beach-backs'],
-    samplePool: ['friends-roadtrip', 'hands-linked', 'friends-citylights', 'sand-feet', 'silhouette-window', 'dupatta-turned', 'concert-crowd', 'mehendi-hands', 'road-trip-feet', 'vintage-then'],
-    unit: UNIT,
-    badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
-    bank: bankOf([
-      ['the long way', 'lamba raasta', 'लंबा रास्ता'],
-      ['one minute', 'ek minute', 'एक मिनट'],
-      ['the view', 'nazara', 'नज़ारा'],
-      ['kept this one', 'yeh wali rakh li', 'यह वाली रख ली'],
-      ['before dinner', 'khaane se pehle', 'खाने से पहले'],
-      ['again', 'phir se', 'फिर से'],
-      ['the drive', 'raaste mein', 'रास्ते में'],
-      ['last evening', 'aakhri shaam', 'आख़िरी शाम'],
-    ]),
-    copy: words.copy,
-    before: (ctx, w, h, accent) => {
-      ctx.fillStyle = accent;
-      ctx.fillRect(0, 0, w, h);
+type Box = { x: number; y: number; w: number; h: number };
+
+/** `safe`: the copy in which the prints are smaller and lower, so faces show. The two differ in these numbers only. */
+function make(safe: boolean) {
+  const at = (was: Box, now: Box) => (safe ? now : was);
+  const inst: Print = { s: 1, ...at({ x: 224, y: 254, w: 124, h: 158 }, { x: 250, y: 300, w: 98, h: 124 }), rot: 0.04, b: 7, bb: 30, bw: true };
+  const one = page<G>(skin, {
+    photos: [ground(0, 72, {}), inst],
+    fields: [NOTE],
+    words: [onPrint(inst, { size: 16 })],
+  });
+
+  const cut = { x: 66, w: 104, b: 7, bb: 2, rot: 0.03 };
+  const strip = page<G>(skin, {
+    photos: [
+      ground(0, 90, { bw: true, dim: 0.14 }),
+      { ...cut, x: 74, s: 1, y: 34, h: 122 },
+      { ...cut, x: 70.5, s: 2, y: 156, h: 118 },
+      { ...cut, x: 66.5, s: 3, y: 274, h: 142, bb: 26 },
+    ],
+    fields: [NOTE],
+    words: [onPrint({ ...cut, x: 66.5, y: 274, h: 142, bb: 26, s: 3 }, { size: 15 })],
+  });
+
+  const wideP: Print = { s: 1, ...at({ x: 166, y: 262, w: 206, h: 158 }, { x: 222, y: 318, w: 150, h: 108 }), rot: -0.03, b: 9 };
+  const wide = page<G>(skin, {
+    photos: [ground(0, 96), wideP],
+    fields: [],
+    words: [],
+  });
+
+  /** At the side: the middle of the ground is where its faces are. */
+  const tallP: Print = { s: 1, ...at({ x: 242, y: 236, w: 108, h: 156 }, { x: 252, y: 304, w: 96, h: 124 }), rot: -0.02, b: 7, bb: 30 };
+  const tall = page<G>(skin, {
+    photos: [ground(0, 36, { bw: true, dim: 0.2 }), tallP],
+    fields: [NOTE],
+    words: [onPrint(tallP, { size: 15 })],
+  });
+
+  return defineSeq({
+    id: safe ? 'w5-over-b' : 'w5-over',
+    name: 'Photo on photo',
+    nameHi: 'फ़ोटो पर फ़ोटो',
+    categories: ['carousel', 'friends', 'travel'],
+    light: false,
+    duration: 4,
+    accents: ['#14110E'],
+    seq: {
+      own: true,
+      head: [cover],
+      body: [one, strip, wide, tall],
+      tail: [end],
+      min: 1,
+      max: 8,
+      def: 4,
+      fixed: 4,
+      fixedSamples: ['friends-sunset-backs', 'friends-dhaba', 'friends-two-now', 'friends-beach-backs'],
+      samplePool: ['friends-roadtrip', 'hands-linked', 'friends-citylights', 'sand-feet', 'silhouette-window', 'dupatta-turned', 'concert-crowd', 'mehendi-hands', 'road-trip-feet', 'vintage-then'],
+      unit: UNIT,
+      badge: { en: '3–10 slides', hi: '3–10 स्लाइड' },
+      bank: bankOf([
+        ['the long way', 'lamba raasta', 'लंबा रास्ता'],
+        ['one minute', 'ek minute', 'एक मिनट'],
+        ['the view', 'nazara', 'नज़ारा'],
+        ['kept this one', 'yeh wali rakh li', 'यह वाली रख ली'],
+        ['before dinner', 'khaane se pehle', 'खाने से पहले'],
+        ['again', 'phir se', 'फिर से'],
+        ['the drive', 'raaste mein', 'रास्ते में'],
+        ['last evening', 'aakhri shaam', 'आख़िरी शाम'],
+      ]),
+      copy: words.copy,
+      before: (ctx, w, h, accent) => {
+        ctx.fillStyle = accent;
+        ctx.fillRect(0, 0, w, h);
+      },
+      after: (ctx, w, h) => grain(ctx, 0.12, w, h),
     },
-    after: (ctx, w, h) => grain(ctx, 0.12, w, h),
-  },
-});
+  });
+}
+export const overTpl = make(false);
+export const overSafeTpl = make(true);
 export const overCopy = { hinglish: overTpl.copy!.hinglish!, hindi: hindiCopy(overTpl) };

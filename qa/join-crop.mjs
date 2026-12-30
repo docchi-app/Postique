@@ -1,5 +1,5 @@
 /*
- * Faces and joins (src/engine/crop.ts `joinCrop`), the 12 photo carousels (w5-*).
+ * Faces and joins (src/engine/crop.ts `joinCrop`), the photo carousels (w5-*).
  *   node qa/join-crop.mjs [PART OF]     (env URL, default http://localhost:5173; about 10 s; PART OF splits the templates)
  * 1. 4,000 seeded boxes: when some crop keeps the main face clear of every join, the answer does not cut it.
  * 2. The same crop everywhere: whole strip, one slide alone, preview size with a smaller copy of the photo, and a later frame.
@@ -79,7 +79,7 @@ await page.evaluate(async (kinds) => {
   };
   window.crops = (a, k, slide) => { window.__d = []; window.__h = Math.round(450 * k); window.__k = k * (slide === undefined ? window.__n : 1); window.qa.shot({ ...a, scale: k, slide }); const d = window.__d.map((r) => r.map((v, i) => v / k + (i % 2 ? 0 : (slide ?? 0) * 360))); window.__d = null; return d; };
 }, kinds);
-const ids = 'long-view,white-room,torn,album,by-hand,magazine,inset,tone,over,ribbon,contact,gutter'.split(',').map((x) => 'w5-' + x).filter((_, i) => i % of === part);
+const ids = 'long-view,white-room,torn,album,by-hand,magazine,inset,tone,over,ribbon,contact,gutter,over-b,long-view-b,inset-b'.split(',').map((x) => 'w5-' + x).filter((_, i) => i % of === part);
 for (const id of ids) {
   const r = await page.evaluate((id) => {
     const I = window.qa.seqInfo(id); window.__n = I.def + 2; const out = { n: 0, copy: 0, alone: 0, later: 0, jump: 0, pick: 0 };

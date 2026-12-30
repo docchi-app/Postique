@@ -105,10 +105,13 @@ Checked against rendered slides. `src/ui/templateAbout.ts`: `ABOUT: Record<id, {
 | w5-magazine | quiet, year | light grid | Your photos as white magazine pages, with short headlines and page numbers. Good for a trip or a month. |
 | w5-gutter | year, trip | light grid | A clean photo grid with white lines that carry on from slide to slide. Very few words. |
 | w5-over | friends, trip | dark prints | Small prints laid on top of big full photos. Good when you have both views and close-ups. |
+| w5-over-b | friends, trip | dark prints | Small prints laid on top of big full photos. Good when you have both views and close-ups. |
 | w5-contact | friends, trip | dark film | Big and small photos on black, like a sheet of film, with a favourite marked. |
 | w5-white-room | quiet, family | light small | Your photos framed on a pale wall with small labels, like a gallery. |
 | w5-long-view | trip, quiet | dark grid | Big photos from edge to edge with thin white lines and very few words. Good for hills, sea and roads. |
+| w5-long-view-b | trip, quiet | dark grid | Big photos from edge to edge with thin white lines and very few words. Good for hills, sea and roads. |
 | w5-inset | trip, friends | dark prints | Bright prints on top of dark photos, some crossing into the next slide. |
+| w5-inset-b | trip, friends | dark prints | Bright prints on top of dark photos, some crossing into the next slide. |
 | w3-wrapped12 | year, any | light grid | A photo for each month, and a page with all twelve at the end. For the year you had. |
 | w3-threelights | festive, family | light full | A cover, then a page each in saffron, white and green with one photo. The big words are in Hindi. For Republic Day. |
 | w1-birthday | birthday, friends | colour prints | A big age, a photo in an arch, a few prints, and a last page asking for wishes. |
