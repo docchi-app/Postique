@@ -35,9 +35,11 @@ import { saver, type SaveState } from './drafts/queue';
 import { draftsChanged } from './drafts/bus';
 import { commitDeletes, markBroken, newId, templateName } from './drafts/store';
 import { cancelDrafts } from './notify/cancel';
-import { noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify/api';
+import { markSeen, noteDraftSaved, onNotifyTap, useSoftAsk, type TapRoute } from './notify/api';
+import { readSide, SPLIT } from './ui/homeSplit';
 import { NotifySheet } from './ui/NotifySheet';
-import { creatorR1 } from './ui/shellFlags';
+import { creatorR1, templatePage } from './ui/shellFlags';
+import { TemplatePage, type PageFrom } from './ui/TemplatePage';
 import { skipOpening } from './brand/opening';
 import { arrive, cancelArrive, covered, type Arrival } from './brand/arrive';
 import { creatorRoom } from './brand/creatorRoom';
@@ -48,7 +50,30 @@ import { CreatorShare } from './creator/share/CreatorShare';
 
 // A refresh inside the editor (or Settings) reloads on Home but keeps their history entries: step off them now, or Home would need extra backs.
 // Same for a Music-tab entry when the tab is off (an older bundle with the tab on, or the flag switched off since).
-if (history.state?.editor || history.state?.settings || history.state?.guard || (history.state?.tab && !musicTab())) history.back();
+// The same for template pages: every entry carries the whole path (`tpls`), so one go() steps off all of it.
+const leftover = () => {
+  const st = history.state;
+  return (st?.tpls?.length ?? 0) + (st?.editor || st?.settings || st?.guard || (st?.tab && !musicTab()) ? 1 : 0);
+};
+// The app restores scroll itself: the browser would put a page's scroll on Home.
+if (templatePage()) history.scrollRestoration = 'manual';
+if (leftover()) {
+  // Settings over the editor has one entry more than the state tells: go on until a clean one, before the app's own listener sees it.
+  const off = () => window.removeEventListener('popstate', unwind);
+  const unwind = (e: PopStateEvent) => {
+    const k = leftover();
+    if (!k) return off();
+    e.stopImmediatePropagation();
+    history.go(-k);
+  };
+  window.addEventListener('popstate', unwind);
+  window.setTimeout(off, 1500);
+  history.go(-leftover());
+}
+
+/** Template pages (D-133): a tap this soon after one appears was meant for the screen before it. */
+const PAGE_TAP_MS = 350;
+const offeredTpl = (id: string) => [...SPLIT.personal, ...SPLIT.creator].some((c) => c.t.id === id);
 
 /** One post in the editor, from when it is shown until it is left. `id`: its draft, once it has one. */
 type Post = {
@@ -110,10 +135,25 @@ export function App() {
   const songRef = useRef(songRoute);
   songRef.current = songRoute;
   const scrolls = useRef<Record<Tab, number>>({ templates: 0, music: 0 });
-  const stateOf = (o: object) => (tabRef.current === 'music' ? { ...o, tab: 'music', ...(songRef.current ? { song: songRef.current.src + ':' + songRef.current.id } : {}) } : o);
+  // Template pages: the ids from the first to the top one. `from`: the copy of the card just tapped, for the opening movement.
+  const [top, setTop] = useState<{ ids: string[]; from: PageFrom }>({ ids: [], from: null });
+  const pages = top.ids;
+  const pagesRef = useRef(pages);
+  /** Each page's own scroll, by depth. */
+  const pageScroll = useRef<number[]>([]);
+  const showPages = (ids: string[], from: PageFrom = null) => {
+    pagesRef.current = ids;
+    setTop((t) => (!from && !t.from && ids.join() === t.ids.join() ? t : { ids, from }));
+  };
+  const stateOf = (o: object) => {
+    const m = tabRef.current === 'music' ? { ...o, tab: 'music', ...(songRef.current ? { song: songRef.current.src + ':' + songRef.current.id } : {}) } : o;
+    return pagesRef.current.length ? { ...m, tpls: [...pagesRef.current] } : m;
+  };
   /** The page scroll to remember for the screen under an editor or Settings (Templates for this song is a page of its own and starts at the top). */
   const keepScroll = () => {
-    if (!songRef.current) scrolls.current[tabRef.current] = window.scrollY;
+    const n = pagesRef.current.length;
+    if (n) pageScroll.current[n - 1] = window.scrollY;
+    else if (!songRef.current) scrolls.current[tabRef.current] = window.scrollY;
   };
   /** "Use this song": Templates for this song opens on top of the Music tab. */
   const onUseSong = (song: Song) => {
@@ -132,12 +172,17 @@ export function App() {
   };
 
   // The measurement build counts editor frames only while the editor is showing and no export runs; Home's scrolling is metered apart.
-  useEffect(() => setScreen(!draft ? (tab === 'music' ? 'other' : 'home') : exporting ? 'other' : 'editor'), [draft, exporting, tab]);
+  useEffect(() => setScreen(!draft ? (tab === 'music' || pages.length ? 'other' : 'home') : exporting ? 'other' : 'editor'), [draft, exporting, tab, pages]);
 
   // Coming back to Home (or to a tab) lands where you left it.
+  const appeared = useRef(-1e9);
   useLayoutEffect(() => {
-    if (!draft) window.scrollTo(0, songRoute ? 0 : scrolls.current[tab]);
-  }, [draft, tab, songRoute]);
+    // The card's copy is for the page's first appearance only, not for coming back from the editor.
+    if (draft) return setTop((t) => (t.from ? { ids: t.ids, from: null } : t));
+    const n = pages.length;
+    if (n) appeared.current = performance.now();
+    window.scrollTo(0, n ? (pageScroll.current[n - 1] ?? 0) : songRoute ? 0 : scrolls.current[tab]);
+  }, [draft, tab, songRoute, pages]);
   /** Shows a tab, remembering where the one it leaves was scrolled to. */
   const showTab = (next: Tab) => {
     if (next === tabRef.current) return;
@@ -520,6 +565,13 @@ export function App() {
   const leaveFlow = () => keepThen(leave);
   // Nothing was kept and nothing needs asking: leaving is just leaving.
   const nothingToKeep = () => !idRef.current && !creating.current && !(noSave.current && edited());
+  // One step back and no more until it has landed: a double tap on a page's arrow would leave the site.
+  const stepping = useRef(-1e9);
+  const stepBack = (n = 1) => {
+    if (performance.now() - stepping.current < 600) return;
+    stepping.current = performance.now();
+    history.go(-n);
+  };
   // The editor's own back arrow and the phone's back button, once nothing else is open on top.
   const requestLeave = () => {
     cancelArrive();
@@ -537,6 +589,10 @@ export function App() {
       return true;
     }
     if (!draftRef.current) {
+      if (pagesRef.current.length) {
+        stepBack();
+        return true;
+      }
       // Templates for this song goes back to Music; Music goes back to Templates; Templates is the end of the line (the app goes to the background).
       if (songRef.current) {
         history.back(); // onPop shows the Music tab again
@@ -556,6 +612,7 @@ export function App() {
       () => stateOf({}),
     );
     const onPop = (e: PopStateEvent) => {
+      stepping.current = -1e9;
       if (guard.pop()) return;
       const under = covered();
       cancelArrive();
@@ -575,8 +632,14 @@ export function App() {
       if (!d) {
         // Forward onto an editor or Settings entry from earlier: step off it again.
         // An overlay's entry left underneath something that has since closed goes the same way.
-        if (e.state?.editor || e.state?.settings || e.state?.guard) history.back();
-        else if (tabs) {
+        if (e.state?.editor || e.state?.settings || e.state?.guard) return history.back();
+        const ids: string[] = e.state?.tpls ?? [];
+        // A page whose template is no longer offered: off the whole path.
+        if (!ids.every(offeredTpl)) return history.go(-ids.length);
+        // A tap's scroll was kept when it left; the browser's own Back and Forward leave from here.
+        if (ids.join() !== pagesRef.current.join()) keepScroll();
+        showPages(ids);
+        if (tabs) {
           // A sheet or menu open on the Music tab: back closes it and keeps the entry (the editor does the same below).
           if (tabRef.current === 'music' && closeMusicOverlay()) return void history.pushState(stateOf({}), '');
           const r = e.state?.tab === 'music' ? parseSong(e.state) : null;
@@ -627,7 +690,7 @@ export function App() {
     }
   };
   /** The tapped picture comes forward (C7). Null when the tap had no picture. */
-  const bringForward = (tpl: Template, d?: Draft) => {
+  const bringForward = (tpl: Template, d?: Draft, pic?: HTMLCanvasElement | null) => {
     const strip = isCarousel(tpl);
     const f = strip ? { w: SLIDE_W, h: tpl.seq?.slideH ?? SLIDE_H } : designSize(tpl, d?.grid?.layout as Parameters<typeof designSize>[1]);
     // The editor opens on the first slide; the card may show another one by now.
@@ -635,7 +698,7 @@ export function App() {
     const ratio = f.h / f.w;
     const peek = strip ? SLIDE_W / stripViewOf(tpl.seq?.slideH).w : 1;
     const room = tpl.id.startsWith('cr-') ? { id: tpl.id, at: () => creatorRoom(d, strip, ratio, peek, lang) } : undefined;
-    return arrive(ratio, peek, 'Opening template', <OpeningShell tpl={tpl} d={d} s={sRef.current} lang={lang} onBack={requestLeave} />, slide1, room);
+    return arrive(ratio, peek, 'Opening template', <OpeningShell tpl={tpl} d={d} s={sRef.current} lang={lang} onBack={requestLeave} />, slide1, room, pic);
   };
   /** The change to the editor: under the picture that came forward, else as a screen transition (going back always uses that one). */
   const bring = async (a: Arrival | null, change: () => void) => {
@@ -667,11 +730,45 @@ export function App() {
   };
 
   const open = (t: Template) => openNew(newDraft(t), true);
+  /** A card tap on Home (`depth` 0) or on the page `depth` deep. */
+  const openPage = (id: string, depth: number, card?: HTMLElement | null) => {
+    if (depth !== pagesRef.current.length || opening.current || draftRef.current || !offeredTpl(id)) return;
+    if (depth && performance.now() - appeared.current < PAGE_TAP_MS) return;
+    haptic();
+    keepScroll();
+    const src = card?.querySelector<HTMLCanvasElement>('canvas:not(.ghost)') ?? (card instanceof HTMLCanvasElement ? card : null);
+    let from: PageFrom = null;
+    if (src?.width && src.height) {
+      const canvas = document.createElement('canvas');
+      canvas.width = src.width;
+      canvas.height = src.height;
+      canvas.getContext('2d')?.drawImage(src, 0, 0);
+      from = { canvas, rect: src.getBoundingClientRect() };
+    }
+    const ids = [...pagesRef.current, id];
+    pageScroll.current[depth] = 0;
+    pagesRef.current = ids;
+    history.pushState(stateOf({}), '');
+    showPages(ids, from);
+    markSeen([id]);
+  };
+  /** A tap on the page (its arrow, Use, See all): ignored while it has only just appeared. */
+  const onPage = (go: () => void) => {
+    if (performance.now() - appeared.current >= PAGE_TAP_MS) go();
+  };
+  const topId = pages.at(-1);
+  const topTpl = topId ? [...SPLIT.personal, ...SPLIT.creator].find((c) => c.t.id === topId)?.t : undefined;
+  // The editor is made ready while the page is read (D5): "Use" then opens sooner than a card did.
+  useEffect(() => {
+    if (!topTpl || draft) return;
+    const t = window.setTimeout(() => void preload(newDraft(topTpl)), 300);
+    return () => clearTimeout(t);
+  }, [topTpl, draft]);
   /**
    * Opens a post that exists only in memory (a template's fresh draft, or a Creator post built from the kit): it becomes a draft on the first real change.
    * With `resume`, an unfinished draft of the same template without the person's photos is continued instead (`fresh` stays the fallback).
    */
-  const openNew = async (fresh: Draft, resume = false) => {
+  const openNew = async (fresh: Draft, resume = false, pic?: HTMLCanvasElement | null) => {
     if (opening.current || draftRef.current) return;
     haptic();
     keepSamples();
@@ -680,7 +777,7 @@ export function App() {
     history.pushState(stateOf({ editor: fresh.tpl.id }), '');
     savedDraft.current = fresh;
     opening.current = fresh;
-    const a = bringForward(fresh.tpl, fresh);
+    const a = bringForward(fresh.tpl, fresh, pic);
     await a?.first;
     if (opening.current !== fresh) return;
     // Next to the read below, not after it: photos that come in once the editor is there redraw it each time.
@@ -870,7 +967,7 @@ export function App() {
   // A tap on a notification (app-only; the website build has no notifications). Draft: that draft opens, even from inside another draft (it is saved
   // first). Missing or already finished draft: Home and a short note. New designs: Home, on the side holding the first new card (Home scrolls to it).
   const [reveal, setReveal] = useState<{ ids: string[]; key: number } | null>(null);
-  const soft = useSoftAsk(!draft && !arranging && !sview && !restoring && !cap);
+  const soft = useSoftAsk(!draft && !arranging && !sview && !restoring && !cap && !pages.length);
   const leaveForTap = async (): Promise<boolean> => {
     // Photos being arranged give way; a draft that is still opening finishes first.
     if (endStart()) {
@@ -881,6 +978,16 @@ export function App() {
     }
     for (let i = 0; i < 40 && opening.current; i++) await new Promise((r) => setTimeout(r, 100));
     setSview(null);
+    if (!(await leaveEditor())) return false;
+    // Off the template pages too: what comes next starts on Home.
+    if (pagesRef.current.length) {
+      const back = popSettled();
+      history.go(-pagesRef.current.length);
+      await back;
+    }
+    return true;
+  };
+  const leaveEditor = async (): Promise<boolean> => {
     if (!draftRef.current) return true;
     // Leaving takes the editor's history entry with it; wait for that to settle before anything is pushed on top.
     const popped = popSettled();
@@ -957,6 +1064,10 @@ export function App() {
 
   // The post this render shows: what is started from here stays tied to it.
   const here = shownPost;
+  // Home stays mounted, hidden, under a page. After the editor it is not mounted again until Back reaches it: a slow phone froze on that.
+  const homeGone = useRef(false);
+  if (!pages.length) homeGone.current = false;
+  else if (draft) homeGone.current = true;
   const view = draft ? (
     <>
       <Editor
@@ -1017,28 +1128,44 @@ export function App() {
     </>
   ) : (
     <>
-      <Home
-        s={s}
-        lang={lang}
-        onPick={open}
-        onOpenDraft={openDraft}
-        onOpenNew={openNew}
-        onSeeAll={() => openSettings('drafts')}
-        onSettings={() => openSettings('main')}
-        reveal={reveal}
-        onRevealed={() => setReveal(null)}
-        music={tabs}
-        hidden={tab === 'music' || !!arranging}
-        onPhotos={() => {
-          if (opening.current || draftRef.current) return;
-          haptic();
-          picker.pick();
-        }}
-        onMusic={() => onTab('music')}
-      />
+      {!homeGone.current && (
+        <Home
+          s={s}
+          lang={lang}
+          onPick={(t: Template, el?: HTMLElement) => (templatePage() ? openPage(t.id, 0, el ?? document.querySelector<HTMLElement>(`.home .card[data-tid="${t.id}"]`)) : void open(t))}
+          onOpenDraft={openDraft}
+          onOpenNew={openNew}
+          onSeeAll={() => openSettings('drafts')}
+          onSettings={() => openSettings('main')}
+          reveal={reveal}
+          onRevealed={() => setReveal(null)}
+          music={tabs}
+          hidden={tab === 'music' || !!arranging || !!pages.length}
+          onPhotos={() => {
+            if (opening.current || draftRef.current) return;
+            haptic();
+            picker.pick();
+          }}
+          onMusic={() => onTab('music')}
+        />
+      )}
+      {topTpl && (
+        <TemplatePage
+          key={pages.length + ':' + topTpl.id}
+          id={topTpl.id}
+          side={readSide()}
+          depth={pages.length}
+          from={top.from}
+          y={pageScroll.current[pages.length - 1] ?? 0}
+          onUse={(el) => onPage(() => void openNew(newDraft(topTpl), true, el))}
+          onOpen={openPage}
+          onBack={() => onPage(() => void requestLeave())}
+          onAll={() => onPage(() => stepBack(pagesRef.current.length))}
+        />
+      )}
       {tab === 'music' && <MusicTab s={s} lang={lang} onSettings={() => openSettings('main')} onUse={onUseSong} hidden={!!songRoute} />}
       {tab === 'music' && songRoute && <SongTemplates lang={lang} route={songRoute} onBack={() => void requestLeave()} onOpen={(t) => void openNew(newDraft(t))} onGone={() => history.back()} />}
-      {tabs && !songRoute && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview || !!arranging} />}
+      {tabs && !songRoute && !pages.length && <TabBar s={s} tab={tab} onTab={onTab} covered={!!sview || !!arranging} />}
       {arranging && <StartPhotos s={s} a={arranging} onStop={requestLeave} onRetry={() => startJob.current?.retry()} />}
     </>
   );

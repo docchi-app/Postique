@@ -2,12 +2,13 @@
 Updated 2026-12-30 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Everything older: archive/now-2026-12-30.md (full copy of this file before the trim).
 
 ## Live on main
-App code 3f153475 (30 Dec): the five redrawn carousels (Two cities, Window seat, Bombay by the sea, Two days in Udaipur, Just one photo) took the place of the old five (D-133); old ids are retired, old drafts still open. Looked at on the live site: all five on Home, no old one, all open. Known: with 17-18 photos 3 carousels are offered (was 4), with 19-20 only 1 (was 3).
+Template page (30 Dec, D-133): a tap on a template opens its page (big picture, small description, "More like this", "Use this template"). features/template-page.md; review notes handoff/review-tpl-page.md. Later items: features/open-list.md.
+Before it, 3f153475 (30 Dec): the five redrawn carousels (Two cities, Window seat, Bombay by the sea, Two days in Udaipur, Just one photo) took the place of the old five (D-133); old ids are retired, old drafts still open. Looked at on the live site: all five on Home, no old one, all open. Known: with 17-18 photos 3 carousels are offered (was 4), with 19-20 only 1 (was 3).
 Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small editor fixes, first-time fixes, small faults round 2, Save at once, calm first design, example-words reminder). None of it tried on a real phone by us.
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now
-- **Template page** (D-133): features/template-page.md is v2 after the Plan DA, checked by the lead 30 Dec. Building: B1 `feat/tpl-way`, B3 `feat/tpl-page` (look, checks; B2 wrote the page, handoff/tpl-page.md on that branch). Then Review DA → pictures to the owner → main.
+Nothing. Next is 3b below.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; Out all day offered at some counts only; a design for big sets (17+ photos).

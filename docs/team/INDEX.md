@@ -64,4 +64,4 @@
 - features/start-with-photos-logic.md (D-109): "Start with your photos" as an exact algorithm, the line on the post, slices S1-S6 (wins over the spec above)
 - owner-test-list.md (D-106): what the owner still has to try, sent when asked
 - features/save-and-first.md (built, live; review in save-and-first-review.md): saving, and the first tap after picking photos
-- features/template-page.md (D-133): a page for each template: big picture, short description, "More like this"; being built
+- features/template-page.md (D-133): a page for each template: big picture, short description, "More like this"; live 30 Dec

@@ -42,6 +42,11 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 
 # ---- open the first template (carousel) and wait for its sheet ----
 cdp "document.querySelectorAll('.grid .card')[0].click(), 1" > /dev/null || fail "could not click the first card"
+# The card opens the template's page (D-133); "Use this template" opens the editor. Taps just after the page appears are ignored.
+for _ in $(seq 1 20); do
+  sleep 1
+  cdp "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Use this template'); b?.click(); return !!b; })()" | grep -q true && break
+done
 for _ in $(seq 1 40); do
   [ "$(cdp "!!document.querySelector('.editor.v2 .a-sheet')")" = true ] && break
   sleep 1

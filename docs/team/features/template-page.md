@@ -1,4 +1,4 @@
-# Template page (spec v2, D-133): ready to build
+# Template page (spec v2, D-133): live since 30 Dec 2026
 
 Owner, 30 Dec: tapping a template opens a page of its own: the template big, a small plain description, "more like this" under it.
 Order of the page: What is this? · Is it for my photos? · If not, what else?
@@ -9,14 +9,14 @@ Every template card (Home's grid on both sides, "More like this") opens the page
 
 ## 2. Layout (tokens from design-system.md, gutter 16)
 1. **Bar** 56 px + safe area, sticky, opaque `--bg`. Back arrow 44x44, glyph on the gutter. The name, 16/600, one line with "…", fades in (`--fast`) once the big name is gone; `--line` divider once scrolled.
-2. **Picture**, 8 px under. Height H = min(48svh, 420px), 40svh when the screen is under 600 px high; radius 16.
+2. **Picture**, 8 px under. Height H = max(200px, min(48svh, 420px, 100svh - 376px - the safe areas)), so the name and the button always show; radius 16.
    - *Carousel with 2+ slides:* sideways scroller, first slide on the left gutter, no gap between slides, the next one peeks at the right (about 37 px at 360). Slide width in whole device pixels, so no line shows at a join.
    - *One slide or page:* centred, still. *Story:* centred 9:16, plays as on Home. *Puzzle:* Home's card picture.
 3. **Counter** "2 / 8", 13/500 `--muted`, tabular numbers, centred, 8 px under. Carousels with 2+ slides only. No dots.
 4. **Name** h1 26/32, 600, up to 2 lines, balanced; 16 px under. 4 px under it the card's "best for" line, 14/20 `--muted`.
 5. **About** 12 px under, 15/22, `--text` at 88 %, never cut.
 6. **Facts** 12 px under: quiet pills, min-height 28, `--surface`, 13/500 `--muted`, no border or pressed state. The strings of `cardLine()` split at " · " (photos, then slides / Story / posts), plus "No words" when `fields.length === 0`.
-7. **More like this** 32 px under: Home's `.sechead`, `.grid` and card, 6 cards.
+7. **More like this** 32 px under: Home's `.sechead`, `.grid` and card, 6 cards, dealt from left to right so the best matches come first (2 columns, 3 or 4 on wide screens).
 8. "See all templates": quiet text button, 44 px, goes to Home where the person was.
 9. **Button bar** fixed at the bottom, opaque, `--line` on top: lime "Use this template", 52 px, full width less gutters; safe area + 16 under it. Page bottom padding = bar + 24.
 
@@ -110,7 +110,7 @@ Checked against rendered slides. `src/ui/templateAbout.ts`: `ABOUT: Record<id, {
 | w5-long-view | trip, quiet | dark grid | Big photos from edge to edge with thin white lines and very few words. Good for hills, sea and roads. |
 | w5-inset | trip, friends | dark prints | Bright prints on top of dark photos, some crossing into the next slide. |
 | w3-wrapped12 | year, any | light grid | A photo for each month, and a page with all twelve at the end. For the year you had. |
-| w3-threelights | festive, family | light full | A cover, then a page each in saffron, white and green with one photo. The words are in Hindi. For Republic Day. |
+| w3-threelights | festive, family | light full | A cover, then a page each in saffron, white and green with one photo. The big words are in Hindi. For Republic Day. |
 | w1-birthday | birthday, friends | colour prints | A big age, a photo in an arch, a few prints, and a last page asking for wishes. |
 | w1-scrapbook | trip, friends | light prints | One page with three prints, some handwriting, and a tag for the place and date. |
 | w1-festive | festive, family | dark shape | A photo in a golden arch, with the festival, the date and your wish. |

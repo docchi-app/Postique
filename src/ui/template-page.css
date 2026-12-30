@@ -1,0 +1,294 @@
+/* A template's page. Spacing 4 · 8 · 12 · 16 · 24 · 32, gutter 16. Line heights have no units, so larger text grows its box. */
+.tp {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto;
+  padding-bottom: calc(1px + 12px + 52px + 16px + env(safe-area-inset-bottom) + 24px);
+}
+/*
+ * How tall the picture may be; only measured. 48% of the screen, 420 px at the most, and on a short screen no more than what
+ * leaves the name, the description and the facts above the button (376 px of bar, counter, words and button).
+ */
+.tp-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: max(200px, min(48vh, 420px, calc(100vh - 376px)));
+  height: max(200px, min(48svh, 420px, calc(100svh - 376px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
+  visibility: hidden;
+}
+
+.tp-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  min-height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 2px 0;
+  background: var(--bg);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--fast) ease;
+}
+.tp-bar.scrolled {
+  border-bottom-color: var(--line);
+}
+.tp-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+}
+.tp-bar-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity var(--fast) ease;
+}
+.tp-bar.titled .tp-bar-name {
+  opacity: 1;
+}
+
+.tp-pic {
+  position: relative;
+  /* The bar's 1 px line is part of its 8 px. */
+  margin-top: 7px;
+}
+.tp-strip {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  padding: 0 16px;
+  scrollbar-width: none;
+}
+.tp-strip::-webkit-scrollbar {
+  display: none;
+}
+.tp-strip.one {
+  justify-content: center;
+  overflow: visible;
+}
+.tp-slide {
+  flex: none;
+  overflow: hidden;
+  scroll-snap-align: start;
+  /* Home's shimmer: a plain tile, in the picture's own shape, until there are pixels. */
+  background: #1c1c1c;
+}
+.tp-slide:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.tp-slide:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.tp-slide:only-child {
+  border-radius: var(--radius);
+}
+.tp-slide canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.tp.sharp .tp-slide canvas {
+  opacity: 1;
+}
+/* While the card's copy is on its way there is no grey tile anywhere: its place and the next slide's stay empty. */
+.tp.enter:not(.sharp) .tp-slide {
+  background: transparent;
+}
+/* The copy fades over a slide that is already there; two half-seen layers would dim the picture for a moment. */
+.tp.carded .tp-slide:first-child canvas {
+  transition: none;
+}
+.tp.growing .tp-live-box {
+  opacity: 0;
+}
+.tp-live-box {
+  margin: 0 auto;
+}
+.tp .tp-live {
+  background: #1c1c1c;
+  animation: none;
+}
+.tp-copy {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.tp-copy canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  transition: opacity 120ms ease;
+}
+/* The copy goes as the sharp picture comes; a playing picture needs its first frame before that. */
+.tp.sharp .tp-copy canvas {
+  opacity: 0;
+}
+.tp.sharp .tp-live-box + .tp-copy canvas {
+  transition-delay: 240ms;
+}
+
+.tp-count {
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-words {
+  padding: 16px 16px 0;
+}
+.tp-words h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.231;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.tp-best {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.43;
+}
+.tp-about {
+  margin: 12px 0 0;
+  color: color-mix(in srgb, var(--text) 88%, transparent);
+  font-size: 15px;
+  line-height: 1.467;
+  text-wrap: pretty;
+}
+.tp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tp-facts li {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* 32 px above the heading's row, which brings 4 px of its own. */
+.tp-more {
+  margin-top: 28px;
+}
+.tp-more .grid {
+  display: flex;
+  align-items: flex-start;
+  columns: auto;
+  gap: 12px;
+}
+@media (min-width: 720px) {
+  .tp-more .grid {
+    gap: 20px;
+  }
+}
+.tp-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+/* The focus it gets as the page opens is for screen readers: no ring. */
+.tp h1:focus {
+  outline: none;
+}
+.tp-all {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.tp-cta {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.tp-cta .tp-use {
+  display: flex;
+  width: 100%;
+  max-width: 528px;
+  height: auto;
+  min-height: 52px;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 1.4;
+}
+/* A toast never covers the button. */
+:root:has(.tp):not(:has(.editor)) {
+  --toast-bottom: calc(81px + env(safe-area-inset-bottom) + 8px);
+}
+
+/* Opening from a card: the picture grows (TemplatePage), everything else comes up 8 px as it fades in. The two bars are
+   solid from the first frame and only what is on them fades: nothing under the button ever shows through it. */
+.tp.enter .tp-rise {
+  animation: tp-rise var(--med) var(--ease-out) both;
+}
+.tp.enter .tp-back,
+.tp.enter .tp-use,
+.tp.enter .tp-more .grid > *,
+.tp.enter .tp-all {
+  animation: tp-fade var(--med) ease both;
+}
+@keyframes tp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.tp.enter .tp-slide:not(:first-child) {
+  animation: tp-fade var(--med) ease both;
+}
+@keyframes tp-fade {
+  from {
+    opacity: 0;
+  }
+}

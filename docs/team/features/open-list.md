@@ -53,3 +53,9 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - A video that fails hides the pictures already made, with their Share and Download (review point 2, ExportSheet.tsx ~497).
 - A double tap on "Save to phone" can land on "Change them" in the reminder: ignore its buttons for the first 400 ms (review point 3). `qa/anyway.mjs` clicks at once and must then wait; check android/ci too (save-tidy-handoff.md).
 - `qa/nativesave.mjs` has no case for "stopped after 2, then a video" in the app; its 4 "discard prompt" lines are old and need new words.
+
+## From the template page (30 Dec), can wait
+- At 360 px with 130 % text the "3–10 slides" pill runs under "New" on small cards (Home has the same, older).
+- A "new designs" notification tapped while the editor is open lands on Home at the old scroll place (older; seen on the dev server only).
+- Product carousel, slide 4: an empty white pill when Handle is empty (older; the design is frozen, so it needs a new id).
+- `qa/drafts-back.mjs`: "untouched" fails because opening a draft rewrites its `updated` time (older).

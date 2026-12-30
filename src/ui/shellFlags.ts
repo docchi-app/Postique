@@ -97,3 +97,31 @@ const creatorOn = readCreator();
 
 /** Is Creator R1 on? Every builder gates on this. */
 export const creatorR1 = (): boolean => creatorOn;
+
+/*
+ * Template page (docs/team/features/template-page.md, D-133): a card opens a page of its own before the editor. On.
+ * QA / dev override: localStorage['postique.dev.page'] = '0' gives the direct opening ('1' on), and on the dev server only so does
+ * VITE_TPL_PAGE=0 (the old checks); a built site cannot be switched off by it. Read once at start.
+ */
+const PAGE_DEFAULT = true;
+
+function readPage(): boolean {
+  try {
+    const v = localStorage.getItem('postique.dev.page');
+    if (v === '1') return true;
+    if (v === '0') return false;
+  } catch {
+    // Storage blocked (or no storage, in the node QA scripts).
+  }
+  try {
+    if (import.meta.env.DEV && import.meta.env.VITE_TPL_PAGE === '0') return false;
+  } catch {
+    // Not run by Vite (the node QA scripts).
+  }
+  return PAGE_DEFAULT;
+}
+
+const pageOn = readPage();
+
+/** Does a template card open the template's page? */
+export const templatePage = (): boolean => pageOn;

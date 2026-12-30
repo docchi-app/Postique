@@ -63,6 +63,8 @@ export async function launch({ dir, w = 390, h = 844, dpr = 1, lang = 'en', redu
       // storage blocked
     }
   }, lang);
+  // A built site has no VITE_TPL_PAGE: PAGE=0 sets the app's own switch, and cards open the editor directly.
+  if (process.env.PAGE === '0') await ctx.addInitScript(() => { try { localStorage.setItem('postique.dev.page', '0'); } catch { /* about:blank */ } });
   if (init) await ctx.addInitScript(init);
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   if (!ctx.pages().includes(page)) track(page);
@@ -89,6 +91,13 @@ export async function openCard(page, name = 0, side = 'personal') {
   const c = typeof name === 'number' ? page.locator('.grid .card').nth(name) : page.locator('.grid .card', { has: page.locator('.card-name', { hasText: name }) }).first();
   await c.scrollIntoViewIfNeeded();
   await c.click();
+  // With the template page on (D-133) the card opens it first; taps just after it appears are ignored.
+  const use = page.getByRole('button', { name: 'Use this template' });
+  await use.or(page.locator('.editor.v2')).first().waitFor();
+  if (await use.isVisible()) {
+    await page.waitForTimeout(450);
+    await use.click();
+  }
   await page.waitForSelector('.editor.v2 .a-sheet');
   await page.waitForTimeout(1200);
 }

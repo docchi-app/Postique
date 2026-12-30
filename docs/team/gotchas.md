@@ -39,3 +39,4 @@
 - `slidesOf` makes the end slides anew on every call: compare them by id, never by object.
 - `qa/drafts.mjs` runs only on a built site (`vite build` + `vite preview`); `qa/save-now.mjs`, `qa/first-save.mjs` and `qa/small-editor.mjs` only on the dev server (they import `/src/...`).
 - `qa/design-engine/words.mjs` needs `URL` with a slash at the end.
+- A tap on a template opens its page, not the editor (D-133). Checks that expect the editor run with `VITE_TPL_PAGE=0` on the dev server, or `PAGE=0` for `qa/drafts.mjs` and `qa/drafts-back.mjs` on a built site.
