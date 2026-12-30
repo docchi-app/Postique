@@ -55,6 +55,9 @@ editors=$(screens editor); saves=$(screens save)
 opened=0
 for pct in 45 55 40 60 35 50; do
   adb shell input tap $((W / 4)) $((H * pct / 100))
+  # The card opens the template's page (D-133): on to the editor with "Use this template". No button means the tap missed a card.
+  sleep 2
+  node "$(dirname "$0")/cdp.mjs" 9222 "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Use this template'); b?.click(); return !!b; })()" > /dev/null 2>&1 || true
   # The editor can be slow to appear on the emulator. Wait long enough that a late open is not tapped again (that would hit a photo slot).
   if wait_screen editor "$editors" 12; then opened=1; break; fi
 done
@@ -104,10 +107,11 @@ else
     echo "WARN: could not bring up the keyboard by tapping (screen geometry); keyboard back not checked"
   fi
   # Back from the editor: Home, app still in the foreground.
-  # Editor v2: back first steps the bottom sheet down (full -> half -> closed), then leaves, so allow up to 3 presses.
+  # Editor v2: back first steps the bottom sheet down (full -> half -> closed), then leaves
+  # to the template's page (D-133), and one more reaches Home: allow up to 4 presses.
   # The CI emulator is slow (a back press can take ten seconds to show), hence the long waits; never press again once Home showed.
   home_n=$(screens home); presses=0
-  while [ $presses -lt 3 ]; do
+  while [ $presses -lt 4 ]; do
     presses=$((presses + 1)); adb shell input keyevent KEYCODE_BACK
     if wait_screen home "$home_n" 15; then break; fi
   done
