@@ -250,6 +250,17 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     }
   };
 
+  /** Puts `made` on the post it was worked out for (`untouched`), at once, so that it is known whether it did: false, and the press says it did not work. */
+  const apply = (at: Draft, made: (x: Draft) => Draft) => {
+    let applied = false;
+    flushSync(() => set((x) => {
+      const to = untouched(at, x, made(x));
+      applied = to !== x;
+      return to;
+    }));
+    return applied;
+  };
+
   const arrange = () => again === 'on' && run('again', async (at, ok, no) => {
     const ph = photosOf(at);
     const cur = nowOf(at, ph);
@@ -273,14 +284,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     // Rows 1 and 2 stay. Faces still not checked stay so (row 3, or `late`), and what did not fit is counted anew beside them.
     const line = lineAgain({ first, own: mem.line as Line | undefined, before: at.line as Line | undefined, order, unused });
     const next = got === 'first' ? { ...mem, k: 1, shown: [order] } : { ...mem, k: got.k, shown: [...mem.shown, order] };
-    let applied = false;
-    // At once, so it is known whether the change was made: after one that was not, "Undo" would take back the person's edit.
-    flushSync(() => set((x) => {
-      const made = untouched(at, x, replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next }));
-      applied = made !== x;
-      return made;
-    }));
-    if (!applied) return;
+    // "Photos moved around" only if they were: its Undo would otherwise take back the person's edit.
+    if (!apply(at, (x) => replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next }))) return no();
     if (first) told.first(); else told.moved();
   });
 
@@ -373,7 +378,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!ok() || !c || c.order.length !== countedSpots(at) || job.took.late) return no();
     dropRing(ring.current);
     ring.current = null;
-    set((x) => untouched(at, x, replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined })));
+    if (!apply(at, (x) => replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined }))) no();
   });
 
   return { on, busy, again, another, checkable, arrange, other, check };

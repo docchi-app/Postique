@@ -2,7 +2,7 @@
 /*
  * The photo faults of the second first-time check (features/first-time-2-photos.md), in the app with real photos.
  * URL=<dev server> node qa/first-time-2-photos.mjs    (npx vite: it reads the engine's modules)
- * Three browsers side by side, each with drafts of its own.
+ * Three browsers side by side, each with drafts of its own, then one alone for what a loaded machine would upset.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -220,14 +220,14 @@ async function theHook({ page }) {
     const place = (x) => ({ ...x, raw: [x.spare[0].img, ...x.raw.slice(1)], spare: [{ img: x.raw[0], crop: 'auto' }, ...x.spare.slice(1)], held: [0], line: undefined });
     const pressed = {};
     for (const button of ['check', 'arrange']) {
-      let api, post, hand = null, told = 0;
+      let api, post, hand = null, told = 0, failed = 0;
       const none = () => {};
       const say = () => told++;
       function Host() {
         const [d, setD] = React.useState(() => openChoice(opened, first));
         post = d;
         const set = (fn) => { if (hand) { setD(hand); hand = null; } setD(fn); };
-        api = useAgain(d, set, () => null, { moved: say, first: say, design: none, copied: none, failed: none, full: none });
+        api = useAgain(d, set, () => null, { moved: say, first: say, design: none, copied: none, failed: () => failed++, full: none });
         return null;
       }
       const root = createRoot(document.body.appendChild(document.createElement('div')));
@@ -237,7 +237,7 @@ async function theHook({ page }) {
       hand = place;
       await press();
       const there = new Set([...post.raw.map((i) => i?.src), ...post.spare.map((x) => x.img.src)]);
-      pressed[button] = { pick: post.pick.length, there: post.pick.filter((f) => there.has(f)).length, held: String(post.held), landed: !hand, told };
+      pressed[button] = { pick: post.pick.length, there: post.pick.filter((f) => there.has(f)).length, held: String(post.held), landed: !hand, told, failed, busy: api.busy };
       // A press whose change is made still says so.
       if (button === 'arrange') (await press(), (pressed[button].then = told));
       root.unmount();
@@ -249,15 +249,20 @@ async function theHook({ page }) {
   check('and goes with a filter, a colour, an added slide and a removed one', !came.filter && !came.colour && !came.added && !came.removed, JSON.stringify(came));
   for (const [button, p] of Object.entries(pressed)) check(`${button === 'check' ? 'Check again' : 'Arrange again'}: a photo placed by hand in that moment stays, and none is lost`, p.landed && p.there === p.pick && p.held === '0', JSON.stringify(p));
   check('Arrange again says photos moved only when they did', pressed.arrange.told === 0 && pressed.arrange.then === 1, JSON.stringify(pressed.arrange));
+  check('and each of the two says it did not work, and is ready again', Object.values(pressed).every((p) => p.failed === 1 && !p.busy), JSON.stringify(pressed));
 }
 
 const errors = [];
-await Promise.all([[darkPhoto, theHook], [typedWords, undoneFurtherBack], [closedAndReopened, changedThenReopened]].map(async (parts) => {
+/** One browser for these parts, one after the other. */
+const run = async (parts) => {
   const at = await open();
   for (const part of parts) await part(at).catch((e) => check(`${part.name}: ran to the end`, false, String(e).slice(0, 300)));
   errors.push(...at.errors);
   await at.close();
-}));
+};
+await Promise.all([[darkPhoto], [typedWords, undoneFurtherBack], [closedAndReopened, changedThenReopened]].map(run));
+// By itself: beside other browsers the faces of some photos can come too late, and then the app rightly turns the press down.
+await run([theHook]);
 check('no page errors', !errors.length, errors.join(' | '));
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${st.n - st.bad}/${st.n} passed (${URL_})`);
