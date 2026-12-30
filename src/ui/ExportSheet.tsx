@@ -48,6 +48,9 @@ type Kind = 'video' | 'image';
 export type ExportMode = 'save' | 'share';
 const isVideo = (o: Exported) => o.type.startsWith('video');
 
+/** Where a toast goes while the sheet is open: at the top, over none of its buttons. */
+const AT_TOP = { top: 'calc(12px + env(safe-area-inset-top))' };
+
 /** A label, a percentage and a bar, for making the files and for saving them. */
 function Progress({ label, value }: { label: string; value: number }) {
   return (
@@ -149,6 +152,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   const wrote = (files: Exported[]) => setPending((p) => p.filter((o) => !files.includes(o)));
   /** Today's words for a save (shown with Try again) or a share that did not work. */
   const [failed, setFailed] = useState<string | null>(null);
+  /** A video that failed with an earlier result on the sheet: the result stays, with the line about the failure. */
+  const [videoFailed, setVideoFailed] = useState(false);
   /** The Share button, which stands in one row with "Try again". */
   const shareEl = useRef<HTMLButtonElement>(null);
   /** A save or share is running: a second tap does nothing (the state behind the buttons is a render late). */
@@ -167,8 +172,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   const saving = useWait(!!busy, busyFailed, SHUT_MS);
   // On a short phone the buttons, and the line that says why, can be below the fold: a failure brings them into view, once the loader is gone.
   useEffect(() => {
-    if (failed && !saving.shown) shareEl.current?.scrollIntoView({ block: 'nearest' });
-  }, [failed, saving.shown]);
+    if ((failed || videoFailed) && !saving.shown && state === 'ready') shareEl.current?.scrollIntoView({ block: 'nearest' });
+  }, [failed, videoFailed, saving.shown, making.shown, state]);
   /** The file is ready but the loader has not had its 0.3 s yet. */
   const held = state === 'ready' && making.shown;
   const urls = useMemo(() => outs.map((o) => URL.createObjectURL(o.blob)), [outs]);
@@ -254,6 +259,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     let n = 0;
     setCancelling(false);
     setFailed(null);
+    setVideoFailed(false);
     setBusyFailed(false);
     setBusy({ kind: 'save', p: 0 });
     let r: Awaited<ReturnType<typeof downloadAll>>;
@@ -278,7 +284,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       // The gallery is written from the last file backwards (slide 1 gets the newest time); downloads go from the first.
       wrote(isNative ? files.slice(files.length - n) : files.slice(0, n));
       // These words are nowhere on the sheet, so they stay a toast, at the top where no button is.
-      if (n) toast(s.someSaved(n), 4000, { top: 'calc(12px + env(safe-area-inset-top))' });
+      if (n) toast(s.someSaved(n), 4000, AT_TOP);
       return;
     }
     if (r !== 'saved') {
@@ -333,12 +339,12 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       // Cancel pressed while the last bit of the video was being finished: it is still a cancel, no copy is saved.
       if (ac.signal.aborted) throw new CancelledError();
       const r = await downloadAll([{ ...o, name: o.name.replace(/(\.\w+)$/, '-silent$1') }], (p) => setSilent(0.85 + 0.15 * p));
-      if (r === 'saved' || !ac.signal.aborted) toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed);
+      if (r === 'saved' || !ac.signal.aborted) toast(r === 'saved' ? mus.silentDone : r === 'denied' ? s.saveDenied : s.saveFailed, 4000, AT_TOP);
     } catch (e) {
       // Cancelled by the person: nothing to say, also when something else failed after Cancel.
       if (!(ac.signal.aborted || e instanceof CancelledError)) {
         console.error(e);
-        toast(e instanceof PhotoGone ? s.photoGone(e.file) : s.saveFailed);
+        toast(e instanceof PhotoGone ? s.photoGone(e.file) : s.saveFailed, 4000, AT_TOP);
       }
     } finally {
       abort.current = null;
@@ -352,6 +358,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     working.current = true;
     const track = (p: number) => isNative && setBusy({ kind: 'share', p });
     setFailed(null);
+    setVideoFailed(false);
     setBusyFailed(false);
     track(0);
     let r: Awaited<ReturnType<typeof shareOrDownload>>;
@@ -379,10 +386,16 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   // A variable-slide post (or a template with more than 10 photo slots) can hold many photos: they are decoded a little smaller (see exportSideMany).
   const sideOf = d.seq || d.tpl.slots > 10 ? exportSideMany : exportSide;
 
+  /** Counts the Cancels: one pressed while `start` is still asking about the song stops it too. */
+  const cancels = useRef(0);
+
   /** An own track that is not on the phone and no internet asks first; everything else goes straight to making the file. */
   async function start(kind: Kind) {
     setJob(kind);
-    if (kind === 'video' && wantMusic && mctx.m!.src === 'own' && !noMusicOnce && !(await isCached(mctx.m!.id).catch(() => false)) && navigator.onLine === false) {
+    const at = cancels.current;
+    const ask = kind === 'video' && wantMusic && mctx.m!.src === 'own' && !noMusicOnce && !(await isCached(mctx.m!.id).catch(() => false)) && navigator.onLine === false;
+    if (cancels.current !== at) return;
+    if (ask) {
       setState('idle');
       return setAskNet(true);
     }
@@ -402,6 +415,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   }, [noPhotos, songComing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function cancel() {
+    cancels.current++;
     setCancelling(true);
     if (abort.current) return abort.current.abort();
     // Still waiting for the song.
@@ -420,6 +434,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
     setCancelling(false);
     setGone(null);
     setFailed(null);
+    setVideoFailed(false);
     void cleanOldExports();
     const ac = new AbortController();
     abort.current = ac;
@@ -502,7 +517,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       else {
         console.error(e);
         if (e instanceof PhotoGone) setGone(e.file);
-        setState('error');
+        setState(outs.length ? 'ready' : 'error');
+        setVideoFailed(outs.length > 0);
       }
     } finally {
       // A save that has started by now has its own controller.
@@ -526,6 +542,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   // A design with its own pages leaves the empty ones out and fills any other empty spot with a photo again (savedDraft).
   const spotsOut = d.raw.length - sv.raw.length;
   const pagesOut = d.seq && sv.seq ? d.seq.length - sv.seq.length : 0;
+
+  const makeError = gone === null ? s.error : s.photoGone(gone);
 
   const label = job === 'video' ? (swipe ? s.makingSwipe : s.making) : puzzle ? s.makingTiles : carousel && pages > 1 ? s.makingSlides : s.makingImg;
 
@@ -590,8 +608,9 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
         <div className="grabber" />
         <div className="sheet-head">
           <h2 aria-live="polite">{state !== 'ready' || held ? s.exportTitle : didSave ? (isNative ? s.savedToGallery : s.downloaded) : s.ready}</h2>
+          {/* While the files are being written, ✕ is that moment's Cancel. */}
           {state !== 'making' && !held && (
-            <button className="ghost" onClick={close} aria-label={s.close}>
+            <button className="ghost" onClick={() => (busy?.kind !== 'save' ? close() : !cancelling && cancel())} aria-label={s.close}>
               ✕
             </button>
           )}
@@ -617,7 +636,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
             /* Only after Cancel, a failure, or the question about an own song: one button to start again. */
             <>
               {notes}
-              {state === 'error' && <p className="warn">{gone === null ? s.error : s.photoGone(gone)}</p>}
+              {state === 'error' && <p className="warn">{makeError}</p>}
               {askNet ? (
                 <div className="mu-banner" role="alertdialog" aria-label={mus.needNet(mctx.song?.title ?? '')}>
                   <span>{mus.needNet(mctx.song?.title ?? '')}</span>
@@ -689,6 +708,11 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
                 <>
                   {outs.some(isVideo) && fmt?.ext === 'webm' && <p className="warn">{s.webmNote}</p>}
                   {notes}
+                  {videoFailed && (
+                    <p className="warn" role="alert">
+                      {makeError}
+                    </p>
+                  )}
                   {failed && (
                     <p className="warn" role="alert">
                       {failed}

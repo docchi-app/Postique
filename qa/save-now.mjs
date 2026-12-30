@@ -5,6 +5,9 @@
  *   W=360|412 (screen width)   SHOTS=1 (390x844 pictures into qa/shots/save-now/)
  */
 import './shell-on.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { anyway } from './anyway.mjs';
 import { addPhotos, launch, makeChecker, openCard } from './drafts-lib.mjs';
 
@@ -231,6 +234,24 @@ parts.cancel = () =>
     check('cancel while saving: Download writes only the rest', (await files(page)).length === slides, `${(await files(page)).length} of ${slides}`);
   });
 
+// ✕ while the files are being written is that moment's Cancel.
+parts.xcancel = () =>
+  withApp(async (page) => {
+    await toPreview(page, 'carousel', 4);
+    await tap(page, saveBtn(page));
+    await page.waitForFunction(() => __qa.files.length === 1, null, { timeout: 120000 });
+    await page.locator('.sheet-head').getByRole('button', { name: 'Close' }).click();
+    await page.locator('.sheet-body .done').waitFor();
+    await page.waitForTimeout(1500);
+    const n = (await files(page)).length;
+    const slides = await page.locator('.sheet .result img').count();
+    check('✕ while saving: nothing more is written', n >= 1 && n < slides, `${n} of ${slides}`);
+    check('✕ while saving: the sheet stays', (await page.locator('.sheet').count()) === 1 && (await page.locator('.sheet h2').innerText()) === 'Ready');
+    check('✕ while saving: says how many', (await page.locator('body').innerText()).includes(n === 1 ? '1 file was already saved' : `${n} files were already saved`));
+    await page.locator('.sheet-head').getByRole('button', { name: 'Close' }).click();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+  });
+
 parts.share = () =>
   withApp(async (page) => {
     await toPreview(page, 'carousel', 3);
@@ -325,6 +346,103 @@ parts.reel = () =>
     await shot(page, 'reel');
   });
 
+// Cancel while the sheet is still asking whether the Postique song is on the phone: no video is made. The test holds that question's answer.
+parts.reelwait = () =>
+  withApp(async (page) => {
+    let held = false;
+    await page.route('**/src/ui/ExportSheet.tsx*', async (route) => {
+      const res = await route.fetch();
+      const code = await res.text();
+      const body = code.replace('isCached(mctx.m.id)', 'window.__qa.ask().then(() => isCached(mctx.m.id))');
+      held = body !== code;
+      await route.fulfill({ response: res, body });
+    });
+    await page.reload();
+    await page.waitForSelector('.grid .card');
+    check('reel, held: the question is wrapped in the test gate', held);
+    await openCard(page, 'Flash-cut');
+    await addPhotos(page, 5);
+    await page.locator('.v2-bar .v2-tool', { hasText: /Music/ }).click();
+    await page.locator('.mu-tile').first().click();
+    await page.locator('.mu-track').waitFor({ timeout: 20000 });
+    await page.waitForTimeout(1500);
+    await page.locator('.v2-top .v2-preview').click();
+    await page.locator('.pv-actions').waitFor();
+    await page.evaluate(() => {
+      const gate = new Promise((r) => (__qa.answer = r));
+      __qa.ask = () => ((__qa.asked = true), gate);
+    });
+    await saveBtn(page).click();
+    await anyway(page);
+    await page.waitForFunction(() => __qa.asked, null, { timeout: 20000 });
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    const idle = page.locator('.sheet').getByRole('button', { name: 'Save to phone', exact: true });
+    await idle.waitFor();
+    await page.evaluate(() => __qa.answer());
+    await page.waitForTimeout(500);
+    check('reel, held: cancel while asking: no making view', !(await page.locator('.sheet .bl-mk').count()) && (await idle.isVisible()));
+    // Long enough for a video that was made after all to be saved.
+    await page.locator('.sheet .bl-mk').first().waitFor({ state: 'detached', timeout: 120000 });
+    await page.waitForTimeout(3000);
+    check('reel, held: cancel while asking: nothing saved', !(await files(page)).length, (await files(page)).join(', '));
+    // If the video was made after all, its result is here and this button is not.
+    if (await idle.count()) await idle.click();
+    await saved(page);
+    const f = await files(page);
+    check('reel, held: the button then saves one video', f.length === 1 && videos(f) === 1, f.join(', '));
+  });
+
+/** A 20 s song of the person's own: clicks at 120 bpm (a much shorter one is refused). */
+function ownSong() {
+  const sr = 22050;
+  const len = sr * 20;
+  const b = Buffer.alloc(44 + len * 2);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + len * 2, 4);
+  b.write('WAVEfmt ', 8);
+  [16, 1 | (1 << 16), sr, sr * 2, 2 | (16 << 16)].forEach((v, i) => b.writeUInt32LE(v >>> 0, 16 + i * 4));
+  b.write('data', 36);
+  b.writeUInt32LE(len * 2, 40);
+  for (let i = 0; i < len; i++) b.writeInt16LE(Math.round(Math.sin((i / sr) * 2 * Math.PI * 180) * Math.exp(-((i / sr) % 0.5) * 30) * 20000), 44 + i * 2);
+  const file = path.join(os.tmpdir(), 'save-now-song.wav');
+  fs.writeFileSync(file, b);
+  return file;
+}
+
+// A Reel with the person's own song: the silent copy's messages, done and failed, sit at the top, over none of the sheet's buttons.
+parts.silent = () =>
+  withApp(async (page) => {
+    await openCard(page, 'Flash-cut');
+    await addPhotos(page, 5);
+    await page.locator('.v2-bar .v2-tool', { hasText: /Music/ }).click();
+    await page.locator('.mu-add:visible, .mu-row .mu-btn:visible').first().click();
+    await page.getByRole('tab', { name: /My songs/ }).click();
+    await page.locator('input[type=file][accept*="audio"]').setInputFiles(ownSong());
+    await page.locator('button[aria-label*="save-now-song"]:visible').first().click({ timeout: 30000 });
+    await page.locator('.ms-use:visible').first().click();
+    await page.waitForTimeout(1500);
+    await page.locator('.v2-top .v2-preview').click();
+    await page.locator('.pv-actions').waitFor();
+    await tap(page, saveBtn(page));
+    await saved(page);
+    const copy = page.locator('.silent-copy button');
+    for (const [how, words] of [['saved', 'Silent copy saved'], ['not saved', "Couldn't save"], ['not made', "Couldn't save"]]) {
+      if (how === 'not saved') await page.evaluate(() => (__qa.failAt = __qa.files.length));
+      if (how === 'not made') await page.evaluate(() => (__qa.decode = async () => ((__qa.broken = true), Promise.reject(new Error('qa')))));
+      const before = (await files(page)).length;
+      await copy.click();
+      const msg = page.locator('body > [role=status]').filter({ hasText: words });
+      await msg.waitFor({ timeout: 120000 });
+      await copy.waitFor();
+      check(`silent copy ${how}: ${how === 'saved' ? 'one file more' : 'no file'}`, (await files(page)).length === before + (how === 'saved' ? 1 : 0));
+      const at = await msg.boundingBox();
+      const over = await page.locator('.sheet button').evaluateAll((l, a) => l.filter((b) => { const r = b.getBoundingClientRect(); return r.top < a.y + a.height && r.bottom > a.y && r.left < a.x + a.width && r.right > a.x; }).map((b) => b.innerText), at);
+      check(`silent copy ${how}: the message is at the top`, at.y < 40 && !over.length, `top ${Math.round(at.y)}, over: ${over.join(', ') || 'nothing'}`);
+      // Gone before the next run.
+      await msg.evaluate((e) => (e.textContent = ''));
+    }
+  });
+
 // A carousel of one slide (a one-picture post in the carousel shape): the words are about one picture.
 parts.oneslide = () =>
   withApp(async (page) => {
@@ -412,6 +530,58 @@ parts.rest = async () => {
       check(`rest, ${how}: every picture downloaded exactly once`, pictures(f) === total && new Set(f).size === f.length && videos(f) === (video ? 1 : 0), `${total} pictures; got ${f.join(', ')}`);
       check(`rest, ${how}: then it says Downloaded`, (await page.locator('.sheet h2').innerText()) === 'Downloaded');
     });
+};
+
+// A video that fails leaves the pictures already made, with Share and Download, and can be tried again.
+parts.videofail = async () => {
+  // The third run: a small phone with the browser's bars, where the line starts below the fold.
+  for (const [how, opts] of [['all saved'], ['cancelled after 2'], ['cancelled after 1, 360x560', { w: 360, h: 560 }]])
+    await withApp(async (page) => {
+      await toPreview(page, 'carousel', 4);
+      await tap(page, saveBtn(page));
+      if (how !== 'all saved') {
+        await page.waitForFunction((k) => __qa.files.length === k, opts ? 1 : 2, { timeout: 120000 });
+        await page.getByRole('button', { name: 'Cancel' }).click();
+      }
+      await saved(page);
+      const n = await page.locator('.sheet .result img').count();
+      const title = await page.locator('.sheet h2').innerText();
+      // On the short screen it fails late, with the loader up (it comes after 0.4 s): the line must still be brought into view.
+      await page.evaluate((ms) => (__qa.decode = async () => {
+        __qa.broken = true;
+        if (ms) await new Promise((r) => setTimeout(r, ms));
+        throw new Error('qa');
+      }), opts ? 550 : 0);
+      await page.getByRole('button', { name: 'Make a video too' }).click();
+      await page.locator('.sheet-body .warn').waitFor({ timeout: 60000 });
+      await page.waitForTimeout(1000);
+      const warn = await page.locator('.sheet-body .warn').innerText();
+      check(`video fails, ${how}: the pictures stay`, (await page.locator('.sheet .result img').count()) === n && n > 1, `${await page.locator('.sheet .result img').count()} of ${n}`);
+      check(`video fails, ${how}: with their Share`, await page.locator('.sheet').getByRole('button', { name: 'Share', exact: true }).isVisible());
+      const dl = await page.locator('.sheet').getByRole('button', { name: 'Download' }).count();
+      check(`video fails, ${how}: ${how === 'all saved' ? 'nothing left to download' : 'with Download for the rest'}`, dl === (how === 'all saved' ? 0 : 1), `${dl}`);
+      check(`video fails, ${how}: the line says it, the title is as before`, warn === 'Something went wrong. Try again.' && (await page.locator('.sheet h2').innerText()) === title, `"${warn}"`);
+      const seen = await page.locator('.sheet-body .warn').evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight + 1;
+      });
+      check(`video fails, ${how}: the line is in view`, seen);
+      if (opts)
+        for (const name of ['Share', 'Download']) {
+          // Reachable without a scroll of the person's own: on the screen, and nothing lies over it.
+          const b = page.locator('.sheet').getByRole('button', { name, exact: name === 'Share' });
+          const reach = await b.evaluate((e) => {
+            const r = e.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= innerHeight + 1 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          });
+          check(`video fails, ${how}: ${name} can be reached`, reach);
+        }
+      await page.evaluate(() => Object.assign(__qa, { decode: null, broken: false }));
+      await page.getByRole('button', { name: 'Make a video too' }).click();
+      await page.waitForFunction(() => __qa.files.some((f) => /\.(mp4|webm)$/.test(f.name)), null, { timeout: 180000 });
+      await saved(page);
+      check(`video fails, ${how}: tried again, the video is made and the line is gone`, (await page.locator('.sheet .result video').count()) === 1 && (await page.locator('.sheet .result img').count()) === n && !(await page.locator('.sheet-body .warn').filter({ hasText: 'went wrong' }).count()));
+    }, opts);
 };
 
 const want = process.argv.slice(2);

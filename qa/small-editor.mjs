@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 /*
  * Small faults, round 2, part A (features/small-fixes-2.md A1 to A4), with real touch,
+ * `tray`: a tap on a photo's thumbnail also turns the carousel to the slide that photo is on.
  * `x`: the small ✕ on a thumbnail, and `panel`: the sheet's own panel, not the hidden copy that measures the half height
  * (no copy left behind; a tool starts at its first row; a pull on the body moves the sheet; the fade that says there is more),
  * and `height`: one post has one half height, new, on any tool, measured again, and after a cold start (also at 390; runs on a built site too).
  * and `endwords`: words on a carousel's end slide are selected by a tap, outlined, shown in the panel and typed into there.
- * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|undo|panel|height|endwords (all eight without a part)    W=360|390|412 (390: height only)
+ * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|tray|undo|panel|height|endwords (all nine without a part)    W=360|390|412 (390: height only)
  * The dev server is needed: the drafts are read through its modules.
  */
-import { launch, makeChecker, photos, tmpProfile, URL_ } from './drafts-lib.mjs';
+import { launch, makeChecker, openCard, photos, throughPage, tmpProfile, URL_ } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 
-const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'undo', 'panel', 'height', 'endwords'];
+const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'tray', 'undo', 'panel', 'height', 'endwords'];
 const { st, check } = makeChecker();
 const SIZES = [[360, 640], [390, 844], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
 const WORDS = 'Our own words';
@@ -57,6 +58,7 @@ async function height(w, h) {
     } else {
       await page.waitForSelector('.grid .card');
       await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first().click();
+      await throughPage(page);
     }
     await page.waitForSelector('.editor.v2 .a-sheet');
     await pause(2500);
@@ -166,6 +168,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     await page.goto(URL_);
     await page.waitForSelector('.grid .card');
     await page.locator('.grid .card', { hasText: 'Tips carousel' }).first().click();
+    await throughPage(page);
     await page.waitForSelector('.editor.v2 .h-add:visible');
     await pause(2500);
     await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(0, n));
@@ -414,6 +417,102 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     t('and the next Back lets it go', !(await picked()) && (await page.locator('.editor.v2').count()) === 1);
   }
 
+  if (part === 'tray') {
+    const thumbs = page.locator('.a-sheet .h-panel.hz .h-thumb:not(.spare)');
+    const ring = () => page.evaluate(() => !!document.querySelector('.pick-ring path')?.getAttribute('d'));
+    const picked = () => thumbs.evaluateAll((l) => l.findIndex((b) => b.classList.contains('on')));
+    const thumb = async (k) => (await tap(thumbs.nth(k)), await pause(900));
+    const letGo = async () => (await picked()) >= 0 && (await thumb(await picked()));
+    const card = async (name, n) => {
+      await page.goto(URL_);
+      await page.waitForSelector('.grid .card');
+      await openCard(page, name);
+      await pause(1500);
+      await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(0, n));
+      await pause(3000);
+    };
+    /** Each photo, tapped from the slide `from`: the strip goes where the outline on the picture can be seen, and the photo is picked. */
+    const each = async (what, n, from) => {
+      const at = [];
+      const bad = [];
+      for (let k = 0; k < n; k++) {
+        await letGo();
+        await goSlide(from);
+        await thumb(k);
+        at.push(await slide());
+        if ((await picked()) !== k || !(await ring())) bad.push(`photo ${k + 1}: slide ${at[k] + 1}, picked ${(await picked()) + 1}, outline ${await ring()}`);
+      }
+      t(`${what}: from slide ${from + 1}, every photo is picked and in view`, !bad.length, bad.slice(0, 3).join(' | '));
+      return at;
+    };
+
+    await start(8);
+    const count = await thumbs.count();
+    const at = await each('a post from photos', count, 0);
+    const off = at.findIndex((a) => a > 0);
+    t('some photos are on the first slide and some are not', at.includes(0) && off > 0, at.map((a) => a + 1).join(' '));
+    /** A photo that is not on the first slide. */
+    const far = off > 0 ? off : 1;
+    // Already on the photo's slide: the strip stays.
+    await letGo();
+    await goSlide(at[far]);
+    await thumb(far);
+    t('a photo on the slide in view moves nothing', (await slide()) === at[far] && (await picked()) === far, `slide ${(await slide()) + 1}`);
+    // Swap waiting for its second photo: the two change places where the person is.
+    await letGo();
+    await goSlide(0);
+    await thumb(at.indexOf(0));
+    await tap(page.locator('button.chip:visible', { hasText: 'Swap' }).first());
+    await thumb(far);
+    t('Swap’s second photo does not move the strip', !(await page.locator('.swap-ask').count()) && (await slide()) === 0 && (await picked()) === far, `slide ${(await slide()) + 1}, picked ${(await picked()) + 1}`);
+
+    // The grid of all photos (the sheet at full) does the same.
+    await letGo();
+    await goSlide(0);
+    await tap(page.getByRole('button', { name: 'All photos', exact: true }));
+    await pause(900);
+    await tap(page.locator('.a-sheet > .a-scroll .pg-btn:visible').nth(far));
+    await pause(900);
+    t('a tap in the grid of all photos turns the strip too', (await slide()) === at[far] && (await page.locator('.a-sheet > .a-scroll .pg-tile.on').count()) === 1, `slide ${(await slide()) + 1}, want ${at[far] + 1}`);
+
+    // A carousel of fixed pages.
+    await card('Three lights', 3);
+    const pages = await chips.count();
+    const on = await each('fixed pages', 3, pages - 1);
+    t('fixed pages: the photos are on different slides', new Set(on).size > 1, on.map((a) => a + 1).join(' '));
+    await letGo();
+    await goSlide(on[0]);
+    await thumb(0);
+    t('fixed pages: a photo on the slide in view moves nothing', (await slide()) === on[0] && (await picked()) === 0);
+
+    // A photo that is big over two slides, where it cannot be dragged, and small on a later one, where it can: the big one counts.
+    await card('2026 in twelve frames', 12);
+    await letGo();
+    await goSlide(2);
+    await thumb(4);
+    t('a photo big on the slide in view and small on a later one moves nothing', (await slide()) === 2 && (await picked()) === 4, `slide ${(await slide()) + 1}, picked ${(await picked()) + 1}`);
+    for (const from of [0, 5]) {
+      await letGo();
+      await goSlide(from);
+      await thumb(4);
+      t(`from slide ${from + 1}, its thumbnail goes to the big picture`, [2, 3].includes(await slide()) && (await picked()) === 4, `slide ${(await slide()) + 1}, picked ${(await picked()) + 1}`);
+    }
+
+    // The photo behind the whole post belongs to no one slide.
+    await card('Out all day', 4);
+    const back = page.locator('.a-sheet .h-panel.hz .h-thumb[aria-label="Background"]');
+    t('the post has a place behind all its slides', (await back.count()) === 1);
+    const chooser = page.waitForEvent('filechooser');
+    await tap(back);
+    await (await chooser).setFiles(photos[5]);
+    await pause(3000);
+    await letGo();
+    await goSlide(2);
+    await tap(back);
+    await pause(900);
+    t('the background photo moves nothing and is picked', (await slide()) === 2 && (await back.getAttribute('class')).includes(' on'), `slide ${(await slide()) + 1}`);
+  }
+
   if (part === 'undo') {
     await start(3);
     await leave();
@@ -477,6 +576,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
       await page.goto(URL_);
       await page.waitForSelector('.grid .card');
       await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: card }) }).first().click();
+      await throughPage(page);
       await page.waitForSelector('.editor.v2 .a-sheet');
       await pause(2500);
       const left = await page.locator('.a-ghost').count();
@@ -517,6 +617,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
       await page.goto(URL_);
       await page.waitForSelector('.grid .card');
       await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: 'Photo dump story' }) }).first().click();
+      await throughPage(page);
       await page.waitForSelector('.editor.v2 .a-sheet');
       await pause(2500);
     };
@@ -621,7 +722,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
       return { tail: tailOf(spec, {}).at(-1).fields.map((f) => f.key), head: spec.head.length };
     }, id);
     let bodies = 0;
-    for (const id of ['w5-album', 'd-two-days-udaipur', 'w0-tips']) {
+    for (const id of ['w5-album', 'd-two-days-udaipur-b', 'w0-tips']) {
       const lengths = [];
       // Tips holds one photo (its portrait): the two counts are for the carousels of photos.
       for (const n of id === 'w0-tips' ? [1] : [8, 20]) {
@@ -630,6 +731,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
         await page.goto(URL_);
         await page.waitForSelector('.grid .card');
         await page.locator(`.grid .card[data-tid="${id}"]`).first().click();
+        await throughPage(page);
         await page.waitForSelector('.editor.v2 .a-sheet');
         await pause(1500);
         await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(0, n));
