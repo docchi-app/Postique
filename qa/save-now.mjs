@@ -534,18 +534,24 @@ parts.rest = async () => {
 
 // A video that fails leaves the pictures already made, with Share and Download, and can be tried again.
 parts.videofail = async () => {
-  for (const how of ['all saved', 'cancelled after 2'])
+  // The third run: a small phone with the browser's bars, where the line starts below the fold.
+  for (const [how, opts] of [['all saved'], ['cancelled after 2'], ['cancelled after 1, 360x560', { w: 360, h: 560 }]])
     await withApp(async (page) => {
       await toPreview(page, 'carousel', 4);
       await tap(page, saveBtn(page));
       if (how !== 'all saved') {
-        await page.waitForFunction(() => __qa.files.length === 2, null, { timeout: 120000 });
+        await page.waitForFunction((k) => __qa.files.length === k, opts ? 1 : 2, { timeout: 120000 });
         await page.getByRole('button', { name: 'Cancel' }).click();
       }
       await saved(page);
       const n = await page.locator('.sheet .result img').count();
       const title = await page.locator('.sheet h2').innerText();
-      await page.evaluate(() => (__qa.decode = async () => ((__qa.broken = true), Promise.reject(new Error('qa')))));
+      // On the short screen it fails late, with the loader up (it comes after 0.4 s): the line must still be brought into view.
+      await page.evaluate((ms) => (__qa.decode = async () => {
+        __qa.broken = true;
+        if (ms) await new Promise((r) => setTimeout(r, ms));
+        throw new Error('qa');
+      }), opts ? 550 : 0);
       await page.getByRole('button', { name: 'Make a video too' }).click();
       await page.locator('.sheet-body .warn').waitFor({ timeout: 60000 });
       await page.waitForTimeout(1000);
@@ -560,12 +566,22 @@ parts.videofail = async () => {
         return r.top >= 0 && r.bottom <= innerHeight + 1;
       });
       check(`video fails, ${how}: the line is in view`, seen);
+      if (opts)
+        for (const name of ['Share', 'Download']) {
+          // Reachable without a scroll of the person's own: on the screen, and nothing lies over it.
+          const b = page.locator('.sheet').getByRole('button', { name, exact: name === 'Share' });
+          const reach = await b.evaluate((e) => {
+            const r = e.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= innerHeight + 1 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          });
+          check(`video fails, ${how}: ${name} can be reached`, reach);
+        }
       await page.evaluate(() => Object.assign(__qa, { decode: null, broken: false }));
       await page.getByRole('button', { name: 'Make a video too' }).click();
       await page.waitForFunction(() => __qa.files.some((f) => /\.(mp4|webm)$/.test(f.name)), null, { timeout: 180000 });
       await saved(page);
       check(`video fails, ${how}: tried again, the video is made and the line is gone`, (await page.locator('.sheet .result video').count()) === 1 && (await page.locator('.sheet .result img').count()) === n && !(await page.locator('.sheet-body .warn').filter({ hasText: 'went wrong' }).count()));
-    });
+    }, opts);
 };
 
 const want = process.argv.slice(2);

@@ -485,6 +485,19 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     await thumb(0);
     t('fixed pages: a photo on the slide in view moves nothing', (await slide()) === on[0] && (await picked()) === 0);
 
+    // A photo that is big over two slides, where it cannot be dragged, and small on a later one, where it can: the big one counts.
+    await card('2026 in twelve frames', 12);
+    await letGo();
+    await goSlide(2);
+    await thumb(4);
+    t('a photo big on the slide in view and small on a later one moves nothing', (await slide()) === 2 && (await picked()) === 4, `slide ${(await slide()) + 1}, picked ${(await picked()) + 1}`);
+    for (const from of [0, 5]) {
+      await letGo();
+      await goSlide(from);
+      await thumb(4);
+      t(`from slide ${from + 1}, its thumbnail goes to the big picture`, [2, 3].includes(await slide()) && (await picked()) === 4, `slide ${(await slide()) + 1}, picked ${(await picked()) + 1}`);
+    }
+
     // The photo behind the whole post belongs to no one slide.
     await card('Out all day', 4);
     const back = page.locator('.a-sheet .h-panel.hz .h-thumb[aria-label="Background"]');

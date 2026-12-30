@@ -15,7 +15,7 @@ export function photoSlides(input: RenderInput, slot: number, pages: number): nu
   const area = Array<number>(pages).fill(0);
   keepCovers(() => {
     renderFrame(cv, input, STILL_TIME);
-    for (const q of slotQuads(slot)) {
+    for (const q of slotQuads(slot, true)) {
       const xs = q.map((p) => p[0]);
       const ys = q.map((p) => p[1]);
       const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
