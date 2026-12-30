@@ -146,7 +146,15 @@ async function finishLast(db: IDBDatabase): Promise<void> {
           const l = readLast(id);
           looked.set(id, l?.rec.updated ?? 0);
           if (!l || l.rec.updated <= (goneAt().get(id) ?? 0) || !l.need.every((p) => has.has(p))) continue;
-          if (old ? old.updated >= l.rec.updated : !l.fresh || count >= MAX_DRAFTS) continue;
+          if (old ? old.updated >= l.rec.updated : !l.fresh) continue;
+          if (!old && count >= MAX_DRAFTS) {
+            // The page ended before room was made: the oldest "Saved ✓" draft gives way now, as it would have then. An unfinished one never does.
+            if (!l.waits || count > MAX_DRAFTS) continue;
+            const saved = ((await wrap(drafts.getAll())) as DraftRecord[]).filter((r) => r.status === 'saved').sort((a, b) => a.updated - b.updated)[0];
+            if (!saved) continue;
+            await removeIn(t, saved.id);
+            removed.push(saved.id);
+          }
           drafts.put(old?.snap ? { ...l.rec, snap: old.snap, bytes: l.rec.bytes + old.snap.size } : l.rec);
         }
       })().catch(() => {

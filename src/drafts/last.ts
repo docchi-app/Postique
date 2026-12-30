@@ -16,6 +16,8 @@ export type Last = {
   need: string[];
   /** This draft had never been in the database: when it is not there, it was not deleted, it is new. */
   fresh: boolean;
+  /** A new post that room was still being made for: with the list full, a "Saved ✓" draft gives way to it. */
+  waits?: true;
 };
 
 const KEY = 'pq.last.';

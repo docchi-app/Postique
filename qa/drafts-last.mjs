@@ -123,6 +123,57 @@ add('what may be put back', async (p, ok) => {
   ok('a draft whose photo is gone is not made', !d('nophoto') && !d('broken'));
   ok('nothing left behind', (await left(p)) === 0);
 });
+/** A template id the app can open: one draft is made and read back. */
+const aTemplate = async (p) => {
+  await openCard(p, 0);
+  await words(p);
+  await typeAndReload(p, 'x1', 1500);
+  return (await readDb(p)).drafts[0].tplId;
+};
+const ten = (tplId, saved) => Array.from({ length: 10 }, (_, i) => ({ id: 's' + i, tplId, status: i >= 10 - saved ? 'saved' : 'draft', photoIds: ['x'] })); // with a photo: the template does not just continue one of them
+const wipe = (p) => p.evaluate(() => new Promise((res) => {
+  const r = indexedDB.open('postique-drafts');
+  r.onsuccess = () => {
+    const t = r.result.transaction(['drafts', 'photos'], 'readwrite');
+    t.objectStore('drafts').clear();
+    t.objectStore('photos').clear();
+    t.oncomplete = () => (r.result.close(), res());
+  };
+}));
+add('list full with a Saved one: the first words of a new post, reload at once', async (p, ok) => {
+  const tplId = await aTemplate(p);
+  await wipe(p);
+  await seed(p, ten(tplId, 1));
+  await home(p);
+  await openCard(p, 0);
+  await words(p);
+  await typeAndReload(p, 'lastwords', 0);
+  const { drafts } = await readDb(p);
+  ok('the words are kept', drafts.some((d) => has(d, 'lastwords')), drafts.length);
+  ok('only the Saved one gave way', drafts.length === 10 && !drafts.some((d) => d.id === 's9'), drafts.map((d) => d.id).join());
+  ok('nothing left behind', (await left(p)) === 0);
+});
+add('list full: who may take a Saved one\'s place', async (p, ok) => {
+  const tplId = await aTemplate(p);
+  /** A note left for a post that was never stored, on a list of ten with `saved` of them "Saved ✓". */
+  const visit = async (saved, waits, need = []) => {
+    await wipe(p);
+    await seed(p, ten(tplId, saved));
+    await p.evaluate(([tplId, waits, need]) => localStorage.setItem('pq.last.new', JSON.stringify({ need, fresh: true, waits, rec: { id: 'new', v: 1, tplId, json: JSON.stringify({ v: 1, tpl: tplId, raw: [], filter: 'original', strength: 70, watermark: true }), updated: Date.now(), status: 'draft', bytes: 100, photoIds: need, have: 0, total: 1 } })), [tplId, waits, need]);
+    await home(p);
+    const ids = (await readDb(p)).drafts.map((d) => d.id);
+    return { n: ids.length, made: ids.includes('new'), gone: Array.from({ length: 10 }, (_, i) => 's' + i).filter((i) => !ids.includes(i)).join() };
+  };
+  let a = await visit(2, true);
+  // s9 is the older of the two ("updated" goes back with the number).
+  ok('a waiting post: the oldest Saved one only', a.made && a.n === 10 && a.gone === 's9', JSON.stringify(a));
+  a = await visit(0, true);
+  ok('no Saved one: nothing is removed', !a.made && a.n === 10 && !a.gone, JSON.stringify(a));
+  a = await visit(2, undefined);
+  ok('a copy, not waiting for room: nothing is removed', !a.made && a.n === 10 && !a.gone, JSON.stringify(a));
+  a = await visit(2, true, ['new.a']);
+  ok('a photo of it is missing: nothing is removed', !a.made && a.n === 10 && !a.gone, JSON.stringify(a));
+});
 add('two tabs: deleted in the other one', async (p, ok, ctx) => {
   await openCard(p, 0);
   await words(p);

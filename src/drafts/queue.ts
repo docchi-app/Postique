@@ -151,7 +151,7 @@ class Saver {
   }
   /** Leaves a post that is only just becoming a draft (it has an id, but room for it is still being looked for). */
   leaveNew(id: string, draft: Draft, ui: unknown) {
-    this.leave({ id, draft, ui, status: 'draft', at: this.now() });
+    this.leave({ id, draft, ui, status: 'draft', at: this.now() }, true);
   }
   /** What `leaveNew` left is not wanted, or everything up to `at` is in the database. */
   unleave(id: string, at = Infinity) {
@@ -161,12 +161,12 @@ class Saver {
     dropLast(id, mine);
   }
   /** One draft into localStorage, in this very tick. Not while a photo of it is still being copied: it would come back without it. */
-  private leave(j: Pick<Job, 'id' | 'draft' | 'ui' | 'status' | 'at' | 'onlyIfThere'>) {
+  private leave(j: Pick<Job, 'id' | 'draft' | 'ui' | 'status' | 'at' | 'onlyIfThere'>, waits?: true) {
     if (!db.isOpen() || this.left.get(j.id) === j.at) return;
     try {
       const files = filesOf(j.draft);
       if (!files.every((f) => photoIdOf(f) && isStored(f))) return;
-      if (putLast({ rec: this.record(j, files), need: files.map((f) => photoIdOf(f)!), fresh: !j.onlyIfThere && !db.wasStored(j.id) })) this.left.set(j.id, j.at);
+      if (putLast({ rec: this.record(j, files), need: files.map((f) => photoIdOf(f)!), fresh: !j.onlyIfThere && !db.wasStored(j.id), waits })) this.left.set(j.id, j.at);
     } catch {
       // The usual save is still under way.
     }
