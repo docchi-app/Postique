@@ -63,7 +63,7 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - A tap where Undo was after coming back from the background, when the line has gone, opens the card under it.
 
 ## From photos left out (30 Dec, features/left-out-review.md), can wait
-- "Faces in N photos were not checked" (row 3) still comes before "did not fit" (row 10). To turn it round, "Check again" needs another place (it hangs on row 3). First of these to do.
+- `qa/sheet-title.mjs` times out at line 56 (Remove after tapping a thumbnail, 320, English carousel). Same before this work.
 - "Only the first 20 photos are used." is not true when one of the 20 is left out (older).
 - Arrange again back to the first order after a spare was placed by hand: no line, though 1 photo is left out (older).
 - The shape check takes a `from` the design can never hold; "Check again" fails on a `from` design with fewer photos (no normal way there).
