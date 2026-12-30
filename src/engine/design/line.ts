@@ -47,14 +47,15 @@ function movedRow({ was, left, doubt }: LineIn): LineRow {
   return 9;
 }
 
-/** The first true row, or null: no line. */
+/** The first true row, in the order 1, 2, 3, 10, 4 to 9, 11, 12, or null: no line. */
 export function lineOf(v: LineIn): Line | null {
   const failed = v.lost.length + v.nulls;
   if (failed > 0) return { row: 1, n: failed };
   if (v.over > 0) return { row: 2, n: v.over };
   if (v.took.late > 0) return { row: 3, n: v.took.late };
-  if (!v.again && v.moved > 0) return { row: movedRow(v), n: v.moved };
+  // Before the moves: a photo that is not in the post matters more than one that changed its place.
   if (v.unused.length > 0) return { row: 10, n: v.unused.length };
+  if (!v.again && v.moved > 0) return { row: movedRow(v), n: v.moved };
   const times = new Map<number, number>();
   for (const p of v.order) times.set(p, (times.get(p) ?? 0) + 1);
   const repeated = [...times.values()].filter((t) => t > 1).length;

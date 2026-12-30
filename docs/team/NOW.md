@@ -2,6 +2,7 @@
 Updated 2026-12-30 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Everything older: archive/now-2026-12-30.md (full copy of this file before the trim).
 
 ## Live on main
+Photos left out (30 Dec): the line under a post says photos did not fit before it says photos moved; the chooser never drops over 2 photos more than needed; a design may say `from: N`. features/left-out.md, left-out-review.md.
 Small faults round 3 (30 Dec): after Undo on Home its place takes no tap for 400 ms, so a second tap can't open the card under it; a tap in the space between the words of a widely spaced title picks the title. Left out after review: tidying a double draft at app start (features/open-list.md).
 Before it, Save sheet small fixes, cc10f830 (30 Dec): a failed video keeps the pictures, a double tap on Save can't press the reminder, ✕ and Cancel work while files are made, a tap on a photo's thumbnail shows its slide. On the live site the double tap (390) and the thumbnail (360) were tried; the failed video and ✕ only on the dev server. features/sheet-small-handoff.md.
 Before it:
@@ -13,8 +14,7 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 
 ## Running now
 - Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
-- Two carousels for 17 to 20 photos ("the good days"/One then many, "all of it"): Review DA said NOT ready (30 Dec, features/big-sets-review.md on feat/big-sets-round6): photos can be left out, heads cut. Repair runs: layout = session_01DKV8rkAgyBDLtMWUZ54mmP on feat/big-sets-round6 (plan features/big-sets-round6.md). Then `from: 17`, measure again, new pictures, WAIT for the owner's yes, switch on. Both stay in `WAITING`. Older big-sets branches: do not merge.
-- Photos left out (also a live fault: the line says "moved" when photos were left out): session_01DKV8rhL3h53jrqbtN4tFpm on fix/left-out (plan features/left-out.md there). Then review, merge.
+- Two carousels for 18 to 20 photos ("the good days"/One then many, "all of it"): repaired, joined and measured on feat/big-sets-round7 d68d969 (`from: 18`; 18 photos: none left out). New pictures sent 30 Dec, WAIT for the owner's yes. Then the switch-on list (big-sets-review.md, photo-singles-handoff.md; the comment in designs/index.ts says 17). Both stay in `WAITING`. Older big-sets branches: do not merge.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)

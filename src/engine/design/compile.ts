@@ -242,5 +242,5 @@ export function compileDesign(d: Design): Template {
   const other = plainDesign(d);
   let plainTpl: Template | undefined;
   const plain = other ? () => (plainTpl ??= asPlain(compileDesign(other))) : undefined;
-  return { ...t, design: { about: d.about, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => Promise.all([ownReady(words), Object.values(text).some(isDevanagari) ? hindiReady(words) : undefined]) };
+  return { ...t, design: { about: d.about, from: d.from, paper: d.paper, needs, ...(plain ? { plain } : {}) }, ready: (text) => Promise.all([ownReady(words), Object.values(text).some(isDevanagari) ? hindiReady(words) : undefined]) };
 }

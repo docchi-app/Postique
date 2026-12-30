@@ -7,7 +7,9 @@ const server = await createServer({ root: fileURLToPath(new URL('../../', import
 after(() => server.close());
 const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
 const { LOOK, pageSets, pickPages } = await server.ssrLoadModule('/src/engine/design/pages.ts');
-const { forAny } = await server.ssrLoadModule('/src/engine/design/rank.ts');
+const { forAny, rankOne, seqFor } = await server.ssrLoadModule('/src/engine/design/rank.ts');
+const { compileDesign } = await server.ssrLoadModule('/src/engine/design/compile.ts');
+const { validateDesign } = await server.ssrLoadModule('/src/engine/design/validate.ts');
 const { DESIGNS, OFFERED, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
 const { defaultSeq } = await server.ssrLoadModule('/src/engine/seq.ts');
 const LIST = forAny(OFFERED);
@@ -87,6 +89,43 @@ test('P6: a photo for every spot: no page goes', () => {
     // A single post is only for as many photos as it shows.
     for (let m = n; m <= (t.seq.max === 1 ? n : Math.min(20, 2 * n)); m++) assert.deepEqual(pageSets(t, m), [all], `${t.id} ${m}`);
   }
+});
+test('P7: a set that leaves out over 2 photos more than the fullest one never wins', () => {
+  // 19 spots: 10 on the cover and end, 1, 4, 1, 1 and 2 on the five pages. Tied together here as in a design with few sets.
+  const t = named('d-december-kept-b');
+  const tied = (...groups) => ({ ...t, design: { ...t.design, needs: Object.fromEntries(groups.flatMap((g) => g.map((i) => [i, g.filter((k) => k !== i)]))) } });
+  const spots = (one, seq) => spotsOf(one, seq).length;
+  const picks = (one, m, faultFrom, stay) => spots(one, pickPages(one, m, (seq) => ({ order: [], left: spots(one, seq) >= faultFrom ? [{ kind: 'cut', slots: [0] }] : [] }), stay).seq);
+  // 17 photos: with a face cut in every full set, the short one (11 spots, 6 photos left out) is still not taken.
+  const short = tied([1, 2, 3, 4]);
+  assert.deepEqual([...new Set(pageSets(short, 17).map((q) => spots(short, q)))], [18, 19, 11]);
+  for (const stay of [false, true]) assert.ok(picks(short, 17, 18, stay) >= 18, `${stay}`);
+  // 18 photos: 2 more left out than by the fullest set may win, 5 may not.
+  const two = tied([0, 4], [1, 2, 3]);
+  assert.deepEqual(pageSets(two, 18).map((q) => spots(two, q)), [19, 16, 13]);
+  for (const stay of [false, true]) {
+    assert.equal(picks(two, 18, 17, stay), 16);
+    assert.ok(picks(two, 18, 16, stay) >= 16);
+  }
+});
+test('P8: a design that says from N is not offered for fewer photos', () => {
+  const d = LIVE.find((o) => o.id === 'd-december-kept-b');
+  for (const from of [1, 8, 20]) assert.deepEqual(validateDesign({ ...d, from }), [], `${from}`);
+  for (const from of [0, 21, 8.5, '8', null]) assert.match(validateDesign({ ...d, from }).join(' '), /"from"/, `${from}`);
+  const plain = compileDesign(d);
+  const late = compileDesign({ ...d, from: 8 });
+  assert.equal(late.design.from, 8);
+  const [t, was] = forAny([late, plain]);
+  assert.equal(t.design.from, 8, 'also with the plain words');
+  for (let m = 1; m <= 20; m++) {
+    if (m < 8) assert.equal(seqFor(t, m), null, `${m}`);
+    else assert.deepEqual(pageSets(t, m).map(nums), pageSets(was, m).map(nums), `${m}`);
+  }
+  const photos = Array.from({ length: 7 }, (_, i) => shot(i));
+  assert.ok(rankOne(was, photos));
+  assert.equal(rankOne(t, photos), null);
+  // The design itself, as Home opens it, has all its slides.
+  assert.deepEqual(nums(defaultSeq(t.seq)), nums(defaultSeq(was.seq)));
 });
 test('no set at all: december for few, a single post for another number', () => {
   for (const id of ['d-december-kept', 'd-december-kept-b']) assert.deepEqual(pageSets(named(id), 5), [], id);
