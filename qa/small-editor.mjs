@@ -6,13 +6,14 @@
  * (no copy left behind; a tool starts at its first row; a pull on the body moves the sheet; the fade that says there is more),
  * and `height`: one post has one half height, new, on any tool, measured again, and after a cold start (also at 390; runs on a built site too).
  * and `endwords`: words on a carousel's end slide are selected by a tap, outlined, shown in the panel and typed into there.
- * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|tray|undo|panel|height|endwords|gap (all ten without a part)    W=360|390|412 (390: height only)
+ * and `spare`: in the grid of all photos, a tap in the middle of a spare photo places it or says the post is full, and only the ✕ drops it.
+ * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|tray|undo|panel|height|endwords|gap|spare (all eleven without a part)    W=360|390|412 (390: height only)
  * The dev server is needed: the drafts are read through its modules.
  */
 import { launch, makeChecker, openCard, photos, throughPage, tmpProfile, URL_ } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 
-const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'tray', 'undo', 'panel', 'height', 'endwords', 'gap'];
+const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'tray', 'undo', 'panel', 'height', 'endwords', 'gap', 'spare'];
 const { st, check } = makeChecker();
 const SIZES = [[360, 640], [390, 844], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
 const WORDS = 'Our own words';
@@ -248,6 +249,58 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     // The black disc is 26 px, its centre 8 px in from the thumbnail's right and 8 px below its top.
     await at(spare.first(), 28, -28);
     t('a tap on the ✕ removes that spare', (await spare.count()) === 1 && (await placed.count()) === 1, await have());
+  }
+
+  /** The grid of all photos (the sheet at full): a spare photo's tile, its ✕, and a finger in the middle of it. */
+  if (part === 'spare') {
+    const grid = '.a-sheet > .a-scroll';
+    const spares = page.locator(`${grid} .pg-tile.spare`);
+    const mine = page.locator(`${grid} .pg-tile:not(.spare) .pg-btn`);
+    const filled = () => mine.evaluateAll((l) => l.filter((b) => !b.querySelector('.slot-tag')).length);
+    const have = async () => `${await filled()} placed, ${await spares.count()} spare`;
+    await tips(3);
+    await tap(page.getByRole('button', { name: 'All photos', exact: true }));
+    await pause(900);
+    const before = await have();
+    t('one photo is placed and two are spare', before === '1 placed, 2 spare', before);
+    const other = await mine.first().evaluate((b) => b.querySelector('.slot-img').getBoundingClientRect().width);
+    for (let i = 0; i < 2; i++) {
+      await spares.nth(i).scrollIntoViewIfNeeded();
+      /** Sizes, and the part of the screen that reaches the ✕, counted from the tile's top left corner. */
+      const a = await spares.nth(i).evaluate((tile) => {
+        const x = tile.querySelector('.pg-x');
+        const b = tile.getBoundingClientRect();
+        const img = tile.querySelector('.slot-img').getBoundingClientRect();
+        let [l, r, u, d] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (let dx = -20; dx < b.width + 30; dx++) for (let dy = -30; dy < b.height + 10; dy++)
+          if (document.elementFromPoint(b.left + dx + 0.5, b.top + dy + 0.5) === x) [l, r, u, d] = [Math.min(l, dx), Math.max(r, dx + 1), Math.min(u, dy), Math.max(d, dy + 1)];
+        return { tile: b.width, img: [img.width, img.height], l, r, u, d };
+      });
+      const size = `tile ${a.tile.toFixed(1)}, photo ${a.img.map((v) => v.toFixed(1)).join('x')}, ✕ x ${a.l} to ${a.r}, y ${a.u} to ${a.d}`;
+      t(`spare ${i + 1}: the photo fills its tile like the others`, a.img.every((v) => Math.abs(v - a.tile) < 1) && Math.abs(a.tile - other) < 1, size);
+      t(`spare ${i + 1}: the ✕ can be touched over 44 px or more each way`, a.r - a.l >= 44 && a.d - a.u >= 44, size);
+      t(`spare ${i + 1}: and that ends 6 px or more before the centre`, a.l - a.tile / 2 >= 6 && a.tile / 2 - a.d >= 6, size);
+    }
+    for (let i = 0; i < 2; i++) {
+      // A photo already lost would leave no second tile to tap.
+      if ((await spares.count()) <= i) break;
+      await tap(spares.nth(i));
+      t(`a tap in the middle of spare ${i + 1} removes nothing`, (await have()) === before, await have());
+      const said = await page.locator('body > [role=status]').allTextContents();
+      t(`spare ${i + 1}: and says the post is full`, said.some((s) => s.startsWith('Post is full')), said.join('|'));
+    }
+    await tap(spares.first().locator('.pg-x'));
+    t('a tap on the ✕ removes that spare', (await have()) === '1 placed, 1 spare', await have());
+    // With room in the post, the same tap in the middle places it.
+    await tap(mine.first());
+    await tap(page.locator('button:visible', { hasText: 'Remove' }).first());
+    await pause(900);
+    const freed = await have();
+    const n = await spares.count();
+    t('the placed photo is removed, so there is room', (await filled()) === 0 && n >= 1, freed);
+    if (n) await tap(spares.first());
+    await pause(900);
+    t('a tap in the middle of a spare now places it', (await filled()) === 1 && (await spares.count()) === n - 1, `${freed} to ${await have()}`);
   }
 
   if (part === 'tips') {

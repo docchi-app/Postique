@@ -1612,7 +1612,8 @@ html[lang='hi'] .seg-row.stack .seg button {
   line-height: 1;
   color: var(--text);
 }
-.spare {
+/* The half-height strip's spare thumbnail takes its look from this. Not the grid's tile (.pg-tile.spare): it shrank the photo under its ✕. */
+.spare:where(:not(.pg-tile)) {
   margin: 0 0 16px;
   padding: 12px;
   border-radius: 14px;

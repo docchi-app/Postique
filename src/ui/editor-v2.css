@@ -1300,11 +1300,14 @@ html[lang='hi'] .h-add svg {
 .pg-add.full {
   box-shadow: none;
 }
+/* Out over the corner: on the smallest tile the 44 px still end short of the centre, so a tap in the middle places the photo. Above the next tile,
+   which would otherwise take the part that reaches over the gap. */
 .pg-x {
   position: absolute;
   isolation: isolate;
-  top: -4px;
-  right: -4px;
+  z-index: 1;
+  top: -13px;
+  right: -13px;
   width: 44px;
   height: 44px;
   display: grid;
