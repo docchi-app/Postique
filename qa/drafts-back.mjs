@@ -8,7 +8,7 @@ import { addPhotos, home, launch, makeChecker, openCard, readDb } from './drafts
 import { anyway } from './anyway.mjs';
 
 const { st, check } = makeChecker();
-const L = await launch({ w: 390, h: 800 });
+const L = await launch({ w: +process.env.W || 390, h: 800 });
 const { page } = L;
 const pause = (ms = 500) => page.waitForTimeout(ms);
 const has = async (loc) => (await loc.count()) > 0;
@@ -184,6 +184,49 @@ await backHome(nativeBack);
 await pause(900);
 const recs = await records();
 check('exported post: kept as "Saved ✓", no dialog', (await homeUp()) && !(await dialogUp()) && recs.length === 1 && recs[0].status === 'saved', recs.map((r) => r.status).join());
+
+// 10. Undo on the line at the bottom: its place takes no tap for a moment, so a second tap does not open the card under it.
+await fresh();
+await openCard(page, 0);
+await edit();
+await page.locator('.v2-top .v2-back').click();
+await pause(1500);
+await offPage();
+const undo = page.locator('.undo-toast.show button');
+const remove = async () => {
+  await page.locator('.dr .dc .dc-m').first().click();
+  await page.locator('.dc-menu button').click();
+  await undo.waitFor();
+  await pause(400); // the line has slid into place
+  const r = await undo.boundingBox();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+};
+const at = ({ x, y }) => page.evaluate(([x, y]) => (document.elementFromPoint(x, y)?.closest('.card, .dc') ? 'a card' : document.elementFromPoint(x, y)?.className || 'nothing'), [x, y]);
+const stayed = async () => (await homeUp()) && !(await editorUp()) && !(await previewUp());
+let spot = await remove();
+await page.touchscreen.tap(spot.x, spot.y);
+await page.waitForTimeout(120);
+await page.touchscreen.tap(spot.x, spot.y);
+await pause(1200);
+check('Undo tapped twice: Home stays, the draft is back', (await stayed()) && (await records()).length === 1 && (await has(page.locator('.dr .dc'))));
+await fresh();
+await openCard(page, 0);
+await edit();
+await page.locator('.v2-top .v2-back').click();
+await pause(1500);
+await offPage();
+spot = await remove();
+await page.touchscreen.tap(spot.x, spot.y);
+await pause(700);
+check('...0.7 s after Undo a card is under the finger again', (await at(spot)) === 'a card', await at(spot));
+spot = await remove();
+await undo.press('Enter');
+await page.waitForTimeout(50);
+check('Undo from the keyboard: nothing is held back', (await at(spot)) === 'a card' && (await has(page.locator('.dr .dc'))), await at(spot));
+spot = await remove();
+await page.waitForFunction(() => !document.querySelector('.undo-toast.show'), null, { timeout: 8000 });
+await page.waitForTimeout(50);
+check('the line left by itself: taps go through at once', (await at(spot)) === 'a card', await at(spot));
 
 check('0 page errors', L.errors.length === 0, L.errors.slice(0, 2).join(' | '));
 await L.close();
