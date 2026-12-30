@@ -12,8 +12,8 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 
 ## Running now
 - Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
-- Carousels for 17 to 20 photos ("the good days", "all of it"): builder session_01DKV8riLHc9yJBtcj1ct5d5 on feat/big-sets-round4 (from feat/big-sets-final), jobs in features/big-sets-round4.md on that branch: into `WAITING` (not LIVE + RETIRED), a photo that touches the closing words, page sets, numbers, pictures. Then Review DA, then the owner says yes or no from pictures. feat/big-sets and join/big-sets are old: do not merge them.
-- Small faults round 3: builder session_01DKV8rjvbPa6XeGPd5WBZys on fix/small-faults-3 (plan: branch plan/small-faults-3, numbers 1 to 4; 5 and 6 are already live). Then a short review, merge, look at the live site.
+- Two carousels for 17 to 20 photos ("the good days", "all of it"), round 5: builder session_01DKV8rkFc8cfuSBeFP5r5jZ on feat/big-sets-round5 (plan features/big-sets-round5.md there: photos cross a join by 48 px only and never move). Then Review DA, then the owner says yes or no from pictures; speed numbers after that. Both stay in `WAITING`. feat/big-sets and join/big-sets are old: do not merge them.
+- Small faults round 3: builder session_01DKV8rjvbPa6XeGPd5WBZys on fix/small-faults-3 (plan: branch plan/small-faults-3, numbers 1 to 4; 5 and 6 are already live). Then a Review DA (it removes a draft copy at app start: check that no post can be lost), merge, look at the live site.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
