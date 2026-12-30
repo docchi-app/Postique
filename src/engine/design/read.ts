@@ -28,9 +28,19 @@ export const halve = (g: ArrayLike<number>) => Array.from({ length: 64 }, (_, i)
   const at = (i >> 3) * 32 + (i & 7) * 2;
   return (g[at] + g[at + 1] + g[at + 16] + g[at + 17]) / 4;
 });
-export function lightOf(grid: number[]): Reading['light'] {
+/**
+ * A photo is 'dark' when hardly anything in it is seen: even its brightest 2 in 100 pixels are under a quarter of white. A night, a concert or a
+ * silhouette has lights or a sky far above that, so how dark it is on the whole says nothing (measured: features/first-time-2-photos.md).
+ */
+export const DARK_PEAK = 64;
+/** The brightness, 0…255, that 98 in 100 pixels of an RGBA picture are under. */
+export function peakOf(px: ArrayLike<number>): number {
+  const l = Float64Array.from({ length: px.length / 4 }, (_, i) => 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]).sort();
+  return l[Math.floor(0.98 * (l.length - 1))];
+}
+export function lightOf(grid: number[], peak: number): Reading['light'] {
   const mean = grid.reduce((a, b) => a + b, 0) / grid.length;
-  if (mean < 0.05) return 'dark';
+  if (peak < DARK_PEAK) return 'dark';
   return mean > 0.6 && Math.min(...grid) > 0.3 ? 'washed' : 'fine';
 }
 /** The same moment twice: same shape, and nearly the same light all over once overall brightness is taken out. */
@@ -99,7 +109,7 @@ export async function readPhoto(img: Img, ms = 3000): Promise<Reading> {
   return {
     shape: info ? info.ow / info.oh : img.w / img.h,
     faces: answered ? info.faces : null,
-    light: lightOf(grid),
+    light: lightOf(grid, peakOf(px)),
     colour: sum.map(Math.round) as Reading['colour'],
     vivid,
     sharp,

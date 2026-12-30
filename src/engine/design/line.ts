@@ -27,6 +27,8 @@ export type LineIn = {
   doubt: [number, number, number];
   /** Photos used whose first view place is not the one the pick's order gives. */
   moved: number;
+  /** See Arranged: false, and "a clearer one is shown big" would not be true. */
+  clearer?: boolean;
   /** Photos that cannot be read, and files that did not open. */
   lost: number[];
   nulls: number;
@@ -41,7 +43,7 @@ type Family = 'face' | 'join' | 'word' | 'poor' | 'same' | 'alike';
 const FAMILY: Record<Kind, Family> = { cut: 'face', hid: 'face', join: 'join', word: 'word', cover: 'poor', large: 'poor', twice: 'same', blur: 'same', next: 'same', twins: 'alike' };
 
 /** Rows 4 to 9: why the photos moved. A reason is named only when it is the one reason and nothing of its kind is left. */
-function movedRow({ was, left, doubt }: LineIn): LineRow {
+function movedRow({ was, left, doubt, clearer = true }: LineIn): LineRow {
   const still = new Set(left.map((f) => f.kind));
   const gone = new Set(was.filter((f) => !still.has(f.kind)).map((f) => FAMILY[f.kind]));
   const remains = (...families: Family[]) => left.some((f) => families.includes(FAMILY[f.kind]));
@@ -49,7 +51,7 @@ function movedRow({ was, left, doubt }: LineIn): LineRow {
   if (only('face') && !doubt[0]) return 4;
   if (only('join') && !doubt[1]) return 5;
   if (only('word') && !doubt[2]) return 6;
-  if (only('poor')) return 7;
+  if (only('poor') && clearer) return 7;
   if (only('same', 'alike')) return 8;
   return 9;
 }

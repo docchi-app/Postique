@@ -44,6 +44,9 @@ test('rows 4 to 8 only when the one reason is gone for certain', () => {
   is({ moved: 2, was: f('word'), doubt: [0, 0, 1] }, 9, 2);
   is({ moved: 2, was: f('cover', 'large'), left: f('large') }, 9, 2);
   is({ moved: 2, was: f('twice', 'twins'), left: f('twins') }, 9, 2);
+  // A soft or dark photo moved, but what took its place is no better to look at, or is not shown big.
+  is({ moved: 2, was: f('cover', 'large'), clearer: false }, 9, 2);
+  is({ moved: 2, was: f('cover'), clearer: true }, 7, 2);
   // A fault of another family that stays, or a doubt of another kind, does not spoil the reason.
   is({ moved: 2, was: f('cut', 'word'), left: f('word'), doubt: [0, 1, 1] }, 4, 2);
 });

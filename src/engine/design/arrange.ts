@@ -3,6 +3,7 @@
  * right. Pure: same photos, same answer. Nothing in the live app calls this yet.
  */
 import { repeats, slideList } from '../seq';
+import { HARD } from '../quality';
 import { SLIDE_W, type Img, type SeqSlide, type Template } from '../types';
 import { partsNow } from './compile';
 import { isWhite, pictureOf } from './parts';
@@ -32,7 +33,7 @@ export function spotsOf(tpl: Template, seq: SeqSlide[]): Spot[] {
 /**
  * What can be wrong, worst first, and how much one counts. `cut`: a face the print's edge cuts. `hid`: one covered or cut by its shape.
  * `join`: one on the line between two slides. `word`: one in the room of words. `cover`, `large`: a soft or dark photo on the cover, or
- * in the largest spot. `twice`: the same photo in one more large spot. `blur`: that spot shows it as a blur, having no white paper to turn
+ * in the largest spot; a dark one (hardly anything seen) in any large spot. `twice`: the same photo in one more large spot. `blur`: that spot shows it as a blur, having no white paper to turn
  * grey on. `next`: a photo shown large beside itself, on one slide or on two side by side. `twins`: look-alikes, or small prints of one photo, there.
  */
 export const WORTH = { cut: 3, hid: 3, twice: 3, blur: 2, join: 2, next: 1.5, cover: 2, large: 2, word: 1, twins: 1 };
@@ -61,8 +62,12 @@ export function pickOrder(view: number[], m: number): number[] {
  * `order[slot]`: the photo in that slot. `imgs[slot]`: the same photo as it should be cropped there. `unused`: for the tray, as picked.
  * `was`: the faults of the order it began with. `left`: those no order found puts right, for choosing between designs.
  * `doubt`: in the order given, the cut, joined and worded boxes that may be no face. `moved`: photos shown whose first view place is not the one they began with.
+ * `clearer`: every spot that had a soft or dark photo is a big one and now holds a better one, so that the line may say so.
  */
-export type Arranged = { order: number[]; unused: number[]; imgs: Img[]; was: Fault[]; left: Fault[]; doubt: [number, number, number]; moved: number };
+export type Arranged = { order: number[]; unused: number[]; imgs: Img[]; was: Fault[]; left: Fault[]; doubt: [number, number, number]; moved: number; clearer: boolean };
+
+/** Pixels of one slide in the saved file. */
+const SAVED = 2160 * 2700;
 
 /** How many of the likeliest moves are worked out in full each time. */
 const LOOK = 6;
@@ -75,12 +80,14 @@ const MOST = 30;
  */
 export type How = { stay?: boolean; begin?: number[]; held?: number[] };
 export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = false, begin, held = [] }: How = {}): Arranged {
-  if (!shots.length) return { order: [], unused: [], imgs: [], was: [], left: [], doubt: [0, 0, 0], moved: 0 };
+  if (!shots.length) return { order: [], unused: [], imgs: [], was: [], left: [], doubt: [0, 0, 0], moved: 0, clearer: false };
   const spots = spotsOf(tpl, seq);
   const list = slideList(tpl, seq);
   const [n, m] = [spots.length, shots.length];
   const same = shots.map((a) => shots.map((b) => a === b || alike(a.r, b.r)));
   const poor = shots.map(({ r }) => r.soft || r.light === 'dark');
+  /** Hardly anything of it is seen: not to be shown big anywhere. */
+  const dim = shots.map(({ r }) => r.light === 'dark');
   const top = Math.max(...spots.map((s) => s.share));
   /** The slot behind each photo of each slide that would turn into a blur as a repeat. */
   const bare = list.map(({ slide, slots }, i) => partsNow(tpl, seq, [], i).filter((p): p is PhotoPart => p.kind === 'photo').map((p, k) => (p.blur || isWhite(p) ? -1 : slots[slide.spots![k].photo])));
@@ -117,7 +124,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = 
       out.away += (1 - Math.min(shots[order[i]].r.shape / s.shape, s.shape / shots[order[i]].r.shape)) * s.share;
       // A single post is all cover: there only the largest spot counts.
       if (poor[order[i]] && s.slide === 0 && list.length > 1) out.cover.push(i);
-      if (poor[order[i]] && s.share > top - 0.01) out.large.push(i);
+      if ((poor[order[i]] && s.share > top - 0.01) || (dim[order[i]] && s.large)) out.large.push(i);
       for (let j = 0; j < i; j++) if (spots[j].share && Math.abs(s.slide - spots[j].slide) < 2 && same[order[i]][order[j]]) out[order[i] === order[j] && (s.large || spots[j].large) ? 'next' : 'twins'].push(i);
       if (s.large && spots.some((q, j) => j < i && q.large && order[j] === order[i])) out.twice.push(i);
     });
@@ -139,6 +146,14 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = 
   const homes = shots.map((_, p) => new Set(own.flatMap((q, i) => (q === p ? [spots[i]?.group] : []))));
   const may = (i: number, p: number) => fixed[p] ? false : i >= n ? homes[p].has(undefined) : homes[p].has(spots[i].group);
   const used = (all: number[]) => all.slice(0, n);
+  /*
+   * A soft or dark photo never goes from a small print, or from the tray, to a large one. The one print on a cover does not count as small:
+   * a poor photo has to leave it. (The count of faults does not see this: it knows the largest spot only, and a soft photo may sit in others.)
+   */
+  const alone = spots.filter((s) => s.slide === 0).length === 1;
+  const small = spots.map((s) => !s.large && !(alone && s.slide === 0));
+  const little = shots.map((_, p) => poor[p] && !used(own).some((q, i) => q === p && !small[i]));
+  const grown = (all: number[]) => used(all).some((p, i) => little[p] && spots[i].large);
   const start = count(used(own));
   const most = stay ? 0 : full + MOST;
   const moved = (all: number[]) => all.reduce((s, p, i) => s + (i < n && p !== own[i] ? 1 : 0), 0);
@@ -154,7 +169,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = 
     const look = (all: number[]) => tries.push({ all, rank: [total(count(used(all), true)), moved(all), far(all)] });
     const check = (all: number[]) => {
       const c = count(used(all));
-      if (!noWorse(c, start) || total(c) >= total(now)) return;
+      if (!noWorse(c, start) || total(c) >= total(now) || grown(all)) return;
       const rank = [total(c), moved(all), far(all)];
       const d = pick ? rank.map((v, k) => v - pick!.rank[k]).find((v) => v) : -1;
       if (d !== undefined && d < 0) pick = { all, c, rank };
@@ -187,12 +202,19 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = 
     const all = [...best];
     [all[i], all[j]] = [all[j], all[i]];
     const c = count(used(all));
-    if (moved(all) < moved(best) && noWorse(c, start) && total(c) <= total(now)) [best, now] = [all, c];
+    if (moved(all) < moved(best) && noWorse(c, start) && total(c) <= total(now) && !grown(all)) [best, now] = [all, c];
   }
   const order = used(best);
   const ends = firstAt(order);
+  /** Too few pixels for the spot: it gets the "may look soft" hint, so it is not the clearer one. */
+  const tiny = (p: number, s: Spot) => {
+    const { img, r } = shots[p];
+    const pixels = (img.info?.ow ?? img.w) * (img.info?.oh ?? img.h) * Math.min(r.shape / s.shape, s.shape / r.shape);
+    return Math.sqrt((s.share * SAVED) / pixels) > HARD;
+  };
+  const clearer = [...start.cover, ...start.large].every((i) => spots[i].large && !poor[order[i]] && !tiny(order[i], spots[i]) && order.every((p, j) => p !== own[i] || spots[j].share <= spots[i].share + 0.01));
   return {
     order, unused: shots.flatMap((_, p) => (order.includes(p) ? [] : [p])), imgs: order.map((p) => shots[p].img),
-    was: listOf(start), left: listOf(now), doubt: now.doubt, moved: ends.filter((v, p) => v !== home[p]).length,
+    was: listOf(start), left: listOf(now), doubt: now.doubt, moved: ends.filter((v, p) => v !== home[p]).length, clearer,
   };
 }
