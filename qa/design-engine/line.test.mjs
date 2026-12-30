@@ -44,6 +44,9 @@ test('rows 4 to 8 only when the one reason is gone for certain', () => {
   is({ moved: 2, was: f('word'), doubt: [0, 0, 1] }, 9, 2);
   is({ moved: 2, was: f('cover', 'large'), left: f('large') }, 9, 2);
   is({ moved: 2, was: f('twice', 'twins'), left: f('twins') }, 9, 2);
+  // A soft or dark photo moved, but what took its place is no better to look at, or is not shown big.
+  is({ moved: 2, was: f('cover', 'large'), clearer: false }, 9, 2);
+  is({ moved: 2, was: f('cover'), clearer: true }, 7, 2);
   // A fault of another family that stays, or a doubt of another kind, does not spoil the reason.
   is({ moved: 2, was: f('cut', 'word'), left: f('word'), doubt: [0, 1, 1] }, 4, 2);
 });
@@ -55,7 +58,13 @@ test('pairs of rows: the first true one only', () => {
   is({ took: { late: 3 }, moved: 2, was: f('cut') }, 3, 3);
   is({ moved: 2, was: f('cut'), unused: [3] }, 10, 1);
   is({ unused: [3], order: [0, 1, 0] }, 10, 1);
-  is({ moved: 2, order: [0, 1, 0] }, 9, 2);
+  is({ moved: 2, order: [0, 1, 0] }, 11, 1);
+});
+
+test('a photo used more than once is said before any move', () => {
+  for (const was of [f('cut'), f('join'), f('word'), f('cover'), f('twice'), []]) is({ moved: 4, was, order: [0, 1, 2, 0, 1] }, 11, 2);
+  is({ moved: 4, order: [0, 1, 0], unused: [2] }, 10, 1);
+  assert.deepEqual(lineOf(v({ over: 2, order: [0, 1, 0] })), { row: 2, n: 2 });
 });
 
 test('photos left out are said before any move', () => {

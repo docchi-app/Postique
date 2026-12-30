@@ -2,7 +2,7 @@
  * "Start with your photos": from the design that was chosen for the photos to a draft, and from one design to another in an open draft.
  * Plain functions; the screens call them (docs/team/features/start-with-photos-logic.md, sections 1, 3 and 4).
  */
-import { seqText } from '../engine/seq';
+import { seqFields, seqText } from '../engine/seq';
 import type { Choice } from '../engine/design/choose';
 import type { Img } from '../engine/types';
 import { newDraft, type Draft } from './Editor';
@@ -43,6 +43,32 @@ export function openChoice(photos: (Img | null)[], c: Chosen, memory: Memory = {
 
 /** What of a post goes along to another design, in the same draft or in a new one. */
 export const goesAlong = (d: Draft): Partial<Draft> => ({ filter: d.filter, strength: d.strength, watermark: d.watermark, ...(d.reel ? { reel: d.reel } : {}) });
+
+/**
+ * The words the person has typed, by field key, across designs that do not all have the same fields: those remembered with the post `d`, and what
+ * `d` shows wins for each of its own fields: the word typed there (`typed`), or none where nothing typed is on screen (Undo, or the design's own put back).
+ */
+export function wordsAlong(d: Draft & Came, typed: Record<string, string> | null): Record<string, string> {
+  const out = { ...d.remembered };
+  for (const f of d.tpl.seq && d.seq ? seqFields(d.tpl, d.seq) : d.tpl.fields) delete out[f.key];
+  return { ...out, ...typed };
+}
+
+/**
+ * Carried by a draft that has a `pick`, by field key. `came`, saved: the words a press of "Another design" put on the post from a design before;
+ * while a word is still as noted it is not one typed on this post. It goes with any change (`settle`). Older drafts have none.
+ * `remembered`, never saved: the typed words of the designs before (`wordsAlong`). It is on the draft so that Undo takes it back with the post.
+ */
+export type Came = { came?: Record<string, string>; remembered?: Record<string, string> };
+
+/** `made` (another design, `d` as it comes) with those of the words `along` that it has a field for, noted as come along; all of them remembered. */
+export function worded(d: Draft, along: Record<string, string>): Draft & Came {
+  const came = Object.fromEntries(Object.entries(along).filter(([k]) => k in d.text));
+  return { ...d, text: { ...d.text, ...came }, ...(Object.keys(came).length ? { came } : {}), remembered: along };
+}
+
+/** Is every word in `words` (those typed on `d`) still one that came along? False for none at all: then something else was changed. */
+export const allCame = (d: Draft & Came, words: Record<string, string>) => Object.keys(words).length > 0 && Object.entries(words).every(([k, v]) => d.came?.[k] === v);
 
 /** `made` (another design) with the photo behind the post `d`: in its own place there, else waiting with the unused ones. */
 export function groundAlong(d: Draft, made: Draft): Draft {
@@ -87,8 +113,11 @@ export function replaceChoice(d: Draft, photos: (Img | null)[], c: Chosen, memor
     return groundAlong(d, { ...openChoice(photos, c, memory), ...goesAlong(d), ...(pick ? { pick } : {}) });
   }
   const stays = (s: number) => !!d.held?.includes(s) || (!!d.raw[s]?.src && d.raw[s]!.src === photos[c.order[s]]?.src);
+  const { came } = d as Draft & Came;
   return {
     ...d,
+    // Moving photos changes no words: a fresh object is a note this change brought itself (`settle`).
+    ...(came ? { came: { ...came } } : {}),
     raw: [...c.order.map((i, s) => (stays(s) ? d.raw[s] : (photos[i] ?? null))), ...d.raw.slice(n)],
     crop: [...c.order.map((_, s) => (stays(s) ? d.crop[s] : 'auto')), ...d.crop.slice(n)],
     spare: spares(photos, c.unused),

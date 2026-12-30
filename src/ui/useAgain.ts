@@ -3,6 +3,7 @@
  * (docs/team/features/start-with-photos-logic.md, sections 3 to 5). A post without a `pick` gets none of it.
  */
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { arrangeAgain, chooseDesigns, type Choice, type Choosing } from '../engine/design/choose';
 import { freeOf } from '../engine/design/again';
 import { lineAgain, lineOf, stays, type Line } from '../engine/design/line';
@@ -18,7 +19,8 @@ import { filesOf, photoIdOf, photoIdsIn } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
-import { goesAlong, groundAlong, leftAlong, openChoice, photosFor, photosOf, replaceChoice } from './fromPhotos';
+import { allCame, goesAlong, groundAlong, leftAlong, openChoice, photosFor, photosOf, replaceChoice, worded, wordsAlong } from './fromPhotos';
+import { sameEdit } from '../engine/placed';
 
 type Told = { moved(): void; first(): void; design(c: Choice, wrapped: boolean): void; copied(c: Choice): void; failed(): void; full(): void };
 export type AgainJob = 'again' | 'another' | 'check';
@@ -58,6 +60,30 @@ function deadline(ms: number, over: () => void): () => void {
 const madeOf = (i: Img | null) => (i ? [i.src ?? i.el, i.pan, i.bias, i.cut, i.covers] : [null]);
 /** Did the person leave the post as it was? */
 const unchanged = (a: Draft, b: Draft) => sameEdits({ ...a, raw: b.raw }, b) && samePlaces(a, b) && a.raw.every((x, k) => madeOf(x).every((v, n) => v === madeOf(b.raw[k])[n]));
+
+/**
+ * `made`, unless the post was edited between `ok()` and this change being applied (an edit not yet redrawn): `made` was worked out without it, and a
+ * photo placed by hand in that moment would leave another one nowhere.
+ */
+const untouched = (at: Draft, x: Draft, made: Draft) => (unchanged(at, x) ? made : x);
+
+/**
+ * The words on `d` all came from a design before and a draft other than the open one still holds each of them: changing the design where the post is
+ * loses nothing. Words moved or resized are the person's own.
+ */
+async function keptElsewhere(d: Draft, words: Record<string, string>) {
+  if (!allCame(d, words) || !sameEdit(d.edit, undefined)) return false;
+  await saver.flush();
+  const mine = new Set(filesOf(d).map(photoIdOf));
+  const texts = (await db.listDrafts()).filter((r) => !r.photoIds.some((p) => mine.has(p))).map((r) => {
+    try {
+      return (JSON.parse(r.json) as { text?: Record<string, string> }).text;
+    } catch {
+      return undefined;
+    }
+  });
+  return Object.entries(words).every(([k, v]) => texts.some((t) => t?.[k] === v));
+}
 
 /** A job whose answer is kept: a press that gave up on it leaves it running, and the next one finds it. */
 type Kept<T> = { got: Promise<T>; cancel(): void; since: number; done: boolean };
@@ -162,6 +188,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const put = useRef<Draft[]>([]);
   const left = (made: Draft) => ((put.current = [...put.current.slice(-39), made]), made);
   const dropCopy = () => { copy.current?.cancel(); copy.current = null; };
+  /** The post as this editor opened it: nothing has been done to it yet, so its `came` words are still as a press left them. */
+  const opened = useRef(d);
   /** The copies that presses made and used, each with the post it was made of. */
   const twins = useRef<(Twin & { at: Draft })[]>([]);
   // An edit: the copy is of a post that is no more.
@@ -222,6 +250,17 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     }
   };
 
+  /** Puts `made` on the post it was worked out for (`untouched`), at once, so that it is known whether it did: false, and the press says it did not work. */
+  const apply = (at: Draft, made: (x: Draft) => Draft) => {
+    let applied = false;
+    flushSync(() => set((x) => {
+      const to = untouched(at, x, made(x));
+      applied = to !== x;
+      return to;
+    }));
+    return applied;
+  };
+
   const arrange = () => again === 'on' && run('again', async (at, ok, no) => {
     const ph = photosOf(at);
     const cur = nowOf(at, ph);
@@ -245,7 +284,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     // Rows 1 and 2 stay. Faces still not checked stay so (row 3, or `late`), and what did not fit is counted anew beside them.
     const line = lineAgain({ first, own: mem.line as Line | undefined, before: at.line as Line | undefined, order, unused });
     const next = got === 'first' ? { ...mem, k: 1, shown: [order] } : { ...mem, k: got.k, shown: [...mem.shown, order] };
-    set((x) => replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next }));
+    // "Photos moved around" only if they were: its Undo would otherwise take back the person's edit.
+    if (!apply(at, (x) => replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next }))) return no();
     if (first) told.first(); else told.moved();
   });
 
@@ -286,12 +326,14 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     }
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
-    const worded = (made: Draft): Draft => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } });
+    const along = wordsAlong(at, words);
     // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.
-    // Nor are words that only came along from the design before: nothing has changed since a press put this post here.
-    const own = !!at.held?.some((h) => h < countedSpots(at)) || !!words;
-    if (!own || put.current.some((x) => unchanged(x, at))) {
-      set((x) => left(worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind))));
+    // Nor are words that only came along from a design before, while nothing has changed since a press put this post here. After the post is
+    // closed and opened again, the draft says which words came along (`came`).
+    const held = !!at.held?.some((h) => h < countedSpots(at));
+    if ((!held && !words) || put.current.some((x) => unchanged(x, at)) || (!held && unchanged(opened.current, at) && (await keptElsewhere(at, words!)))) {
+      if (!ok()) return no();
+      set((x) => left(worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind), along)));
       return told.design(c, i === r.list.length - 1);
     }
     let k = copy.current;
@@ -319,7 +361,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     twins.current.push({ ...kept, at });
     // This post is in Drafts now as it stands: after Undo, the next press needs no second copy of it.
     left(at);
-    const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind)));
+    const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind), along));
     // One step like any other: Undo brings the design before back, typed words and all.
     set(() => made);
     told.copied(c);
@@ -336,7 +378,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!ok() || !c || c.order.length !== countedSpots(at) || job.took.late) return no();
     dropRing(ring.current);
     ring.current = null;
-    set((x) => replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined }));
+    if (!apply(at, (x) => replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined }))) no();
   });
 
   return { on, busy, again, another, checkable, arrange, other, check };

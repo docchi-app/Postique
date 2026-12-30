@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => server.close());
 const { arrange, pickOrder, spotsOf, viewOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
-const { alike, takenAt } = await server.ssrLoadModule('/src/engine/design/read.ts');
+const { alike, lightOf, peakOf, takenAt } = await server.ssrLoadModule('/src/engine/design/read.ts');
 const { cropLive } = await server.ssrLoadModule('/src/engine/crop.ts');
 const { findPlace, placeOnce } = await server.ssrLoadModule('/src/engine/design/place.ts');
 const { priceSlide } = await server.ssrLoadModule('/src/engine/design/price.ts');
@@ -77,6 +77,57 @@ test('groups: every photo stays in its group, and spots named by their words kee
   for (const id of ['d-two-cities', 'd-two-cities-b']) assert.deepEqual(of(id), ['her', 'them', 'them', 'her', 'them', 'her', 'them', 'her'], 'slot order: the cover, the end, then the middle slides');
   assert.deepEqual(of('d-two-cities-c'), ['her', 'them', 'them', 'her', 'them', 'her', 'her', 'them']);
   for (const t of DESIGNS) if (!t.id.startsWith('d-two-cities')) assert.ok(!of(t.id).some(Boolean), t.id);
+});
+const dark = { light: 'dark' };
+/** A print on a cover that has no other: a poor photo has to leave it, however small. */
+const onlyCover = (spots, i) => spots[i].slide === 0 && spots.filter((s) => s.slide === 0).length === 1;
+test('dark is a photo in which hardly anything is seen, not a night with its lights', () => {
+  const px = (...levels) => levels.flatMap(([v, n]) => Array.from({ length: n }, () => [v, v, v, 255]).flat());
+  const light = (...levels) => lightOf(Array(64).fill(0.01), peakOf(px(...levels)));
+  // Nearly all black, three in a hundred pixels lamps.
+  assert.equal(light([8, 990], [230, 34]), 'fine');
+  assert.equal(light([95, 100], [10, 924]), 'fine');
+  // All of it under a quarter of white, and one bright speck.
+  assert.equal(light([12, 500], [45, 520], [255, 4]), 'dark');
+  assert.equal(light([0, 1024]), 'dark');
+});
+test('a soft or dark photo never goes from a small print to a large one', () => {
+  let ran = 0;
+  each((t, seq, spots) => {
+    const v = viewOf(t, seq).findIndex((s) => !spots[s].large && !onlyCover(spots, s));
+    if (v < 0) return;
+    for (const bad of [soft, dark]) {
+      const a = arrange(t, seq, Array.from({ length: spots.length }, (_, i) => shot(i, i === v ? bad : {})));
+      assert.ok(spots.every((s, i) => !s.large || a.order[i] !== v), t.id);
+      ran++;
+    }
+  });
+  assert.ok(ran >= 4, `${ran}`);
+});
+test('with every photo soft, one still goes from a small print to a large one that held a soft one, to put a face right', () => {
+  const t = DESIGNS.find((d) => d.id === 'd-her-hands');
+  const seq = defaultSeq(t.seq);
+  const spots = spotsOf(t, seq);
+  const view = viewOf(t, seq);
+  assert.ok(!spots[view[2]].large);
+  // One face, too big for the print it starts in.
+  const photos = Array.from({ length: spots.length }, (_, i) => shot(i, { ...soft, ...(i === 2 ? { shape: 1.5, faces: [{ x: 0.15, y: 0.1, w: 0.7, h: 0.8 }] } : {}) }));
+  const a = arrange(t, seq, photos);
+  assert.ok(size(a.was, ['cut', 'hid']) > 0);
+  assert.equal(size(a.left, ['cut', 'hid', 'join', 'word']), 0);
+});
+test('"a clearer one is shown big" only when the one that took the big spot has pixels enough for it', () => {
+  const t = forAny(OFFERED).find((d) => d.id === 'd-one-long-sentence-c');
+  const seq = defaultSeq(t.seq);
+  const n = spotsOf(t, seq).length;
+  const made = (side) => arrange(t, seq, Array.from({ length: n }, (_, i) => {
+    const one = shot(i, i ? {} : soft);
+    if (i) Object.assign(one.img.info, { ow: 0.75 * side, oh: side });
+    return one;
+  }));
+  assert.deepEqual([made(4000).left, made(4000).clearer], [[], true]);
+  // Sharp, but a thumbnail: it would be blown up in the save.
+  assert.deepEqual([made(160).left, made(160).clearer], [[], false]);
 });
 test('look-alikes', () => assert.ok(alike(ph(1), ph(1)) && !alike(ph(1), ph(2))));
 test('no date in a file that has none', () => assert.equal(takenAt(new Uint8Array([255, 216, 255, 225, 0, 3]).buffer), null));

@@ -56,7 +56,7 @@ export function rankOne(tpl: Template, shots: Shot[], stay = false, judged = new
 const LEFT_OUT = ROWS.length + 1;
 
 /** A ranked design without its pictures, as it goes from the worker to the page. */
-export const bare = ({ tpl, seq, made: { order, unused, was, left, doubt, moved } }: Ranked) => ({ id: tpl.id, seq, order, unused, was, left, doubt, moved });
+export const bare = ({ tpl, seq, made: { order, unused, was, left, doubt, moved, clearer } }: Ranked) => ({ id: tpl.id, seq, order, unused, was, left, doubt, moved, clearer });
 
 const less = (a: number[], b: number[]) => a.map((v, i) => v - b[i]).find((v) => Math.abs(v) > 1e-9) ?? 0;
 /** Best first; equals stay in the order of the list. "Another design" takes the next one. */
