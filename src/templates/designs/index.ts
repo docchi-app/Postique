@@ -33,6 +33,7 @@ import since1987B from './since-1987-b.json';
 import twoCitiesC from './two-cities-c.json';
 import decemberKeptB from './december-kept-b.json';
 import outAllDay from './out-all-day.json';
+import outAllDayB from './out-all-day-b.json';
 import tillTheLights from './till-the-lights.json';
 import whatWeAte from './what-we-ate.json';
 import theNightBefore from './the-night-before.json';
@@ -61,6 +62,8 @@ export const LIVE: unknown[] = [
   rightHere, lookAgain, roundAgain, roundAgainB, thisAndThis, openBook, bothKept,
   // Out all day (December 2026): the first design with a photo behind the whole post.
   outAllDay,
+  // Its copy with a wider photo on slide 4. Hidden until approved (retired.ts).
+  outAllDayB,
   // Batch 2 (December 2026, D-127): photos first, few words or none.
   tillTheLights, whatWeAte, theNightBefore, roll3, everyoneStayed,
   inTheCar, stillUp, nothingPlanned, closer, soldByNoon,
