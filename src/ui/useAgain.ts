@@ -77,6 +77,31 @@ type Twin = { id: string; from?: string; photos: [string, string][]; undo(): Pro
 /** Editors on screen now. */
 let editors = 0;
 
+/** Copies that were used and may still lie beside their post: kept in localStorage, so a closed app does not forget them. */
+const TWINS = 'postique.twins';
+type Note = Omit<Twin, 'undo'>;
+const notes = (): Note[] => {
+  try { return JSON.parse(localStorage.getItem(TWINS) ?? '[]') as Note[]; } catch { return []; }
+};
+const keepNotes = (n: Note[]) => {
+  try { localStorage.setItem(TWINS, JSON.stringify(n)); } catch { /* storage off: there are no drafts either */ }
+};
+const removeCopy = async (id: string) => {
+  saver.forget(id);
+  await db.deleteDrafts([id]);
+  draftsChanged();
+};
+/** The app closed with the editor up (after Undo, say): leaving it never ran, so the next start does what leaving would have. */
+async function dropLeftTwins() {
+  for (const t of notes()) {
+    await dropTwin({ ...t, undo: () => removeCopy(t.id) });
+    // An editor is up: nothing was decided, the next start looks again.
+    if (editors) return;
+    keepNotes(notes().filter((n) => n.id !== t.id));
+  }
+}
+setTimeout(() => void dropLeftTwins().catch(() => undefined));
+
 /**
  * For a post left as it was when the copy was made (Undo): the copy goes, so the post is not in Drafts twice. Only when both are stored alike
  * in all but the photos' ids and every photo is there: any doubt keeps both. The open post is never removed.
@@ -115,11 +140,7 @@ async function keepCopy(d: Draft, off: () => boolean, onUndo: (undo: () => Promi
   const img = (im: Img): Img => (im.src ? { ...im, src: file(im.src) } : im);
   const copy: Draft = { ...d, raw: d.raw.map((im) => im && img(im)), spare: d.spare?.map((x) => ({ ...x, img: img(x.img) })), pick: d.pick?.map(file) };
   const id = newId();
-  const undo = async () => {
-    saver.forget(id);
-    await db.deleteDrafts([id]);
-    draftsChanged();
-  };
+  const undo = () => removeCopy(id);
   let kept = false;
   try {
     saver.save(id, copy, open?.ui, open?.status ?? 'draft', false, open?.id);
@@ -317,6 +338,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (kept === 'full') return told.full();
     if (!kept) throw new Error('The first draft was not saved');
     twins.current.push({ ...kept, at });
+    keepNotes([...notes().slice(-19), { id: kept.id, from: kept.from, photos: kept.photos }]);
     // This post is in Drafts now as it stands: after Undo, the next press needs no second copy of it.
     left(at);
     const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind)));

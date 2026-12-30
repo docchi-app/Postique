@@ -318,6 +318,24 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     l = await drafts();
     t('Undo then Another design leaves two posts, not three, the words in them', l.length === 2 && new Set(l.map((r) => r.tpl)).size === 2 && l.every((r) => r.photos === 5 && r.text.includes(WORDS)), brief(l));
 
+    // The app closed while the editor is up (a reload, or the phone ending it): the editor is never left, and still there is one post next time.
+    await worded();
+    await hist('Undo');
+    await page.reload();
+    await page.waitForSelector('.dc');
+    await pause(2500);
+    l = await drafts();
+    t('after Undo and a restart there is one post, the words in it', l.length === 1 && l[0].text.includes(WORDS) && l[0].photos === 5, brief(l));
+
+    await worded();
+    await hist('Undo');
+    await hist('Redo');
+    await page.reload();
+    await page.waitForSelector('.dc');
+    await pause(2500);
+    l = await drafts();
+    t('after Undo, Redo and a restart both posts stay', l.length === 2 && new Set(l.map((r) => r.tpl)).size === 2 && l.every((r) => r.photos === 5 && r.text.includes(WORDS)), brief(l));
+
     // Anything changed after Undo: the two are no longer the same post, so both stay.
     await worded();
     await hist('Undo');
