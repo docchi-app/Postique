@@ -145,13 +145,13 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = 
   const may = (i: number, p: number) => fixed[p] ? false : i >= n ? homes[p].has(undefined) : homes[p].has(spots[i].group);
   const used = (all: number[]) => all.slice(0, n);
   /*
-   * A soft or dark photo never goes from a small print, or from the tray, to a large one. The one print on a cover does not count as small:
+   * A soft or dark photo never goes from a small print, or from the tray, to a large one, unless it takes the place of another poor one. The one print on a cover does not count as small:
    * a poor photo has to leave it. (The count of faults does not see this: it knows the largest spot only, and a soft photo may sit in others.)
    */
   const alone = spots.filter((s) => s.slide === 0).length === 1;
   const small = spots.map((s) => !s.large && !(alone && s.slide === 0));
   const little = shots.map((_, p) => poor[p] && !used(own).some((q, i) => q === p && !small[i]));
-  const grown = (all: number[]) => used(all).some((p, i) => little[p] && spots[i].large);
+  const grown = (all: number[]) => used(all).some((p, i) => little[p] && spots[i].large && !poor[own[i]]);
   const start = count(used(own));
   const most = stay ? 0 : full + MOST;
   const moved = (all: number[]) => all.reduce((s, p, i) => s + (i < n && p !== own[i] ? 1 : 0), 0);

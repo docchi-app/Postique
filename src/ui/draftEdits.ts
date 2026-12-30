@@ -1,4 +1,5 @@
 import type { Draft } from './Editor';
+import type { Came } from './fromPhotos';
 import { sameEdit } from '../engine/placed';
 import { liveText, sameSeq } from './seqEdit';
 
@@ -60,6 +61,7 @@ const files = (d: Draft) => [...d.raw, ...(d.spare ?? []).map((s) => s.img)].fla
 /**
  * The draft after any change, as it is kept. Photos no longer in it leave the `pick` and new ones go to its end, a slot without a photo is
  * not held, and the line and the "Arrange again" count go once photos, crops, holds or slides changed, unless the change brought its own.
+ * The note of the words that came along (`came`, fromPhotos.ts) goes once anything changed: the post is then the person's, closed and opened or not.
  */
 export function settle(before: Draft, d: Draft): Draft {
   if (!d.pick || before === d) return d;
@@ -69,6 +71,8 @@ export function settle(before: Draft, d: Draft): Draft {
   if (!sameList(pick, d.pick)) out = { ...out, pick };
   if (out.held?.some((s) => !out.raw[s])) out = { ...out, held: out.held.filter((s) => out.raw[s]) };
   if ((out.line || out.again) && out.line === before.line && out.again === before.again && !samePlaces(before, out)) out = { ...out, line: undefined, again: undefined };
+  const was = (before as Draft & Came).came;
+  if (was && was === (out as Draft & Came).came && !(samePlaces(before, out) && sameEdits(before, { ...out, raw: before.raw }))) out = { ...out, came: undefined } as Draft;
   return out;
 }
 

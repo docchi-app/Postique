@@ -104,6 +104,18 @@ test('a soft or dark photo never goes from a small print to a large one', () => 
   });
   assert.ok(ran >= 4, `${ran}`);
 });
+test('with every photo soft, one still goes from a small print to a large one that held a soft one, to put a face right', () => {
+  const t = DESIGNS.find((d) => d.id === 'd-her-hands');
+  const seq = defaultSeq(t.seq);
+  const spots = spotsOf(t, seq);
+  const view = viewOf(t, seq);
+  assert.ok(!spots[view[2]].large);
+  // One face, too big for the print it starts in.
+  const photos = Array.from({ length: spots.length }, (_, i) => shot(i, { ...soft, ...(i === 2 ? { shape: 1.5, faces: [{ x: 0.15, y: 0.1, w: 0.7, h: 0.8 }] } : {}) }));
+  const a = arrange(t, seq, photos);
+  assert.ok(size(a.was, ['cut', 'hid']) > 0);
+  assert.equal(size(a.left, ['cut', 'hid', 'join', 'word']), 0);
+});
 test('"a clearer one is shown big" only when the one that took the big spot has pixels enough for it', () => {
   const t = forAny(OFFERED).find((d) => d.id === 'd-one-long-sentence-c');
   const seq = defaultSeq(t.seq);

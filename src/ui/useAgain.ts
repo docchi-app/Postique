@@ -3,6 +3,7 @@
  * (docs/team/features/start-with-photos-logic.md, sections 3 to 5). A post without a `pick` gets none of it.
  */
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { arrangeAgain, chooseDesigns, type Choice, type Choosing } from '../engine/design/choose';
 import { freeOf } from '../engine/design/again';
 import { lineAgain, lineOf, stays, type Line } from '../engine/design/line';
@@ -187,8 +188,6 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const put = useRef<Draft[]>([]);
   const left = (made: Draft) => ((put.current = [...put.current.slice(-39), made]), made);
   const dropCopy = () => { copy.current?.cancel(); copy.current = null; };
-  /** See `wordsAlong`. Kept while the editor is open, never stored: the draft holds only the words its design shows. */
-  const remembered = useRef<Record<string, string>>({});
   /** The post as this editor opened it: nothing has been done to it yet, so its `came` words are still as a press left them. */
   const opened = useRef(d);
   /** The copies that presses made and used, each with the post it was made of. */
@@ -274,7 +273,14 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     // Rows 1 and 2 stay. Faces still not checked stay so (row 3, or `late`), and what did not fit is counted anew beside them.
     const line = lineAgain({ first, own: mem.line as Line | undefined, before: at.line as Line | undefined, order, unused });
     const next = got === 'first' ? { ...mem, k: 1, shown: [order] } : { ...mem, k: got.k, shown: [...mem.shown, order] };
-    set((x) => untouched(at, x, replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next })));
+    let applied = false;
+    // At once, so it is known whether the change was made: after one that was not, "Undo" would take back the person's edit.
+    flushSync(() => set((x) => {
+      const made = untouched(at, x, replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next }));
+      applied = made !== x;
+      return made;
+    }));
+    if (!applied) return;
     if (first) told.first(); else told.moved();
   });
 
@@ -315,7 +321,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     }
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
-    const along = (remembered.current = wordsAlong(remembered.current, at, words));
+    const along = wordsAlong(at, words);
     // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.
     // Nor are words that only came along from a design before, while nothing has changed since a press put this post here. After the post is
     // closed and opened again, the draft says which words came along (`came`).
