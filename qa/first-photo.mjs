@@ -141,7 +141,8 @@ for (const [w, h] of SIZES) {
     await pick();
     const one = await ringBox();
     const v = await page.locator('.v2-prev').boundingBox();
-    await tap(v.x + v.width - 20, (one.top + one.bottom) / 2);
+    // 10 px in: at 360 the photo that peeks shows only its first 18 px in some designs.
+    await tap(v.x + v.width - 10, (one.top + one.bottom) / 2);
     const other = await ringBox();
     t('AC2 a tap on another photo picks that one and lets the first go', !!other && other.left > one.right && (await slide()) === 1);
 

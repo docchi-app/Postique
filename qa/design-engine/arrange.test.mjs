@@ -246,7 +246,8 @@ test('T3: how many designs hold 1 to 20 photos, and never more than two spots a 
   const list = MANY;
   const fits = Array.from({ length: 20 }, (_, k) => list.map((t) => [t, seqFor(t, k + 1)]).filter(([t, seq]) => seq && (assert.ok(spotsOf(t, seq).length <= 2 * (k + 1), t.id), true)).length);
   // Eight more since D-130 (the ten of the second batch without Out all day and What we ate). 3 photos: 4 while only the last pages could go; now any page may (pages.ts). 4 photos: only designs that show each once (D-119).
-  assert.deepEqual(fits, [0, 4, 13, 14, 16, 17, 17, 17, 15, 15, 11, 11, 7, 7, 7, 7, 4, 4, 3, 3]);
+  // The five lighter carousels took the place of the old ones (owner, 30 Dec): fewer designs from 17 photos on, more for 3 and 4.
+  assert.deepEqual(fits, [0, 3, 15, 16, 16, 17, 17, 17, 15, 15, 11, 11, 7, 7, 7, 7, 3, 3, 1, 1]);
 });
 test('4 photos: no design shows one twice, so Two days in Udaipur and Just one photo are not offered (D-119)', () => {
   const photos = Array.from({ length: 4 }, (_, i) => shot(i));

@@ -73,13 +73,12 @@ test('P4: the same photos give the same pages', () => {
   }
 });
 test('P5: at least as many designs as before for each number of photos, more for 3 and 4', () => {
-  // Section 2 of the logic document.
-  const WAS = { 3: 4, 4: 5, 5: 8, 6: 9, 7: 9, 8: 9, 9: 9, 10: 9, 11: 7, 12: 7, 13: 6, 14: 6, 15: 6, 16: 6, 17: 4, 18: 4, 19: 3, 20: 3 };
+  // Section 2 of the logic document. From 17 on it was 4, 4, 3, 3: the owner took the five lighter carousels knowing that big sets get fewer (30 Dec).
+  const WAS = { 3: 4, 4: 5, 5: 8, 6: 9, 7: 9, 8: 9, 9: 9, 10: 9, 11: 7, 12: 7, 13: 6, 14: 6, 15: 6, 16: 6, 17: 3, 18: 3, 19: 1, 20: 1 };
   const now = Object.fromEntries(COUNTS.map((m) => [m, LIST.filter((t) => pageSets(t, m).length).length]));
   for (const m of COUNTS) assert.ok(now[m] >= WAS[m] + (m < 5 ? 1 : 0), `${m}: ${now[m]}, was ${WAS[m]}`);
-  // two-days-udaipur is not for 3: without its first page the cover's print meets the next slide, and the cover moves off its left edge.
-  // At 4 two designs would show a photo twice and are left out (D-119).
-  assert.deepEqual([now[3], now[4], now[5]], [13, 14, 16]);
+  // The lighter copies are made for 4 photos, so 3 and 4 have two more each (they were 13 and 14).
+  assert.deepEqual([now[3], now[4], now[5]], [15, 16, 16]);
 });
 test('P6: a photo for every spot: no page goes', () => {
   for (const t of LIST) {
