@@ -22,3 +22,8 @@ gaps: none under 12, no photo moves. check.mjs ok. joins.mjs: 9 problems, all ti
 - All of it, 10 photos: a bare notch is left under the photo that crosses into slide 3 (smaller than before). Needs a change to page matching or to the rows of slides 6-8.
 - Test close-ups still lose hair or forehead in the wide, low spots.
 - With 10 test photos, One then many shows two photos twice (the choice of pages, not touched here).
+
+## Offered from 18 photos (round 7)
+- Both say `from: 18`: "start with photos" and "Another design" do not offer them for fewer photos. Both still stay in `WAITING`.
+- Why: at 17 the full post (18 spots) has one spot too many, so All of it often took a 15-spot set and left out 2 photos that fit (6 of 9 draws), and One then many showed one twice.
+- From 18 (9 draws of the 24 test photos): 18 leaves none out, 19 and 20 leave 1 and 2 out (the post holds 18), none is shown twice.
