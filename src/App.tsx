@@ -40,7 +40,7 @@ import { readSide, SPLIT } from './ui/homeSplit';
 import { NotifySheet } from './ui/NotifySheet';
 import { creatorR1, templatePage } from './ui/shellFlags';
 import { TemplatePage, type PageFrom } from './ui/TemplatePage';
-import { skipOpening } from './brand/opening';
+import { afterOpening, skipOpening } from './brand/opening';
 import { arrive, cancelArrive, covered, type Arrival } from './brand/arrive';
 import { creatorRoom } from './brand/creatorRoom';
 import { routeBar } from './brand/routeBar';
@@ -270,12 +270,18 @@ export function App() {
   useEffect(() => saver.subscribe(setSaveState), []);
   useEffect(() => {
     saver.onEvict = () => toast(sRef.current.toastEvict);
+    // The same, when it was done at start for a post the last visit could not save: said once Home can be seen.
+    let on = true;
+    void db.madeRoom.then(() => afterOpening(() => on && toast(sRef.current.toastEvict)));
     db.persist();
     // Photos no draft points at (a write that was cut short) are cleaned up once, a few seconds after start and never mid-edit.
     const id = window.setTimeout(() => {
       if (!draftRef.current && !opening.current && !saver.pending) void db.sweep().catch(() => undefined);
     }, 4000);
-    return () => clearTimeout(id);
+    return () => {
+      on = false;
+      clearTimeout(id);
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Whatever is waiting is written when the page may go away: hidden, paused, or the photo picker about to open (the phone can end the app there).
@@ -437,7 +443,7 @@ export function App() {
         left = left.filter((r) => r.id !== v.id);
       }
       if (gone.length) {
-        await db.deleteDrafts(gone);
+        await db.deleteDrafts(gone, true);
         draftsChanged();
         toast(sRef.current.toastEvict);
       }

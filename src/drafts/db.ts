@@ -8,7 +8,7 @@
  */
 
 import { cancelDrafts } from '../notify/cancel';
-import { dropLast, goneAt, lastIds, markGone, readLast, unmarkGone } from './last';
+import { dropLast, goneAt, lastIds, markGone, readLast, roomGone, unmarkGone } from './last';
 import { noteRow, rowNote } from './rowNote';
 
 const DB_NAME = 'postique-drafts';
@@ -105,6 +105,10 @@ export const wasStored = (id: string) => seen.has(id);
 /** The database has opened in this visit (it never does in some private windows). */
 export const isOpen = () => finished;
 
+let tellMadeRoom: () => void;
+/** A "Saved ✓" draft gave way for room while the database was opening. That can be before the app is drawn: asked late, it still answers. */
+export const madeRoom = new Promise<void>((resolve) => (tellMadeRoom = resolve));
+
 /**
  * Once per visit: finishes the removals and the writes that were cut off when the page went away (see last.ts), in one transaction.
  * A write is put back only over an older record, or as a new draft that had never been stored: a deleted draft stays deleted,
@@ -120,6 +124,7 @@ async function finishLast(db: IDBDatabase): Promise<void> {
   const looked = new Map<string, number>();
   const marks = new Map<string, number>();
   const removed: string[] = [];
+  let gaveWay = false;
   const ok = await new Promise<boolean>((resolve) => {
     try {
       const t = db.transaction(['drafts', 'photos'], 'readwrite');
@@ -137,6 +142,8 @@ async function finishLast(db: IDBDatabase): Promise<void> {
           if (Math.max(old?.updated ?? 0, readLast(id)?.rec.updated ?? 0) > at) continue;
           await removeIn(t, id);
           removed.push(id);
+          // Room was being made when the page went away, and its words were never seen.
+          if (old && roomGone().includes(id)) gaveWay = true;
         }
         for (const id of ids) {
           const old = (await wrap(drafts.get(id))) as DraftRecord | undefined;
@@ -154,6 +161,7 @@ async function finishLast(db: IDBDatabase): Promise<void> {
             if (!saved) continue;
             await removeIn(t, saved.id);
             removed.push(saved.id);
+            gaveWay = true;
           }
           drafts.put(old?.snap ? { ...l.rec, snap: old.snap, bytes: l.rec.bytes + old.snap.size } : l.rec);
         }
@@ -170,6 +178,7 @@ async function finishLast(db: IDBDatabase): Promise<void> {
   });
   // Not done (no room, say): it stays for the next visit.
   if (!ok) return;
+  if (gaveWay) tellMadeRoom();
   looked.forEach((at, id) => dropLast(id, at));
   unmarkGone([...marks.keys()], marks);
   if (removed.length) void cancelDrafts(removed);
@@ -271,9 +280,9 @@ async function removeIn(t: IDBTransaction, id: string) {
   for (const k of keys) t.objectStore('photos').delete(k);
 }
 
-export const deleteDrafts = (ids: string[]) => {
+export const deleteDrafts = (ids: string[], forRoom = false) => {
   // Noted at once: a page that ends before the transaction does finishes the removal on the next visit.
-  markGone(ids);
+  markGone(ids, forRoom);
   return tx(['drafts', 'photos'], 'readwrite', async (t) => {
     for (const id of ids) await removeIn(t, id);
     return wrap(t.objectStore('drafts').count());
