@@ -6,13 +6,17 @@
  *   SHOTS=dir   also saves pictures there
  */
 import './shell-on.mjs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { anyway } from './anyway.mjs';
 import { addPhotos, launch, makeChecker, openCard, seed } from './drafts-lib.mjs';
 
 process.env.PAGE = '0';
 const URL_ = process.env.URL || 'http://localhost:5173';
 const SHOTS = process.env.SHOTS;
-const { st, check } = makeChecker();
+const { st, check: note } = makeChecker();
+// Parts run side by side (a minute and a half one after another is too slow), so each line names its part.
+const part = new AsyncLocalStorage();
+const check = (name, ok, extra) => note(`[${part.getStore()}] ${name}`, ok, extra);
 const parts = {};
 
 async function withApp(fn, { w = 390, h = 844 } = {}) {
@@ -314,7 +318,7 @@ parts.back = async () => {
 parts.picture = async () => {
   await withApp(async (p) => {
     // The dev server runs every effect twice, which writes a reopened draft once more and hides the fault.
-    if (await p.locator('script[src*="@vite/client"]').count()) return console.log('skip picture: needs a built site (npm run build && npx vite preview)');
+    if (await p.locator('script[src*="@vite/client"]').count()) return console.log('skip [picture]: needs a built site (npm run build && npx vite preview)');
     const rec = () =>
       p.evaluate(
         () =>
@@ -408,10 +412,12 @@ parts.background = async () => {
 };
 
 const want = process.argv.slice(2);
-for (const [name, fn] of Object.entries(parts)) {
-  if (want.length && !want.includes(name)) continue;
-  console.log(`— ${name}`);
-  await fn();
-}
+// The longest first, three at a time.
+const todo = Object.keys(parts).filter((n) => !want.length || want.includes(n));
+await Promise.all(
+  [0, 1, 2].map(async () => {
+    for (let name = todo.shift(); name; name = todo.shift()) await part.run(name, parts[name]);
+  }),
+);
 console.log(`${st.n - st.bad}/${st.n} passed`);
 process.exit(st.bad ? 1 : 0);
