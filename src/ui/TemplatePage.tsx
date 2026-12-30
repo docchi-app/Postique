@@ -37,13 +37,13 @@ export function TemplatePage({ id, side, depth, onUse, onOpen, onBack, onAll }: 
   }, [id]);
   return (
     <div className="tplpage" style={{ padding: 16, paddingBottom: 120, minHeight: '150vh' }}>
-      <button className="tp-back" style={{ width: 44, height: 44 }} onClick={onBack}>
+      <button className="tp-back" aria-label="Back" style={{ width: 44, height: 44 }} onClick={onBack}>
         ←
       </button>
       <h1>{list[at]?.name[0] ?? id}</h1>
       <canvas ref={ref} className="tp-shot" style={{ width: 200, display: 'block' }} />
       {more.map((c) => (
-        <button key={c.t.id} className="tp-rel" data-rel={c.t.id} style={{ display: 'block', height: 80, width: '100%' }} onClick={(e) => onOpen(c.t.id, depth, e.currentTarget)}>
+        <button key={c.t.id} className="card" data-tid={c.t.id} style={{ display: 'block', height: 80, width: '100%' }} onClick={(e) => onOpen(c.t.id, depth, e.currentTarget)}>
           {c.name[0]}
         </button>
       ))}

@@ -17,7 +17,7 @@ const previewUp = () => has(page.locator('.pv'));
 const sheetUp = () => has(page.getByRole('dialog', { name: 'Save and share' }));
 const toolsUp = () => has(page.locator('.editor.v2 .a-sheet'));
 const dialogUp = () => has(page.locator('.note-wrap [role=dialog], [role=dialog].note'));
-const homeUp = () => has(page.locator('.grid .card'));
+const homeUp = () => has(page.locator('.home:not([hidden]) .grid .card'));
 // A toast stays in the page after it fades (opacity 0): only one that is showing counts.
 const toastText = () => page.evaluate(() => [...document.querySelectorAll('[role=status]')].filter((e) => +getComputedStyle(e).opacity > 0.3).map((e) => e.textContent).join('|'));
 const saved = async () => /Saved as draft/.test(await toastText());
@@ -54,7 +54,12 @@ const edit = async () => {
   await page.locator('.a-sheet .filters .filter').nth(1).click();
   await pause(300);
 };
+// With the template page on (D-133) Back leaves the editor to the page; one more reaches Home.
+const offPage = async () => {
+  if (await page.getByRole('button', { name: 'Use this template' }).isVisible()) await nativeBack();
+};
 const noteLeave = (name) => async () => {
+  await offPage();
   check(`${name}: Home, no dialog`, (await homeUp()) && !(await editorUp()) && !(await dialogUp()));
 };
 
@@ -135,6 +140,7 @@ await page.locator('.a-row .pchip.add.rm').click();
 await pause(900);
 await page.locator('.v2-top .v2-back').click();
 await pause(1200);
+await offPage();
 check('add + remove a slide, Back: Home, no dialog', (await homeUp()) && !(await dialogUp()));
 check('...no "Saved as draft" toast', !(await saved()));
 check('...no record and no card', (await records()).length === 0 && !(await has(page.locator('.dr .dc'))));
