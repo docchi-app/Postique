@@ -51,8 +51,8 @@ for (const w of process.env.ONLY === 'start' ? [] : [320, 360, 390])
       m = await measure(page);
       check(`${tag}, spare photos: the whole title and its small line`, m.cut.length === 0 && !m.small.length && !m.out, `${m.title} | ${m.cut.join(' ; ')} ${m.small.join(' ')}`);
       if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/title-${w}-${lang}-${kind}-spare.png` });
-      // choose a photo and remove it: Undo takes its place in the header
-      await page.locator('.a-sheet .h-thumb:visible').first().click();
+      // choose a photo and remove it: Undo takes its place in the header. Not a spare one (they come first, and a tap on one places it).
+      await page.locator('.a-sheet .h-thumb:not(.spare):visible').first().click();
       await page.locator('.a-sheet .chip.danger:visible').first().click();
       await page.waitForSelector('.a-undo', { timeout: 8000 });
       await page.waitForFunction(() => !document.querySelector('.a-title.status'), null, { timeout: 8000 }).catch(() => {});
