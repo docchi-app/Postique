@@ -5,7 +5,8 @@
 import type { Kind } from './arrange';
 
 export type LineRow = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
-export type Line = { row: LineRow; n: number };
+/** `late`: only on a row 10 line, the photos whose faces were not checked. It is said beside the ones left out. */
+export type Line = { row: LineRow; n: number; late?: number };
 
 type Found = { kind: Kind }[];
 export type LineIn = {
@@ -47,12 +48,13 @@ function movedRow({ was, left, doubt }: LineIn): LineRow {
   return 9;
 }
 
-/** The first true row, in the order 1, 2, 3, 10, 4 to 9, 11, 12, or null: no line. */
+/** The first true row, in the order 1, 2, 3, 10, 4 to 9, 11, 12, or null: no line. Rows 3 and 10 both true: one row 10 line with `late`. */
 export function lineOf(v: LineIn): Line | null {
   const failed = v.lost.length + v.nulls;
   if (failed > 0) return { row: 1, n: failed };
   if (v.over > 0) return { row: 2, n: v.over };
-  if (v.took.late > 0) return { row: 3, n: v.took.late };
+  // Not checked must not hide left out: one line says both.
+  if (v.took.late > 0) return v.unused.length > 0 ? { row: 10, n: v.unused.length, late: v.took.late } : { row: 3, n: v.took.late };
   // Before the moves: a photo that is not in the post matters more than one that changed its place.
   if (v.unused.length > 0) return { row: 10, n: v.unused.length };
   if (!v.again && v.moved > 0) return { row: movedRow(v), n: v.moved };

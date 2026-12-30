@@ -59,10 +59,29 @@ test('pairs of rows: the first true one only', () => {
 
 test('photos left out are said before any move', () => {
   for (const was of [f('cut'), f('join'), f('word'), f('cover'), f('twice'), []]) is({ moved: 1, was, unused: [3, 4, 5] }, 10, 3);
-  // Rows 1 to 3 stay first.
+  // Rows 1 and 2 stay first.
   is({ lost: [3], unused: [4] }, 1, 1);
   is({ over: 2, unused: [4] }, 2, 2);
-  is({ took: { late: 1 }, moved: 1, unused: [4] }, 3, 1);
+});
+
+test('photos left out and faces not checked: one line says both', () => {
+  const both = (o, n, late) => assert.deepEqual(lineOf(v(o)), { row: 10, n, late }, JSON.stringify(o));
+  both({ took: { late: 6 }, unused: [3] }, 1, 6);
+  both({ took: { late: 1 }, moved: 1, was: f('cut'), unused: [3, 4] }, 2, 1);
+  both({ took: { late: 2 }, unused: [3], again: true }, 1, 2);
+  // Only one of the two: its own row, with no `late` on it.
+  is({ unused: [3] }, 10, 1);
+  is({ took: { late: 6 } }, 3, 6);
+  // Rows 1 and 2 still win.
+  is({ lost: [3], took: { late: 6 }, unused: [4] }, 1, 1);
+  is({ over: 2, took: { late: 6 }, unused: [4] }, 2, 2);
+  const { en, hi } = STRINGS;
+  assert.equal(en.swp.line[10](1, 6), '1 photo did not fit, 6 not checked for faces.');
+  assert.equal(en.swp.line[10](2, 1), '2 photos did not fit, 1 not checked for faces.');
+  assert.equal(en.swp.line[10](1), '1 photo did not fit. It is under Photos.');
+  assert.equal(en.swp.line[10](2), '2 photos did not fit. They are under Photos.');
+  // No new Hindi writing: the joint line is the row 10 sentence.
+  for (const n of [1, 2]) assert.equal(hi.swp.line[10](n, 6), hi.swp.line[10](n));
 });
 
 test('after Arrange again the order is not spoken about', () => {

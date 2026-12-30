@@ -242,8 +242,10 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     const first = got === 'first';
     const order = got === 'first' ? mem.shown[0] : got.order;
     const unused = got === 'first' ? ph.map((_, i) => i).filter((i) => !order.includes(i)) : got.unused;
-    const keep = at.line && at.line.row <= 3 ? { ...at.line } : undefined;
-    const line: Line | null | undefined = first ? mem.line && ({ ...mem.line } as Line) : ((keep as Line) ?? lineOf({ order, unused, was: [], left: [], doubt: [0, 0, 0], moved: 0, lost: [], nulls: 0, over: 0, took: { late: 0 }, again: true }));
+    // Rows 1 and 2 stay. Faces still not checked stay so (row 3, or `late`), and what did not fit is counted anew beside them.
+    const keep = at.line && at.line.row <= 2 ? { ...at.line } : undefined;
+    const late = at.line?.row === 3 ? at.line.n : (at.line?.late ?? 0);
+    const line: Line | null | undefined = first ? mem.line && ({ ...mem.line } as Line) : ((keep as Line) ?? lineOf({ order, unused, was: [], left: [], doubt: [0, 0, 0], moved: 0, lost: [], nulls: 0, over: 0, took: { late }, again: true }));
     const next = got === 'first' ? { ...mem, k: 1, shown: [order] } : { ...mem, k: got.k, shown: [...mem.shown, order] };
     set((x) => replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line: line ?? undefined, again: next }));
     if (first) told.first(); else told.moved();

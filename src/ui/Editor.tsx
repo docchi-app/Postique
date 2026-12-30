@@ -173,9 +173,9 @@ export type Draft = {
   /** With `pick`: the slots whose photo the person placed (dragged, zoomed, swapped, replaced, put there), lowest first. Saved. */
   held?: number[];
   /** With `pick`: the line under the strip, its row and number (line.ts). Not saved. */
-  line?: { row: number; n: number };
+  line?: { row: number; n: number; late?: number };
   /** With `pick`: where "Arrange again" is: its last attempt, and the orders shown since the design opened, the first one first. Not saved. */
-  again?: { k: number; shown: number[][]; line?: { row: number; n: number } };
+  again?: { k: number; shown: number[][]; line?: { row: number; n: number; late?: number } };
 };
 
 export function newDraft(tpl: Template): Draft {
@@ -850,8 +850,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   // Kept while there is nothing to say: the picture above must not move when the line comes or goes.
   const swpLine = swp.on && (
     <p className="swp-line" role="status">
-      {d.line && s.swp.line[d.line.row as LineRow](d.line.n)}
-      {d.line?.row === 3 && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
+      {d.line && s.swp.line[d.line.row as LineRow](d.line.n, d.line.late)}
+      {(d.line?.row === 3 || !!d.line?.late) && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
     </p>
   );
   /** Why a spare has nowhere to go. A post that could still grow is one whose new slides hold no photo: adding one would not help. */

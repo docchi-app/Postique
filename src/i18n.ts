@@ -363,10 +363,11 @@ const en = {
       7: (n) => (n === 1 ? '1 photo moved so a clearer one is shown big.' : `${n} photos moved so a clearer one is shown big.`),
       8: (n) => (n === 1 ? '1 photo moved to keep similar photos apart.' : `${n} photos moved to keep similar photos apart.`),
       9: (n) => (n === 1 ? '1 photo moved for a better fit. The rest are in your order.' : `${n} photos moved for a better fit. The rest are in your order.`),
-      10: (n) => (n === 1 ? '1 photo did not fit. It is under Photos.' : `${n} photos did not fit. They are under Photos.`),
+      /** `late`: faces not checked as well, so the line says both. Hindi has the row 10 sentence alone. */
+      10: (n, late) => (late ? `${n === 1 ? '1 photo' : `${n} photos`} did not fit, ${late} not checked for faces.` : n === 1 ? '1 photo did not fit. It is under Photos.' : `${n} photos did not fit. They are under Photos.`),
       11: (n) => (n === 1 ? '1 photo is used more than once.' : `${n} photos are used more than once.`),
       12: () => 'Your photos are in the order you picked.',
-    } as Record<LineRow, (n: number) => string>,
+    } as Record<LineRow, (n: number, late?: number) => string>,
   },
 };
 
