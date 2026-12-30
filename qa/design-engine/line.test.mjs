@@ -62,6 +62,8 @@ test('photos left out are said before any move', () => {
   // Rows 1 and 2 stay first.
   is({ lost: [3], unused: [4] }, 1, 1);
   is({ over: 2, unused: [4] }, 2, 2);
+  // Faces not checked no longer hides them.
+  assert.deepEqual(lineOf(v({ took: { late: 1 }, moved: 1, unused: [4] })), { row: 10, n: 1, late: 1 });
 });
 
 test('photos left out and faces not checked: one line says both', () => {
