@@ -115,10 +115,11 @@ export const rememberPhoto = (f: File, id: string) => void ids.set(f, id);
 const kept = new Map<string, Set<string>>();
 export const keptPhotoIds = (draftId: string) => [...(kept.get(draftId) ?? [])];
 
-/** Files whose copy is in the database right now. A file the database dropped (its draft no longer shows it) is taken off again. */
-const stored = new WeakSet<File>();
-export const isStored = (f: File) => stored.has(f);
-export const markStored = (f: File, yes = true) => void (yes ? stored.add(f) : stored.delete(f));
+/** Ids of the photos whose copy this page knows to be in the database. By id, not by File: a write drops copies by id, also of a File the writer never saw. */
+const stored = new Set<string>();
+export const isStored = (f: File) => stored.has(ids.get(f)!);
+export const markStored = (f: File) => void stored.add(ids.get(f)!);
+export const dropStored = (gone: string[]) => gone.forEach((id) => stored.delete(id));
 
 /** Every picked photo file of a draft, spares included, in a stable order. The last answer is kept: while only words change, `raw` and `spare` are the same arrays. */
 let lastFiles: { raw: Draft['raw']; spare: Draft['spare']; out: File[] } | null = null;

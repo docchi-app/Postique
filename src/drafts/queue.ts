@@ -2,7 +2,7 @@ import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
 import { countedSpots } from '../ui/seqEdit';
 import * as db from './db';
-import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, photoIdOf, rememberPhoto } from './codec';
+import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, dropStored, photoIdOf, rememberPhoto } from './codec';
 import { snapshot } from './snap';
 import { fontsPending } from '../engine/fonts';
 import { draftsChanged } from './bus';
@@ -29,7 +29,6 @@ type Job = {
   status: db.DraftStatus;
   dirty: boolean;
   snapDue: boolean;
-  files?: File[];
   scanned?: File[];
   since: number;
   onlyIfThere?: boolean;
@@ -58,6 +57,9 @@ const idle = (ms = 120) =>
   });
 
 const rand = () => Math.random().toString(36).slice(2, 8);
+
+/** The copy of a picked file as it is stored. The file has its id by now. */
+const photoOf = (f: File, draftId: string): db.PhotoRecord => ({ id: photoIdOf(f)!, draftId, blob: f, name: f.name, type: f.type, modified: f.lastModified });
 
 class Saver {
   private jobs = new Map<string, Job>();
@@ -95,8 +97,7 @@ class Saver {
     let j = this.jobs.get(id);
     // Opened again and edited while only its picture was on the way: the edit gets a job of its own.
     if (j?.once) j = undefined;
-    // `files` starts as the photos the draft has now: a restored draft's photos are already on the device, so one removed later is noticed.
-    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now(), onlyIfThere, spare, at }));
+    if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, since: Date.now(), onlyIfThere, spare, at }));
     else {
       Object.assign(j, { draft, ui, status, snapDue: false, at });
       if (!j.dirty) [j.dirty, j.since] = [true, Date.now()];
@@ -123,7 +124,7 @@ class Saver {
    */
   repicture(id: string, draft: Draft, at: number) {
     if (this.jobs.has(id)) return;
-    this.jobs.set(id, { id, draft, status: 'draft', dirty: false, snapDue: true, files: filesOf(draft), since: 0, at, wrote: at, once: true });
+    this.jobs.set(id, { id, draft, status: 'draft', dirty: false, snapDue: true, since: 0, at, wrote: at, once: true });
     void this.snapAll();
   }
 
@@ -245,7 +246,7 @@ class Saver {
     if (isStored(f)) return Promise.resolve();
     let p = this.copies.get(f);
     if (!p) {
-      p = db.putPhoto({ id: photoIdOf(f)!, draftId, blob: f, name: f.name, type: f.type, modified: f.lastModified }).then(() => markStored(f));
+      p = db.putPhoto(photoOf(f, draftId)).then(() => markStored(f));
       this.copies.set(f, p);
       // Settled either way: a failed copy is tried again next time it is needed.
       p.then(
@@ -292,14 +293,12 @@ class Saver {
       const rec = this.record({ id: j.id, draft, ui, status, at }, files);
       await this.makeRoom(j.id, rec.bytes, j.spare);
       if (!this.jobs.has(j.id)) return true; // deleted while it waited
-      const there = await db.putDraft(rec, j.onlyIfThere);
+      const there = await db.putDraft(rec, j.onlyIfThere, files.map((f) => photoOf(f, j.id)));
       if (there) j.wrote = at;
       this.unleave(j.id, there ? at : Infinity);
       if (!there) return this.jobs.delete(j.id), true;
-      // The write dropped the copies of photos this draft no longer shows; if one comes back (Undo), it is copied again.
-      // Photos the write dropped from the database are no longer "stored": if one comes back (Undo), it is copied again.
-      new Set([...(j.files ?? []), ...(j.scanned ?? [])]).forEach((f) => files.includes(f) || markStored(f, false));
-      j.files = files;
+      // The copies this write dropped are not "stored" any more: a photo that comes back (Undo, Redo) is copied again.
+      dropStored(there);
       j.snapDue = !j.dirty;
       draftsChanged();
       if (!this.pending) {

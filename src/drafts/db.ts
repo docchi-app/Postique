@@ -235,9 +235,10 @@ export const putPhoto = (p: PhotoRecord) => tx(['photos'], 'readwrite', (t) => v
 /**
  * Writes the record, and in the same transaction drops this draft's photos that the record no longer uses
  * (an orphan from a killed write, or a photo the person removed), so a draft never keeps more than it shows.
+ * The ids of the dropped ones are returned. `photos`: the files the caller holds for the record; one the database does not have is put in with it.
+ * `onlyIfThere`: nothing is written (false) when the draft was deleted meanwhile.
  */
-/** `onlyIfThere`: nothing is written (false) when the draft was deleted meanwhile. */
-export const putDraft = (r: DraftRecord, onlyIfThere = false) =>
+export const putDraft = (r: DraftRecord, onlyIfThere = false, photos: PhotoRecord[] = []) =>
   tx(['drafts', 'photos'], 'readwrite', async (t) => {
     // The snapshot is written apart from the draft (see setSnap): a write of the draft keeps the one that is there.
     const old = (await wrap(t.objectStore('drafts').get(r.id))) as DraftRecord | undefined;
@@ -247,9 +248,12 @@ export const putDraft = (r: DraftRecord, onlyIfThere = false) =>
     const hadAt = old?.snapAt !== undefined && old.snapAt <= r.updated ? old.snapAt : undefined;
     t.objectStore('drafts').put(had ? { ...r, snap: had, snapAt: hadAt, bytes: r.bytes + had.size } : r);
     const keep = new Set(r.photoIds);
-    const keys = await wrap(t.objectStore('photos').index('draft').getAllKeys(r.id));
-    for (const k of keys) if (!keep.has(String(k))) t.objectStore('photos').delete(k);
-    return true;
+    const keys = (await wrap(t.objectStore('photos').index('draft').getAllKeys(r.id))).map(String);
+    const gone = keys.filter((k) => !keep.has(k));
+    for (const k of gone) t.objectStore('photos').delete(k);
+    // Copied before and gone since (another tab's write, a removed draft made again): the record never goes in without a file the caller has.
+    for (const p of photos) if (!keys.includes(p.id)) t.objectStore('photos').put(p);
+    return gone;
   }).then((there) => {
     if (there) {
       seen.add(r.id);
@@ -300,11 +304,11 @@ export const deleteDrafts = (ids: string[], forRoom = false) => {
     });
 };
 
-/** Stores a fresh snapshot on a record without rewriting the draft (and keeps `bytes` right). Never over a newer state's: another tab may have been faster. */
+/** Stores a fresh snapshot on a record without rewriting the draft (and keeps `bytes` right). Only on the very state it was made from: another tab may have written an older or a newer one. */
 export const setSnap = (id: string, snap: Blob, snapAt: number) =>
   tx(['drafts'], 'readwrite', async (t) => {
     const r = (await wrap(t.objectStore('drafts').get(id))) as DraftRecord | undefined;
-    if (r && r.updated <= snapAt && (r.snapAt ?? 0) <= snapAt) t.objectStore('drafts').put({ ...r, snap, snapAt, bytes: r.bytes - (r.snap?.size ?? 0) + snap.size });
+    if (r && r.updated === snapAt) t.objectStore('drafts').put({ ...r, snap, snapAt, bytes: r.bytes - (r.snap?.size ?? 0) + snap.size });
   });
 
 /**
