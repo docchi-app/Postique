@@ -1,161 +1,166 @@
-# Template page (spec, D-133)
+# Template page (spec v2, D-133): ready to build
 
-Owner, 30 Dec: "Whenever we click a template, let's open a template page where it will show other templates as well … more like this … The current click template would also give some details, like when you create a mockup for me, for every template you give some small description of what it is. So just add that touch on every template so that anyone using that would be able to understand what the template is all about."
+Owner, 30 Dec: tapping a template opens a page of its own: the template big, a small plain description, "more like this" under it.
+Order of the page: What is this? · Is it for my photos? · If not, what else?
+**Not in it:** likes, saves, sharing, numbers of users, own photos in the list, Hindi, any change to designs, prices, Home's order or the editor.
 
-Status: v1 by the lead, for the Plan DA. Nothing is built.
+## 1. Where it opens
+Every template card (Home's grid on both sides, "More like this") opens the page. "Use this template" opens the editor. Drafts, "Start with your photos", "Another design", song templates and notifications never open it.
 
-## 1. What it is, in one line
-Tap a template on Home → a page with that template big, its name, a small plain description, how many photos it needs, one button to use it, and "More like this" under it.
+## 2. Layout (tokens from design-system.md, gutter 16)
+1. **Bar** 56 px + safe area, sticky, opaque `--bg`. Back arrow 44x44, glyph on the gutter. The name, 16/600, one line with "…", fades in (`--fast`) once the big name is gone; `--line` divider once scrolled.
+2. **Picture**, 8 px under. Height H = min(48svh, 420px), 40svh when the screen is under 600 px high; radius 16.
+   - *Carousel with 2+ slides:* sideways scroller, first slide on the left gutter, no gap between slides, the next one peeks at the right (about 37 px at 360). Slide width in whole device pixels, so no line shows at a join.
+   - *One slide or page:* centred, still. *Story:* centred 9:16, plays as on Home. *Puzzle:* Home's card picture.
+3. **Counter** "2 / 8", 13/500 `--muted`, tabular numbers, centred, 8 px under. Carousels with 2+ slides only. No dots.
+4. **Name** h1 26/32, 600, up to 2 lines, balanced; 16 px under. 4 px under it the card's "best for" line, 14/20 `--muted`.
+5. **About** 12 px under, 15/22, `--text` at 88 %, never cut.
+6. **Facts** 12 px under: quiet pills, min-height 28, `--surface`, 13/500 `--muted`, no border or pressed state. The strings of `cardLine()` split at " · " (photos, then slides / Story / posts), plus "No words" when `fields.length === 0`.
+7. **More like this** 32 px under: Home's `.sechead`, `.grid` and card, 6 cards.
+8. "See all templates": quiet text button, 44 px, goes to Home where the person was.
+9. **Button bar** fixed at the bottom, opaque, `--line` on top: lime "Use this template", 52 px, full width less gutters; safe area + 16 under it. Page bottom padding = bar + 24.
 
-**The person's three questions, in the order the page answers them:** What is this? (big picture you can swipe) · Is it for my photos? (description, photos, slides) · If not, what else? (More like this).
+360x800 adds up to about 664 px down to the facts, 720 is free: everything to the facts shows without scrolling. Tablet: column max 560, centred. All line heights without units and boxes with min-height, so 130 % text grows and is never cut.
 
-**Not in this feature:** likes, saves, share of a template, comments, prices, "used by" numbers, own photos inside "More like this" (B-055, later), Hindi (D-124), any change to a design, to Home's order or to the editor.
+## 3. Decisions
+- **D1 Picture = native sideways scroller**, not LiveCanvas's strip. `overflow-x: auto`, `scroll-snap-type: x mandatory`, one canvas per slide drawn once with `renderSlide` (engine/design/slide.ts). Why: the browser itself settles sideways against up/down, it stays smooth while the app draws, and the editor's gesture code is not touched. No custom `overscroll-behavior` or `touch-action`.
+- **D2 Memory:** only the shown slide and one on each side have pixels, at most 2x density; the others are empty boxes of the right size. `thumb` photos first; `full` ones for the shown slide and the next, let go (`releaseSamples`) when the page closes.
+- **D3 No hint movement.** The peek and the counter say there is more.
+- **D4 The button always says "Use this template".** Today only an unfinished post *without* the person's photos is resumed; that stays. "Continue your post" would be wrong for posts with photos, which are in Drafts.
+- **D5 The extra step must cost no time:** the page calls App's `preload` for this template 300 ms after it opens, so the editor is ready sooner than today.
+- **D6 Opening movement** is our own (transform and opacity only), no View Transition: the page appears at once, the picture starts as a copy of the card's pixels at the card's place and grows into place (`--med`, `--ease-out`), the rest fades in 8 px up. The sharp first slide fades over the copy (120 ms). Back: a 120 ms fade. Reduced motion: fade only.
+- **D7 Page → editor:** `arrive()` gets an optional picture element: the canvas of the shown slide, with `data-off` when it is not slide 1 (arrive then fades to slide 1 as today). Picture off the screen: no glide, the cover fades in at its end place. The page must not use the classes `preview-canvas`, `v2-prev`, `v2-dock`.
+- **D8 Taps in the first 350 ms after a page appears are ignored**, else a double tap on a low Home card lands on the lime button.
+- **D9 Home** stays mounted and `hidden` under the page. After the editor it is *not* mounted again under the page (that keeps a slow phone busy); it mounts when Back reaches it, as today.
 
-## 2. Where it opens
-| Tap on | Opens |
-|---|---|
-| A card in Home's grid, Personal or Creator | Template page |
-| A card in a Home row (Trending, New) | Template page |
-| A card under "More like this" | Template page of that one |
-| "Use this template" on the page | The editor, as a Home tap does today |
-| A draft, "Start with your photos", "Another design" in the editor, a song's templates (hidden), a notification | No change: never the template page |
+## 4. History: exact rules (App.tsx)
+`pages: string[]`, the ids from the first page to the top one (state + ref). **Every** entry carries the path: `stateOf(o)` adds `tpls: [...pages]` when it is not empty. Entries: Home `null` · page `{tpls:[a]}` · page on it `{tpls:[a,b]}` · editor `{editor:a, tpls:[a]}`. Nothing else is needed to know where we are.
 
-Why photo-first stays direct: there the person already sees their own photos in the design, so the page would add a step and say nothing new.
+| Where | Event | Do |
+|---|---|---|
+| Home / page | card tap | `openPage(id, depth)`: only when `depth === pages.length` and nothing is opening or in the editor. Keep the scroll, push, set `pages`, `markSeen([id])` |
+| Page | Use | `openNew(newDraft(t), true, el)` as today; it pushes the editor entry |
+| Page | arrow, Android Back | `requestLeave`: before the song check, `pages.length` → `stepBack()`; return true |
+| Page | browser Back / Forward | `onPop` with no draft: after the editor/settings/guard line, `pages = e.state?.tpls ?? []`; restore the scroll |
+| Page | id no longer offered | `history.go(-tpls.length)` |
+| Page | See all | `history.go(-pages.length)` |
+| Opening editor | Back | unchanged: the open is dropped, the page is still there |
+| Editor over page | Back, arrow | unchanged (`leave`, `leaveFlow`, `drop`): `pages` is not touched, so the page shows |
+| Editor over page | Back with a sheet open, or while saving | unchanged; the entry pushed again goes through `stateOf`, so it keeps `tpls` |
+| Any | refresh | line 51: `k = (tpls?.length ?? 0) + (editor or settings or guard ? 1 : 0)`; `k > 0` → `history.go(-k)`. `pages` always starts empty |
+| Page | notification | `leaveForTap`: after the editor part, if `pages.length`: `popSettled()`, `history.go(-pages.length)`, wait; then as today |
+| Editor over page | draft notification | `swapDraft` as today; Back then shows the page the person came from |
 
-## 3. Layout (dark only, tokens from design-system.md)
-Top to bottom, at 360x800 and 390x844. Gutter 16.
+- `stepBack()`: one `history.back()`, and nothing more until its popstate (or 600 ms). A double tap on the arrow would otherwise leave the site.
+- `keepScroll`: with a page open it writes that page's own scroll (`pageScroll[depth-1]`), **never** `scrolls.templates`, or Home's place is lost. The layout effect also depends on `pages` and picks the page's scroll or Home's. Check what `history.scrollRestoration` is; the app's value must win.
+- `guardOverlays`: `atHome` stays as it is; its entry gets `tpls` from `stateOf`.
+- `useSoftAsk` gets `&& !pages.length`; `setScreen` says 'other' on a page; the tab bar is hidden.
+- At most one element on screen has `card-<id>` as `view-transition-name`; the big picture has none.
+- **Switch:** `templatePage()` in shellFlags.ts, on. `localStorage['postique.dev.page'] = '0'` gives today's direct opening.
 
-1. **Bar**, 56 px + safe-area top, sticky, opaque `--bg`. Left: back arrow, 44x44, its glyph on the gutter line. Middle: the name, 16/600, one line with "…", shown only when the big name has scrolled away (fade, `--fast`). A `--line` divider only once scrolled. Nothing on the right.
-2. **Big picture**, `--sp-2` under the bar. Height `min(48svh, 420px)`; width follows the shape, never wider than the screen less two gutters. Radius `--radius`. Centred.
-   - *Carousel:* one slide at rest, a finger moves to the next. No gap is drawn between slides, because photos crossing the join are the point. A strip of the next slide peeks at the right edge (about 24 px) so it is clear there is more; on the last slide the peek is on the left.
-   - *One page:* the still page.
-   - *Story:* 9:16, plays once and loops as on Home.
-   - *Puzzle:* the profile picture as on Home's card.
-3. **Where am I**, only for carousels: "2 / 8", 13/500 `--muted`, tabular numbers, centred, 8 px under the picture. No dots (up to 25 slides).
-4. **Name**, h1, 26/32, weight 600, `--text`, Geist, up to two lines, `text-wrap: balance`. 16 px under the counter.
-   Under it, 4 px: today's "best for" line, 14/20 `--muted`, one line.
-5. **About**, 12 px under: the small description. 15/22, `--text` at 88 %, at most three lines at 360 px, never cut.
-6. **Facts**, 12 px under: one wrapping line of quiet pills (28 px high, `--surface`, 13/500, `--muted`; not tappable, so no button look: no border, no pressed state). In this order, only what is true:
-   `5–12 photos` · `3–10 slides` / `1 page` / `Story` / `3, 6 or 9 posts` · `No words` when the design has none.
-7. **More like this**, 32 px under: the same section heading as Home (`.sechead`, 15/600), then Home's own two-column grid and Home's own card, 6 cards. Same badge, name, best line, same New and Trending marks.
-8. After the six: a quiet text button "See all templates", 44 px high, goes back to Home where the person was.
-9. **Button bar**, fixed at the bottom, opaque `--bg`, `--line` on top: one lime button "Use this template", full width less gutters, 52 px, radius as `.primary`. Bottom padding: safe area + 16. The page's own bottom padding is the bar's height + 24, so nothing hides under it.
+## 5. More like this: the rule
+Among the templates of the side the person is on (a page opened from Home keeps that side):
+- themes: same main theme +6; my main theme is its second +4; my second theme is its main +4; else its main is NEAR mine +2
+- same form +2 · both slide posts, or both single pages/stories +2 · same look +1. Ties: Home's order.
+- Take the best six. On Personal at most 4 with the same main theme, filled up without that limit if fewer than six. On Creator no such limit.
 
-Target: at 360x800 the picture, name, best line and the first two lines of About are visible with the button, without scrolling; "More like this" is found by the first small scroll. Tablet / wide: content column max 560 px, centred; grid as on Home.
-
-## 4. Behaviour
-- **Opening.** Feedback on touch-down as today's card. The page is on screen within one frame of work after the tap: the picture shown first is the one the card has already drawn (copied), then it is drawn sharp in place, with no blink and no jump. The card's picture grows into the big picture (`--med`, `--ease-out`) while the rest fades in 8 px up; if the phone can't keep that smooth, a plain fade of `--fast`. Reduced motion: no movement.
-- **Swiping the picture** never fights the page: sideways moves slides, up/down scrolls the page, decided by the first 8 px. It snaps to a slide. No auto-movement once touched. Before the first touch it may drift to slide 2 and back once, as a hint, after 900 ms; not with reduced motion.
-- **Use this template** → exactly today's opening (loader, resume of an unfinished post, sample photos). While the editor opens a second tap does nothing. The cover that comes forward is the big picture, at the slide shown; the editor opens at slide 1.
-- **An unfinished post of this template exists:** the button keeps its label and today's resume happens. *DA: should the button say "Continue your post" instead?*
-- **Back** (arrow, Android, browser) undoes one step: editor → template page → the template before → Home, each at the scroll it was left at. Leaving the editor with something to keep behaves as today (same sheet, same message) and lands on the template page.
-- **After Save or share** in the editor nothing changes.
-- **Home** under it stays where it was: same tab side, same scroll, same open rows. The card is marked as seen when its page opens (the New mark goes), as a tap does today.
-- **Settings, notifications and update messages** work over the page as over Home. A tapped notification leaves the page properly (no leftover steps to go back through).
-- **Refresh** in a browser on the page: Home, with no leftover steps.
-
-## 5. More like this: which six
-Code picks, no hand lists, the same answer each time.
-Score of another template offered on the same side: +4 same main theme, +2 shares a theme, +2 same kind (carousel, page, story, puzzle), +1 its photo range overlaps by half or more, +1 same look family (dark/light/colour). Ties: Home's order. At least two of the six are of another theme when enough exist, so the page is not six weddings. Never itself, never a retired or hidden one. Tapping through never empties: every template has six.
-Themes: trip, food, wedding, friends, family, any, shop, birthday, festive, year. They live beside the descriptions (section 7) for all 53, because only the `d-` designs carry `design.about`.
+NEAR: wedding→family, festive · love→family, friends · home→family, love · birthday→friends, me · food→shop · festive→wedding, family, birthday · me→friends, birthday · quiet→trip, family · year→friends, trip · shop→food, wedding, family · trip→friends, quiet · friends→trip, love, birthday · family→love, wedding.
+Run over the real list: always six, every template is suggested somewhere.
 
 ## 6. States
-- **Pictures still loading:** the card's small picture, then sharp. Never a grey box if the card had a picture; else Home's shimmer in the same shape.
-- **Offline:** the page opens, what has loaded shows; the shimmer stays for the rest; "Use this template" works as today.
-- **Unknown or retired id** in the history: go to Home, no error.
-- **Long names** wrap to two lines; the bar's copy is cut with "…". Font size at 130 % must not cut anything or put the button over text.
-- **Landscape / short screens** (< 600 px high): the picture shrinks to 40svh, the button bar stays.
+Photos loading: the card's copy, then sharp; no copy → Home's shimmer in the same shape. Offline: page and words show, "Use" works as today.
 
 ## 7. The words, all 53
-Rules: what it looks like, then what it is good for. One or two short sentences, at most 150 characters. Plain words a shop owner or a student says. Only what is true of the design at every photo count it is offered at. No "stunning", "perfect", "elevate"; no exclamation marks. One file, `src/ui/templateAbout.ts`: `ABOUT: Record<id, { text, themes, look }>`; the build fails if an offered template has none or if one is over 150.
+Checked against rendered slides. `src/ui/templateAbout.ts`: `ABOUT: Record<id, { text, themes, look, form }>`. The build fails when an offered template has none, a text is over 150 characters, or an id is not offered. Endings (last photo, price, year) are not promised, because short posts may not have them.
 
-| id | themes | text |
-|---|---|---|
-| d-till-the-lights | trip | The background goes from morning sky to sunset to night as you swipe. Good for one long day out. |
-| d-what-we-ate | food | Food photos in a tight grid with thin white lines, and no words. Good for a whole trip of meals. |
-| d-the-night-before | wedding | Photos in tall arches on deep green, some running into the next slide. Made for a mehndi or sangeet night. |
-| d-roll-3 | trip, friends | Looks like a strip of camera film on black, with a small orange label. Good for trips and everyday photos. |
-| d-everyone-stayed | friends | Tilted prints with white edges on warm brown, like photos left on a table. Good for a night with friends. |
-| d-in-the-car | trip, friends | Big photos on pale blue with one tiny chat between two people. Good for a road trip. |
-| d-still-up | friends | Photos in round and oval windows on black, ending with one full photo. Good for a night that went late. |
-| d-nothing-planned | friends, any | Small photos with lots of empty white space, ending in one large photo. Good for slow, quiet days. |
-| d-closer | any | The first photo is tiny and each one after it is bigger, until the last fills the slide. No words. |
-| d-out-all-day | trip | One wide view runs behind every slide, with your photos on top. Good for the beach, hills or a day out. |
-| d-just-one-photo-b | friends | Photos in yellow frames with small jokes like "someone blinked". For when you couldn't pick just one. |
-| d-dabba | shop, food | Round dishes seen from above, a menu for each day, and the price at the end. For home cooks and tiffins. |
-| d-new-keys-b | family | A house plan where each photo sits in a room with its name. For a new home. |
-| d-two-cities-d | family, trip | One place on the top half, another on the bottom, and both meet at the end. For people who live apart. |
-| d-window-seat-c | trip | Every photo sits in a train window with one small word under it. For train and bus journeys. |
-| d-one-long-sentence-c | family | One sentence that carries on from slide to slide, over big photos. For a story you tell slowly. |
-| d-hold-my-hand-b | family, any | Black and white photos that grow slide by slide, and the last one is in full colour. |
-| d-since-1987-b | shop, family | A gold line runs around every slide on dark green, with the year you started. For a family shop or a craft. |
-| d-didi-ki-shaadi | wedding, family | Taped prints on bright colours, with a page for each ceremony. For a whole wedding in one post. |
-| d-sea-line-b | trip | All photos stand on one line that runs through every slide, with small times and captions. |
-| d-december-kept-b | year, any | A month in prints, with big numbers for each week. For many photos from one month. |
-| d-her-hands-b | family | Few photos and a few soft words on peach. For your mother, your grandmother, or anyone you miss. |
-| d-two-days-udaipur-b | trip | Taped prints and handwritten notes on dark green, one part for each day. For a short trip. |
-| d-six-yards | shop | Clean white pages with colour blocks and page numbers, like a lookbook. For clothes, sarees and cloth. |
-| w5-album | any, family | Album pages with taped prints and handwritten notes on grey paper. Holds a lot of photos. |
-| w5-torn | any, friends | Big photos with torn paper edges. Good for a mix of days, people and places. |
-| w5-ribbon | family, friends | Instant prints tied together by one red ribbon that runs through every slide. |
-| w5-magazine | any | Your photos as a magazine, with headlines and page numbers. Good for a birthday, a trip or a month. |
-| w5-gutter | any, trip | A clean photo grid with white lines that carry on from slide to slide. Very few words. |
-| w5-over | any, trip | Small prints laid on top of big full photos. Good when you have both views and close-ups. |
-| w5-contact | any, friends | Rows of small film photos on black, with your favourite one marked. |
-| w5-white-room | any | Your photos framed on a pale wall with small labels, like a gallery. |
-| w5-long-view | trip | Wide photos from edge to edge with thin white lines. Good for hills, sea and roads. |
-| w5-inset | any, friends | Bright prints on top of darker photos, with a print crossing every slide. |
-| w3-wrapped12 | year | One photo for each month and a page with all twelve at the end. For the year you had. |
-| w3-threelights | festive | Three pages in saffron, white and green, one photo on each. For Republic Day. |
-| w1-birthday | birthday | A big age, a photo in an arch, a few prints, and a last page asking for wishes. |
-| w1-scrapbook | trip, any | One page with three taped prints and a tag for the place and date. |
-| w1-festive | festive | A photo in a golden arch, with the festival, the date and your wish. |
-| dump | any, friends | A story with taped instant prints that drop onto paper one by one. |
-| booth | friends | A story with four photos in a photo-booth strip, on pink with hearts. |
-| ticket | trip | A story that looks like a boarding pass, with your route, date and seat. |
-| bestie | friends | A story with two torn photos and small labels. For you and your best friend. |
-| cover | any | A story that looks like a magazine cover, with one photo and one big word. |
-| birthday | birthday | A story with one photo in an oval over a big age. |
-| split | any, family | A story with two photos, one above the other, and the year on each. |
-| puzzle | any | One photo cut into 3, 6 or 9 posts that make one big picture on your profile. |
-| d-sold-by-noon | shop | Photos of your day at work with the time beside each, then the price and how to order. |
-| w0-tips | shop | One tip on each slide with a big number, and a last slide that says to save it. |
-| w1-beforeafter | shop | Two photos side by side, marked before and after, and how to order. |
-| catalogue | shop | Four slides: the product, a closer look, the price, and how to order. |
-| drop | shop | A story for something new: the product, a price in a burst, and an order button. |
-| dayinlife | shop | A story of your day as a timeline, with a time and a small photo for each part. |
+| id | themes | look, form | text |
+|---|---|---|---|
+| d-till-the-lights | trip, friends | light full | The background changes slowly as you swipe, like the sky from morning to evening. Good for one long day out. |
+| d-what-we-ate | food, trip | light grid | Food photos in a tight grid with thin white lines. Good for a whole trip of meals. |
+| d-the-night-before | wedding, family | colour shape | Tall photos on deep green, some in arches, some running into the next slide. Made for a mehndi or sangeet night. |
+| d-roll-3 | trip, friends | dark film | Photos on black with small orange lettering, like a roll of film. Good for trips and everyday photos. |
+| d-everyone-stayed | friends, birthday | dark prints | Tilted prints with white edges on warm brown, like photos left on a table. Good for a night with friends. |
+| d-in-the-car | trip, friends | light full | Big photos on pale blue, with tiny lines of talk between two people. Good for a road trip. |
+| d-still-up | friends, trip | dark shape | Photos in big and small circles on black. Good for a night that went late. |
+| d-nothing-planned | quiet, any | light small | Small photos with lots of empty white space. Good for slow, quiet days. |
+| d-closer | friends, love | dark small | Starts with a tiny photo on dark red and moves to bigger ones as you swipe. Good for a day with your people. |
+| d-out-all-day | trip, friends | light full | One wide view runs behind the slides, with your photos on top. Good for the beach, hills or a day out. |
+| d-just-one-photo-b | friends, family | dark prints | Photos in yellow frames with small jokes like "or this one". For when you couldn't pick just one. |
+| d-dabba | food, shop | light shape | Round dishes seen from above, with the day and the menu beside them. For home cooks and tiffins. |
+| d-new-keys-b | home, family | light grid | Photos set into a pale blue house plan, with the name of each room. For a new home. |
+| d-two-cities-d | love, family | colour full | Two places, one above the other, in pale and dark blue. For people who live apart. |
+| d-window-seat-c | trip, quiet | dark shape | Every photo sits in a train window on black, with a small word under it. For train and bus journeys. |
+| d-one-long-sentence-c | home, love | light full | A few big words on soft yellow that carry on from slide to slide. For moving in, or a story you tell slowly. |
+| d-hold-my-hand-b | family, love | light small | Black and white photos that get bigger slide by slide, with small typed words. For a child growing up. |
+| d-since-1987-b | shop, family | colour full | A thin gold line runs around the slides on dark green, with gold lettering. For a family shop or a craft. |
+| d-didi-ki-shaadi | wedding, family | colour prints | Prints on yellow, pink and maroon, with the names of the ceremonies. For a whole wedding in one post. |
+| d-sea-line-b | trip, quiet | dark small | Photos stand on one line that runs through every slide, with small times and captions. For a day by the sea. |
+| d-december-kept-b | year, friends | colour prints | A month in prints, with big numbers for the weeks. For many photos from one month. |
+| d-her-hands-b | family, love | light small | A few photos and a few soft words on peach. For your mother, your grandmother, or anyone you miss. |
+| d-two-days-udaipur-b | trip, friends | dark prints | Taped prints and handwritten notes on dark green. For a short trip. |
+| d-six-yards | shop, wedding | light full | Clean white pages with colour blocks and page numbers, like a lookbook. For clothes, sarees and cloth. |
+| w5-album | year, trip | light prints | Taped prints and handwritten notes on light squared paper, like an album. Holds a lot of photos. |
+| w5-torn | trip, friends | light prints | Photos with torn paper edges, big and small. Good for a mix of days, people and places. |
+| w5-ribbon | friends, year | light prints | Instant prints along one red ribbon that runs from slide to slide. Good for many small moments. |
+| w5-magazine | quiet, year | light grid | Your photos as white magazine pages, with short headlines and page numbers. Good for a trip or a month. |
+| w5-gutter | year, trip | light grid | A clean photo grid with white lines that carry on from slide to slide. Very few words. |
+| w5-over | friends, trip | dark prints | Small prints laid on top of big full photos. Good when you have both views and close-ups. |
+| w5-contact | friends, trip | dark film | Big and small photos on black, like a sheet of film, with a favourite marked. |
+| w5-white-room | quiet, family | light small | Your photos framed on a pale wall with small labels, like a gallery. |
+| w5-long-view | trip, quiet | dark grid | Big photos from edge to edge with thin white lines and very few words. Good for hills, sea and roads. |
+| w5-inset | trip, friends | dark prints | Bright prints on top of dark photos, some crossing into the next slide. |
+| w3-wrapped12 | year, any | light grid | A photo for each month, and a page with all twelve at the end. For the year you had. |
+| w3-threelights | festive, family | light full | A cover, then a page each in saffron, white and green with one photo. The words are in Hindi. For Republic Day. |
+| w1-birthday | birthday, friends | colour prints | A big age, a photo in an arch, a few prints, and a last page asking for wishes. |
+| w1-scrapbook | trip, friends | light prints | One page with three prints, some handwriting, and a tag for the place and date. |
+| w1-festive | festive, family | dark shape | A photo in a golden arch, with the festival, the date and your wish. |
+| dump | friends, trip | light prints | A story with taped instant prints on paper and handwritten notes. For a week or a trip. |
+| booth | friends, love | colour film | A story with four photos in a photo-booth strip, on pink with hearts. |
+| ticket | trip, any | dark words | A story that looks like a boarding pass, with your route, date and seat. |
+| bestie | love, friends | colour prints | A story with two torn photos and small labels on pink. For you and your best friend or partner. |
+| cover | me, any | dark full | A story that looks like a magazine cover, with one photo and one big word. |
+| birthday | birthday, me | colour shape | A story with one photo in an oval over a big age, on purple. |
+| split | love, family | light full | A story with two photos, one above the other, marked then and now. |
+| puzzle | me, friends | colour full | One photo cut into 3, 6 or 9 posts that make one big picture on your profile. |
+| d-sold-by-noon | shop, any | dark full | Photos of your work on dark blue with small times, like a diary. For showing how your things are made. |
+| w0-tips | shop, any | colour words | One tip on each slide, on a yellow note with a big number. For advice people will want to save. |
+| w1-beforeafter | shop, any | dark full | Two photos side by side, marked before and after, and how to order. |
+| catalogue | shop, any | colour full | Four slides: the product, a closer look, the price, and how to order. |
+| drop | shop, any | colour full | A story for something new: the product, its price in a burst, and how to order. |
+| dayinlife | shop, me | light words | A story of your day as a timeline, with a time and a small photo for each part. |
 
-Every line must be checked against the real drawing by a person who opened the design, not against this table (the lead wrote it from a contact sheet).
+## 8. Old checks
+All old scripts tap `.card` and expect the editor. They keep running, unedited, on the **dev server** started with `VITE_TPL_PAGE=0`; `templatePage()` reads it only as `import.meta.env.DEV && …`, so a built site can never have the page off. Scripts that run on a built site set the localStorage switch. With the page off a card calls the same `openNew` as "Use".
+So that nothing hides: the build check fails if `VITE_TPL_PAGE` is in `dist`; `touch-check.yml` gets one job with the page **on** (`qa/template-page.mjs`, 360 and 412); `drafts-back`, `swp-again` and `first-photo pick` run both ways; `android/ci/touch.sh` and `notify.sh` tap through the page.
 
-## 8. How it is built
-- `src/ui/TemplatePage.tsx`, `src/ui/template-page.css`, `src/ui/templateAbout.ts`, `src/ui/moreLike.ts`. `Card`, `watchCard` and `observeSeen` move out of `Home.tsx` to `src/ui/TemplateCard.tsx` unchanged, used by both.
-- **State:** `App` holds `page: { id, depth } | null`; a history entry `{ tpl: id, n: depth }` per page. An editor entry opened from a page also carries `n`, so a refresh steps back `n + 1` at once (App.tsx line 51). Scroll of each page is kept by depth.
-- **Home while the page shows:** stays mounted but hidden as it is for the Music tab (nothing drawn, nothing moving), so Back is instant. It is unmounted while the editor is open, as today.
-- **`view-transition-name` and `data-tid`:** at most one element on screen may have each. The big picture owns `card-<id>` on the page; hidden Home has none.
-- **`arrive()`** finds the picture inside the tapped button; the "Use" button has none, so it takes the picture from an explicit element passed in.
-- **Pictures:** the big one uses LiveCanvas in the strip view it already has for the editor, with `touch-action: pan-y`; if up/down scroll cannot be made to feel native, a native sideways scroller with one canvas per slide, only the shown slide and its neighbours kept in memory. Sample photos at the size needed, large ones let go when the page and the editor are both closed.
-- **Must be updated with it:** `onPop`, `requestLeave`, `leaveForTap`, `swapDraft`, `guardOverlays(atHome)`, `keepScroll`, `useSoftAsk`'s condition, tab bar hidden, `setScreen` (measure).
-- **Switch:** `templatePage()` in `shellFlags.ts`, on; `localStorage['postique.dev.page'] = '0'` gives today's direct opening. It is the way back if something is wrong, and what keeps old checks running.
+## 9. Jobs: two builders side by side
+**B1, the way in.** Owns `src/App.tsx`, `src/platform/back.ts`, `src/brand/arrive.tsx`, `src/ui/shellFlags.ts`, workflows, `android/ci/*`, `qa/template-back.mjs`. Works against a plain stub `TemplatePage` of its own until B2's is merged.
+**B2, the page.** Owns `src/ui/TemplatePage.tsx`, `template-page.css`, `templateAbout.ts`, `moreLike.ts`, `src/ui/Home.tsx` (only: `Card`, `watchCard`, `observeSeen` use and `useSamplesIn` move unchanged to `src/ui/TemplateCard.tsx`), `qa/template-page.mjs`, and the words check in the build.
+**Agreed props:** `TemplatePage({ id, side, depth, from, onUse(el), onOpen(id, depth, card), onBack, onAll })`; `from`: `{ canvas, rect } | null`, the copy of the tapped card. Home's `onPick(t, el)` passes the card. B1 merges B2's branch, then runs all.
 
-## 9. Old checks
-About 148 check scripts and `android/ci/touch.sh` tap a card and expect the editor. They test the editor, not the way in. Proposal: they run with the page off through a build/serve variable (`VITE_TPL_PAGE=0`) that `touch-check.yml` and the local check servers set and `pages.yml` / `android.yml` never set; so no old script is edited. `touch.sh` and `notify.sh` run the real app, so they tap through the page. New checks cover the real way in. *DA: attack this; a wrong choice here hides bugs.*
+**B1 accepts:**
+- Every row of the table in section 4, in Chromium with real touch, comparing `history.length`, the entry's state, the screen and the scroll.
+- Home → page → related → related → Back three times → Home at its place; one more Back leaves (Android: background).
+- Double and fast taps on card, Use, arrow, related card: one page, one editor, never off the site.
+- Editor with changes → Back: one draft, page shown; opening again resumes as today. Notifications (draft, new, home) on the page and in the editor over it.
+- Refresh on page 1, page 3 and the editor over a page: Home, no leftover steps back.
+- Old suites: same number and result (section 8).
 
-## 10. Acceptance
-`qa/template-page.mjs`, real touch, 360 and 412, on a built site:
-- A1 every offered template on both sides: tap → page with its name, its About (not empty, not cut), right facts, six others, no page error.
-- A2 "Use" opens the right editor; Back → page at the same scroll; Back → Home at the same scroll and side.
-- A3 page → related → related → Back three times → Home; a fourth Back leaves the app (Android: goes to background).
-- A4 swipe through all slides of a 4-, 10- and 25-photo carousel; up/down on the picture scrolls the page; a slanted swipe does one thing only.
-- A5 editor with changes → leave → draft kept once, page shown, Home shows it; opening the template again resumes it.
-- A6 refresh on page, on a third page, in an editor over a page: Home, one Back leaves.
-- A7 a notification tap (draft, new, home) on the page and over the editor over the page.
-- A8 double and fast taps on card, Use, Back: one page, one editor.
-- A9 nothing hidden, cut or under the button at 360x640, 360x800, 390x844, 412x915, 768x1024 and at 130 % text; taps at least 44 px.
-- A10 speed on a 4x slowed processor: tap → page visible ≤ 200 ms; no frame over 100 ms while it opens; ten pages opened in a row do not grow memory by more than one page's worth.
-- A11 old suites unchanged in number and result; with the page on, `drafts-back`, `swp-again` and `first-photo pick` pass through the real way in.
-- A12 words: ≤ 150 characters, one for each offered template, none for ids that no longer exist.
+**B2 accepts:**
+- All 53, both sides: right name, About, facts, six others, no page error.
+- Swipe through 4, 10 slides and the 25-photo design: lands on a slide, counter right, up/down on the picture scrolls the page, no line at joins, at most 3 slides hold pixels.
+- 360x640, 360x800, 390x844, 412x915, 768x1024 and 130 % text: nothing cut or under the button; taps 44 px or more.
+- 4x slowed processor: tap → page visible ≤ 200 ms, no frame over 100 ms; ten pages in a row grow memory by no more than one page.
+- The six match section 5; reduced motion and offline as written.
 
-## 11. Jobs
-1. **B1, the way in** (App, history, flag, arrive, card moved out, old checks): a plain page with name, words and button that works in every Back case.
-2. **B2, the page** (layout, big picture, more like this, words file, states, motion). Starts at once beside B1 against the props agreed here: `TemplatePage({ id, side, s, lang, scroll, onUse(el), onOpen(id), onBack, onAll })`.
-3. **Review DA**, then pictures and a short recording for the owner, then main.
+Then Review DA, pictures and a short recording for the owner, then main.
+
+## 10. What the DA changed and why
+1. History entries carry the whole path instead of a depth, so Back, Forward and refresh need no counting.
+2. Found and closed: Home's scroll overwritten by the page's; a double tap on the arrow leaving the site; a double tap on a card hitting "Use".
+3. Home is not mounted again under the page after the editor: slow phones froze on it.
+4. Native scroller instead of the editor's strip; the automatic hint movement is gone.
+5. The button keeps one label: resume only covers posts without own photos.
+6. Old checks: the off variable works on the dev server only, never in a build; one CI job has the page on.
+7. "More like this" weighs form and look, and has near themes and new themes (love, home, quiet, me); the first rule paired unlike posts.
+8. About 25 descriptions corrected: circles, not ovals; no film strip; squared paper, not grey; endings short posts lack; Hindi words named.
