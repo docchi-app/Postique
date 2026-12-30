@@ -216,9 +216,9 @@ parts.words = async () => {
   }
 };
 
-// A short phone: a text box is in sight as soon as Words is open, and the card stays readable above the keyboard.
+// A single post under 900 px high: a text box is in sight as soon as Words is open, and above the keyboard the card stays readable.
 parts.short = async () => {
-  for (const [w, h] of [[360, 640], [360, 800]]) {
+  for (const [w, h] of [[360, 640], [360, 740], [360, 800], [412, 915]]) {
     await withApp(
       async (p) => {
         await openCard(p, card('Trip ticket'));
@@ -234,8 +234,9 @@ parts.short = async () => {
           });
         const open = await read();
         await shot(p, `short-${h}-open`);
-        if (h === 800) return check('360x800: as before, the Example words switch stands above the first box', open.under, JSON.stringify(open));
-        check('360x640: the first box is in sight when Words opens', open.inside, JSON.stringify(open));
+        if (h === 915) return check('412x915: as before, the Example words switch stands above the first box', open.under, JSON.stringify(open));
+        check(`${w}x${h}: the first box is in sight when Words opens`, open.inside, JSON.stringify(open));
+        if (h !== 640) return;
         // The phone keyboard is played by a smaller window, as in qa/keyboard.mjs.
         await p.locator('.v2 .words [data-key]').first().tap();
         await p.waitForTimeout(300);
@@ -248,6 +249,31 @@ parts.short = async () => {
       { w, h },
     );
   }
+  // On such a phone "Put all back" stays with the box of the moved words.
+  await withApp(
+    async (p) => {
+      await openCard(p, card('Birthday wish'));
+      await p.locator('.v2-bar .v2-tool', { hasText: 'Words' }).click();
+      await p.waitForTimeout(1100);
+      const post = await p.locator('.v2-prev').first().boundingBox();
+      let ring = null;
+      for (const fy of [0.75, 0.8, 0.7, 0.85, 0.65]) {
+        await p.touchscreen.tap(post.x + post.width * 0.5, post.y + post.height * fy);
+        await p.waitForTimeout(900);
+        if (await p.locator('.v2 .w-size input').count()) ring = await p.locator('.v2-outline.words').boundingBox();
+        if (ring) break;
+      }
+      await drag(p, ring.x + ring.width / 2, ring.y + ring.height / 2, 24, -32);
+      const order = await p.evaluate(() => {
+        const list = [...document.querySelectorAll('.v2 .words .fields .field, .v2 .words .fields > .w-acts > .chip')].filter((e) => e.offsetParent);
+        list.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        const at = list.findIndex((e) => e.matches('.chip'));
+        return { at, after: list[at - 1]?.hasAttribute('data-at') ?? false };
+      });
+      check('360x800: "Put all back" stands right after the moved words\u2019 box', order.at > 0 && order.after, JSON.stringify(order));
+    },
+    { w: 360, h: 800 },
+  );
 };
 
 // The "may look soft" dot takes a finger on 44 px, in the strip too.

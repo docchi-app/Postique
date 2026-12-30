@@ -1590,14 +1590,19 @@ html[lang='hi'] .h-add svg {
 .a-sheet.half .copyset .hint {
   display: none;
 }
-/* A single post on a short phone: the half sheet has room for one row of words, and under the Example words switch no box
-   showed at all. The first box comes before the switch there. */
-@media (max-height: 699px) {
+/* A single post on a phone under 900 px high (Android Chrome with its bar is one): the half sheet has room for one row of
+   words, and under the Example words switch the first box hardly showed. It comes before the switch there. "Put all
+   back" (its row is `display: contents`) stays right after its own box. */
+@media (max-height: 899px) {
   .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .copyset {
     order: 1;
   }
-  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .fields > .field ~ :not(.copyset) {
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .fields > .field ~ :not(.copyset),
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .fields > .field ~ .w-acts > .chip {
     order: 2;
+  }
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .fields > label.field:first-of-type + .w-acts > .chip {
+    order: 0;
   }
 }
 /* Very little height above the keyboard: the switch steps aside, so the card keeps a size the words can be read on. */
