@@ -27,7 +27,7 @@ function make(safe: boolean) {
   const a = slide({ pics: [ground(0, 0.4, true), print(1, ...at([-18, 188, 150, 194], [-18, 246, 116, 138]), 3)], fields: [note], words: [cap(24, 424, 300)] });
   const b = slide({ pics: [ground(0, 0.44, true), print(1, ...at([-117, 42, 134, 134], [-90, 24, 100, 100]), -4, { foot: safe ? 20 : 22 }), print(2, ...at([126, 202, 196, 200], [184, 310, 122, 112]), 2, { edge: safe ? 8 : 9 })] });
   const c = slide({ pics: [ground(0, 0.4, true), print(1, ...at([-16, 56, 128, 166], [-20, 44, 100, 112]), -3)], fields: [note], words: [cap(24, 424, 300)] });
-  const d = slide({ pics: [ground(0, 0.52), print(1, ...at([-138, 190, 156, 196], [-112, 236, 140, 140]), 4), print(2, ...at([60, 262, 118, 118], [48, 318, 92, 92]), -3, { foot: safe ? 18 : 20, bw: true }), print(3, ...at([172, 214, 132, 164], [200, 284, 108, 112]), 3)] });
+  const d = slide({ pics: [ground(0, 0.52), print(1, ...at([-138, 190, 156, 196], [-112, 236, 140, 140]), 4), print(2, ...at([60, 262, 118, 118], [61, 318, 92, 92]), -3, { foot: safe ? 18 : 20, bw: true }), print(3, ...at([172, 214, 132, 164], [193, 284, 108, 112]), 3)] });
   const endSlide = slide({
     fixed: [2, 3],
     pics: [ground(0, 0.3, true), print(1, ...at([-18, 176, 146, 190], [-18, 248, 118, 136]), -3)],
