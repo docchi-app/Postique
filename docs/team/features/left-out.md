@@ -6,3 +6,6 @@ Found by the big sets review. Measured by the lead on live designs, 6 to 20 test
 3. **From how many.** A design may say `from: N` (its JSON, checked by the compiler's shape check, handed on in `Template.design`): "start with photos" and "Another design" do not offer it below N photos. Opening it from Home is untouched. No live design uses it.
 
 Checks: `line.test.mjs`, `pages.test.mjs`, new cases for each (they must fail before), `arrange.test.mjs`, `again.test.mjs`; an old-against-new run over all OFFERED `any` designs, 3 to 20 photos, 3 draws each: list every design and count where the pages or the order differ. Expected: none or few. Build and `test:trending`.
+
+## Built (30 Dec)
+All three jobs are on `fix/left-out`. Each new test was seen to fail before its change. Old against new (from main at 1301e3a): 24 OFFERED `any` designs, 3 to 20 photos, 3 made-up draws each, with and without the full arrange: no difference in pages or order. Job 2 cannot change a live choice today: no design's first 3 sets (`LOOK`) include one that leaves out over 2 more than its fullest, for 1 to 20 photos. No live design says `from`.
