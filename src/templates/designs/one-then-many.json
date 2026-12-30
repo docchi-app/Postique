@@ -17,15 +17,15 @@
   "shore-hug",
   "shore-hands",
   "gokarna-coast",
-  "train-red-shoes",
-  "walk-rocks",
   "selfie-best",
+  "walk-rocks",
+  "friends-roadtrip",
   "walk-sea",
   "train-red-seats",
   "selfie-shout",
   "goa-beach-wide",
   "selfie-wave",
-  "friends-roadtrip",
+  "train-red-shoes",
   "shore-picnic",
   "sand-feet",
   "dume-cliffs",
@@ -71,15 +71,15 @@
      "frame": "full",
      "x": 72,
      "y": 36,
-     "w": 126,
+     "w": 162,
      "h": 196
     },
     {
      "kind": "photo",
      "frame": "full",
-     "x": 210,
+     "x": 246,
      "y": 36,
-     "w": 198,
+     "w": 162,
      "h": 156
     },
     {
@@ -87,7 +87,7 @@
      "frame": "full",
      "x": 72,
      "y": 246,
-     "w": 204,
+     "w": 276,
      "h": 180
     }
    ],
@@ -117,7 +117,7 @@
      "frame": "full",
      "x": 72,
      "y": 12,
-     "w": 204,
+     "w": 276,
      "h": 120
     },
     {
@@ -170,25 +170,25 @@
      "kind": "photo",
      "frame": "full",
      "x": 72,
-     "y": 36,
-     "w": 240,
-     "h": 126
+     "y": 12,
+     "w": 276,
+     "h": 138
     },
     {
      "kind": "photo",
      "frame": "full",
      "x": 72,
-     "y": 174,
+     "y": 162,
      "w": 126,
-     "h": 120
+     "h": 132
     },
     {
      "kind": "photo",
      "frame": "full",
      "x": 210,
-     "y": 174,
+     "y": 162,
      "w": 198,
-     "h": 120
+     "h": 132
     },
     {
      "kind": "photo",
@@ -196,7 +196,7 @@
      "x": 72,
      "y": 306,
      "w": 126,
-     "h": 114
+     "h": 132
     },
     {
      "kind": "photo",
@@ -204,7 +204,7 @@
      "x": 210,
      "y": 306,
      "w": 138,
-     "h": 114
+     "h": 132
     }
    ],
    "needs": [
@@ -259,7 +259,7 @@
      "x": 72,
      "y": 350,
      "w": 120,
-     "size": 28,
+     "size": 34,
      "face": "hand",
      "lines": 2,
      "lead": 1.1
