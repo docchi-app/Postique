@@ -1,0 +1,283 @@
+{
+ "schema": 1,
+ "id": "d-all-of-it",
+ "name": "All of it",
+ "nameHi": "All of it",
+ "plainName": {
+  "en": "All of it",
+  "hi": "All of it"
+ },
+ "about": "any",
+ "paper": "#F2EDE3",
+ "ink": "#2A2620",
+ "accent": "#2A2620",
+ "keepTop": true,
+ "pulledClear": true,
+ "samples": [
+  "shore-hug",
+  "dume-cliffs",
+  "selfie-best",
+  "train-red-shoes",
+  "walk-sea",
+  "shore-blanket",
+  "shore-walk",
+  "friends-citylights",
+  "friends-roadtrip",
+  "train-red-seats",
+  "goa-beach-wide",
+  "shore-picnic",
+  "shore-hands",
+  "friends-beach-backs",
+  "selfie-shout",
+  "walk-rocks",
+  "sunset-tall",
+  "friends-sunset-backs"
+ ],
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 400,
+     "h": 330
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 214,
+     "y": 336,
+     "w": 186,
+     "h": 114
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "all of it",
+      "hinglish": "poora ka poora",
+      "hindi": "poora ka poora"
+     },
+     "x": 22,
+     "y": 388,
+     "w": 178,
+     "size": 42,
+     "face": "serif",
+     "lines": 2,
+     "lead": 1.0
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 0,
+     "w": 354,
+     "h": 312
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 318,
+     "w": 150,
+     "h": 132
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 202,
+     "y": 318,
+     "w": 198,
+     "h": 132
+    }
+   ],
+   "needs": [
+    2
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 0,
+     "w": 354,
+     "h": 450
+    }
+   ],
+   "needs": [
+    1
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 0,
+     "w": 178,
+     "h": 268
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 274,
+     "w": 178,
+     "h": 176
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 230,
+     "y": 0,
+     "w": 170,
+     "h": 170
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 230,
+     "y": 176,
+     "w": 170,
+     "h": 274
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 0,
+     "w": 160,
+     "h": 132
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 212,
+     "y": 0,
+     "w": 188,
+     "h": 132
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 138,
+     "w": 354,
+     "h": 312
+    }
+   ],
+   "needs": [
+    5
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 72,
+     "w": 354,
+     "h": 378
+    },
+    {
+     "kind": "word",
+     "key": "mid",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "one of those days",
+      "hinglish": "un dino mein se ek",
+      "hindi": "un dino mein se ek"
+     },
+     "x": 70,
+     "y": 44,
+     "w": 276,
+     "size": 22,
+     "face": "serif",
+     "italic": true
+    }
+   ],
+   "needs": [
+    4
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 0,
+     "w": 354,
+     "h": 168
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 174,
+     "w": 168,
+     "h": 276
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 220,
+     "y": 174,
+     "w": 180,
+     "h": 276
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 46,
+     "y": 0,
+     "w": 314,
+     "h": 366
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "that was all of it",
+      "hinglish": "bas, itna hi tha",
+      "hindi": "bas, itna hi tha"
+     },
+     "x": 70,
+     "y": 416,
+     "w": 268,
+     "size": 24,
+     "face": "serif"
+    }
+   ]
+  }
+ ]
+}
