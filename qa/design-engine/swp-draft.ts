@@ -49,6 +49,8 @@ const stateOf = (x: Draft) => ({
 Object.assign(window, {
   t: {
     state: () => stateOf(d),
+    /** The photos as the post is read, one for each view place. */
+    read: () => slotMap(d.tpl, d.seq!).reading.map((s) => name(d.raw[s]?.src)),
     /** The photos of the open post as the engine arranges them for this design alone, by name. */
     async arranged() { const ph = photosOf(d); return (await chooseDesigns(ph, [d.tpl]).first)!.order.map((i) => name(ph[i].src)); },
     async open(files: File[], id: string, m: Memory) { show(openChoice([null, ...(await loadFiles(files, 1024))], { ...choice(id, files.length), ...shift(choice(id, files.length)) }, m)); },

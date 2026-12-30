@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * The buttons of a post begun with photos (T11 without Home): Arrange again, Another design, Check again, the line, the new draft.
- * Own server, about a minute:  node qa/design-engine/swp-again.mjs [a,b,c,d,e]     (SHOTS=folder: pictures at 390 px)
+ * Own server, about a minute:  node qa/design-engine/swp-again.mjs [a,b,c,d,e,f]     (SHOTS=folder: pictures at 390 px)
  */
 import '../shell-on.mjs';
 import fs from 'node:fs';
@@ -184,9 +184,84 @@ const parts = {
       let back = '';
       for (let i = 0; i < 24 && !/Back to the first/.test(back); i++) back = await p.press(0);
       const now = await p.state(), k = now.spare.length;
-      check(`b: placed by hand${silent ? ', faces not checked' : ''}: back to that order, the line says what did not fit`, /Back to the first/.test(back) && J(now.raw) === J(hand.raw) && k > 0 && now.line?.row === 10 && now.line.n === k && !!now.line.late === silent && !!(await p.line()), J([k, now.line]));
+      // After a placement by hand nothing is said about faces (no line was on screen to carry it).
+      check(`b: placed by hand${silent ? ', faces not checked' : ''}: back to that order, the line says what did not fit`, /Back to the first/.test(back) && J(now.raw) === J(hand.raw) && k > 0 && now.line?.row === 10 && now.line.n === k && !now.line.late && !!(await p.line()), J([k, now.line]));
     }
     check('b: no page errors', !p.errors.length, p.errors.join(' | '));
+    await p.ctx.close();
+  },
+  /** Faces not checked, then a photo placed by hand: no button or press may lose a photo or show it twice, and row 12 stays true. */
+  async f() {
+    const p = await open(); await p.start();
+    /** Every photo in the post and waiting, as often as it is there. */
+    const all = (x) => J([...x.raw, ...x.spare].filter((n) => n !== '-').sort());
+    const replace = async (file) => {
+      await p.page.locator('.h-panel.hz .h-thumb:not(.spare)').first().click();
+      await p.page.waitForTimeout(400);
+      const [fc] = await Promise.all([p.page.waitForEvent('filechooser'), p.page.locator('.h-actions .chip:visible').first().click()]);
+      await fc.setFiles(file);
+      await p.page.waitForTimeout(1500);
+    };
+    const asks = () => p.page.locator('.swp-line button:visible').count();
+    for (const how of ['a photo replaced', 'a spare tapped in']) {
+      await p.start();
+      await p.page.evaluate(() => (window.silent = true));
+      let s = await p.begin(how === 'a photo replaced' ? 7 : 12);
+      if (how !== 'a photo replaced') {
+        for (let i = 0; i < 8 && (await p.state()).spare.length < 2; i++) await p.press(1);
+        s = await p.state();
+      }
+      check(`f: ${how}: faces not checked, Check again is offered`, !!(s.line?.row === 3 || s.line?.late) && (await asks()) === 1, J(s.line));
+      if (how === 'a photo replaced') await replace(photos[20]);
+      else await p.page.locator('.h-panel.hz .h-thumb.spare').first().evaluate((x) => x.click());
+      await p.page.waitForTimeout(800);
+      const hand = await p.state();
+      await p.press(0);
+      const again = await p.state();
+      check(`f: ${how}: Arrange again keeps every photo and says nothing about faces`, all(again) === all(hand) && again.held.length === 1 && !(again.line?.row === 3 || again.line?.late), `${all(hand)} to ${all(again)} ${J(again.line)}`);
+      await p.page.evaluate(() => (window.silent = false));
+      // Offered: pressed until the finder's answer is in and the post or its line changes.
+      for (let i = 0; i < 12 && (await asks()); i++) {
+        await p.page.locator('.swp-line button').click(); await p.rest();
+        const x = await p.state();
+        if (J([x.raw, x.line]) !== J([again.raw, again.line])) break;
+        await p.page.waitForTimeout(1500);
+      }
+      const end = await p.state();
+      check(`f: ${how}: after Check again, if it is offered, none lost and none doubled`, all(end) === all(hand), `${all(hand)} to ${all(end)}`);
+    }
+    // A held photo and a line that asks for the faces, however they met: no button.
+    await p.start(); await p.begin(7);
+    await p.set({ line: { row: 3, n: 2 } });
+    check('f: nothing held: the button is there', (await asks()) === 1);
+    await p.set({ held: [1], line: { row: 3, n: 2 } });
+    check('f: a slot held: no button', (await asks()) === 0 && (await p.state()).held.length === 1 && !!(await p.line()), await p.line());
+    // "Your photos are in the order you picked." after Another design, on a post with a replaced photo and on one with two swapped.
+    for (const how of ['a photo replaced', 'two swapped']) {
+      await p.start(); await p.begin(5);
+      if (how === 'a photo replaced') await replace(photos[20]);
+      else {
+        const x = await p.state();
+        await p.page.evaluate(() => 0);
+        const thumbs = p.page.locator('.h-panel.hz .h-thumb:not(.spare)');
+        await thumbs.nth(0).click(); await p.page.waitForTimeout(400);
+        await p.page.locator('.h-actions button:visible', { hasText: 'Swap' }).first().click();
+        await thumbs.nth(1).click(); await p.page.waitForTimeout(600);
+        check('f: two swapped: both are held', (await p.state()).held.length === 2 && J((await p.state()).raw) !== J(x.raw), J((await p.state()).held));
+      }
+      const bad = [];
+      let said12 = 0;
+      for (let i = 0; i < 6; i++) {
+        await p.press(1);
+        const now = await p.state();
+        if (now.line?.row !== 12) continue;
+        said12++;
+        const read = [...new Set((await p.page.evaluate(() => window.t.read())).filter((n) => n !== '-'))];
+        if (J(read) !== J(now.pick.filter((n) => read.includes(n))) || now.held.length) bad.push(`${now.tpl}: read ${read}, picked ${now.pick}, held ${now.held}`);
+      }
+      check(`f: ${how}, then Another design: the order line is only said when it is so`, !bad.length, bad[0] ?? `said ${said12} times`);
+    }
+    check('f: no page errors', !p.errors.length, p.errors.join(' | '));
     await p.ctx.close();
   },
   /** The song, filter and watermark of the post go along to another design, on both ways, and Undo gives the post back exactly. */

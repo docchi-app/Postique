@@ -74,12 +74,12 @@ export function lineOf(v: LineIn): Line | null {
 
 /**
  * The line after "Arrange again". `first`: the first arrangement is back, with its `own` line. `before`: the line on screen at the press.
- * A photo placed by hand takes the line away (and the first arrangement is then one that has none): it is counted from what is on screen.
- * `unchecked`: the photos with no answer about faces, asked only when there is no line to carry that count.
+ * A photo placed by hand takes the line away (and the first arrangement is then one that has none): what is left out, or used twice, is counted
+ * from what is on screen. The faces not checked are only carried from a line on screen, never counted anew.
  */
-export function lineAgain(v: { first: boolean; own?: Line; before?: Line; order: number[]; unused: number[]; unchecked: number }): Line | undefined {
+export function lineAgain(v: { first: boolean; own?: Line; before?: Line; order: number[]; unused: number[] }): Line | undefined {
   if (v.first && v.own) return { ...v.own };
   if (!v.first && v.before && v.before.row <= 2) return stays(v.before, v.unused.length);
-  const late = v.before ? (v.before.row === 3 ? v.before.n : (v.before.late ?? 0)) : v.unchecked;
+  const late = v.before?.row === 3 ? v.before.n : (v.before?.late ?? 0);
   return lineOf({ order: v.order, unused: v.unused, was: [], left: [], doubt: [0, 0, 0], moved: 0, lost: [], nulls: 0, over: 0, took: { late }, again: true }) ?? undefined;
 }

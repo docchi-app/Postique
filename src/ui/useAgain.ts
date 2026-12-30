@@ -3,7 +3,7 @@
  * (docs/team/features/start-with-photos-logic.md, sections 3 to 5). A post without a `pick` gets none of it.
  */
 import { useEffect, useRef, useState } from 'react';
-import { arrangeAgain, chooseDesigns, known, type Choice, type Choosing } from '../engine/design/choose';
+import { arrangeAgain, chooseDesigns, type Choice, type Choosing } from '../engine/design/choose';
 import { freeOf } from '../engine/design/again';
 import { lineAgain, lineOf, stays, type Line } from '../engine/design/line';
 import { forAny, seqFor } from '../engine/design/rank';
@@ -243,7 +243,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     const order = got === 'first' ? mem.shown[0] : got.order;
     const unused = got === 'first' ? ph.map((_, i) => i).filter((i) => !order.includes(i)) : got.unused;
     // Rows 1 and 2 stay. Faces still not checked stay so (row 3, or `late`), and what did not fit is counted anew beside them.
-    const line = lineAgain({ first, own: mem.line as Line | undefined, before: at.line as Line | undefined, order, unused, unchecked: ph.filter((p) => !known(p.info)).length });
+    const line = lineAgain({ first, own: mem.line as Line | undefined, before: at.line as Line | undefined, order, unused });
     const next = got === 'first' ? { ...mem, k: 1, shown: [order] } : { ...mem, k: got.k, shown: [...mem.shown, order] };
     set((x) => replaceChoice(x, ph, { design: x.tpl, seq: x.seq!, order, unused }, { line, again: next }));
     if (first) told.first(); else told.moved();
@@ -325,7 +325,9 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     told.copied(c);
   });
 
-  const check = () => run('check', async (at, ok, no) => {
+  // "Check again" arranges as if nothing were held, and a held slot keeps its photo: the one meant for it would be nowhere. So not while one is held.
+  const checkable = !d.held?.length;
+  const check = () => !now.current.held?.length && run('check', async (at, ok, no) => {
     const ph = photosOf(at);
     const job = chooseDesigns(ph, [at.tpl]);
     stop.current = job.cancel;
@@ -337,5 +339,5 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     set((x) => replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined }));
   });
 
-  return { on, busy, again, another, arrange, other, check };
+  return { on, busy, again, another, checkable, arrange, other, check };
 }

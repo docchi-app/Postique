@@ -155,8 +155,7 @@ export function readAhead(img: Img): Promise<Reading> {
   return r;
 }
 const pending = (i?: PhotoInfo) => i?.refine === 'queued';
-/** Is there an answer about the faces in this photo? */
-export const known = (i?: PhotoInfo) => i?.state === 'done' && (i.refine === 'done' || i.refine === 'none');
+const known = (i?: PhotoInfo) => i?.state === 'done' && (i.refine === 'done' || i.refine === 'none');
 /** A second question about faces is asked on a copy, because the photo itself may be on screen: the answer reaches it with the next post (`give`). */
 const second = new WeakMap<Img, PhotoInfo>();
 /** The info a request goes by. A photo without an answer about faces is asked about again. */

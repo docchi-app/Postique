@@ -97,16 +97,16 @@ test('after Arrange again the order is not spoken about', () => {
 
 test('Arrange again round to a first arrangement made by hand: the photo left out is still said', () => {
   // A photo placed by hand takes the line away: that first arrangement has none of its own.
-  const hand = { first: true, order: [0, 1], unused: [2], unchecked: 0 };
+  const hand = { first: true, order: [0, 1], unused: [2] };
   assert.deepEqual(lineAgain(hand), { row: 10, n: 1 });
-  assert.deepEqual(lineAgain({ ...hand, unchecked: 3 }), { row: 10, n: 1, late: 3 });
-  assert.deepEqual(lineAgain({ ...hand, unused: [], unchecked: 3 }), { row: 3, n: 3 });
   assert.equal(lineAgain({ ...hand, unused: [] }), undefined);
-  // The first press after the hand: no line on screen to carry the unchecked count.
-  assert.deepEqual(lineAgain({ ...hand, first: false, unchecked: 2 }), { row: 10, n: 1, late: 2 });
+  // The first press after the hand: no line on screen, so nothing about faces, whatever was said before the hand.
+  assert.deepEqual(lineAgain({ ...hand, first: false }), { row: 10, n: 1 });
+  assert.equal(lineAgain({ ...hand, first: false, unused: [] }), undefined);
   // A line on screen carries its own count, and rows 1 and 2 stay.
-  assert.deepEqual(lineAgain({ ...hand, before: { row: 10, n: 1, late: 4 }, unchecked: 9 }), { row: 10, n: 1, late: 4 });
-  assert.deepEqual(lineAgain({ ...hand, first: false, before: { row: 10, n: 1 }, unchecked: 9 }), { row: 10, n: 1 });
+  assert.deepEqual(lineAgain({ ...hand, before: { row: 10, n: 1, late: 4 } }), { row: 10, n: 1, late: 4 });
+  assert.deepEqual(lineAgain({ ...hand, unused: [], before: { row: 3, n: 4 } }), { row: 3, n: 4 });
+  assert.deepEqual(lineAgain({ ...hand, first: false, before: { row: 10, n: 1 } }), { row: 10, n: 1 });
   assert.deepEqual(lineAgain({ ...hand, unused: [], first: false, before: { row: 2, n: 5 } }), { row: 2, n: 5 });
   // A first arrangement with a line of its own shows that one again, row 12 included.
   assert.deepEqual(lineAgain({ ...hand, own: { row: 12, n: 0 } }), { row: 12, n: 0 });
@@ -124,7 +124,7 @@ test('more than 20 picked and one of the 20 left out: one line says both', () =>
   // Hindi says what it said before.
   assert.equal(said(both, hi), 'सिर्फ़ पहली 20 फ़ोटो ली गई हैं।');
   // Arrange again and Another design keep the row and count the left out anew.
-  const again = { first: false, before: both, order: [0, 1], unchecked: 0 };
+  const again = { first: false, before: both, order: [0, 1] };
   assert.deepEqual(lineAgain({ ...again, unused: [2, 3] }), { row: 2, n: 5, out: 2 });
   assert.deepEqual(lineAgain({ ...again, unused: [] }), { row: 2, n: 5 });
   assert.deepEqual(stays({ row: 2, n: 5 }, 3), { row: 2, n: 5, out: 3 });
