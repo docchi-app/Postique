@@ -386,10 +386,16 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   // A variable-slide post (or a template with more than 10 photo slots) can hold many photos: they are decoded a little smaller (see exportSideMany).
   const sideOf = d.seq || d.tpl.slots > 10 ? exportSideMany : exportSide;
 
+  /** Counts the Cancels: one pressed while `start` is still asking about the song stops it too. */
+  const cancels = useRef(0);
+
   /** An own track that is not on the phone and no internet asks first; everything else goes straight to making the file. */
   async function start(kind: Kind) {
     setJob(kind);
-    if (kind === 'video' && wantMusic && mctx.m!.src === 'own' && !noMusicOnce && !(await isCached(mctx.m!.id).catch(() => false)) && navigator.onLine === false) {
+    const at = cancels.current;
+    const ask = kind === 'video' && wantMusic && mctx.m!.src === 'own' && !noMusicOnce && !(await isCached(mctx.m!.id).catch(() => false)) && navigator.onLine === false;
+    if (cancels.current !== at) return;
+    if (ask) {
       setState('idle');
       return setAskNet(true);
     }
@@ -409,6 +415,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   }, [noPhotos, songComing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function cancel() {
+    cancels.current++;
     setCancelling(true);
     if (abort.current) return abort.current.abort();
     // Still waiting for the song.

@@ -328,6 +328,52 @@ parts.reel = () =>
     await shot(page, 'reel');
   });
 
+// Cancel while the sheet is still asking whether the Postique song is on the phone: no video is made. The test holds that question's answer.
+parts.reelwait = () =>
+  withApp(async (page) => {
+    let held = false;
+    await page.route('**/src/ui/ExportSheet.tsx*', async (route) => {
+      const res = await route.fetch();
+      const code = await res.text();
+      const body = code.replace('isCached(mctx.m.id)', 'window.__qa.ask().then(() => isCached(mctx.m.id))');
+      held = body !== code;
+      await route.fulfill({ response: res, body });
+    });
+    await page.reload();
+    await page.waitForSelector('.grid .card');
+    check('reel, held: the question is wrapped in the test gate', held);
+    await openCard(page, 'Flash-cut');
+    await addPhotos(page, 5);
+    await page.locator('.v2-bar .v2-tool', { hasText: /Music/ }).click();
+    await page.locator('.mu-tile').first().click();
+    await page.locator('.mu-track').waitFor({ timeout: 20000 });
+    await page.waitForTimeout(1500);
+    await page.locator('.v2-top .v2-preview').click();
+    await page.locator('.pv-actions').waitFor();
+    await page.evaluate(() => {
+      const gate = new Promise((r) => (__qa.answer = r));
+      __qa.ask = () => ((__qa.asked = true), gate);
+    });
+    await saveBtn(page).click();
+    await anyway(page);
+    await page.waitForFunction(() => __qa.asked, null, { timeout: 20000 });
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    const idle = page.locator('.sheet').getByRole('button', { name: 'Save to phone', exact: true });
+    await idle.waitFor();
+    await page.evaluate(() => __qa.answer());
+    await page.waitForTimeout(500);
+    check('reel, held: cancel while asking: no making view', !(await page.locator('.sheet .bl-mk').count()) && (await idle.isVisible()));
+    // Long enough for a video that was made after all to be saved.
+    await page.locator('.sheet .bl-mk').first().waitFor({ state: 'detached', timeout: 120000 });
+    await page.waitForTimeout(3000);
+    check('reel, held: cancel while asking: nothing saved', !(await files(page)).length, (await files(page)).join(', '));
+    // If the video was made after all, its result is here and this button is not.
+    if (await idle.count()) await idle.click();
+    await saved(page);
+    const f = await files(page);
+    check('reel, held: the button then saves one video', f.length === 1 && videos(f) === 1, f.join(', '));
+  });
+
 /** A 20 s song of the person's own: clicks at 120 bpm (a much shorter one is refused). */
 function ownSong() {
   const sr = 22050;
