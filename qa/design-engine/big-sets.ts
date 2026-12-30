@@ -116,6 +116,12 @@ async function spots(id: string) {
   });
 }
 
+/** The first page set for 1 to 18 photos: the slides of the file between cover and end, by number. */
+async function sets(id: string) {
+  const t = WAIT.find((d) => d.id === id)!;
+  return Array.from({ length: 18 }, (_, i) => `${i + 1} photos: ${pageSets(t, i + 1)[0]?.map((b) => b.v + 2).join(' ') ?? 'cannot hold them'}`);
+}
+
 /** Strips one under another: 0 is the design's samples, a number that many test faces. A dark line marks each join. */
 async function picture(id: string, counts: number[], width = 2400) {
   const t = WAIT.find((d) => d.id === id)!;
@@ -138,4 +144,4 @@ async function picture(id: string, counts: number[], width = 2400) {
   return c.toDataURL('image/jpeg', 0.82);
 }
 
-Object.assign(window, { api: { fonts: fontsReady, gaps, turn, spots, picture } });
+Object.assign(window, { api: { fonts: fontsReady, gaps, turn, spots, sets, picture } });
