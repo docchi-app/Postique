@@ -9,11 +9,13 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 
 ## Running now
 - Faces covered in three older photo carousels: built on feat/faces-a (77e9672), new ids still hidden; switch steps in features/faces-handoff.md on that branch. Lead's checks passed (build, faces-same 54/54, arrange 25/25, drafts 186/186). Review DA session_01DKV8rgUq1tiav5gSs8Rjye (branch review/faces-a) does the editor proofs. Then before and after pictures to the owner; live only after their yes.
+- Out all day: a wider side photo on slide 4, as hidden copy d-out-all-day-b on feat/oad-b (b9ba9ef, on top of feat/faces-a); goes to the owner with the three above. Handoff: features/oad-handoff.md on that branch.
+- Designs for 17 to 20 photos: spec features/big-sets.md, with a Plan DA; then a builder (rough round first). Owner picks from pictures.
 - Six small Save sheet fixes: builder session_01DKV8rgSLwA5Kwuv9DXRQkJ, branch fix/sheet-small. Then Review DA, then merge.
 - Android smoke test repaired (30 Dec): it did not know the template page. The app itself was right.
 
 ## Next, in this order
-- 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; Out all day offered at some counts only; a design for big sets (17+ photos).
+- 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
 - Small items: features/open-list.md. Android `sharein` ANR on reopening (features/return-freeze-handoff.md, cause not proven; save /data/anr with the next android.yml change).
 - D-103: finish editing on single posts → Creator and carousels, bugs, one full check as a first-time user, a real phone pass (features/design-composer-spec.md 7). Then "Aa" and reels words, birthday + own frame, music engine B-057, R1.1 (video in any slot, background removal), Personal round B-054, monthly drop B-058.
 - Reels, later: features/engines.md; notes on da/reels-engine and study/music-engine.
