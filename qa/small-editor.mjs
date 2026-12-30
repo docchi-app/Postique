@@ -709,7 +709,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
       return { tail: tailOf(spec, {}).at(-1).fields.map((f) => f.key), head: spec.head.length };
     }, id);
     let bodies = 0;
-    for (const id of ['w5-album', 'd-two-days-udaipur', 'w0-tips']) {
+    for (const id of ['w5-album', 'd-two-days-udaipur-b', 'w0-tips']) {
       const lengths = [];
       // Tips holds one photo (its portrait): the two counts are for the carousels of photos.
       for (const n of id === 'w0-tips' ? [1] : [8, 20]) {
