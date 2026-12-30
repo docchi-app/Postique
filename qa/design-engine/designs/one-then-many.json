@@ -27,8 +27,8 @@
   "goa-beach-wide",
   "friends-roadtrip",
   "shore-picnic",
-  "selfie-shout",
   "sand-feet",
+  "selfie-shout",
   "shore-walk",
   "train-dusk",
   "friends-sunset-backs"
@@ -118,31 +118,31 @@
      "x": 108,
      "y": 24,
      "w": 240,
-     "h": 192
+     "h": 144
     },
     {
      "kind": "photo",
      "frame": "full",
      "x": 108,
-     "y": 234,
-     "w": 120,
-     "h": 192
+     "y": 192,
+     "w": 132,
+     "h": 120
     },
     {
      "kind": "photo",
      "frame": "full",
-     "x": 240,
-     "y": 228,
-     "w": 120,
-     "h": 102
+     "x": 252,
+     "y": 192,
+     "w": 108,
+     "h": 120
     },
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 240,
-     "y": 342,
-     "w": 210,
-     "h": 108
+     "x": 108,
+     "y": 336,
+     "w": 342,
+     "h": 114
     }
    ],
    "needs": [
@@ -170,41 +170,41 @@
      "kind": "photo",
      "frame": "full",
      "x": 108,
-     "y": 24,
-     "w": 204,
-     "h": 180
-    },
-    {
-     "kind": "photo",
-     "frame": "thin",
-     "x": 324,
-     "y": 44,
-     "w": 126,
-     "h": 150
+     "y": 12,
+     "w": 240,
+     "h": 132
     },
     {
      "kind": "photo",
      "frame": "full",
      "x": 108,
-     "y": 216,
-     "w": 120,
-     "h": 210
+     "y": 168,
+     "w": 132,
+     "h": 132
     },
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 240,
-     "y": 216,
-     "w": 210,
-     "h": 120
+     "x": 252,
+     "y": 168,
+     "w": 198,
+     "h": 132
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 108,
+     "y": 324,
+     "w": 120,
+     "h": 114
     },
     {
      "kind": "photo",
      "frame": "full",
      "x": 240,
-     "y": 348,
+     "y": 352,
      "w": 120,
-     "h": 90
+     "h": 78
     }
    ],
    "needs": [
