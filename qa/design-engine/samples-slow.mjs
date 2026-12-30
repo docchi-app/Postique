@@ -134,6 +134,15 @@ single.files();
 await slides(single, 'd-round-again', 'thumb', true);
 await compare('before its photos', 'd-round-again', single, 'thumb');
 
+// The editor and the template page draw the `full` pictures: the same engine, the bigger files. (Their screens themselves are not opened here.)
+for (const id of ['d-out-all-day', 'd-roll-3']) {
+  const big = await open('', true, true);
+  await slides(big, id, 'full', false);
+  big.files();
+  await slides(big, id, 'full', true);
+  await compare('full tier', id, big, 'full');
+}
+
 await browser.close();
 await server.close();
 console.log(failed ? `${failed} failed` : 'all passed');
