@@ -6,6 +6,9 @@ import { DEFAULT_TYPE } from '../../src/engine/typestyle';
 import { renderFrame } from '../../src/engine/render';
 import { areaOf, type Area } from '../../src/engine/design/pull';
 import { compileLive } from '../../src/engine/design/register';
+import { pageSets } from '../../src/engine/design/pages';
+import { pickOrder, viewOf } from '../../src/engine/design/arrange';
+import { loadSample, sampleImg } from '../../src/engine/samples';
 import { WAITING } from '../../src/templates/designs';
 import type { Img, Template, SeqSlide } from '../../src/engine/types';
 import { FACES, facePhotos } from './faces';
@@ -90,4 +93,49 @@ async function turn(id: string, from: number) {
   return small.toDataURL('image/jpeg', 0.85);
 }
 
-Object.assign(window, { api: { fonts: fontsReady, gaps, turn } });
+/** The strip of the design's own samples (m = 0), or of the first `m` test faces in the app's first page set for m photos, in the order picked. */
+async function row(t: Template, m: number) {
+  const seq = m ? pageSets(t, m)[0] : defaultSeq(t.seq!);
+  if (!seq) return null;
+  const ids = samplesOf(t, seq);
+  const { c, boxes } = await strip(t, seq, async (input) => {
+    if (!m) return Promise.all(ids.map(async (id) => (await loadSample(id, 'full', true), sampleImg(id, 'full') as Img)));
+    const order = pickOrder(viewOf(t, seq), m);
+    const own = await facePhotos(Math.min(m, ids.length), input);
+    return Array.from({ length: ids.length }, (_, s) => own[order[s] ?? s % own.length]);
+  });
+  return { c, boxes, ids, pages: c.width / 360 };
+}
+
+/** Where each photo landed, with its sample: slide, x and y on that slide, size. */
+async function spots(id: string) {
+  const r = (await row(WAIT.find((d) => d.id === id)!, 0))!;
+  return [...r.boxes].sort((a, b) => a[0] - b[0]).map(([k, b]) => {
+    const page = Math.floor((b.x0 + b.x1) / 720);
+    return `photo ${k + 1}: slide ${page + 1}, x ${Math.round(b.x0 - page * 360)} y ${Math.round(b.y0)}, ${Math.round(b.x1 - b.x0)}x${Math.round(b.y1 - b.y0)}, ${r.ids[k]}`;
+  });
+}
+
+/** Strips one under another: 0 is the design's samples, a number that many test faces. A dark line marks each join. */
+async function picture(id: string, counts: number[], width = 2400) {
+  const t = WAIT.find((d) => d.id === id)!;
+  const rows = [];
+  for (const m of counts) rows.push(await row(t, m));
+  const scale = width / Math.max(...rows.map((r) => r?.c.width ?? 360));
+  const c = Object.assign(document.createElement('canvas'), { width, height: Math.ceil(rows.length * (450 * scale + 36)) });
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  rows.forEach((r, i) => {
+    const y = i * (450 * scale + 36);
+    g.fillStyle = '#000';
+    g.font = '20px sans-serif';
+    g.fillText(`${counts[i] ? `${counts[i]} test photos` : 'samples'}, ${r ? `${r.pages} slides` : 'cannot hold them'}`, 6, y + 25);
+    if (!r) return;
+    g.drawImage(r.c, 0, y + 36, r.c.width * scale, 450 * scale);
+    for (let p = 1; p < r.pages; p++) g.fillRect(p * 360 * scale - 1, y + 20, 2, 16);
+  });
+  return c.toDataURL('image/jpeg', 0.82);
+}
+
+Object.assign(window, { api: { fonts: fontsReady, gaps, turn, spots, picture } });

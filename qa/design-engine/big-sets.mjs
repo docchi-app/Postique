@@ -3,6 +3,8 @@
  * The waiting big-set designs (WAITING) with test and real photos.
  *   node qa/design-engine/big-sets.mjs gaps [ids…]   room left beside each photo that crosses a join, over all test faces
  *   node qa/design-engine/big-sets.mjs turn <id> <n> <folder>   the strip with test faces, turn n
+ *   node qa/design-engine/big-sets.mjs spots <id>   where each sample landed
+ *   node qa/design-engine/big-sets.mjs picture <id> <file.jpg> [0,18,10] [width]   strips one under another: 0 samples, n test faces
  * A report, not a pass or fail.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,6 +33,9 @@ const run = (name, ...a) => page.evaluate(([n, x]) => window.api[n](...x), [name
 const save = (file, url) => writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
 if (what === 'gaps') for (const line of await run('gaps', args)) console.log(line);
 if (what === 'turn') { mkdirSync(args[2], { recursive: true }); save(join(args[2], `${args[0]}-${args[1]}.jpg`), await run('turn', args[0], Number(args[1]))); }
+
+if (what === 'spots') for (const line of await run('spots', args[0])) console.log(line);
+if (what === 'picture') save(args[1], await run('picture', args[0], (args[2] ?? '0,18,10').split(',').map(Number), Number(args[3] ?? 2400)));
 
 await browser.close();
 await server.close();

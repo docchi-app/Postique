@@ -22,13 +22,13 @@
   "selfie-best",
   "walk-sea",
   "train-red-seats",
-  "dume-cliffs",
-  "selfie-wave",
+  "selfie-shout",
   "goa-beach-wide",
+  "selfie-wave",
   "friends-roadtrip",
   "shore-picnic",
   "sand-feet",
-  "selfie-shout",
+  "dume-cliffs",
   "shore-walk",
   "train-dusk",
   "friends-sunset-backs"
@@ -60,7 +60,7 @@
      "y": 404,
      "w": 320,
      "size": 44,
-     "face": "serif"
+     "face": "hand"
     }
    ]
   },
@@ -260,7 +260,7 @@
      "y": 360,
      "w": 84,
      "size": 22,
-     "face": "serif",
+     "face": "hand",
      "lines": 2,
      "lead": 1.1
     }
