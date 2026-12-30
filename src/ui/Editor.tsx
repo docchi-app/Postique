@@ -3683,7 +3683,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         ? { value: profile ? 'profile' : 'puzzle', options: [{ id: 'puzzle', label: s.puzzleView }, { id: 'profile', label: s.profileView }], set: (id: string) => setProfile(id === 'profile') }
         : undefined;
   return (
-    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (cr && tool === 'items' ? ' cr-it' : '') + (cr && tool === 'words' ? ' cr-wd' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (cr && tool === 'items' ? ' cr-it' : '') + (cr && tool === 'words' ? ' cr-wd' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (kb && vv.h < 420 ? ' kb-tight' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←

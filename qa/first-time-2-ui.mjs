@@ -169,6 +169,40 @@ parts.words = async () => {
   }
 };
 
+// A short phone: a text box is in sight as soon as Words is open, and the card stays readable above the keyboard.
+parts.short = async () => {
+  for (const [w, h] of [[360, 640], [360, 800]]) {
+    await withApp(
+      async (p) => {
+        await openCard(p, card('Trip ticket'));
+        await p.locator('.v2-bar .v2-tool', { hasText: 'Words' }).click();
+        await p.waitForTimeout(1200);
+        const read = () =>
+          p.evaluate(() => {
+            const panel = [...document.querySelectorAll('.a-scroll')].find((e) => e.offsetHeight && e.querySelector('.words'));
+            const P = panel.getBoundingClientRect();
+            const box = panel.querySelector('[data-key]').getBoundingClientRect();
+            const sw = panel.querySelector('.copyset')?.getBoundingClientRect();
+            return { inside: box.top >= P.top - 0.5 && box.bottom <= P.bottom + 0.5, under: !!sw && sw.height > 0 && sw.top < box.top, card: Math.round(document.querySelector('.v2-prev').getBoundingClientRect().height) };
+          });
+        const open = await read();
+        await shot(p, `short-${h}-open`);
+        if (h === 800) return check('360x800: as before, the Example words switch stands above the first box', open.under, JSON.stringify(open));
+        check('360x640: the first box is in sight when Words opens', open.inside, JSON.stringify(open));
+        // The phone keyboard is played by a smaller window, as in qa/keyboard.mjs.
+        await p.locator('.v2 .words [data-key]').first().tap();
+        await p.waitForTimeout(300);
+        await p.setViewportSize({ width: w, height: h - 290 });
+        await p.waitForTimeout(1500);
+        const typing = await read();
+        check('360x640, keyboard up: the box is in sight and the card is not tiny', typing.inside && typing.card >= 170, JSON.stringify(typing));
+        await shot(p, `short-${h}-keys`);
+      },
+      { w, h },
+    );
+  }
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;

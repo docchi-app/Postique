@@ -1581,6 +1581,20 @@ html[lang='hi'] .h-add svg {
 .a-sheet.half .copyset .hint {
   display: none;
 }
+/* A single post on a short phone: the half sheet has room for one row of words, and under the Example words switch no box
+   showed at all. The first box comes before the switch there. */
+@media (max-height: 699px) {
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .copyset {
+    order: 1;
+  }
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .fields > .field ~ :not(.copyset) {
+    order: 2;
+  }
+}
+/* Very little height above the keyboard: the switch steps aside, so the card keeps a size the words can be read on. */
+.editor.v2.kb-tight .words.solo .copyset {
+  display: none;
+}
 /* Short phones (360 × 640 and the like): the half detent has about 140 px of body, so every tool's first full row has to fit in it.
    A tighter grabber row, no example-words hint, tighter first rows, and (only where still needed) a few px more sheet. */
 @media (max-height: 799px) {
