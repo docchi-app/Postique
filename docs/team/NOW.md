@@ -9,9 +9,9 @@ Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small e
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now
-- Four older photo carousels with safer places for faces (Inset, Photo on photo, Long view, Out all day): last four fixes, builder session_01DKV8rfsRmo2YkdUNv4ZUHV on feat/faces-switch. Then old-above-new pictures to the owner with one yes/no question; merge only after their yes.
-- Carousels for 17 to 20 photos: the lead chose two of three rough ones (features/big-sets-round2.md); builder session_01DKV8riQxQZgLmeoEo5r9P2 on feat/big-sets finishes the drawing. Then registering, page counts, speed, review; the owner says yes from pictures. That branch contains the redrawn carousels: not to main before those are accepted.
-- Six small Save sheet fixes: join/sheet-small, Review DA session_01DKV8rffXfZ7ziQAdp9EJgG (report on review/sheet-small). Then merge.
+- Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
+- Carousels for 17 to 20 photos, two builders: "the good days" session_01DKV8rhvdaEnS6DpMcyHcDK on feat/big-sets, "all of it" session_01DKV8rjGRDckX3uGwENUWZy on feat/big-sets-wall. Then join, big-sets.md steps 4 to 8, review; the owner says yes from pictures. These branches contain the redrawn carousels: not to main before those are accepted.
+- Six small Save sheet fixes: join/sheet-small, review said go live (review/sheet-small). Its two one-line should-fixes: builder session_01DKV8rhZhjXD5LN12yFsUkm on fix/sheet-small-2. Then merge.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
