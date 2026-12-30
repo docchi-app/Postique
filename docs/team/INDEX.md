@@ -45,6 +45,7 @@
 - features/music.md: music end to end (sources, editor music bar, transitions, audio export, trending clips, look rollout) (D-047, D-048)
 - features/music-r1.md: build specs W1 (Home look + tab bar, flag) and W2 (beat engine, Short/Long, transitions), W3 outline
 - features/music-w3.md (live dee5426): W3 build spec (W3a library + Music tab, W3b audio pipeline + editor music bar + My songs); starts after W1+W2 merge
+- features/first-time-2-ui.md and first-time-2-photos.md (30 Dec): what the second first-time check fixed; testers' notes first-time-check-a.md, first-time-check-b.md
 - features/first-time-fixes.md (live 27 Dec), small-fixes-2.md (running), save-and-first.md (D-132, running: save at once, calm first design, example-words reminder)
 - features/touch-text-fixes.md (D-130, 26 Dec): touch never stuck, words let go, keyboard and Back, "Another design" and the drafts limit
 - features/b041-sheet-touch.md (live 101bffd): B-041 sheet touch/scroll (overscroll-behavior), Type half scroll, carousel under header

@@ -78,6 +78,10 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - `qa/drafts-back.mjs` "add + remove a slide, Back: Home, no dialog" fails, same on main before this.
 - Tips with its portrait filled and a spare tapped: could not be made to add an empty slide; `seqEdit.ts` already guards it.
 
+## Photo lost after Undo (30 Dec), NEXT, own fix
+- Older fault, also on da8e40d4: open a kept draft that opens on Photos, remove a photo as the very first change, wait 3 s, Undo, leave, reload: the draft lists the photo but its file is gone. Cause: `src/drafts/queue.ts` ~98 (a new job's `files` starts from the state after the removal), so `write()` never marks the removed photo as not stored. Idea, not tried: `putDraft` returns the photo ids it deleted and `write()` marks them as not stored.
+- With it: `setSnap` in `src/drafts/db.ts` takes a picture newer than the words (`<=`), so a wrong picture can stay until the next edit (two tabs; seen on the db functions only). Idea: store only when equal.
+
 ## From the second first-time check (30 Dec), can wait
 Two testers used the live app as new people. What was fixed: first-time-2-ui.md and first-time-2-photos.md.
 - Long words: the line on Trip ticket runs over a long place name; long titles on Just one photo and Sold by noon end in "...". WAITS for the owner's yes (old drafts with long words would change a little).
@@ -91,3 +95,4 @@ Two testers used the live app as new people. What was fixed: first-time-2-ui.md 
 - An edit in the same moment as Another design can be overwritten (useAgain.ts ~325, older).
 - Scrapbook: words can't be moved. "Add slide" from slide 3 lands at 6. "Just looking" reads like a mode.
 - A date with only a month is still listed as an example word.
+- On phones 915 px high the first Words box of a single post still starts partly under the edge (the short layout stops at 899 px in editor-v2.css).
