@@ -103,7 +103,10 @@ export async function createCreatorDraft(o: CreatorDraftIn): Promise<string> {
   const draft = await buildCreatorDraft(o);
   const did = newId();
   saver.save(did, draft, undefined, 'draft');
-  if (!(await saver.flush())) throw new Error('createCreatorDraft: the draft could not be saved');
+  if (!(await saver.flush()) && saver.waiting(did)) {
+    await saver.refuse(did);
+    throw new Error('createCreatorDraft: the draft could not be saved');
+  }
   return did;
 }
 

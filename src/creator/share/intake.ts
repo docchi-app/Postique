@@ -68,6 +68,9 @@ export async function createPersonalDraft(tplId: string, photos: Img[]): Promise
   const base = newDraft(tpl);
   const id = newId();
   saver.save(id, { ...base, raw: base.raw.map((_, i) => photos[i] ?? null) }, undefined, 'draft');
-  if (!(await saver.flush())) throw new Error('createPersonalDraft: the draft could not be saved');
+  if (!(await saver.flush()) && saver.waiting(id)) {
+    await saver.refuse(id);
+    throw new Error('createPersonalDraft: the draft could not be saved');
+  }
   return id;
 }
