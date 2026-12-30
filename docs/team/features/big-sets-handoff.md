@@ -50,21 +50,14 @@ with no spot under 120 wide: two of the three always share a pair of sides. all-
 Lead picks which go on. Then steps 3 to 8 of `big-sets.md`. Words are on 3 slides (first) and 2 (other two);
 `hindi` repeats the Latin text. Samples are registry photos only.
 
-## Second round, part 1 (stopped at the context limit; read this first)
-Done: `d-what-was-around-it` removed (JSON and picture). `d-one-then-many` redrawn, **not finished**. `d-all-of-it` not touched.
+## Second round: d-one-then-many is finished (not registered)
+Pictures: big-sets-pictures/d-one-then-many.jpg, and -10.jpg (the set 10 photos gets, all 12 spots filled with samples).
 
-### d-one-then-many now
-- Every join is crossed by 90 px. Quiet slides start at x >= 102, so no photo meets another when page pairs are removed (checked by script).
-- Photos that cross a join are `"frame": "thin"` (borderless like `full`, but the app can pull it back or move it off a face). Others are `full`.
-- Five-photo slide: no photo under 120 wide. Loud slides 3, 5, 7 are 348 to 426 wide. End slide's largest is 276 tall against 414 on slide 7.
-- `check.mjs` passes. Pictures not redrawn or looked at. Page sets not printed again (spot counts and `needs` unchanged). `joins.mjs` not run.
-- `judge.mjs` still fails:
-  - Lookalike: `w5-gutter` 0.45 (needs 0.50); 4 of 5 like `d-her-hands-b` and `d-all-of-it`. Move boxes; a ground or type change breaks the five-things tie.
-  - Own samples: `selfie-shout` face on the join of slides 6 and 7.
-  - Test faces cut: slide 4 `rakhi-two`, slide 6 `men-in-caps` and `rakhi-family` (spots too narrow for a wide group).
-  - Test faces on a join: slides 4/5 `haldi-two`, slides 6/7 `thali-smile`.
-### What helps
-- Photo slots (samples, test faces) follow the reading order of the spots on a slide, **not** the order of `parts`. Test face = `FACES[slot]`.
-- To fix test faces: give a wide-group slot a wide spot (`rakhi-family` 1.57, faces 1-82% of the width: spot at least 1.3 wide:tall).
-- A crossing spot narrower (w:h) than its photo lets the app slide the face off the join; a spot wider than the photo cannot.
-- The "Slide alone" rule needs every join crossed, so "the photo ends at the join" (round 2) cannot pass the judge.
+**Template page line:** One big photo, then a slide of several, turn about: for a trip or a season of 10 to 18 photos, where a few shots lead and the rest still show.
+
+- `check.mjs` passes. `judge.mjs` fails one line: 4 of 5 alike with `d-all-of-it` (photo boxes 0.49, needs 0.50). Judge again once that design's redraw is merged.
+- Lookalike `w5-gutter` is exactly 0.50: moving a quiet-slide box can lose it.
+- Page sets (first choice): 5 photos 7 spots; 10 and 12 photos 12 spots; 17, 18, 20 photos 18 spots. No two one-photo slides touch.
+- `joins.mjs` not run (only this design's JSON changed).
+- Weak: slides 2 and 4 are airy and their photos small; slide 4's bottom band is a thin 3:1 crop, and its 90 px on slide 5 reads as a loose swatch; boxes are less aligned than a hand layout.
+
