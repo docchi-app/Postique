@@ -377,6 +377,15 @@ export function panTarget(slot: number, px: number, py: number, box = false) {
   return null;
 }
 
+/** The corners, in canvas pixels, of each spot the slot's photo was just drawn in: the spots it can be dragged in, else all. */
+export function slotQuads(slot: number): [number, number][][] {
+  const all = recs.slice(0, count).filter((r) => r.slot === slot && r.img && !r.img.ph);
+  const movable = all.filter((r) => r.movable);
+  return (movable.length ? movable : all).map((r) =>
+    [[r.bx, r.by], [r.bx + r.bw, r.by], [r.bx + r.bw, r.by + r.bh], [r.bx, r.by + r.bh]].map(([x, y]): [number, number] => [r.a * x + r.c * y + r.e, r.b * x + r.d * y + r.f]),
+  );
+}
+
 /** While a photo is dragged: the part of it outside its frame, faintly. Screen only. */
 export function drawCutOff(ctx: CanvasRenderingContext2D, slot: number) {
   const i = topOf(slot);

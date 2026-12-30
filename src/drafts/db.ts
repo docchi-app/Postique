@@ -9,6 +9,7 @@
 
 import { cancelDrafts } from '../notify/cancel';
 import { dropLast, goneAt, lastIds, markGone, readLast, unmarkGone } from './last';
+import { noteRow, rowNote } from './rowNote';
 
 const DB_NAME = 'postique-drafts';
 const DB_VERSION = 1;
@@ -226,7 +227,15 @@ export const putDraft = (r: DraftRecord, onlyIfThere = false) =>
     const keys = await wrap(t.objectStore('photos').index('draft').getAllKeys(r.id));
     for (const k of keys) if (!keep.has(String(k))) t.objectStore('photos').delete(k);
     return true;
-  }).then((there) => (there && seen.add(r.id), there));
+  }).then((there) => {
+    if (there) {
+      seen.add(r.id);
+      // Written with no list on screen (the editor): the next start still knows there is a row (see rowNote.ts).
+      if (r.status !== 'saved') noteRow('1');
+      else if (rowNote() !== '1') noteRow('2');
+    }
+    return there;
+  });
 
 export const getDraft = (id: string) => tx(['drafts'], 'readonly', (t) => wrap(t.objectStore('drafts').get(id)) as Promise<DraftRecord | undefined>).then((r) => (r && seen.add(id), r));
 
@@ -259,9 +268,13 @@ export const deleteDrafts = (ids: string[]) => {
   markGone(ids);
   return tx(['drafts', 'photos'], 'readwrite', async (t) => {
     for (const id of ids) await removeIn(t, id);
+    return wrap(t.objectStore('drafts').count());
   })
     .finally(() => unmarkGone(ids))
-    .then(() => cancelDrafts(ids));
+    .then((left) => {
+      if (!left) noteRow('0');
+      return cancelDrafts(ids);
+    });
 };
 
 /** Stores a fresh snapshot on a record without rewriting the draft (and keeps `bytes` right). */

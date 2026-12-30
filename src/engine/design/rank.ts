@@ -29,8 +29,12 @@ function standOut(paper: string, shots: Shot[], order: number[]) {
   return order.reduce((s, i) => s + Math.min(1, Math.hypot(...shots[i].r.colour.map((v, k) => v - p[k])) / 220), 0) / order.length;
 }
 
-/** What counts when the faults are equal: photos left out, spots that show one again, colour near the paper's. */
-const rest = (tpl: Template, shots: Shot[], order: number[]) => [1 - new Set(order).size / shots.length, Math.max(0, order.length - shots.length), 1 - standOut(tpl.design?.paper ?? '', shots, order)];
+/** With exactly one photo the order is set (D-132), the calmest first: Right here, Look again, Round again, Oh, and. A design not named comes after them. */
+const CALM = ['d-right-here', 'd-look-again', 'd-round-again', 'd-round-again-b'];
+const calm = (tpl: Template) => CALM.indexOf(tpl.id) + 1 || CALM.length + 1;
+
+/** What counts when the faults are equal: photos left out, spots that show one again, then the colour near the paper's (one photo: the set order instead). */
+const rest = (tpl: Template, shots: Shot[], order: number[]) => [1 - new Set(order).size / shots.length, Math.max(0, order.length - shots.length), shots.length === 1 ? calm(tpl) : 1 - standOut(tpl.design?.paper ?? '', shots, order)];
 /** With 1 or 2 photos a single post comes first; with more there is none. */
 const long = (tpl: Template) => (isSingle(tpl) ? 0 : 1);
 

@@ -2,9 +2,9 @@
 import { easeOut, prog, soft } from '../draw';
 import { graphemes, hprog, isDevanagari } from '../text';
 import { currentStyle } from '../typestyle';
-import type { Img, SlideArgs } from '../types';
+import { SLIDE_W, type Img, type SlideArgs } from '../types';
 import { DISPLAY, HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
-import { fitLines, paintLines, rise, type Lines } from '../../templates/wave0/kit';
+import { fitLines, paintLines, rise, wordCuts, type Lines } from '../../templates/wave0/kit';
 import { isDark, surfaceFill, type Surface } from './surfaces';
 import { photoShape } from '../luma';
 import { outline, type PhotoShape } from '../shapes';
@@ -515,6 +515,7 @@ export function drawWord(a: SlideArgs, w: WordPart, look: Look, wait: number, pa
     ctx.font = loose.font;
     ctx.textAlign = 'left';
     const left = w.vertical ? 0 : leftOf(w, loose.wide);
+    if (!w.vertical && (w.x + left < -1 || w.x + left + loose.wide > SLIDE_W + 1)) wordCuts.n++;
     rise(ctx, hprog(prog(t, start, 0.6)), 8, () => loose.at.forEach((g) => g.c.trim() && ctx.fillText(g.c, left + g.x, g.y)));
   } else {
     const { l, dy = 0 } = layWord(ctx, w, s);

@@ -5,7 +5,8 @@ import * as P from './ui.mjs';
 const COLOURS = [[224, 16, 154], [16, 190, 60], [20, 80, 230], [240, 200, 20], [20, 200, 220], [130, 30, 200]];
 
 export async function run(check) {
-  for (const card of (process.env.CARDS || '26,27,28').split(',').map(Number)) {
+  // Reels only: a carousel stays on its slide when a thumbnail is picked. (The other reels frame their own photos.)
+  for (const name of (process.env.CARDS || 'Flash-cut Reel|Photo dump reel').split('|')) {
     const s = await P.open({ reduce: false });
     const files = [];
     for (const [i, c] of COLOURS.entries()) {
@@ -22,8 +23,7 @@ export async function run(check) {
       fs.writeFileSync(files[i], Buffer.from(b64, 'base64'));
     }
     await P.U.goHome(s.page, P.BASE);
-    const name = (await s.page.locator('.grid .card').nth(card).innerText()).split('\n')[0];
-    await s.page.locator('.grid .card').nth(card).click();
+    await P.homeCard(s.page, name).click();
     await s.page.waitForSelector('.v2-bar', { timeout: 15000 });
     await P.sleep(900);
     await P.addFiles(s.page, files);

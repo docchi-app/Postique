@@ -10,6 +10,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { launch, home, openCard, addPhotos, makeChecker } from './drafts-lib.mjs';
 import { FIX } from './music-common.mjs';
+import { anyway } from './anyway.mjs';
 
 const OUT = process.argv[2] || 'qa-shots/music-w3-polish/exports';
 fs.mkdirSync(OUT, { recursive: true });
@@ -45,9 +46,8 @@ async function run(name, mine) {
   await page.locator('.v2-preview').tap();
   await page.waitForSelector('.pv');
   await sleep(600);
-  await page.locator('.pv-actions .primary').tap();
-  await page.waitForSelector('.kind-sub');
-  await page.locator('.sheet .primary.wide').first().tap();
+  await page.locator('.pv-actions button:not(.primary)').tap(); // Share: the file is made by itself and not saved, so the card says "Made"
+  await anyway(page);
   await page.waitForSelector('.sound-status', { timeout: 120000 });
   await sleep(500);
   const status = (await page.locator('.sound-status').innerText()).replace(/\n/g, ' | ');

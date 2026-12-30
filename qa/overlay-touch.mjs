@@ -9,6 +9,7 @@
 import { launch, makeChecker, seed } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 import { serve } from './notify-mock.mjs';
+import { anyway } from './anyway.mjs';
 
 const { st, check } = makeChecker();
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
@@ -143,6 +144,7 @@ async function probe(name, page, swipe, root) {
   await U.pause(page, 900);
   await probe('preview', page, swipe, '.pv');
   await page.locator('.pv button', { hasText: /Save to phone/ }).first().click();
+  await anyway(page);
   await U.pause(page, 900);
   await probe('export', page, swipe, '.sheet');
   await page.locator('.sheet .ghost').first().click();

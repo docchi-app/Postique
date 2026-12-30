@@ -11,6 +11,7 @@ import path from 'node:path';
 import { seed } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 import { launchApp, serve } from './notify-mock.mjs';
+import { anyway } from './anyway.mjs';
 
 const OUT = process.argv[2] || 'qa-shots/audit';
 fs.mkdirSync(OUT, { recursive: true });
@@ -253,7 +254,17 @@ async function run(key) {
     await tryDo('export', async () => {
       await page.locator('.v2-top .v2-preview').click();
       await page.waitForTimeout(900);
-      await page.locator('.pv-actions button').first().click();
+      // The sheet starts by itself, and a post that is saved or shared gets no soft ask after Home. So: Share, and the phone's
+      // share list is dismissed (the plugin then rejects "Share canceled"), which the app does not count as a save.
+      await page.evaluate(() => {
+        const from = window.Capacitor.fromNative;
+        window.Capacitor.fromNative = (r) =>
+          from.call(window.Capacitor, r.pluginId === 'Share' && r.methodName === 'share' ? { ...r, success: false, error: { message: 'Share canceled' } } : r);
+      });
+      await page.locator('.pv-actions button:not(.primary)').click();
+      await anyway(page);
+      // The sheet starts by itself: wait for the result, which is what stays on screen (Back does nothing while it makes).
+      await page.waitForSelector('.sheet .result', { timeout: 90000 });
       await shot('ed-export', { wait: 900 });
       await chain('export', cfg.w / 2, 100);
       // Export sits on top of Preview: Back (up to three times) until neither is open and the editor is reachable.

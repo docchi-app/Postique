@@ -11,6 +11,7 @@
  *   pan    a photo the person has placed stays where it is when the answer comes after reopening
  */
 import { launch, readDb } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 const app = process.env.URL || 'http://localhost:4173';
 const want = (process.argv[2] || 'mid,video,soon,never,error,closed,gone,noface,faces,pan').split(',');
 const name = process.argv[3] || 'Long view';
@@ -80,14 +81,17 @@ async function save(page, video = false, tapped = () => {}) {
   await page.evaluate(() => (window.late.shots = []));
   await page.locator('.v2-top .v2-preview').click();
   await page.locator('.pv-actions .primary').click();
-  const make = page.locator('.sheet-body .primary.wide');
-  await make.waitFor();
-  const vid = page.locator('button.kind.tick', { hasText: 'Swipe video' });
-  if ((await vid.count()) && ((await vid.getAttribute('aria-checked')) === 'true') !== video) await vid.click();
+  await anyway(page);
+  // The sheet makes the pictures by itself; the swipe video is "Make a video too" on the result.
   const t = Date.now();
-  await make.click();
   await tapped();
   await page.waitForSelector('.sheet-body .result', { timeout: 100000 });
+  await page.locator('.sheet .done').waitFor({ timeout: 100000 });
+  if (video && (await page.locator('.sheet .video-too').count())) {
+    await page.locator('.sheet .video-too').click();
+    await page.waitForSelector('.sheet-body .result video', { timeout: 100000 });
+    await page.locator('.sheet .done').waitFor({ timeout: 100000 });
+  }
   const ms = Date.now() - t;
   const shots = await page.evaluate(() => window.late.shots);
   for (const x of ['.sheet > * .ghost', '.pv .v2-back']) {

@@ -16,7 +16,7 @@ import { hprog, isDevanagari, paintText } from '../../engine/text';
 import type { Img, Template } from '../../engine/types';
 import { ANTON, SANS, f } from '../fonts';
 import { cellsFrom } from '../seam';
-import { M, SH, SW, TAU, ascent, fitLines, ground, header, onColour, onScreen, paintLines, rise } from '../wave0/kit';
+import { M, SH, SW, TAU, ascent, fitLines, ground, header, onColour, onScreen, paintLines, rise, wordCuts } from '../wave0/kit';
 
 const INK = '#0B0B0C';
 const WHITE = '#F5F5F5';
@@ -69,6 +69,7 @@ type View = 'side' | 'top' | 'split';
 /** One pair slide: kicker + counter, a hook or label, the two photos with chips and an arrow, and a foot line. */
 function pair(ctx: CanvasRenderingContext2D, x: number, t: number, before: Img | undefined, after: Img | undefined, accent: string, o: PairOpts) {
   ground(ctx, x, INK);
+  if (up(o.kicker).length > 34) wordCuts.n++;
   header(ctx, x, up(o.kicker).slice(0, 34), o.i, o.n, 'rgba(245,245,245,0.6)', label);
   // Hook (cover) or the pair's label (body).
   ctx.fillStyle = WHITE;

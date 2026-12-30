@@ -567,6 +567,21 @@ button:disabled {
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
+/* The outline of the picked photo: the look of the selected words. */
+.pick-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pick-ring path {
+  fill: none;
+  stroke: var(--accent-fill, #d7ff3d);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
 .preview .live {
   height: 100%;
   width: auto;
@@ -1766,25 +1781,23 @@ html[lang='hi'] .safe-band span {
 
 /* ---- Sample photos ---- */
 .sample-chip {
-  position: absolute;
-  left: 50%;
-  /* Inside the top edge of the picture, in the band every template keeps free of headlines (the Story safe zone). Straddling the edge got the
-     pill's upper half cut by the picture's own clip. */
-  top: calc(var(--ct, 2px) + 8px); /* a carousel crops --ct off the top of .preview (editor-v2.css .v2-prev.crop): start below the cut, 10 px elsewhere */
-  transform: translateX(-50%);
-  z-index: 2;
-  background: rgba(0, 0, 0, 0.6);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #fff;
-  padding: 3px 9px;
+  padding: 0 7px;
   border-radius: 999px;
-  font-size: 10.5px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  color: var(--text);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.02em;
   white-space: nowrap;
-  pointer-events: none;
+}
+/* A phone's title column has room for one of the two: the count is still read out. */
+@media (max-width: 599px) {
+  .v2-sub:has(.sample-chip) > b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .need-photos {
   text-align: center;
@@ -1933,4 +1946,13 @@ html[lang='hi'] .safe-band span {
 }
 .pv-clip.crop .preview.carousel.strip {
   flex: none;
+}
+
+/* The second button of a saved result, and Done: both a full 44 px target. */
+.sheet-body .done {
+  min-height: 44px;
+}
+
+.sheet-body .video-too {
+  margin-top: var(--sp-3);
 }

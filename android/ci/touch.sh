@@ -55,9 +55,17 @@ size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
 SW=${size%x*}
 cdp "window.__t = null, addEventListener('touchstart', (e) => (window.__t ||= [e.touches[0].clientX, e.touches[0].clientY]), { capture: true, passive: true }), 1" > /dev/null
 CX=$((SW / 2)); CY=$(awk -v d="$DPR" 'BEGIN { printf "%d", 40 * d }')
-adb shell input swipe "$CX" "$CY" $((CX + 20)) "$CY" 120
-sleep 1
-read -r TX TY < <(cdp "JSON.stringify(window.__t)" | tr -d '"[]' | tr ',' ' ')
+# On a busy emulator the first swipe can go missing: every tap after it would land in the wrong place. Up to 5 tries, then stop and say so.
+TX=; TY=
+for _ in 1 2 3 4 5; do
+  adb shell input swipe "$CX" "$CY" $((CX + 20)) "$CY" 120
+  sleep 1
+  read -r TX TY < <(cdp "JSON.stringify(window.__t)" | tr -d '"[]' | tr ',' ' ')
+  [ -n "${TY:-}" ] && break
+  echo "note: the measuring swipe did not reach the page, once more"
+  sleep 2
+done
+[ -n "${TY:-}" ] || { shot no-calibration; echo "FAIL: the page got none of 5 measuring swipes"; exit 1; }
 OX=$(awk -v s="$CX" -v t="$TX" -v d="$DPR" 'BEGIN { printf "%d", s - t * d }')
 OY=$(awk -v s="$CY" -v t="$TY" -v d="$DPR" 'BEGIN { printf "%d", s - t * d }')
 echo "note: dpr $DPR, screen $size, webview offset ($OX,$OY) from a header swipe at ($CX,$CY) = css ($TX,$TY)"

@@ -15,6 +15,7 @@ import { SectionPicker } from './SectionPicker';
 import { DEFAULT_REEL, lengthFits, lengthPlan, lengthSeconds, type ReelChoice } from './reel';
 import { LENGTH_ORDER, REEL_STRINGS } from './strings';
 import type { MusicCtx } from './useMusic';
+import { templateName } from '../../drafts/store';
 
 type Props = {
   tpl: Template;
@@ -101,7 +102,7 @@ export function MusicPanel({ tpl, reel, lang, ctx, playing, onAdd, onUse, onMusi
         </button>
         {tiles.length > 0 && (
           <>
-            <p className="mu-h">{s.suggestedFor(lang === 'hi' ? (tpl.nameHi ?? tpl.name) : tpl.name)}</p>
+            <p className="mu-h">{s.suggestedFor(templateName(tpl.id, lang === 'hi', tpl.design?.isPlain))}</p>
             <div className="mu-sug">
               {tiles.map((x) => (
                 <button key={x.id} className="mu-tile" onClick={() => (haptic(), onUse(x))}>

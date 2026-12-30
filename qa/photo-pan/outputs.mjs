@@ -2,6 +2,7 @@
    and a 12 MP photo at 4x is saved from the original's pixels. Share sends the same files as Save. */
 import fs from 'node:fs';
 import * as P from './ui.mjs';
+import { anyway } from '../anyway.mjs';
 
 /** A 12 MP photo: a colour grid to show where it sits, or fine black and white stripes (2 px each) to show how sharp it is. */
 async function big(page, file, stripes) {
@@ -92,6 +93,7 @@ export async function save(page, video = false, all = false) {
   const more = [];
   if (all) page.on('download', (x) => more.push(x));
   await ((await tile.count()) ? tile : page.locator('button:visible', { hasText: /Save to phone|फ़ोन में सेव करें/ })).first().click();
+  await anyway(page);
   await P.sleep(1500);
   const make = page.locator('button:visible', { hasText: /^Make |बनाएँ$/ }).first();
   if (await make.count()) {

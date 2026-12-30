@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { addPhotos, home, launch, makeChecker, openCard } from './drafts-lib.mjs';
+import { anyway } from './anyway.mjs';
 
 const OUT = process.argv[2];
 const { st, check } = makeChecker();
@@ -55,11 +56,9 @@ if (process.env.DORMANT) {
   await addPhotos(b.page, 1);
   await b.page.locator('.v2-top .v2-preview').click();
   await b.page.waitForTimeout(800);
-  await b.page.locator('.pv-actions .primary').click();
-  await b.page.waitForTimeout(800);
-  await b.page.locator('.sheet-body .primary.wide').click();
+  await b.page.locator('.pv-actions .primary').click(); // Save to phone: makes and saves by itself
+  await anyway(b.page);
   await b.page.waitForSelector('.sheet-body .result', { timeout: 120000 });
-  await b.page.locator('.sheet-body .secondary.wide').click(); // Save
   await sleep(800);
   await b.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await sleep(500);
@@ -115,9 +114,9 @@ for (const [name, body, opt] of [
     await addPhotos(b.page, 1);
     await b.page.locator('.v2-top .v2-preview').click();
     await b.page.waitForTimeout(800);
-    await b.page.locator('.pv-actions .primary').click();
-    await b.page.waitForTimeout(800);
-    await b.page.locator('.sheet-body .primary.wide').click();
+    // Share on the preview: the file is made and nothing is saved yet (this browser has no share list).
+    await b.page.locator('.pv-actions button:not(.primary)').click();
+    await anyway(b.page);
     await b.page.waitForSelector('.sheet-body .result', { timeout: 120000 });
     return b.page;
   }
@@ -125,17 +124,18 @@ for (const [name, body, opt] of [
   await saveOnce();
   let q0 = await queue();
   check('AC1 nothing queued before the save button', !q0 || q0.q.length === 0, JSON.stringify(q0));
-  await b.page.locator('.sheet-body .secondary.wide').click(); // Save
+  await b.page.locator('.sheet-body .primary.wide').click(); // the sheet's Share: with no share list it downloads, which is a save
   await sleep(800);
   let q = await queue();
   check('AC1 a save queues exactly one {t,d}', q?.q.length === 1 && q.q[0].t === 'cover' && q.q[0].d === day(), JSON.stringify(q?.q));
   check('AC1 queued record has only t and d', q && Object.keys(q.q[0]).sort().join() === 'd,t');
   // second save of the same template today: still one
-  await b.page.locator('.sheet-body button.link.center').click().catch(() => undefined);
-  await sleep(300);
-  await b.page.locator('.sheet-body .primary.wide').click().catch(() => undefined);
-  await b.page.waitForSelector('.sheet-body .result', { timeout: 120000 });
-  await b.page.locator('.sheet-body .secondary.wide').click();
+  await b.page.locator('.sheet-body button.link.center.done').click(); // Done
+  await sleep(600);
+  const again = b.page.waitForEvent('download', { timeout: 120000 }).catch(() => null);
+  await b.page.locator('.pv-actions .primary').click(); // Save to phone
+  await anyway(b.page);
+  await again;
   await sleep(800);
   q = await queue();
   check('AC1 saving the same template again the same day adds nothing', q?.q.length === 1, q?.q.length);

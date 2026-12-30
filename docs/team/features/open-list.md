@@ -20,3 +20,36 @@ By eye: a cover title's 2nd line runs over the sample head; dumpgrid note's 2nd 
 - Teach rows 8-12, 15-17, 19, 22, 23, 25, 27, 28; da/r1-ux-review items 7, 8, 10-14; r1-final-recheck N4-N6; r1-last-batch 2 LATER.
 - "Remember products" is dropped (D-098).
 
+## From the photo-moving check (27 Dec)
+- Print shadows of the older templates (`src/engine/draw.ts` ~453, blur 16 and offset 6 in device pixels) do not scale: the small preview shows them heavier than the saved picture. Fix the PREVIEW only (scale by preview width / saved width); saved files must stay as they are. Many templates do the same (`grep shadowBlur src/templates`).
+- On a carousel, tapping a photo's thumbnail does not show the slide it is on.
+- `qa/photo-pan.mjs perf` fails when run beside another suite: run it alone. Part `pixels` was not run.
+
+## From the first-time check and its fixes (27 Dec)
+Same on main before the fixes unless it says otherwise. "Read" = seen in the code only, not reproduced.
+- The "Too long" line for a cut title under 40 letters shows only while typing; with the keyboard away nothing says it (new line, limit accepted).
+- Tips with its portrait filled: tapping a spare photo adds a tip slide, which has no photo place, so the photo stays spare (`placeSpare` in `src/ui/seqEdit.ts`; `growFor` already guards against this). Read.
+- Another design after a word change, then Undo: the open post and its copy in Drafts are the same post twice. Read.
+- Swap waiting on another slide: Back ends Swap, the photo stays picked, a second Back lets it go. Read.
+- Preview byte-compare is not stable for Album (main against main: 0 of 3 equal) and once for Six yards at 412: do not read a difference there as a fault.
+- Exported file names still use the template's own name, not the card's name.
+- Preview against saved file with a filter, motion or music on: not checked. Preview speed and memory: not checked.
+
+## From round 2 (28 Dec), can wait
+- 130% text and a draft that can't open: Home still moves 12 px (DraftRow.tsx ~105). A drafts list slower than 2 s moves Home twice (~102).
+- A second quick tap on Undo, or a tap where Undo was after coming back from the background, opens the card under it (undoToast.ts ~27; the first is old).
+- Sideways at 130% text a carousel's tool panel has no body height (old).
+- After the first draft is made, Back to Home on a fast phone shows the tapped card 142 px lower (old). `qa/scroll-lock.mjs` ~208 passes or fails by speed for that reason; it should ask "is the tapped card where it was?".
+- A WAV song on the Flash-cut Reel can say "isn't on this phone any more" (Reels are hidden).
+- A reopened Creator Items post with a photo can be shorter and scroll (Creator is off).
+- `qa/keyboard.mjs` creator b2 "a tap on a photo / an empty spot lets go" fails on the live version too.
+
+## From save and first (28 Dec), can wait
+- At 360x640 Share is partly below the fold in the Save sheet when both notes show (soft photos and empty spots).
+- The Save sheet's ✕ shows but does nothing while files are being written; Cancel works. On the website this is new.
+- The silent copy's three short messages can lie over the sheet's buttons; `someSaved` already uses a top place.
+- Cancel in the few ms while the app checks for the person's own song does not stop the video (ExportSheet.tsx, `start`).
+- A lone word such as "down" (In the car) reads oddly in the example-words reminder. The reminder has no ✕.
+- A video that fails hides the pictures already made, with their Share and Download (review point 2, ExportSheet.tsx ~497).
+- A double tap on "Save to phone" can land on "Change them" in the reminder: ignore its buttons for the first 400 ms (review point 3). `qa/anyway.mjs` clicks at once and must then wait; check android/ci too (save-tidy-handoff.md).
+- `qa/nativesave.mjs` has no case for "stopped after 2, then a video" in the app; its 4 "discard prompt" lines are old and need new words.

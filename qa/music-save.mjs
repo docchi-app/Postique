@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { anyway } from './anyway.mjs';
 process.env.URL ||= 'http://localhost:5173';
 const { launch, home, openCard, addPhotos, makeChecker } = await import('./drafts-lib.mjs');
 const OUT = process.argv[2] || '';
@@ -23,7 +24,7 @@ const noH264 = () => { try { VideoEncoder.isConfigSupported = async (c) => ({ su
 // B-042a: a phone whose encoder refuses every 1080-wide picture (portrait) but takes 1920x1080: the ladder lands on the rotated rung 4.
 const onlyRung4 = () => { try { const real = VideoEncoder.isConfigSupported.bind(VideoEncoder); VideoEncoder.isConfigSupported = async (c) => (c.width === 1080 ? { supported: false, config: c } : real(c)); } catch { /* a worker: none */ } };
 
-async function reel(init, lang, vol) {
+async function reel(init, lang, vol, how = 'share') {
   const L = await launch({ w: 390, h: 844, dpr: 2, lang, init });
   const { page } = L;
   await home(page);
@@ -39,26 +40,47 @@ async function reel(init, lang, vol) {
   await page.locator('.v2-preview').tap();
   await page.waitForSelector('.pv');
   await sleep(600);
-  await page.locator('.pv-actions .primary').tap();
-  await page.waitForSelector('.kind-sub');
+  L.downloads = [];
+  page.on('download', (d) => L.downloads.push(d));
+  L.download = how === 'save' ? page.waitForEvent('download', { timeout: 120000 }).catch(() => null) : null;
+  await openSheet(L, how);
   return L;
+}
+// The sheet starts by itself (no choice screen, no Make). Its music line is under the loader while the video is being made: it is recorded
+// there, and the last wording is the one read (while the song itself is still loading the line says "without music" for a moment, as the
+// choice screen did). Share saves nothing, so the card says "Made"; Save to phone downloads by itself, so it goes straight to "Saved".
+async function openSheet(L, how) {
+  const { page } = L;
+  await page.evaluate(() => {
+    window.__sub = '';
+    window.__mo?.disconnect();
+    window.__mo = new MutationObserver(() => { const e = document.querySelector('.sheet .bl-mk.making + p.hint'); if (e) window.__sub = e.innerText; });
+    window.__mo.observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  await page.locator(how === 'share' ? '.pv-actions button:not(.primary)' : '.pv-actions button.primary').tap();
+  await anyway(page);
+}
+const subOf = (page) => page.evaluate(() => window.__sub);
+// Save to phone: the file is downloaded by itself, and the card's words after that.
+async function savedStatusOf(init, lang) {
+  const L = await reel(init, lang, undefined, 'save');
+  await L.download;
+  await L.page.waitForSelector('.sound-status', { timeout: 90000 });
+  await sleep(700);
+  const t = await L.page.locator('.sound-status').innerText();
+  await L.close();
+  return t;
 }
 async function makeAndRead(L, tag, shot) {
   const { page } = L;
-  const sub = (await page.locator('.kind.on .kind-sub, .kind-sub').allInnerTexts()).join(' | ');
-  await page.locator('.sheet .primary.wide').first().tap();
   await page.waitForSelector('.sound-status', { timeout: 90000 });
   await sleep(500);
+  const sub = await subOf(page);
   const status = await page.locator('.sound-status').innerText();
   const withClass = await page.locator('.sound-status.ok').count();
   if (OUT && shot) await page.screenshot({ path: `${OUT}/${tag}-made.png` });
-  // Nothing is kept yet: Download has not been tapped. Then tap it and read the card again.
-  const saveBtn = page.locator('.sheet .row .secondary.wide');
-  const downloaded = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
-  await saveBtn.tap();
-  await downloaded;
-  await sleep(700);
-  const savedStatus = await page.locator('.sound-status').innerText();
+  // Nothing is kept yet: Share was tapped, not Save to phone.
+  const downloads = L.downloads.length;
   const badge = await page.locator('.sound-badge').innerText();
   const blobUrl = await page.locator('.result video').getAttribute('src');
   const bytes = await page.evaluate(async (u) => { const b = await (await fetch(u)).blob(); const a = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); }, blobUrl);
@@ -67,7 +89,7 @@ async function makeAndRead(L, tag, shot) {
   const hasAudio = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', f]).toString().includes('audio');
   if (OUT && shot) await page.screenshot({ path: `${OUT}/${tag}-saved.png` });
   if (OUT) fs.copyFileSync(f, `${OUT}/${tag}.mp4`);
-  return { sub, status, savedStatus, ok: withClass === 1, badge, hasAudio, file: f };
+  return { sub, status, downloads, ok: withClass === 1, badge, hasAudio, file: f };
 }
 
 for (const lang of ['en', 'hi']) {
@@ -76,10 +98,11 @@ for (const lang of ['en', 'hi']) {
   // 1. A normal save.
   let L = await reel(undefined, lang);
   let r = await makeAndRead(L, `${lang}-with-music`, true);
-  check(`${lang}: the sheet says "with music" before encoding`, WITH.test(r.sub) && !WITHOUT.test(r.sub.replace(/without|बिना/g, 'X')), r.sub);
-  check(`${lang}: before Download the result says Made with music (nothing is "saved" or "in your gallery" yet), with the badge, and the file has an AAC track`, r.ok && (lang === 'hi' ? /संगीत के साथ बनी/.test(r.status) && !/सेव हुई|गैलरी/.test(r.status) : /Made with music/.test(r.status) && !/Saved|gallery/.test(r.status)) && /Desi Swag/.test(r.status) && /♪/.test(r.badge) && r.hasAudio, JSON.stringify(r));
+  check(`${lang}: the sheet says "with music" while it makes the video`, WITH.test(r.sub) && !WITHOUT.test(r.sub.replace(/without|बिना/g, 'X')), r.sub);
+  check(`${lang}: before Download the result says Made with music (nothing is "saved" or "in your gallery" yet), with the badge, and the file has an AAC track`, r.ok && r.downloads === 0 && (lang === 'hi' ? /संगीत के साथ बनी/.test(r.status) && !/सेव हुई|गैलरी/.test(r.status) : /Made with music/.test(r.status) && !/Saved|gallery/.test(r.status)) && /Desi Swag/.test(r.status) && /♪/.test(r.badge) && r.hasAudio, JSON.stringify(r));
   check(`${lang}: a save with music has no "Get the app" line`, !/Get the app|ऐप लें/.test(r.status), r.status);
-  check(`${lang}: after Download it says Saved with music`, lang === 'hi' ? /संगीत के साथ सेव हुई/.test(r.savedStatus) : /Saved with music/.test(r.savedStatus), r.savedStatus);
+  let saved = await savedStatusOf(undefined, lang);
+  check(`${lang}: after Save to phone it says Saved with music`, lang === 'hi' ? /संगीत के साथ सेव हुई/.test(saved) : /Saved with music/.test(saved), saved);
   check(`${lang}: 0 console errors`, L.errors.length === 0, L.errors.slice(0, 2).join(' | '));
   await L.close();
   // 2. No H.264 in WebCodecs.
@@ -89,7 +112,8 @@ for (const lang of ['en', 'hi']) {
   check(`${lang}: no H.264: the result says Made without music + the reason, never "with music", and the file is silent`, !r.ok && !r.hasAudio && (lang === 'hi' ? /बिना संगीत के बनी/.test(r.status) && !/संगीत के साथ/.test(r.status) : /Made without music/.test(r.status) && !/with music/.test(r.status)) && /Instagram/.test(r.status) && /🔇|No music|संगीत नहीं/.test(r.badge), JSON.stringify(r));
   // B-042a AC6b (D-055), review M2: "Get the app for music" is off (APP_MUSIC_SLOW_PATH = false until B-042b ships), whatever the phone.
   check(`${lang}: no H.264 (flag off): the note has no "Get the app" line`, !/Get the app|ऐप लें/.test(r.status), r.status);
-  check(`${lang}: no H.264: after Download it says Saved without music`, lang === 'hi' ? /बिना संगीत के सेव हुई/.test(r.savedStatus) : /Saved without music/.test(r.savedStatus), r.savedStatus);
+  saved = await savedStatusOf(noH264, lang);
+  check(`${lang}: no H.264: after Save to phone it says Saved without music`, lang === 'hi' ? /बिना संगीत के सेव हुई/.test(saved) : /Saved without music/.test(saved), saved);
   await L.close();
   // 2a. The flag forced ON (test hook `window.__pqAppMusic`): the line shows for an Android browser only. (Inside the app it is never shown: the code checks isNative, and the app build's save is qa/nativesave.mjs.)
   const GET_APP = lang === 'hi' ? /संगीत के लिए ऐप लें/ : /Get the app for music/;
@@ -111,15 +135,14 @@ for (const lang of ['en', 'hi']) {
   // 2a3. ONE config is "supported" and it fails at configure(): no rung is left after the take, so the result says "this phone can't" (no-h264), and when the Save sheet
   // is opened again it no longer promises music (review r2 MUST2a: the sheet used to keep its first answer for the whole session).
   L = await reel(() => { const R = VideoEncoder; const ok = R.isConfigSupported.bind(R); R.isConfigSupported = async (c) => (c.codec === 'avc1.640028' && c.width === 1080 ? ok(c) : { supported: false, config: c }); window.VideoEncoder = class extends R { configure() { throw new Error('stub: configure refused'); } }; }, lang);
-  const before = (await L.page.locator('.kind-sub').allInnerTexts()).join(' | ');
   r = await makeAndRead(L, `${lang}-last-rung-fails`, false);
+  const before = r.sub;
   check(`${lang}: the only rung fails: the sheet promised music before, the result is honest (no-h264 reason), silent file`, WITH.test(before) && !r.ok && !r.hasAudio && /Instagram/.test(r.status), `${before} | ${r.status}`);
   await L.page.goBack();
-  await L.page.waitForSelector('.kind-sub', { state: 'detached', timeout: 5000 }).catch(() => {});
-  await L.page.locator('.pv-actions .primary').tap();
-  await L.page.waitForSelector('.kind-sub');
-  await sleep(500);
-  const reopened = (await L.page.locator('.kind-sub').allInnerTexts()).join(' | ');
+  await L.page.waitForSelector('.sheet', { state: 'detached', timeout: 5000 }).catch(() => {});
+  await openSheet(L, 'share');
+  await L.page.waitForSelector('.sound-status', { timeout: 90000 });
+  const reopened = await subOf(L.page);
   check(`${lang}: after that failure the Save sheet, opened again, says "without music" up front`, WITHOUT.test(reopened) && !WITH.test(reopened.replace(/without|बिना/g, 'X')), reopened);
   await L.close();
   // 2b. Only the rotated 1920x1080 rung works (B-042a AC6): the sheet and the result still say "with music", the file has AAC and is stored landscape with a rotation.
@@ -139,6 +162,9 @@ for (const lang of ['en', 'hi']) {
 for (const lang of ['en', 'hi']) {
   const L = await reel(undefined, lang);
   const { page } = L;
+  // The sheet starts by itself: stop it, take the track and the network away, then "Share" in the sheet makes the file.
+  await page.locator('.sheet .slow-path button.link').tap();
+  await page.locator('.sheet .primary.wide').waitFor({ timeout: 30000 });
   await L.ctx.route('**/music/v1/**', (r) => r.abort('internetdisconnected'));
   await page.evaluate(() => new Promise((res, rej) => { const q = indexedDB.open('postique-music'); q.onerror = () => rej(q.error); q.onsuccess = () => { const db = q.result; const t = db.transaction('tracks', 'readwrite'); t.objectStore('tracks').clear(); t.oncomplete = () => (db.close(), res()); }; }));
   await page.locator('.sheet .primary.wide').first().tap();

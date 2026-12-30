@@ -14,7 +14,7 @@ import { OFFERED } from '../templates/designs';
 import * as db from '../drafts/db';
 import { newId } from '../drafts/store';
 import { saver } from '../drafts/queue';
-import { filesOf, photoIdOf } from '../drafts/codec';
+import { filesOf, photoIdOf, photoIdsIn } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
@@ -71,12 +71,35 @@ const lost = (k: Kept<unknown>) => !k.done && performance.now() - k.since > LOST
 type Ring = { pick: File[]; files: File[]; job: Choosing; all: Kept<Choice[]>; list?: Choice[]; later: Map<string, Kept<Choice | null>> };
 const dropRing = (r: Ring | null) => { r?.all.cancel(); r?.later.forEach((k) => k.cancel()); };
 
+/** A copy of the open post: its record, the open one's (`from`), the copy's photo ids beside those they are copies of, and what takes it back. */
+type Twin = { id: string; from?: string; photos: [string, string][]; undo(): Promise<void> };
+
+/** Editors on screen now. */
+let editors = 0;
+
+/**
+ * For a post left as it was when the copy was made (Undo): the copy goes, so the post is not in Drafts twice. Only when both are stored alike
+ * in all but the photos' ids and every photo is there: any doubt keeps both. The open post is never removed.
+ */
+async function dropTwin(t: Twin) {
+  if (!t.from || !(await saver.flush())) return;
+  const [open, copy] = await Promise.all([db.getDraft(t.from), db.getDraft(t.id)]);
+  if (!open || !copy || open.v !== copy.v || open.tplId !== copy.tplId) return;
+  const json = t.photos.reduce((j, [mine, theirs]) => j.split(`"${mine}"`).join(`"${theirs}"`), copy.json);
+  if (json !== open.json || (await db.getPhotos(photoIdsIn(open.json))).some((p) => !p)) return;
+  // An editor is up again: the copy may be what it shows.
+  if (editors) return;
+  // A post saved to the phone keeps that mark.
+  if (copy.status === 'saved' && open.status !== 'saved') await db.putDraft({ ...open, status: 'saved' }, true);
+  await t.undo();
+}
+
 /**
  * Keeps the post as it is as a draft of its own; the open record then goes on as the new one. Its photos are new File objects: stored photos
  * belong to one draft and are deleted with it, so two drafts must never share a File. Null: not saved, and nothing may be replaced.
  * `off()`: the copy is not wanted any more. `onUndo` gets what takes back this copy and nothing else, before anything is written.
  */
-async function keepCopy(d: Draft, off: () => boolean, onUndo: (undo: () => Promise<void>) => void): Promise<{ undo(): Promise<void> } | 'full' | null> {
+async function keepCopy(d: Draft, off: () => boolean, onUndo: (undo: () => Promise<void>) => void): Promise<Twin | 'full' | null> {
   // The open record as it is now: its state goes with the copy, so a post already saved to the phone gets no reminder as unfinished.
   await saver.flush();
   if (off()) return null;
@@ -108,7 +131,8 @@ async function keepCopy(d: Draft, off: () => boolean, onUndo: (undo: () => Promi
     // Photos of a copy that was not finished would only take room.
     if (!kept) await undo().catch(() => undefined);
   }
-  return kept ? { undo } : null;
+  const photos = [...own].map(([f, c]) => [photoIdOf(c), photoIdOf(f)]).filter((x): x is [string, string] => !!x[0] && !!x[1]);
+  return kept ? { id, from: open?.id, photos, undo } : null;
 }
 
 /** A copy being written, or written and not used yet: it outlives its press, and the next one finds it. `at`: the post it is a copy of. */
@@ -123,7 +147,7 @@ function copying(at: Draft, gone: () => boolean): Copying {
   return k;
 }
 
-export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed: (d: Draft) => Record<string, string> | null, fresh: () => void, told: Told) {
+export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed: (d: Draft) => Record<string, string> | null, told: Told) {
   const [busy, setBusy] = useState<AgainJob | null>(null);
   /** The number of the press that is being worked on, 0 for none. */
   const working = useRef(0);
@@ -138,12 +162,23 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const put = useRef<Draft[]>([]);
   const left = (made: Draft) => ((put.current = [...put.current.slice(-39), made]), made);
   const dropCopy = () => { copy.current?.cancel(); copy.current = null; };
+  /** The copies that presses made and used, each with the post it was made of. */
+  const twins = useRef<(Twin & { at: Draft })[]>([]);
   // An edit: the copy is of a post that is no more.
   useEffect(() => { if (copy.current && !unchanged(copy.current.at, d)) dropCopy(); }, [d]);
   const [none, setNone] = useState<Draft | null>(null);
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; stop.current?.(); dropCopy(); dropRing(ring.current); ring.current = null; };
+    editors++;
+    return () => {
+      alive.current = false;
+      editors--;
+      stop.current?.(); dropCopy(); dropRing(ring.current); ring.current = null;
+      // Left: a copy of the post just as it is left has nothing more to keep.
+      const same = twins.current.filter((t) => unchanged(t.at, now.current));
+      twins.current = [];
+      same.reduce((p, t) => p.then(() => dropTwin(t)), Promise.resolve()).catch(() => undefined);
+    };
   }, []);
 
   const on = !!d.pick?.length && !!d.seq;
@@ -281,8 +316,11 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     copy.current = null;
     if (kept === 'full') return told.full();
     if (!kept) throw new Error('The first draft was not saved');
+    twins.current.push({ ...kept, at });
+    // This post is in Drafts now as it stands: after Undo, the next press needs no second copy of it.
+    left(at);
     const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind)));
-    fresh();
+    // One step like any other: Undo brings the design before back, typed words and all.
     set(() => made);
     told.copied(c);
   });

@@ -1,7 +1,7 @@
 /*
  * Editor / Home / Settings drivers for qa/drafts.mjs (kept apart from drafts-lib.mjs, which is the shared storage helper).
  */
-import { photos } from './drafts-lib.mjs';
+import { launch, photos } from './drafts-lib.mjs';
 
 export const pause = (page, ms = 350) => page.waitForTimeout(ms);
 export const TOOL = { photos: 1, words: 2, look: 3, colour: 4, type: 5 };
@@ -22,6 +22,16 @@ export async function goHome(page, url) {
   await page.goto(url);
   await page.waitForSelector('.grid .card');
   await pause(page, 700);
+}
+
+/** Where these cards stand on Home, read off the English one: titles are translated, the order is not, and new templates go in at the front. */
+export async function places(url, names) {
+  const { page, close } = await launch({});
+  await goHome(page, url);
+  const at = await page.locator('.grid .card').evaluateAll((els, names) => names.map((n) => els.findIndex((e) => e.innerText.split('\n').includes(n))), names);
+  await close();
+  if (at.includes(-1)) throw new Error(`not on Home: ${names[at.indexOf(-1)]}`);
+  return at;
 }
 
 /** The photo-count text, slide chips, words, filter, tool, detent: a structural summary of the editor. */

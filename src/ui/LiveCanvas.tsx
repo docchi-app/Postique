@@ -5,7 +5,7 @@ import { hindiVersion } from '../engine/design/hindi';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { GridTween, resolveGrid } from '../engine/layout';
 import { designSize } from '../engine/types';
-import { drawCutOff, hit, hitSlot, panTarget } from '../engine/luma';
+import { drawCutOff, hit, hitSlot, panTarget, slotQuads } from '../engine/luma';
 import { MAX_PAN_ZOOM } from '../engine/crop';
 import { markAt } from '../engine/marks';
 import { PROFILE_SIZE, renderProfile } from '../engine/profile';
@@ -39,6 +39,8 @@ type Props = {
   };
   /** The photo slot that a finger on it drags, and two fingers zoom. */
   panSlot?: number;
+  /** The picked photo: outlined over the picture (screen only, never drawn into it). */
+  ringSlot?: number;
   /** Null: the drag was cancelled, the photo goes back to where it was. */
   onPan?: (slot: number, pan: Pan | null) => void;
   onPanning?: (on: boolean) => void;
@@ -276,6 +278,7 @@ export function LiveCanvas({
   input,
   words,
   panSlot,
+  ringSlot,
   onPan,
   onPanning,
   replayKey,
@@ -307,6 +310,9 @@ export function LiveCanvas({
   const pan = useRef<PanGesture | null>(null);
   const panSlotRef = useRef(panSlot);
   panSlotRef.current = panSlot;
+  const ringSlotRef = useRef(ringSlot);
+  ringSlotRef.current = ringSlot;
+  const ring = useRef<SVGSVGElement>(null);
   const stillRef = useRef(false);
   stillRef.current = !!words?.still;
   /** The finger that is on a word, and once it has travelled (`on`) the picture with the words under it. */
@@ -805,11 +811,36 @@ export function LiveCanvas({
         const g2d = c.getContext('2d');
         if (g2d) drawCutOff(g2d, pan.current.slot);
       }
+      ringNow(c);
       drawnStamp = stamp();
       drawnSecs.current = t;
       lastDraw = now;
       if (!holding) raf = requestAnimationFrame(loop);
     }
+
+    /** Puts the outline on the picked photo, from the spots of the frame just drawn. A spot off the picture gets none. */
+    const ringNow = (c: HTMLCanvasElement) => {
+      const svg = ring.current;
+      const slot = ringSlotRef.current;
+      if (!svg || slot === undefined) return;
+      const k = c.width / (c.clientWidth || c.width || 1);
+      // Inside the picture's edge, so a photo that fills the slide still shows its outline.
+      const clamp = (v: number, max: number) => Math.round(Math.max(3 * k, Math.min(max - 3 * k, v)));
+      let path = '';
+      if (!(stripRef.current && camWhole.current)) {
+        for (const q of slotQuads(slot)) {
+          const xs = q.map((p) => p[0]);
+          const ys = q.map((p) => p[1]);
+          if (Math.min(c.width, Math.max(...xs)) - Math.max(0, Math.min(...xs)) < 8 * k) continue;
+          if (Math.min(c.height, Math.max(...ys)) - Math.max(0, Math.min(...ys)) < 8 * k) continue;
+          path += 'M' + q.map(([x, y]) => clamp(x, c.width) + ' ' + clamp(y, c.height)).join('L') + 'Z';
+        }
+      }
+      const el = svg.firstElementChild!;
+      if (el.getAttribute('d') === path) return;
+      svg.setAttribute('viewBox', `0 0 ${c.width} ${c.height}`);
+      el.setAttribute('d', path);
+    };
 
     const begin = (instant: boolean) => {
       if (!alive) return;
@@ -1284,7 +1315,8 @@ export function LiveCanvas({
       cb.current.onZoom?.(Math.max(0, Math.min(pages - 1, Math.floor(dx / SLIDE_W))));
       return;
     }
-    if (slot >= 0) cb.current.onTapSlot?.(slot, empty);
+    // -1: a tap on no photo, which lets a picked one go.
+    cb.current.onTapSlot?.(slot, empty);
   };
 
   const fs = strip
@@ -1305,6 +1337,11 @@ export function LiveCanvas({
     >
       <canvas ref={ref} />
       <canvas ref={ghost} className="ghost" aria-hidden />
+      {ringSlot !== undefined && (
+        <svg ref={ring} className="pick-ring" preserveAspectRatio="none" aria-hidden>
+          <path />
+        </svg>
+      )}
     </div>
   );
 }
