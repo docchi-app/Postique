@@ -1,0 +1,300 @@
+{
+ "schema": 1,
+ "id": "d-all-of-it",
+ "name": "All of it",
+ "nameHi": "All of it",
+ "plainName": {
+  "en": "All of it",
+  "hi": "All of it"
+ },
+ "about": "any",
+ "paper": "#F2EDE3",
+ "ink": "#2A2620",
+ "accent": "#2A2620",
+ "keepTop": true,
+ "pulledClear": true,
+ "samples": [
+  "selfie-best",
+  "friends-citylights",
+  "walk-sea",
+  "dume-cliffs",
+  "friends-sunset-backs",
+  "friends-beach-backs",
+  "walk-go",
+  "train-red-seats",
+  "train-red-shoes",
+  "saree-walk",
+  "sunset-tall",
+  "walk-rocks",
+  "shore-walk",
+  "friends-two-now",
+  "shore-picnic",
+  "goa-beach-wide",
+  "beach-walk-hands",
+  "shore-hug"
+ ],
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 194,
+     "w": 348,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 258,
+     "y": 0,
+     "w": 222,
+     "h": 186,
+     "lone": [
+      0,
+      348
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "all of it",
+      "hinglish": "poora ka poora",
+      "hindi": "poora ka poora"
+     },
+     "x": 22,
+     "y": 84,
+     "w": 224,
+     "size": 48,
+     "face": "sans",
+     "lines": 2,
+     "lead": 1.0,
+     "weight": 700
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 194,
+     "w": 174,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 182,
+     "y": 194,
+     "w": 526,
+     "h": 256,
+     "lone": [
+      0,
+      348
+     ]
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 128,
+     "y": 0,
+     "w": 360,
+     "h": 186,
+     "lone": [
+      0,
+      348
+     ]
+    }
+   ],
+   "needs": [
+    2
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 136,
+     "y": 0,
+     "w": 344,
+     "h": 186,
+     "lone": [
+      0,
+      348
+     ]
+    }
+   ],
+   "needs": [
+    1
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 194,
+     "w": 204,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 212,
+     "y": 326,
+     "w": 136,
+     "h": 124
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 212,
+     "y": 194,
+     "w": 136,
+     "h": 124
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 128,
+     "y": 0,
+     "w": 352,
+     "h": 186,
+     "lone": [
+      0,
+      348
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 194,
+     "w": 120,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 128,
+     "y": 0,
+     "w": 378,
+     "h": 450,
+     "lone": [
+      0,
+      348
+     ]
+    }
+   ],
+   "needs": [
+    5
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 154,
+     "y": 194,
+     "w": 194,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 154,
+     "y": 0,
+     "w": 326,
+     "h": 186,
+     "lone": [
+      0,
+      348
+     ]
+    }
+   ],
+   "needs": [
+    4
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 194,
+     "w": 170,
+     "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 128,
+     "y": 0,
+     "w": 352,
+     "h": 186,
+     "lone": [
+      0,
+      348
+     ]
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 178,
+     "y": 194,
+     "w": 170,
+     "h": 256
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 194,
+     "w": 360,
+     "h": 256
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "that was all of it",
+      "hinglish": "bas, itna hi tha",
+      "hindi": "bas, itna hi tha"
+     },
+     "x": 150,
+     "y": 80,
+     "w": 188,
+     "size": 34,
+     "face": "sans",
+     "lines": 2,
+     "lead": 1.05,
+     "weight": 700
+    }
+   ]
+  }
+ ]
+}
