@@ -15,22 +15,22 @@
  "pulledClear": true,
  "samples": [
   "selfie-best",
-  "friends-citylights",
+  "walk-park",
   "walk-sea",
   "dume-cliffs",
   "friends-sunset-backs",
   "friends-beach-backs",
-  "walk-go",
-  "train-red-seats",
-  "train-red-shoes",
-  "saree-walk",
-  "sunset-tall",
-  "walk-rocks",
-  "shore-walk",
-  "friends-two-now",
   "shore-picnic",
   "goa-beach-wide",
   "beach-walk-hands",
+  "sunset-tall",
+  "saree-wind",
+  "friends-two-now",
+  "shore-walk",
+  "walk-go",
+  "train-red-seats",
+  "saree-walk",
+  "train-red-shoes",
   "shore-hug"
  ],
  "slides": [
@@ -74,7 +74,7 @@
      "size": 48,
      "face": "sans",
      "lines": 2,
-     "lead": 1.0,
+     "lead": 1,
      "weight": 700
     }
    ]
@@ -144,24 +144,8 @@
      "frame": "full",
      "x": 0,
      "y": 194,
-     "w": 204,
+     "w": 170,
      "h": 256
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 212,
-     "y": 326,
-     "w": 136,
-     "h": 124
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 212,
-     "y": 194,
-     "w": 136,
-     "h": 124
     },
     {
      "kind": "photo",
@@ -174,6 +158,14 @@
       0,
       348
      ]
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 178,
+     "y": 194,
+     "w": 170,
+     "h": 256
     }
    ]
   },
@@ -208,14 +200,6 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 154,
-     "y": 194,
-     "w": 194,
-     "h": 256
-    },
-    {
-     "kind": "photo",
      "frame": "thin",
      "x": 154,
      "y": 0,
@@ -225,6 +209,14 @@
       0,
       348
      ]
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 154,
+     "y": 194,
+     "w": 194,
+     "h": 256
     }
    ],
    "needs": [
@@ -240,6 +232,14 @@
      "y": 194,
      "w": 170,
      "h": 256
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 178,
+     "y": 326,
+     "w": 170,
+     "h": 124
     },
     {
      "kind": "photo",
@@ -259,7 +259,7 @@
      "x": 178,
      "y": 194,
      "w": 170,
-     "h": 256
+     "h": 124
     }
    ]
   },
