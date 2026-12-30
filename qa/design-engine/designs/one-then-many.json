@@ -1,0 +1,270 @@
+{
+ "schema": 1,
+ "id": "d-one-then-many",
+ "name": "One, then many",
+ "nameHi": "One, then many",
+ "plainName": {
+  "en": "One, then many",
+  "hi": "One, then many"
+ },
+ "about": "any",
+ "paper": "#1F3B30",
+ "ink": "#F3EBDD",
+ "accent": "#F3EBDD",
+ "keepTop": true,
+ "pulledClear": true,
+ "samples": [
+  "shore-hug",
+  "selfie-wave",
+  "train-red-shoes",
+  "dume-cliffs",
+  "shore-hands",
+  "walk-sea",
+  "selfie-best",
+  "train-red-seats",
+  "shore-picnic",
+  "shore-blanket",
+  "walk-rocks",
+  "selfie-shout",
+  "goa-beach-wide",
+  "friends-roadtrip",
+  "sand-feet",
+  "shore-walk",
+  "friends-sunset-backs",
+  "train-dusk"
+ ],
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 396,
+     "h": 362
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "the good days",
+      "hinglish": "achhe din wale",
+      "hindi": "achhe din wale"
+     },
+     "x": 24,
+     "y": 418,
+     "w": 320,
+     "size": 38,
+     "face": "serif"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 58,
+     "y": 34,
+     "w": 194,
+     "h": 228
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 264,
+     "y": 128,
+     "w": 126,
+     "h": 172
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 100,
+     "y": 282,
+     "w": 152,
+     "h": 142
+    }
+   ],
+   "needs": [
+    2
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 48,
+     "y": 0,
+     "w": 348,
+     "h": 392
+    }
+   ],
+   "needs": [
+    1
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 54,
+     "y": 66,
+     "w": 122,
+     "h": 148
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 188,
+     "y": 26,
+     "w": 202,
+     "h": 206
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 72,
+     "y": 244,
+     "w": 140,
+     "h": 138
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 224,
+     "y": 250,
+     "w": 122,
+     "h": 170
+    }
+   ],
+   "needs": [
+    4
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 66,
+     "y": 44,
+     "w": 330,
+     "h": 406
+    }
+   ],
+   "needs": [
+    3
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 54,
+     "y": 18,
+     "w": 198,
+     "h": 210
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 264,
+     "y": 70,
+     "w": 126,
+     "h": 156
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 54,
+     "y": 240,
+     "w": 124,
+     "h": 104
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 190,
+     "y": 240,
+     "w": 128,
+     "h": 186
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 54,
+     "y": 356,
+     "w": 124,
+     "h": 82
+    }
+   ],
+   "needs": [
+    6
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 48,
+     "y": 62,
+     "w": 348,
+     "h": 336
+    }
+   ],
+   "needs": [
+    5
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 58,
+     "y": 26,
+     "w": 264,
+     "h": 312
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 182,
+     "y": 352,
+     "w": 140,
+     "h": 86
+    },
+    {
+     "kind": "word",
+     "key": "end",
+     "label": [
+      "Words",
+      "शब्द"
+     ],
+     "text": {
+      "en": "and home again",
+      "hinglish": "phir ghar",
+      "hindi": "phir ghar"
+     },
+     "x": 24,
+     "y": 394,
+     "w": 140,
+     "size": 22,
+     "face": "serif",
+     "lines": 2,
+     "lead": 1.1
+    }
+   ]
+  }
+ ]
+}
