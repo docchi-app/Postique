@@ -40,3 +40,5 @@
 - `qa/drafts.mjs` runs only on a built site (`vite build` + `vite preview`); `qa/save-now.mjs`, `qa/first-save.mjs` and `qa/small-editor.mjs` only on the dev server (they import `/src/...`).
 - `qa/design-engine/words.mjs` needs `URL` with a slash at the end.
 - A tap on a template opens its page, not the editor (D-133). Checks that expect the editor run with `VITE_TPL_PAGE=0` on the dev server, or `PAGE=0` for `qa/drafts.mjs` and `qa/drafts-back.mjs` on a built site.
+- An emulator step that talks to the app over DevTools must call its own `connect()` first: a forward left by an earlier step is not there.
+- The app logs "screen home" for the template's page too. A test that must know which one shows asks the page (`.tp` or `.home`). Seen as "back on Home did not minimize": the app was right, the test pressed back one time too few.

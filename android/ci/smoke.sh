@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Emulator smoke test (run inside reactivecircus/android-emulator-runner, see .github/workflows/android.yml).
 # Passes when the app installs, launches, shows Home (the app logs "[postique] home ready"), and neither crashes nor hangs.
-# Then presses the Android back button: from the editor it must land on Home with the app still in the foreground, and on Home
+# Then presses the Android back button: from the editor it must land on the template's page, then on Home, with the app still in the foreground, and on Home
 # it must send the app to the background (not close it). The app logs "[postique] screen home|editor|save|preview|preview-closed" on every change.
 # Usage: android/ci/smoke.sh path/to/app-debug.apk [output-dir]
 set -u
@@ -47,6 +47,14 @@ connect() {
 save_anyway() {
   connect || return 1
   node "$(dirname "$0")/cdp.mjs" 9222 "(async () => { for (let i = 0; i < 40; i++) { const b = document.querySelector('.exw button.secondary'); if (b) { b.click(); return 'anyway'; } if (document.querySelector('.sheet-wrap:not(.exw) .sheet')) return 'sheet'; await new Promise((r) => setTimeout(r, 250)); } return 'neither'; })()" --await
+}
+# Waits up to 15 s until the template's page (D-133) shows (true) or Home shows without it (false). No answer from the app is neither.
+wait_tpl() {
+  for _ in $(seq 1 15); do
+    [ "$(node "$(dirname "$0")/cdp.mjs" 9222 "!!document.querySelector('.tp') || (document.querySelector('.home:not([hidden])') ? false : null)" --timeout 5 2>/dev/null)" = "$1" ] && return 0
+    sleep 1
+  done
+  return 1
 }
 keyboard_up() { adb shell dumpsys input_method | grep -q 'mInputShown=true'; }
 focus_is_app() { adb shell "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'" | grep -q "$PKG"; }
@@ -111,9 +119,9 @@ else
   else
     echo "WARN: could not bring up the keyboard by tapping (screen geometry); keyboard back not checked"
   fi
-  # Back from the editor: Home, app still in the foreground.
-  # Editor v2: back first steps the bottom sheet down (full -> half -> closed), then leaves
-  # to the template's page (D-133), and one more reaches Home: allow up to 4 presses.
+  # Back from the editor: the template's page it was opened from (D-133), app still in the foreground.
+  # Editor v2: back first steps the bottom sheet down (full -> half -> closed), then leaves: allow up to 4 presses.
+  # The app logs "screen home" for the template's page too (it lies over Home), so the page itself is asked which of the two shows.
   # The CI emulator is slow (a back press can take ten seconds to show), hence the long waits; never press again once Home showed.
   home_n=$(screens home); presses=0
   while [ $presses -lt 4 ]; do
@@ -121,9 +129,17 @@ else
     if wait_screen home "$home_n" 15; then break; fi
   done
   echo "info: $presses back press(es) to leave the editor"
-  if [ "$(screens home)" -gt "$home_n" ] && focus_is_app && adb shell pidof "$PKG" >/dev/null; then echo "ok: back from the editor returned to Home, app in the foreground"
-  else echo "FAIL: back from the editor did not land on Home in the foreground app"; status=1; fi
+  if [ "$(screens home)" -gt "$home_n" ] && focus_is_app && adb shell pidof "$PKG" >/dev/null; then echo "ok: back left the editor, app in the foreground"
+  else echo "FAIL: back from the editor did not leave it with the app in the foreground"; status=1; fi
+  connect
+  if wait_tpl true; then echo "ok: back from the editor landed on the template's page"
+  else echo "FAIL: back from the editor did not land on the template's page"; status=1; fi
   adb exec-out screencap -p > "$OUT/after-back.png"
+  # Back from the template's page: Home, app still in the foreground.
+  adb shell input keyevent KEYCODE_BACK
+  if wait_tpl false && focus_is_app; then echo "ok: back from the template's page returned to Home, app in the foreground"
+  else echo "FAIL: back from the template's page did not return to Home in the foreground app"; status=1; fi
+  adb exec-out screencap -p > "$OUT/after-page-back.png"
   # Back on Home: the app goes to the background, still running.
   adb shell input keyevent KEYCODE_BACK
   for _ in $(seq 1 15); do focus_is_app || break; sleep 1; done
