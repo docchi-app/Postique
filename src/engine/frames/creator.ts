@@ -6,6 +6,7 @@
  * Units: `box`, `clip` and `inner` are in the CALLER's units (design units, 360 wide); `marks` are in post px (see Mark). Inside, everything is px.
  * Photos go through the app's own `cover()`, so crop-to-faces, tap hit-testing, the size ladder and the dry runs all work as for any template.
  */
+import { onRepaint } from '../repaint';
 import { FRAME_IDS, PX, markLog, type Box, type FrameId, type FrameOpts, type FrameResult, type Mark, type Theme } from '../../creator/contract';
 import { cover } from '../draw';
 import { photoShape } from '../luma';
@@ -104,6 +105,7 @@ function scaleOf(ctx: CanvasRenderingContext2D) {
 /* ------------------------------------------------------------------ the echo (blurred copy of the photo, behind) */
 
 const echoes = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+onRepaint((el) => echoes.delete(el));
 
 function echoLayer(img: NonNullable<FrameOpts['photo']>, w: number, h: number, k: number): HTMLCanvasElement | null {
   if (img.ph || !img.el) return null;

@@ -1,5 +1,6 @@
 /* The ground of a post: one background under all its slides, in strip units (n × 360 wide), painted in one piece before any slide. */
 import { cover } from '../draw';
+import { onRepaint } from '../repaint';
 import type { Img, SlideArgs } from '../types';
 import { footShade } from '../../templates/wave5/strip-b';
 import { colour, paperOn, type Look } from './parts';
@@ -74,6 +75,7 @@ export function endCol(g: Ground): string | undefined {
 type Tiny = { key: string; cols: number; rows: number; lum: Float32Array };
 const CELL = 6;
 const tinies = new WeakMap<object, Tiny>();
+onRepaint((el) => tinies.delete(el));
 const lin = (v: number) => (v <= 10.3 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
 const lumOf = (px: ArrayLike<number>, i: number) => 0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]);
 function tinyOf(img: Img, g: Extract<Ground, { kind: 'photo' }>, w: number, h: number): Tiny {

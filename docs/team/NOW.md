@@ -8,12 +8,15 @@ Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small e
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now
-- Faces covered in the older photo carousels: spec on branch feat/faces-1 (features/faces-in-carousels.md); Plan DA attacking it, then spec v2 and builder A. New copies go live only after the owner's yes with pictures.
+- Faces covered in three older photo carousels + Out all day's wider side photo: four safer copies, all on feat/faces-switch (b2cfbff, switch included). Review (review/faces-a, faces-review.md): two small must-fixes, builder on branch feat/faces-switch. Then old-above-new pictures to the owner with one yes/no question; merge only after their yes.
+- Live fault: designs that tone their photos (`ink`, `tint`, `light`) keep the drawn stand-in after the sample photo has loaded (seen on Home: Out all day shows a palm tree). Cause: `ink.ts` keeps its copy, `samples.ts` `invalidate` does not tell it. Same builder, branch fix/toned-samples from main; no design change, so it goes live without the owner's yes.
+- Carousels for 17 to 20 photos: features/big-sets.md (version 2); builder on feat/big-sets, new ids hidden until the owner picks.
+- Designs for 17 to 20 photos: spec features/big-sets.md, with a Plan DA; then a builder (rough round first). Owner picks from pictures.
 - Six small Save sheet fixes: builder session_01DKV8rgSLwA5Kwuv9DXRQkJ, branch fix/sheet-small. Then Review DA, then merge.
 - Android smoke test repaired (30 Dec): it did not know the template page. The app itself was right.
 
 ## Next, in this order
-- 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; Out all day offered at some counts only; a design for big sets (17+ photos).
+- 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
 - Small items: features/open-list.md. Android `sharein` ANR on reopening (features/return-freeze-handoff.md, cause not proven; save /data/anr with the next android.yml change).
 - D-103: finish editing on single posts → Creator and carousels, bugs, one full check as a first-time user, a real phone pass (features/design-composer-spec.md 7). Then "Aa" and reels words, birthday + own frame, music engine B-057, R1.1 (video in any slot, background removal), Personal round B-054, monthly drop B-058.
 - Reels, later: features/engines.md; notes on da/reels-engine and study/music-engine.

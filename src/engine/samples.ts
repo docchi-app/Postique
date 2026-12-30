@@ -1,5 +1,6 @@
 import { forgetDerived } from './draw';
 import { forgetLuma } from './luma';
+import { repainted } from './repaint';
 import { forget } from './resize';
 import { scene } from './scenes';
 import { SAMPLE_LIST, type SampleDef, type SampleId } from './samples.data';
@@ -94,11 +95,16 @@ function canvasOf(e: Entry) {
   return e.c;
 }
 
-/** Tells every cache that holds something made from this canvas that its pixels changed. */
-function invalidate(c: HTMLCanvasElement) {
+/**
+ * Tells every cache that holds something made from this canvas that its pixels changed. `settled` false (a frame in the middle of the
+ * crossfade): the copies that take a pass over every pixel or more (repaint.ts: toned prints and the like) are left as they are, and made
+ * again once, when the photo is fully in.
+ */
+function invalidate(c: HTMLCanvasElement, settled = true) {
   forget({ el: c, w: c.width, h: c.height });
   forgetLuma(c);
   forgetDerived(c);
+  if (settled) repainted(c);
 }
 
 /** The picture for a sample at a tier: the cartoon until the photo is loaded. Always the same object for the same id and tier. */
@@ -216,7 +222,7 @@ function crossfade(e: Entry, photo: ImageBitmap | HTMLImageElement, instant: boo
       g.globalAlpha = k;
       g.drawImage(photo, 0, 0, c.width, c.height);
       g.globalAlpha = 1;
-      invalidate(c);
+      invalidate(c, a === 1);
       if (a < 1) requestAnimationFrame(step);
       else {
         old.width = 0;

@@ -3,6 +3,7 @@
  * (hide the first bubble row of a chat screenshot, as a mosaic). Pure and still: the result is a new Img over a small canvas, cached per source + settings.
  * Privacy (D-004, D-093): this runs on the device before any frame sees the pixels, so nothing cropped or hidden can reach a frame, an export or a thumb.
  */
+import { onRepaint } from '../repaint';
 import type { Img } from '../types';
 import type { PhotoCrop } from './types';
 import { commonColour, firstLine } from './chatlines';
@@ -24,6 +25,7 @@ const TALL = 1.2;
 export const CUT_MAX = 0.45;
 export const CUT_STEP = 0.03;
 const cache = new WeakMap<object, Map<string, Img>>();
+onRepaint((el) => cache.delete(el));
 
 /** The automatic cut of a chat picture's top: the crop's share, more for a tall phone picture, never over 30%. */
 export function autoTop(img: Img, top: number): number {

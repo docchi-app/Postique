@@ -64,7 +64,8 @@ for (const id of r.ids) {
     await db.putDraft({ ...rec, updated: Date.now() + 1e6 });
   }, 'qa-' + id);
   await L.page.reload();
-  await L.page.getByRole('button', { name: new RegExp(r.drafts.find((d) => d.id === id).name) }).first().click();
+  // The draft itself, not the design's card: a card opens the template page.
+  await L.page.getByRole('button', { name: `Open: ${r.drafts.find((d) => d.id === id).name}`, exact: true }).first().click();
   const editor = await L.page.waitForSelector('.editor canvas', { timeout: 10000 }).then(() => true, () => false);
   check(`${id}: opens in the editor from Home`, editor);
 }
