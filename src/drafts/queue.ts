@@ -117,7 +117,7 @@ class Saver {
    */
   repicture(id: string, draft: Draft, at: number) {
     if (this.jobs.has(id)) return;
-    this.jobs.set(id, { id, draft, status: 'draft', dirty: false, snapDue: true, files: filesOf(draft), since: 0, onlyIfThere: true, at, wrote: at });
+    this.jobs.set(id, { id, draft, status: 'draft', dirty: false, snapDue: true, files: filesOf(draft), since: 0, at, wrote: at });
     void this.snapAll();
   }
 
