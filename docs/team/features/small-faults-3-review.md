@@ -17,6 +17,6 @@ Idea for 1 and 2: do the removal before Home first reads the drafts (as `drafts/
 
 ## Read only, or not checked
 - Storage full: read; the note is not written, so both posts stay.
-- Start time: read; no notes, no work. With notes it reads both posts' photos. Not measured.
+- Start time: read; no notes, no work. With notes it reads the original's photos. Not measured.
 - `wordAt` with moved or turned words, stickers, a person's own text: read only.
 - Not checked: a real phone, the Android app, other scripts than Latin.
