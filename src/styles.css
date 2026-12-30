@@ -685,6 +685,18 @@ button:disabled {
   display: grid;
   place-items: center;
 }
+/* The photo behind the whole post: its name along the top, where the others have their number. */
+.slot-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.6);
+  padding: var(--sp-1) 0;
+  text-align: center;
+}
 .slot-tag {
   position: absolute;
   left: 0;
@@ -1167,11 +1179,25 @@ input[type='range']::-moz-range-thumb {
 .result video,
 .result img {
   height: min(52dvh, 520px);
-  aspect-ratio: 9 / 16;
+  /* The file's own shape, so nothing is cut; 9:16 only until it is known. */
+  aspect-ratio: auto 9 / 16;
   border-radius: 14px;
   background: #000;
   object-fit: cover;
   animation: pop var(--slow) var(--spring) both;
+}
+/* One picture: its room is there from the first frame (--ar is the file's shape, so the sheet does not shrink and grow
+   while the file is read), and when it is wider than the sheet (4:5 on a narrow phone) it gets smaller, not cut. */
+.result:not(.many) img {
+  width: min(100%, calc(min(52dvh, 520px) * var(--ar, 0.5625)));
+  height: auto;
+  aspect-ratio: auto var(--ar, 0.5625);
+  min-width: 0;
+  align-self: center;
+}
+.result:not(.many) video {
+  max-width: 100%;
+  object-fit: contain;
 }
 .result.many {
   justify-content: flex-start;
@@ -1182,7 +1208,7 @@ input[type='range']::-moz-range-thumb {
 }
 .result.many img {
   height: min(40dvh, 360px);
-  aspect-ratio: 4 / 5;
+  aspect-ratio: auto 4 / 5;
   scroll-snap-align: center;
   flex: none;
 }
@@ -1685,7 +1711,7 @@ html[lang='hi'] .seg-row.stack .seg button {
 }
 .result.many video {
   height: min(40dvh, 360px);
-  aspect-ratio: 9 / 16;
+  aspect-ratio: auto 9 / 16;
   flex: none;
   scroll-snap-align: center;
 }

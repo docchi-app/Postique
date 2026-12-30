@@ -1157,6 +1157,15 @@ html[lang='hi'] .h-add svg {
   position: relative;
   flex: none;
 }
+/* The strip's row ends 6 to 8 px under a thumbnail and cut the soft dot's 44 px tap area (40 px on a short phone): the
+   area sits higher there. What is drawn stays. */
+.h-slot .slot-soft {
+  pointer-events: none;
+}
+.h-slot .slot-soft::after {
+  inset: -11px -4px 3px;
+  pointer-events: auto;
+}
 .h-thumb {
   position: relative;
   display: block;
@@ -1386,6 +1395,23 @@ html[lang='hi'] .h-add svg {
 .pg-actions .crop-seg button {
   min-height: 44px;
 }
+/* With "Put back", or the line about a fixed photo, in the crop row, the word "Crop" leaves it (the group keeps its name
+   for a screen reader): the four choices stay 44 px wide. The line goes under the row, whole. */
+.pg-actions .put-back {
+  padding-inline: 10px;
+}
+.pg-actions .put-back ~ .crop-seg .seg-label,
+.pg-actions .pan-note ~ .crop-seg .seg-label {
+  display: none;
+}
+.pg-actions .hrow:has(> .pan-note) {
+  flex-wrap: wrap;
+}
+.pg-actions .pan-note {
+  order: 1;
+  flex-basis: 100%;
+  text-align: center;
+}
 
 /* ── How to use ───────────────────────────────────────────────────────────────────────────────────────────────── */
 .how {
@@ -1562,6 +1588,25 @@ html[lang='hi'] .h-add svg {
 }
 /* At half the example-words hint steps aside, so the first field of the words fits under the seg. */
 .a-sheet.half .copyset .hint {
+  display: none;
+}
+/* A single post on a phone under 900 px high (Android Chrome with its bar is one): the half sheet has room for one row of
+   words, and under the Example words switch the first box hardly showed. It comes before the switch there. "Put all
+   back" (its row is `display: contents`) stays right after its own box. */
+@media (max-height: 899px) {
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .copyset {
+    order: 1;
+  }
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .fields > .field ~ :not(.copyset),
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .fields > .field ~ .w-acts > .chip {
+    order: 2;
+  }
+  .editor.v2:not(.a-car) .a-sheet.half .words:not(.solo) .fields > label.field:first-of-type + .w-acts > .chip {
+    order: 0;
+  }
+}
+/* Very little height above the keyboard: the switch steps aside, so the card keeps a size the words can be read on. */
+.editor.v2.kb-tight .words.solo .copyset {
   display: none;
 }
 /* Short phones (360 × 640 and the like): the half detent has about 140 px of body, so every tool's first full row has to fit in it.
@@ -2088,7 +2133,7 @@ html[lang='hi'] .ci-cap { line-height: 20px; }
 .words.solo .w-fixed { position: static; }
 
 /* Above the selected words' box, in one row that shows in the shortest sheet: smaller, bigger, line up, Remove. The size slider, with its name, beside or under it. */
-.w-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) 0; margin-bottom: 6px; }
+.w-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) 0; }
 .w-size, .w-acts { display: contents; }
 .w-range { order: 1; flex: 1 1 180px; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: 13px; }
 .w-range input[type='range'] { flex: 1; min-width: 0; height: 44px; margin: 0; }

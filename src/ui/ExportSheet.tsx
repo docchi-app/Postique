@@ -1,9 +1,9 @@
 import { withCrop, zoomedSide } from '../engine/crop';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { recordSave } from '../usage/queue';
 import { settleFaces } from '../engine/focus';
 import { fontsForSave } from '../engine/fonts';
-import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, shareOrDownload, videoFormat, type Exported } from '../engine/export';
+import { CancelledError, cleanOldExports, downloadAll, exportImages, exportSwipeVideo, exportVideo, OUT_H, OUT_W, shareOrDownload, videoFormat, type Exported } from '../engine/export';
 import { useBack } from '../platform/back';
 import { isNative } from '../platform';
 import { toast } from '../platform/toast';
@@ -547,6 +547,9 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
 
   const label = job === 'video' ? (swipe ? s.makingSwipe : s.making) : puzzle ? s.makingTiles : carousel && pages > 1 ? s.makingSlides : s.makingImg;
 
+  // The shape of a saved picture, as `exportImages` makes it: a single result's room is there before its file has been read.
+  const shape = puzzle ? TILE_W / TILE_H : swipe ? (1080 * SLIDE_H) / (1350 * (d.tpl.seq?.slideH ?? SLIDE_H)) : OUT_W / OUT_H;
+
   // What the loaders show: the slides (or puzzle tiles) being made, else the one picture.
   const stillInput = () => {
     return { ...draftInput(sv), watermark: d.watermark, photos: fillEmptySpots(sv, sv.raw) };
@@ -607,7 +610,8 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
       <div className="sheet" role="dialog" aria-label={s.exportTitle} onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2 aria-live="polite">{state !== 'ready' || held ? s.exportTitle : didSave ? (isNative ? s.savedToGallery : s.downloaded) : s.ready}</h2>
+          {/* While the files are being written (and while the loader still says so) the title says that too, not "Ready". */}
+          <h2 aria-live="polite">{state !== 'ready' || held ? s.exportTitle : busy || saving.shown ? (busyKind.current === 'save' ? s.saving : s.preparing) : didSave ? (isNative ? s.savedToGallery : s.downloaded) : s.ready}</h2>
           {/* While the files are being written, ✕ is that moment's Cancel. */}
           {state !== 'making' && !held && (
             <button className="ghost" onClick={() => (busy?.kind !== 'save' ? close() : !cancelling && cancel())} aria-label={s.close}>
@@ -688,7 +692,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
                       <span>{i + 1}</span>
                     </span>
                   ) : (
-                    <img key={i} src={urls[i]} alt="" style={{ animationDelay: `${i * 60}ms` }} />
+                    <img key={i} src={urls[i]} alt="" style={{ animationDelay: `${i * 60}ms`, '--ar': shape } as CSSProperties} />
                   ),
                 )}
               </div>

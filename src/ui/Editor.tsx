@@ -1185,9 +1185,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   useEffect(() => {
     if (swapFrom !== null && (!swapping || tool !== 'photos')) setSwapFrom(null);
   }, [swapFrom, swapping, tool]);
-  /** A tap on a photo while Swap is waiting: the two change places, and the choice follows the photo. False when it was not that. */
+  /** A tap on a spot while Swap is waiting: the two change places (an empty spot takes the photo, and the old one is left empty), and the choice follows the photo. False when it was not that. */
   const takeSwap = (slot: number) => {
-    if (!swapping || slot === swapFrom || !d.raw[slot]) return false;
+    if (!swapping || slot === swapFrom) return false;
     swap(swapFrom!, slot);
     setSwapFrom(null);
     setSel(slot);
@@ -1639,12 +1639,25 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const homes = useMemo(() => (homesAt && placing ? findHomes(wordSlide) : []), [homesAt, d.edit, wordSlide, d.creator, wordInput.creator?.kit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The key a field's box and place have (`WordBox.key`): shared Creator words have one per kind of slide. */
   const placeKey = (key: string) => (placing && isShared(key) ? `${key}@${pgs[wordSlide]?.[0]?.kind ?? 'head'}` : key);
+  /** The words a tap on the card has just picked: the panel goes on to their text box, so it is plain where to type. */
+  const tapped = useRef<string | null>(null);
   /** The tool row of the selected words at the top of the panel, with Put back under it; the row stands above the text box. */
   const showTools = () => {
     const row = document.querySelector('.v2 .w-tools') ?? document.querySelector('.v2 .words [data-at]');
     // Only the panel scrolls: scrollIntoView would push the whole screen up too.
     const panel = row?.closest('.a-scroll');
-    if (row && panel) panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 4;
+    if (!row || !panel) return;
+    const p = panel.getBoundingClientRect();
+    let by = row.getBoundingClientRect().top - p.top - 4;
+    const box = tapped.current === wsel.key ? panel.querySelector('.words [data-at]')?.getBoundingClientRect() : undefined;
+    // Below the fold: further, to show the whole box, stopping where a row of controls starts: rows go up out of sight
+    // whole, never cut. With no such stop (the box is all there is room for), the box stands at the top.
+    if (box && box.bottom - p.bottom > by) {
+      const top = box.top - p.top - 4;
+      const rows = [...panel.querySelectorAll('.w-tools button, .w-tools .w-range')].map((e) => e.getBoundingClientRect().top - p.top);
+      by = Math.min(top, ...rows.filter((r) => r >= box.bottom - p.bottom));
+    }
+    panel.scrollTop += by;
   };
   const isLocked = (key: string) => isLockedNow(wordInput, key);
   const whyLocked = (key: string) => (isOnPrint(wordInput, key) ? s.wordsOnPrint : s.wordsFixed);
@@ -1661,6 +1674,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const onMany = !!own && isShared(fieldOfKey(own.key)) && slidesOfKey(wordInput, own.key).length > 1;
   // Other words picked, Words opened or the keyboard gone: once the panel has come to rest.
   useEffect(() => {
+    if (kb) tapped.current = null;
     if (!wordsOpen || !wsel.key || kb) return;
     const id = window.setTimeout(showTools, 380);
     return () => clearTimeout(id);
@@ -1856,6 +1870,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         setWordKey(fieldOfKey(b.key));
         if (open && tool !== 'words') pickTool('words', false);
         // Its box in the panel, with Put back, comes into view (once the panel shows Words).
+        tapped.current = null;
         window.setTimeout(showTools, 350);
       },
     };
@@ -1878,6 +1893,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       pickTool('words', false);
       if (again || !d.text[key]?.trim()) typeInBox(key);
       else {
+        tapped.current = key;
         setWordKey(key);
         chooseWords(key, 'picked');
         measureHomes(); // the ring at once, not after the pause for typing
@@ -1948,8 +1964,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const tapSlot = (slot: number, empty: boolean) => {
     if (slot < 0 || slot >= shown) return setSel(null);
     setCoach(false);
-    if (empty || !d.raw[slot]) return openSlot(slot);
     if (takeSwap(slot)) return;
+    if (empty || !d.raw[slot]) return openSlot(slot);
     // A second tap on the picked photo lets it go.
     if (photoPicked && sel === slot) return setSel(null);
     setSel(slot);
@@ -2772,10 +2788,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 aria-label={i === back ? s.background : s.photoCount(pos + 1, counted)}
                 onClick={() => {
                   haptic();
+                  if (takeSwap(i)) return;
                   if (!d.raw[i]) {
                     slotRef.current = i;
                     oneRef.current?.click();
-                  } else if (!takeSwap(i)) {
+                  } else {
                     // (after goToPhoto: turning the strip lets a picked photo go)
                     if (sel !== i) goToPhoto(i);
                     setSel(sel === i ? null : i);
@@ -2783,8 +2800,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 }}
               >
                 <Thumb img={img} ver={seen} className="slot-img" />
-                <span className="slot-n">{pos + 1}</span>
-                {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
+                {/* The photo behind the whole post is not one of the counted ones: it says what it is instead of a number. */}
+                {i === back ? <span className="slot-bg">{s.background}</span> : <span className="slot-n">{pos + 1}</span>}
+                {!d.raw[i] && <span className="slot-tag">{i === back ? s.optional : s.sample}</span>}
               </button>
               {verdicts[i]?.soft && (
                 <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge}>
@@ -3323,18 +3341,19 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                   aria-pressed={sel === i}
                   onClick={() => {
                     haptic();
+                    if (takeSwap(i)) return;
                     if (!real) {
                       slotRef.current = i;
                       oneRef.current?.click();
-                    } else if (!takeSwap(i)) {
+                    } else {
                       if (sel !== i) goToPhoto(i);
                       setSel(sel === i ? null : i);
                     }
                   }}
                 >
                   <Thumb img={imgs[i]} ver={seen} className="slot-img" />
-                  <span className="slot-n">{pos + 1}</span>
-                  {!real && <span className="slot-tag">{s.sample}</span>}
+                  {i === back ? <span className="slot-bg">{s.background}</span> : <span className="slot-n">{pos + 1}</span>}
+                  {!real && <span className="slot-tag">{i === back ? s.optional : s.sample}</span>}
                 </button>
                 {verdicts[i]?.soft && (
                   <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge}>
@@ -3584,6 +3603,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     pickTool('words', false);
     // The whole strip would show no selection. The word's own slide: chooseWords (slide lists) or the ring's measure (fixed pages).
     setWhole(false);
+    tapped.current = key;
     setWordKey(key);
     chooseWords(key, 'picked');
     measureHomes();
@@ -3668,7 +3688,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         ? { value: profile ? 'profile' : 'puzzle', options: [{ id: 'puzzle', label: s.puzzleView }, { id: 'profile', label: s.profileView }], set: (id: string) => setProfile(id === 'profile') }
         : undefined;
   return (
-    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (cr && tool === 'items' ? ' cr-it' : '') + (cr && tool === 'words' ? ' cr-wd' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
+    <div className={'editor v2' + (rowHidden ? ' a-nrow' : '') + (cr && tool === 'look' ? ' cr-lk' : '') + (cr && tool === 'items' ? ' cr-it' : '') + (cr && tool === 'words' ? ' cr-wd' : '') + (carousel && !desktop ? ' a-car' : '') + (kb ? ' kb' : '') + (kb && vv.h < 420 ? ' kb-tight' : '') + (open ? ' is-open' : '') + (desktop ? ' wide' : '')} style={{ '--vvh': vv.h + 'px', '--vvt': vv.top + 'px' } as CSSProperties}>
       <header className="v2-top">
         <button className="v2-back" onClick={onBack} aria-label={s.back}>
           ←
