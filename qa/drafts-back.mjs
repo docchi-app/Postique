@@ -56,6 +56,8 @@ const edit = async () => {
 };
 // With the template page on (D-133) Back leaves the editor to the page; one more reaches Home.
 const offPage = async () => {
+  // Over a page the leave has to land before there is a page to step off (saving can take longer than the pause before this).
+  if (await page.evaluate(() => !!history.state?.tpls)) await page.locator('.editor.v2').waitFor({ state: 'detached' });
   if (await page.getByRole('button', { name: 'Use this template' }).isVisible()) await nativeBack();
 };
 const noteLeave = (name) => async () => {
@@ -151,6 +153,7 @@ await openCard(page, 0);
 await edit();
 await page.locator('.v2-top .v2-back').click();
 await pause(1500);
+await offPage();
 const before = (await records())[0];
 await page.waitForTimeout(5200); // the toast of the first leave is gone
 await page.locator('.dr .dc-open').first().click();
