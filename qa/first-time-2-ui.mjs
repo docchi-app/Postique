@@ -69,6 +69,72 @@ parts.sheet = async () => {
   });
 };
 
+/** A finger drag, as real touch events. */
+async function drag(p, x, y, dx, dy) {
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 8; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8 }] });
+    await p.waitForTimeout(20);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await p.waitForTimeout(700);
+}
+
+// The crop row keeps full-size choices also when "Put back" joins it.
+parts.crop = async () => {
+  for (const [w, h, lang] of [[360, 800, 'en'], [390, 844, 'en'], [360, 800, 'hi']]) {
+    await withApp(
+      async (p) => {
+        if (lang === 'hi') {
+          await p.evaluate(() => localStorage.setItem('postique.lang', 'hi'));
+          await p.reload();
+          await p.waitForSelector('.grid .card');
+        }
+        await openCard(p, card('In the car'));
+        await addPhotos(p, 5);
+        await p.getByRole('button', { name: lang === 'hi' ? 'सभी फ़ोटो' : 'All photos', exact: true }).click();
+        await p.locator('.pg-tile:not(.spare) > button').first().click();
+        await p.getByRole('button', { name: lang === 'hi' ? 'क्रॉप' : 'Crop', exact: true }).click();
+        await p.waitForTimeout(1200);
+        const box = await p.locator('.v2-prev').first().boundingBox();
+        // The picked photo, on the card: its frame is marked, a drag inside it moves the photo.
+        for (const [dx, dy] of [[-70, 30], [60, -40]]) {
+          if (await p.locator('.pg-actions .put-back').count()) break;
+          await drag(p, box.x + box.width * 0.5, box.y + box.height * 0.55, dx, dy);
+        }
+        const r = await p.locator('.pg-actions .hrow').evaluate((row) => {
+          const b = row.getBoundingClientRect();
+          return [...row.querySelectorAll('button')].map((e) => {
+            const x = e.getBoundingClientRect();
+            return { t: e.textContent.trim(), w: x.width, h: x.height, cut: e.scrollWidth > e.clientWidth + 1 || x.right > b.right + 0.5 || x.left < b.left - 0.5 };
+          });
+        });
+        const say = r.map((x) => `${x.t} ${Math.round(x.w)}x${Math.round(x.h)}${x.cut ? ' cut' : ''}`).join(', ');
+        check(`${w} ${lang}: "Put back" is in the crop row`, r.length === 6, say);
+        check(`${w} ${lang}: every button of the row is 44 px or more, no word cut`, r.every((x) => x.w >= 43.9 && x.h >= 43.9 && !x.cut), say);
+        await shot(p, `crop-${w}-${lang}`);
+      },
+      { w, h },
+    );
+  }
+  // A design that places the photo itself says so: the line must not squeeze the choices either.
+  await withApp(
+    async (p) => {
+      await openCard(p, card('Ek Dor: the kite reel'));
+      await addPhotos(p, 5);
+      await p.getByRole('button', { name: 'All photos', exact: true }).click();
+      await p.locator('.pg-tile:not(.spare) > button').first().click();
+      await p.getByRole('button', { name: 'Crop', exact: true }).click();
+      await p.waitForTimeout(900);
+      const w4 = await p.locator('.pg-actions .crop-seg button').evaluateAll((b) => b.map((e) => Math.round(e.getBoundingClientRect().width)));
+      check('360: a fixed-photo design keeps the choices 44 px wide', w4.length === 4 && w4.every((w) => w >= 44), w4.join(' '));
+      await shot(p, 'crop-fixed');
+    },
+    { w: 360, h: 800 },
+  );
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;

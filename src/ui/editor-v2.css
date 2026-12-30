@@ -1386,6 +1386,23 @@ html[lang='hi'] .h-add svg {
 .pg-actions .crop-seg button {
   min-height: 44px;
 }
+/* With "Put back", or the line about a fixed photo, in the crop row, the word "Crop" leaves it (the group keeps its name
+   for a screen reader): the four choices stay 44 px wide. The line goes under the row, whole. */
+.pg-actions .put-back {
+  padding-inline: 10px;
+}
+.pg-actions .put-back ~ .crop-seg .seg-label,
+.pg-actions .pan-note ~ .crop-seg .seg-label {
+  display: none;
+}
+.pg-actions .hrow:has(> .pan-note) {
+  flex-wrap: wrap;
+}
+.pg-actions .pan-note {
+  order: 1;
+  flex-basis: 100%;
+  text-align: center;
+}
 
 /* ── How to use ───────────────────────────────────────────────────────────────────────────────────────────────── */
 .how {
