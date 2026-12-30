@@ -9,7 +9,7 @@
  * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|tray|undo|panel|height|endwords (all nine without a part)    W=360|390|412 (390: height only)
  * The dev server is needed: the drafts are read through its modules.
  */
-import { launch, makeChecker, openCard, photos, tmpProfile, URL_ } from './drafts-lib.mjs';
+import { launch, makeChecker, openCard, photos, throughPage, tmpProfile, URL_ } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 
 const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'tray', 'undo', 'panel', 'height', 'endwords'];
@@ -58,6 +58,7 @@ async function height(w, h) {
     } else {
       await page.waitForSelector('.grid .card');
       await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: new RegExp('^' + name + '$') }) }).first().click();
+      await throughPage(page);
     }
     await page.waitForSelector('.editor.v2 .a-sheet');
     await pause(2500);
@@ -167,6 +168,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
     await page.goto(URL_);
     await page.waitForSelector('.grid .card');
     await page.locator('.grid .card', { hasText: 'Tips carousel' }).first().click();
+    await throughPage(page);
     await page.waitForSelector('.editor.v2 .h-add:visible');
     await pause(2500);
     await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(0, n));
@@ -561,6 +563,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
       await page.goto(URL_);
       await page.waitForSelector('.grid .card');
       await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: card }) }).first().click();
+      await throughPage(page);
       await page.waitForSelector('.editor.v2 .a-sheet');
       await pause(2500);
       const left = await page.locator('.a-ghost').count();
@@ -601,6 +604,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
       await page.goto(URL_);
       await page.waitForSelector('.grid .card');
       await page.locator('.grid .card').filter({ has: page.locator('.card-name', { hasText: 'Photo dump story' }) }).first().click();
+      await throughPage(page);
       await page.waitForSelector('.editor.v2 .a-sheet');
       await pause(2500);
     };
@@ -714,6 +718,7 @@ for (const [w, h] of SIZES) for (const part of PARTS) {
         await page.goto(URL_);
         await page.waitForSelector('.grid .card');
         await page.locator(`.grid .card[data-tid="${id}"]`).first().click();
+        await throughPage(page);
         await page.waitForSelector('.editor.v2 .a-sheet');
         await pause(1500);
         await page.locator('input[type=file][multiple]:not([data-start-photos])').first().setInputFiles(photos.slice(0, n));

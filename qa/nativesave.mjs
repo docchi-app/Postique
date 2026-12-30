@@ -116,6 +116,13 @@ async function session(lang, sim, run, tap = '.pv-actions .primary', photos = 1,
   await page.evaluate((s) => Object.assign(window.__sim, s), sim);
   await page.waitForSelector('.grid .card');
   await page.locator('.grid .card').nth(2).click();
+  // The template page comes first (D-133); taps just after it appears are ignored.
+  const use = page.locator('.tp-use');
+  await use.or(page.locator('.editor.v2')).first().waitFor();
+  if (await use.isVisible()) {
+    await page.waitForTimeout(450);
+    await use.click();
+  }
   await page.waitForSelector('.editor.v2 .a-sheet');
   await page.waitForTimeout(500);
   await page.locator('input[type=file][multiple]').first().setInputFiles(Array.from({ length: photos }, (_, i) => ({ name: `a${i}.png`, mimeType: 'image/png', buffer: png })));

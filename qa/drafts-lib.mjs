@@ -85,19 +85,23 @@ export async function home(page) {
   await page.waitForTimeout(700);
 }
 
-/** Opens a template card by its visible name (or index). */
-export async function openCard(page, name = 0, side = 'personal') {
-  await page.evaluate((s) => localStorage.setItem('postique.homeSide', s), side).catch(() => undefined);
-  const c = typeof name === 'number' ? page.locator('.grid .card').nth(name) : page.locator('.grid .card', { has: page.locator('.card-name', { hasText: name }) }).first();
-  await c.scrollIntoViewIfNeeded();
-  await c.click();
-  // With the template page on (D-133) the card opens it first; taps just after it appears are ignored.
+/** After a tap on a card: with the template page on (D-133) it opens first, so press its button; taps just after it appears are ignored. */
+export async function throughPage(page) {
   const use = page.getByRole('button', { name: 'Use this template' });
   await use.or(page.locator('.editor.v2')).first().waitFor();
   if (await use.isVisible()) {
     await page.waitForTimeout(450);
     await use.click();
   }
+}
+
+/** Opens a template card by its visible name (or index). */
+export async function openCard(page, name = 0, side = 'personal') {
+  await page.evaluate((s) => localStorage.setItem('postique.homeSide', s), side).catch(() => undefined);
+  const c = typeof name === 'number' ? page.locator('.grid .card').nth(name) : page.locator('.grid .card', { has: page.locator('.card-name', { hasText: name }) }).first();
+  await c.scrollIntoViewIfNeeded();
+  await c.click();
+  await throughPage(page);
   await page.waitForSelector('.editor.v2 .a-sheet');
   await page.waitForTimeout(1200);
 }
