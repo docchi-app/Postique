@@ -2,7 +2,7 @@
 Updated 2026-12-30 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Everything older: archive/now-2026-12-30.md (full copy of this file before the trim).
 
 ## Live on main
-Save sheet small fixes, cc10f830 (30 Dec): a failed video keeps the pictures, a double tap on Save can't press the reminder, ✕ and Cancel work while files are made, a tap on a photo's thumbnail shows its slide. Checked on the live site at 360 and 390. features/sheet-small-handoff.md.
+Save sheet small fixes, cc10f830 (30 Dec): a failed video keeps the pictures, a double tap on Save can't press the reminder, ✕ and Cancel work while files are made, a tap on a photo's thumbnail shows its slide. On the live site the double tap (390) and the thumbnail (360) were tried; the failed video and ✕ only on the dev server. features/sheet-small-handoff.md.
 Before it:
 Template page (30 Dec, D-133): a tap on a template opens its page (big picture, small description, "More like this", "Use this template"). features/template-page.md; review notes handoff/review-tpl-page.md. Later items: features/open-list.md.
 After it, def2cc83 (30 Dec): designs that tone their photos no longer keep the drawn stand-in once the sample photo has loaded (`src/engine/repaint.ts`, check `qa/design-engine/samples-slow.mjs`).
