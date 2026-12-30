@@ -9,5 +9,8 @@ export async function anyway(page) {
     .waitFor({ timeout: 2000 })
     .catch(() => {});
   const on = page.locator('.exw button.secondary');
-  if (await on.count()) await on.click();
+  if (!(await on.count())) return;
+  // The reminder ignores taps for its first 400 ms (a double tap on Save must not press it).
+  await page.waitForTimeout(450);
+  await on.click();
 }
