@@ -35,13 +35,17 @@ screens() { adb logcat -d -s Capacitor/Console:I | grep -cE "\[postique\] screen
 wait_screen() { for _ in $(seq 1 "$3"); do [ "$(screens "$1")" -gt "$2" ] && return 0; sleep 1; done; return 1; }
 # Presses back and waits up to $2 s for the app to log "screen $1".
 back_to() { local n; n=$(screens "$1"); adb shell input keyevent KEYCODE_BACK; wait_screen "$1" "$n" "$2"; }
-# A post that still shows our example words gets a reminder before the Save sheet: go on with "Save anyway" (as qa/anyway.mjs).
-# Its button is pressed over the WebView's DevTools socket, so no screen position has to be guessed.
-save_anyway() {
+# Forwards port 9222 to the WebView's DevTools socket, for cdp.mjs.
+connect() {
   local pid
   pid=$(adb shell pidof "$PKG" | tr -d '\r' | awk '{print $1}')
   adb forward --remove-all > /dev/null 2>&1
-  adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid" > /dev/null || return 1
+  adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid" > /dev/null
+}
+# A post that still shows our example words gets a reminder before the Save sheet: go on with "Save anyway" (as qa/anyway.mjs).
+# Its button is pressed over the WebView's DevTools socket, so no screen position has to be guessed.
+save_anyway() {
+  connect || return 1
   node "$(dirname "$0")/cdp.mjs" 9222 "(async () => { for (let i = 0; i < 40; i++) { const b = document.querySelector('.exw button.secondary'); if (b) { b.click(); return 'anyway'; } if (document.querySelector('.sheet-wrap:not(.exw) .sheet')) return 'sheet'; await new Promise((r) => setTimeout(r, 250)); } return 'neither'; })()" --await
 }
 keyboard_up() { adb shell dumpsys input_method | grep -q 'mInputShown=true'; }
@@ -52,6 +56,7 @@ W=${size%x*}; H=${size#*x}
 editors=$(screens editor); saves=$(screens save)
 
 # Open a template: tap where the first cards are (a miss only changes the category chip, so try a few heights).
+connect || echo "WARN: no connection to the app's WebView"
 opened=0
 for pct in 45 55 40 60 35 50; do
   adb shell input tap $((W / 4)) $((H * pct / 100))
