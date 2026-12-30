@@ -2,11 +2,12 @@
 /*
  * Slow photos: open a page, Back while its full photos still load, open it again, Use. Every full photo asked for the second time must be fetched
  * again (or kept): if the count stays at the first round's, the editor is left on cartoon stand-ins. Also saves a picture to look at.
- *   URL=http://localhost:5199/ OUT=/tmp/slow.png node qa/template-slow-photos.mjs
+ *   URL=http://localhost:5199/ W=360 OUT=slow.png node qa/template-slow-photos.mjs
  */
 import { launch, URL_ } from './drafts-lib.mjs';
 
-const { page, close } = await launch({ w: 360, h: 800 });
+const w = +(process.env.W || 360);
+const { page, close } = await launch({ w, h: w < 400 ? 800 : 915 });
 const names = [];
 await page.route('**/samples/full/**', async (r) => {
   names.push(r.request().url().split('/').pop());
