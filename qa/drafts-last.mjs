@@ -229,6 +229,39 @@ add('list full: who may take a Saved one\'s place', async (p, ok) => {
   a = await visit(2, true, ['new.a']);
   ok('a photo of it is missing: nothing is removed', !a.made && a.n === 10 && !a.gone && !a.said.length, JSON.stringify(a));
 });
+add('list full: newer words for the Saved one, and a new post waiting', async (p, ok) => {
+  const tplId = await aTemplate(p);
+  // The browser chooses the order it lists the two notes in, so it is set here: both ways, with 1 and 2 "Saved ✓".
+  for (const [saved, first] of [[1, 'new'], [1, 's9'], [2, 'new'], [2, 's9']]) {
+    await wipe(p);
+    await seed(p, ten(tplId, saved));
+    const listed = await p.evaluate(([tplId, first]) => {
+      const put = (id, waits) => localStorage.setItem('pq.last.' + id, JSON.stringify({ need: [], fresh: !!waits, waits, rec: { id, v: 1, tplId, json: JSON.stringify({ v: 1, tpl: tplId, raw: [], filter: 'original', strength: 70, watermark: true, mark: 'LEFT ' + id }), updated: Date.now(), status: 'draft', bytes: 100, photoIds: [], have: 0, total: 1 } }));
+      put('new', true);
+      put('s9');
+      sessionStorage.setItem('qa.first', 'pq.last.' + first);
+      return Object.keys(localStorage).filter((k) => k.startsWith('pq.last.')).join();
+    }, [tplId, first]);
+    await home(p);
+    const said = await toasts(p);
+    const { drafts } = await readDb(p);
+    const s9 = drafts.find((d) => d.id === 's9');
+    const got = JSON.stringify({ listed, ids: drafts.map((d) => d.id).join(), said: said.length });
+    const name = `${first} listed first, ${saved} Saved`;
+    ok(`${name}: the draft with newer words stays, with them`, listed.startsWith('pq.last.' + first) && !!s9 && has(s9, 'LEFT s9'), got);
+    // With a second Saved one (s8, not touched), that one gives way.
+    if (saved === 1) ok(`${name}: nothing is removed and nothing is said`, drafts.length === 10 && !drafts.some((d) => d.id === 'new') && !said.length, got);
+    else ok(`${name}: the other Saved one gives way, and it is said`, drafts.length === 10 && drafts.some((d) => d.id === 'new') && !drafts.some((d) => d.id === 's8') && said.length === 1, got);
+    ok(`${name}: nothing left behind`, (await left(p)) === 0);
+  }
+}, () => {
+  const keys = Object.keys;
+  Object.keys = (o) => {
+    const l = keys(o);
+    const first = o === localStorage && sessionStorage.getItem('qa.first');
+    return first ? l.sort((a, b) => (b === first) - (a === first)) : l;
+  };
+});
 add('two tabs: deleted in the other one', async (p, ok, ctx) => {
   await openCard(p, 0);
   await words(p);

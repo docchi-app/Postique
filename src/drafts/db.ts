@@ -119,7 +119,9 @@ async function finishLast(db: IDBDatabase): Promise<void> {
   if (finished) return;
   finished = true;
   const gone = [...goneAt().keys()];
-  const ids = lastIds();
+  // A post waiting for room is looked at last: a "Saved ✓" draft with newer words of its own is unfinished again by then, and stays.
+  const waits = (id: string) => Number(!!readLast(id)?.waits);
+  const ids = lastIds().sort((a, b) => waits(a) - waits(b));
   if (!gone.length && !ids.length) return;
   const looked = new Map<string, number>();
   const marks = new Map<string, number>();
