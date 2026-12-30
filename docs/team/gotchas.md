@@ -44,3 +44,9 @@
 - The app logs "screen home" for the template's page too. A test that must know which one shows asks the page (`.tp` or `.home`). Seen as "back on Home did not minimize": the app was right, the test pressed back one time too few.
 - A copy of a photo kept by the engine (toned, cut, blurred) must be dropped when the sample photo behind it finishes loading: register it with `onRepaint` (`src/engine/repaint.ts`), else the drawn stand-in stays. Check: `qa/design-engine/samples-slow.mjs`.
 - Never remove a draft while Home can already show it: a tap in that moment opens the post without its photos and stores it so. Remove before Home first reads the drafts, and only when no other tab has an editor up.
+
+## From the second first-time check (30 Dec)
+- Two testers who know nothing of the code found more in an hour than the suites: suites only repeat what we thought of. Do it again after each larger change.
+- `Saver.jobs` holds the whole draft, photos too: a job added for one small thing must be taken out again when it is done.
+- A check that waits for faces can fail when other browsers run beside it (the app turns the press down when faces are late): run that part alone, do not loosen it.
+- A copied `node_modules/.vite` or two dev servers sharing one can load a module twice ("Mediabunny loaded twice"): delete it before starting.
