@@ -56,20 +56,20 @@ function movedRow({ was, left, doubt, clearer = true }: LineIn): LineRow {
   return 9;
 }
 
-/** The first true row, in the order 1, 2, 3, 10, 4 to 9, 11, 12, or null: no line. Rows 3 and 10 both true: one row 10 line with `late`. */
+/** The first true row, in the order 1, 2, 3, 10, 11, 4 to 9, 12, or null: no line. Rows 3 and 10 both true: one row 10 line with `late`. */
 export function lineOf(v: LineIn): Line | null {
   const failed = v.lost.length + v.nulls;
   if (failed > 0) return { row: 1, n: failed };
   if (v.over > 0) return firstTwenty(v.over, v.unused.length);
   // Not checked must not hide left out: one line says both.
   if (v.took.late > 0) return v.unused.length > 0 ? { row: 10, n: v.unused.length, late: v.took.late } : { row: 3, n: v.took.late };
-  // Before the moves: a photo that is not in the post matters more than one that changed its place.
+  // Before the moves: a photo that is not in the post, or is in it twice, matters more than one that changed its place.
   if (v.unused.length > 0) return { row: 10, n: v.unused.length };
-  if (!v.again && v.moved > 0) return { row: movedRow(v), n: v.moved };
   const times = new Map<number, number>();
   for (const p of v.order) times.set(p, (times.get(p) ?? 0) + 1);
   const repeated = [...times.values()].filter((t) => t > 1).length;
   if (repeated > 0) return { row: 11, n: repeated };
+  if (!v.again && v.moved > 0) return { row: movedRow(v), n: v.moved };
   if (!v.again && times.size > 1) return { row: 12, n: 0 };
   return null;
 }

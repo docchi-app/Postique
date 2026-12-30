@@ -58,7 +58,13 @@ test('pairs of rows: the first true one only', () => {
   is({ took: { late: 3 }, moved: 2, was: f('cut') }, 3, 3);
   is({ moved: 2, was: f('cut'), unused: [3] }, 10, 1);
   is({ unused: [3], order: [0, 1, 0] }, 10, 1);
-  is({ moved: 2, order: [0, 1, 0] }, 9, 2);
+  is({ moved: 2, order: [0, 1, 0] }, 11, 1);
+});
+
+test('a photo used more than once is said before any move', () => {
+  for (const was of [f('cut'), f('join'), f('word'), f('cover'), f('twice'), []]) is({ moved: 4, was, order: [0, 1, 2, 0, 1] }, 11, 2);
+  is({ moved: 4, order: [0, 1, 0], unused: [2] }, 10, 1);
+  assert.deepEqual(lineOf(v({ over: 2, order: [0, 1, 0] })), { row: 2, n: 2 });
 });
 
 test('photos left out are said before any move', () => {
