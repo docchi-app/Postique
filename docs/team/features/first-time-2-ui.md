@@ -23,5 +23,7 @@ It fails on the old code and passes here. Template art and saved drafts are unto
 
 ## Left open
 - 360x800, single post: Words opens with the first box mostly under the fold (as before; asked to leave 800 unchanged).
-- `qa/drafts-back.mjs` "add + remove a slide, Back: Home, no dialog" fails here and on the untouched build alike.
+- Fail here and on the untouched code alike: `qa/drafts-back.mjs` "add + remove a slide, Back: Home, no dialog";
+  `qa/word-fixes.mjs tools 360` ".w-acts .danger in sight" (en); three `qa/word-drag.mjs 360` lines ("photo picked again" on).
 - `qa/small-editor.mjs height` for all three widths needs more than 10 minutes: run it per `W`.
+- `qa/word-*.mjs` expect the editor: dev server with `VITE_TPL_PAGE=0`.
