@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * "Still our example words" (docs/team/features/save-and-first.md, part C) in a real browser, with touch.
- *   URL=http://localhost:5173 W=360|412 node qa/example-words.mjs [gate] [change] [done] [close] [again] [never] [layout]   (dev server; default: all)
+ *   URL=http://localhost:5173 W=360|412 node qa/example-words.mjs [gate] [double] [change] [done] [close] [again] [never] [layout]   (dev server; default: all)
  *   node qa/example-words.mjs shots     pictures at 390x844 in qa/shots/example-words/
  */
 import './shell-on.mjs';
@@ -153,6 +153,46 @@ parts.gate = async () => {
     s = await state(page);
     check('gate: nor does Share after it', !s.reminder && s.save === 1, say(s));
   });
+};
+
+// The second tap of a double tap on "Save to phone" lands on a button that has just appeared under the finger: it is ignored.
+parts.double = async () => {
+  for (const [sel, name] of [['.exw button.primary', 'Change them'], ['.exw button.secondary', 'Save anyway']]) {
+    await withApp(async (page) => {
+      await design(page, DABBA, 6);
+      await preview(page);
+      await page.locator('.pv-actions button.primary').tap();
+      await page.locator(sel).waitFor();
+      // A real tap at the button's middle, at once (the slide-in is jumped to its end, so the middle is where the button will be).
+      await page.evaluate(() => document.getAnimations().forEach((a) => a.effect.getTiming().iterations !== Infinity && a.finish()));
+      const box = await page.locator(sel).boundingBox();
+      const at = [box.x + box.width / 2, box.y + box.height / 2];
+      const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.textContent, at);
+      await page.touchscreen.tap(...at);
+      await page.waitForTimeout(600);
+      let s = await state(page);
+      check(`double tap: "${name}" tapped as it appears does nothing`, hit === name && s.reminder === 1 && !s.save && s.preview === 1, `under the finger "${hit}"; ${say(s)}`);
+      if (s.reminder) await press(page, sel);
+      s = await state(page);
+      check(`double tap: "${name}" works a moment later`, !s.reminder && (name === 'Save anyway' ? s.save === 1 : !s.preview), say(s));
+    });
+  }
+  // Keyboard and screen reader presses (and a script's .click(), as android/ci/smoke.sh does) carry no tap.
+  for (const [name, act] of [
+    ['Enter after a moment', async (page) => (await page.waitForTimeout(500), await page.locator('.exw button.secondary').press('Enter'))],
+    ['a click with no pointer', (page) => page.evaluate(() => document.querySelector('.exw button.secondary').click())],
+  ]) {
+    await withApp(async (page) => {
+      await design(page, DABBA, 6);
+      await preview(page);
+      await page.locator('.pv-actions button.primary').tap();
+      await page.locator('.exw button.secondary').waitFor();
+      await act(page);
+      await page.waitForTimeout(600);
+      const s = await state(page);
+      check(`double tap: ${name} presses "Save anyway"`, !s.reminder && s.save === 1, say(s));
+    });
+  }
 };
 
 parts.change = async () => {

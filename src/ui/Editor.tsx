@@ -23,6 +23,7 @@ import { type CountWarn, countWarnings, defaultSeq, groundAt, seqFields, seqRang
 import { addSlide, canAdd, canRemove, countedSpots, draftSamples, emptySpots, growFor, maxSlots, placeSpare, removeSlide, setOf, type Spare } from './seqEdit';
 import { hold, sameEdits, settle } from './draftEdits';
 import { draftInput } from './draftInput';
+import { photoSlides } from './photoSlides';
 import { samePage, savedView } from './savedPhotos';
 import { copyText } from '../engine/examples';
 import { useExampleWords } from './ExampleWords';
@@ -1077,6 +1078,14 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       if (!swapping) setSel(null);
     }
     setSlide(next);
+  };
+  /** A photo picked by its thumbnail: the strip goes to its slide, as for a tap on that slide's number. On the slide in view, or on none, nothing moves. */
+  const goToPhoto = (slot: number) => {
+    if (!carousel) return;
+    const on = seqOn
+      ? pgs.flatMap((g, i) => (g.some((p) => p.slots.includes(slot)) ? [i] : []))
+      : photoSlides({ ...draftInput(d, true), photos: previewPhotos, watermark: false }, slot, pages);
+    if (on.length && !on.includes(slide)) go(on[0]);
   };
   // A layout with fewer slides can leave the person past the end.
   useEffect(() => {
@@ -2766,7 +2775,11 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                   if (!d.raw[i]) {
                     slotRef.current = i;
                     oneRef.current?.click();
-                  } else if (!takeSwap(i)) setSel(sel === i ? null : i);
+                  } else if (!takeSwap(i)) {
+                    // (after goToPhoto: turning the strip lets a picked photo go)
+                    if (sel !== i) goToPhoto(i);
+                    setSel(sel === i ? null : i);
+                  }
                 }}
               >
                 <Thumb img={img} ver={seen} className="slot-img" />
@@ -3313,7 +3326,10 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                     if (!real) {
                       slotRef.current = i;
                       oneRef.current?.click();
-                    } else if (!takeSwap(i)) setSel(sel === i ? null : i);
+                    } else if (!takeSwap(i)) {
+                      if (sel !== i) goToPhoto(i);
+                      setSel(sel === i ? null : i);
+                    }
                   }}
                 >
                   <Thumb img={imgs[i]} ver={seen} className="slot-img" />

@@ -2,7 +2,7 @@
  * "Still our example words" (save-and-first.md, part C): a small sheet between the preview's Save and Share buttons and the
  * Save sheet, when the post still shows example words only the person can know. It never blocks.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { exampleWords, written, type ExampleWord } from '../engine/examples';
 import { useBack } from '../platform/back';
 import { haptic } from './motion';
@@ -10,6 +10,9 @@ import { useScrollLock } from './useScrollLock';
 import type { Draft } from './Editor';
 
 export type ExportHow = 'save' | 'share';
+
+/** Taps on the reminder's buttons are ignored for this long after it appears. */
+const TAP_AFTER_MS = 400;
 
 function Sheet({ words, how, onChange, onAnyway, onClose }: { words: ExampleWord[]; how: ExportHow; onChange: () => void; onAnyway: () => void; onClose: () => void }) {
   useBack(true, onClose);
@@ -20,6 +23,14 @@ function Sheet({ words, how, onChange, onAnyway, onClose }: { words: ExampleWord
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
+  // The second tap of a double tap on "Save to phone" lands on a button that has just appeared under the finger. Only taps and
+  // clicks of a mouse are held back: a press from the keyboard or a screen reader carries no click count (`detail` 0).
+  const [shownAt] = useState(() => performance.now());
+  const press = (e: MouseEvent, then: () => void) => {
+    if (e.detail && e.timeStamp - shownAt < TAP_AFTER_MS) return;
+    haptic();
+    then();
+  };
   const { list, more } = written([...new Set(words.map((w) => w.text.replace(/\s*\n\s*/g, ' ').trim()))]);
   return (
     <div className="sheet-wrap exw" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -32,10 +43,10 @@ function Sheet({ words, how, onChange, onAnyway, onClose }: { words: ExampleWord
           ))}
         </ul>
         {more > 0 && <p>and {more} more</p>}
-        <button className="primary wide" onClick={() => (haptic(), onChange())}>
+        <button className="primary wide" onClick={(e) => press(e, onChange)}>
           Change them
         </button>
-        <button className="secondary wide" onClick={() => (haptic(), onAnyway())}>
+        <button className="secondary wide" onClick={(e) => press(e, onAnyway)}>
           {how === 'share' ? 'Share anyway' : 'Save anyway'}
         </button>
       </div>
