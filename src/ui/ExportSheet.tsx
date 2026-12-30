@@ -173,7 +173,7 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
   // On a short phone the buttons, and the line that says why, can be below the fold: a failure brings them into view, once the loader is gone.
   useEffect(() => {
     if ((failed || videoFailed) && !saving.shown && state === 'ready') shareEl.current?.scrollIntoView({ block: 'nearest' });
-  }, [failed, videoFailed, saving.shown, state]);
+  }, [failed, videoFailed, saving.shown, making.shown, state]);
   /** The file is ready but the loader has not had its 0.3 s yet. */
   const held = state === 'ready' && making.shown;
   const urls = useMemo(() => outs.map((o) => URL.createObjectURL(o.blob)), [outs]);
