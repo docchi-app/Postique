@@ -57,7 +57,9 @@ export function TemplatePage(p: Props) {
   return c ? <Page key={p.depth + ':' + p.id} {...p} c={c} /> : null;
 }
 
-const likeOf = (c: HomeCard): Like => ({ id: c.t.id, ...ABOUT[c.t.id], slides: isCarousel(c.t) && inputPages({ template: c.t, grid: defaultGrid(c.t) }) > 1 });
+// Reels (off; dev switch only) have no words of their own: never suggested, and their own page suggests by look and form.
+const NO_WORDS = { themes: ['me', 'any'], look: 'dark', form: 'full' } as const;
+const likeOf = (c: HomeCard): Like => ({ id: c.t.id, ...(ABOUT[c.t.id] ?? (NO_WORDS as unknown as Like)), slides: isCarousel(c.t) && inputPages({ template: c.t, grid: defaultGrid(c.t) }) > 1 });
 
 /* Full-size sample photos go when the last page holding them closes. The editor, when it is what closed the page, releases them itself. */
 const held = new Map<string, number>();
@@ -293,7 +295,7 @@ function Page({ c, side, depth, from, onUse, onOpen, onBack, onAll }: Props & { 
 
   /* ---------------------------------------------------------------- more like this */
   const six = useMemo(() => {
-    const list = SPLIT[side];
+    const list = SPLIT[side].filter((x) => ABOUT[x.t.id]);
     const byId = new Map(list.map((x) => [x.t.id, x]));
     return moreLike(likeOf(c), list.map(likeOf), side === 'personal').map((id) => byId.get(id)!);
   }, [c, side]);
