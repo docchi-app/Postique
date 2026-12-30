@@ -90,7 +90,7 @@ Choosing Top, Centre or Bottom for its photo holds the slot too (their own crop:
 6. Undo and Redo in the same draft bring back template, slides, photos, crops, spares, holds, line and k together.
 
 ## 5. The line on the finished post
-One line under the strip. `moved` and the rest come from `Choice` (section 7, M3). The **first true row** is shown, never two. The photo counts stay in the Photos header as well ("14 in, 6 not used"), so a lower row is not hidden from the person; a move would be, so it ranks above "not used".
+One line under the strip. `moved` and the rest come from `Choice` (section 7, M3). The **first true row** is shown, never two, in this order: **1, 2, 3, 10, 4 to 9, 11, 12**. Row 10 comes before the moves: a move ranked above it hid that photos were left out ("1 photo moved" while 8 were not in the post). The row numbers are names; they do not give the order.
 
 `moved` = photos used whose first view place differs from that in the start order. `gone` = kinds in `was` and not in `left`, by family: face (cut, hid), join, word, poor (cover, large), same (twice, blur, next), alike (twins).
 | # | True when (value in the code) | English (1 / more) | Hindi (as the app: Devanagari) |
