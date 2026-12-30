@@ -8,7 +8,7 @@ Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small e
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now
-- Faces covered in three older photo carousels: spec v2 (branch feat/faces-1, features/faces-in-carousels.md) after the Plan DA; builder session_01DKV8riw4tcGsY9DMbG48Uj, branch feat/faces-a. Then Review DA, then before and after pictures to the owner. Live only after their yes.
+- Faces covered in three older photo carousels: built on feat/faces-a (77e9672), new ids still hidden; switch steps in features/faces-handoff.md on that branch. Lead's checks passed (build, faces-same 54/54, arrange 25/25, drafts 186/186). Review DA session_01DKV8rgUq1tiav5gSs8Rjye (branch review/faces-a) does the editor proofs. Then before and after pictures to the owner; live only after their yes.
 - Six small Save sheet fixes: builder session_01DKV8rgSLwA5Kwuv9DXRQkJ, branch fix/sheet-small. Then Review DA, then merge.
 - Android smoke test repaired (30 Dec): it did not know the template page. The app itself was right.
 
