@@ -234,6 +234,24 @@ parts.cancel = () =>
     check('cancel while saving: Download writes only the rest', (await files(page)).length === slides, `${(await files(page)).length} of ${slides}`);
   });
 
+// ✕ while the files are being written is that moment's Cancel.
+parts.xcancel = () =>
+  withApp(async (page) => {
+    await toPreview(page, 'carousel', 4);
+    await tap(page, saveBtn(page));
+    await page.waitForFunction(() => __qa.files.length === 1, null, { timeout: 120000 });
+    await page.locator('.sheet-head').getByRole('button', { name: 'Close' }).click();
+    await page.locator('.sheet-body .done').waitFor();
+    await page.waitForTimeout(1500);
+    const n = (await files(page)).length;
+    const slides = await page.locator('.sheet .result img').count();
+    check('✕ while saving: nothing more is written', n >= 1 && n < slides, `${n} of ${slides}`);
+    check('✕ while saving: the sheet stays', (await page.locator('.sheet').count()) === 1 && (await page.locator('.sheet h2').innerText()) === 'Ready');
+    check('✕ while saving: says how many', (await page.locator('body').innerText()).includes(n === 1 ? '1 file was already saved' : `${n} files were already saved`));
+    await page.locator('.sheet-head').getByRole('button', { name: 'Close' }).click();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+  });
+
 parts.share = () =>
   withApp(async (page) => {
     await toPreview(page, 'carousel', 3);

@@ -608,8 +608,9 @@ export function ExportSheet({ d, mode, s, onClose, onReview, onSaved }: Props) {
         <div className="grabber" />
         <div className="sheet-head">
           <h2 aria-live="polite">{state !== 'ready' || held ? s.exportTitle : didSave ? (isNative ? s.savedToGallery : s.downloaded) : s.ready}</h2>
+          {/* While the files are being written, ✕ is that moment's Cancel. */}
           {state !== 'making' && !held && (
-            <button className="ghost" onClick={close} aria-label={s.close}>
+            <button className="ghost" onClick={() => (busy?.kind !== 'save' ? close() : !cancelling && cancel())} aria-label={s.close}>
               ✕
             </button>
           )}
