@@ -13,7 +13,8 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 
 ## Running now
 - Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
-- Two carousels for 17 to 20 photos ("the good days"/One then many, "all of it"): built, feat/big-sets-round5 a30e535. Pictures sent 30 Dec, WAIT for the owner's yes. Review DA session_01DKV8rhGE1fRMyztN8Tfe4d on review/big-sets. After both: small fixes, speed numbers, switch on. Both stay in `WAITING`. feat/big-sets and join/big-sets are old: do not merge them.
+- Two carousels for 17 to 20 photos ("the good days"/One then many, "all of it"): Review DA said NOT ready (30 Dec, features/big-sets-review.md on feat/big-sets-round6): photos can be left out, heads cut. Repair runs: layout = session_01DKV8rkAgyBDLtMWUZ54mmP on feat/big-sets-round6 (plan features/big-sets-round6.md). Then `from: 17`, measure again, new pictures, WAIT for the owner's yes, switch on. Both stay in `WAITING`. Older big-sets branches: do not merge.
+- Photos left out (also a live fault: the line says "moved" when photos were left out): session_01DKV8rhL3h53jrqbtN4tFpm on fix/left-out (plan features/left-out.md there). Then review, merge.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
