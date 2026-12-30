@@ -10,7 +10,7 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 
 ## Running now
 - Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
-- Carousels for 17 to 20 photos, two builders: "the good days" session_01DKV8rhvdaEnS6DpMcyHcDK on feat/big-sets, "all of it" session_01DKV8rjGRDckX3uGwENUWZy on feat/big-sets-wall. Then join, big-sets.md steps 4 to 8, review; the owner says yes from pictures. These branches contain the redrawn carousels: not to main before those are accepted.
+- Carousels for 17 to 20 photos ("the good days", "all of it"): both drawn. Builder session_01DKV8rhoXfzeyWgDYNSc75U on feat/big-sets-final (from feat/big-sets-live, clean off main) does the repairs in big-sets-round3.md and steps 4 to 8. Then Review DA, then the owner says yes or no from pictures. feat/big-sets and join/big-sets are old: do not merge them.
 - Six small Save sheet fixes: join/sheet-small, review said go live (review/sheet-small). Its two one-line should-fixes: builder session_01DKV8rhZhjXD5LN12yFsUkm on fix/sheet-small-2. Then merge.
 
 ## Next, in this order
