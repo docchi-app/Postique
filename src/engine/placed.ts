@@ -249,6 +249,16 @@ export function placedPieces(b: WordBox, p?: Placed): Box[] {
   return b.pieces.map((q) => ({ x: r.x + (q.x + (shift.get(q) ?? 0) - b.x) * k, y: r.y + (q.y - b.y) * k, w: q.w * k, h: q.h * k }));
 }
 
+/** The spaces between neighbours in a row: a widely spaced title is one thing, not its letters. Never wider than two letter heights. */
+function spaces(rs: Box[]): Box[] {
+  const s = [...rs].sort((a, b) => a.x - b.x);
+  return s.flatMap((a) => {
+    const b = s.find((q) => q.x > a.x && Math.abs(q.y - a.y) < a.h / 2);
+    const w = b ? b.x - a.x - a.w : 0;
+    return w > 0 && w <= 2 * a.h ? [{ x: a.x + a.w, y: a.y, w, h: a.h }] : [];
+  });
+}
+
 /**
  * The field whose words are under a point: the nearest string, then the smallest (a tall title reaches over a small date).
  * `picked`: the selected field, which also answers between its lines, where its ring shows.
@@ -263,7 +273,9 @@ export function wordAt(boxes: WordBox[], place: (key: string) => Placed | undefi
   });
   const hits = seen.flatMap(({ b, p, at }) => placedPieces(b, p).filter((r) => near(r, at)).map((r) => ({ b, away: away(r, at), area: r.w * r.h })));
   hits.sort((p, q) => p.away - q.away || p.area - q.area);
-  return hits[0]?.b ?? seen.find((o) => o.b.key === picked && near(o.box, o.at))?.b;
+  // Only where no words answer, so a word lying in another field's space keeps its tap.
+  const between = () => seen.find(({ b, p, at }) => spaces(placedPieces(b, p)).some((r) => near(r, at)))?.b;
+  return hits[0]?.b ?? between() ?? seen.find((o) => o.b.key === picked && near(o.box, o.at))?.b;
 }
 
 /** Do these words now lie over those of another field, where the template itself keeps them apart? */

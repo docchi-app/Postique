@@ -6,13 +6,13 @@
  * (no copy left behind; a tool starts at its first row; a pull on the body moves the sheet; the fade that says there is more),
  * and `height`: one post has one half height, new, on any tool, measured again, and after a cold start (also at 390; runs on a built site too).
  * and `endwords`: words on a carousel's end slide are selected by a tap, outlined, shown in the panel and typed into there.
- * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|tray|undo|panel|height|endwords (all nine without a part)    W=360|390|412 (390: height only)
+ * URL=<dev server: npx vite> node qa/small-editor.mjs tips|x|twice|swap|tray|undo|panel|height|endwords|gap (all ten without a part)    W=360|390|412 (390: height only)
  * The dev server is needed: the drafts are read through its modules.
  */
 import { launch, makeChecker, openCard, photos, throughPage, tmpProfile, URL_ } from './drafts-lib.mjs';
 import * as U from './drafts-ui.mjs';
 
-const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'tray', 'undo', 'panel', 'height', 'endwords'];
+const PARTS = process.argv[2] ? [process.argv[2]] : ['tips', 'x', 'twice', 'swap', 'tray', 'undo', 'panel', 'height', 'endwords', 'gap'];
 const { st, check } = makeChecker();
 const SIZES = [[360, 640], [390, 844], [412, 915]].filter(([w]) => !process.env.W || +process.env.W === w);
 const WORDS = 'Our own words';
@@ -122,7 +122,38 @@ async function height(w, h) {
   }
 }
 
+/** A widely spaced title ("LAST STOP" on Window seat is drawn letter by letter): the space between its words is part of it. */
+async function gap(w, h) {
+  const L = await launch({ w, h, dir: tmpProfile('gap') });
+  await L.page.goto(URL_);
+  await L.page.waitForSelector('.grid .card');
+  const got = await L.page.evaluate(async () => {
+    const { TEMPLATES } = await import('/src/templates/index.ts');
+    const { newDraft } = await import('/src/ui/Editor.tsx');
+    const { draftInput } = await import('/src/ui/draftInput.ts');
+    const P = await import('/src/engine/placed.ts');
+    const t = TEMPLATES.find((t) => t.id === 'd-window-seat');
+    await t.ready?.({});
+    await document.fonts.ready;
+    const d = newDraft(t);
+    for (let n = 0; n < 8; n++) {
+      const boxes = P.wordBoxes({ ...draftInput(d), photos: d.raw, watermark: false }, n);
+      const b = boxes.find((b) => /^LASTSTOP$/i.test(b.pieces.map((q) => q.text).join('').replace(/ /g, '')));
+      if (!b) continue;
+      const q = [...b.pieces].sort((a, c) => a.x - c.x);
+      const wide = q.slice(1).map((c, i) => ({ from: q[i].x + q[i].w, to: c.x })).sort((a, c) => c.to - c.from - (a.to - a.from))[0];
+      const at = (x, y) => P.wordAt(boxes, () => undefined, x, y)?.key ?? 'nothing';
+      return { key: b.key, space: Math.round(wide.to - wide.from), middle: at((wide.from + wide.to) / 2, q[0].y + q[0].h / 2), past: at(b.x + b.w + 30, q[0].y + q[0].h / 2) };
+    }
+    return null;
+  });
+  check(`${w} gap: a tap in the space between two words selects the title`, got?.middle === got?.key && got.space > 12, JSON.stringify(got));
+  check(`${w} gap: well past the title nothing is taken for it`, !!got && got.past !== got.key, got?.past);
+  await L.close();
+}
+
 for (const [w, h] of SIZES) for (const part of PARTS) {
+  if (part === 'gap') { await gap(w, h); continue; }
   if (part === 'height') { await height(w, h); continue; }
   if (w === 390) continue;
   const { page, errors, close } = await launch({ w, h, dpr: 2 });
