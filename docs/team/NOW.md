@@ -8,7 +8,9 @@ Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small e
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now
-Nothing. Next is 3b below.
+- Faces covered in the older photo carousels: spec on branch feat/faces-1 (features/faces-in-carousels.md); Plan DA attacking it, then spec v2 and builder A. New copies go live only after the owner's yes with pictures.
+- Six small Save sheet fixes: builder session_01DKV8rgSLwA5Kwuv9DXRQkJ, branch fix/sheet-small. Then Review DA, then merge.
+- Android smoke test repaired (30 Dec): it did not know the template page. The app itself was right.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; Out all day offered at some counts only; a design for big sets (17+ photos).
