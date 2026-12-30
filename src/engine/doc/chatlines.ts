@@ -2,6 +2,7 @@
  * Lines of text in a chat screenshot, found in its pixels (no text reading). Used by "Hide a line" (a tap covers the line under the finger) and by
  * "Blur the first line". All on the device. Sizes are shares of the picture's WIDTH: a chat's text follows the screen width, not the height.
  */
+import { onRepaint } from '../repaint';
 import type { Img } from '../types';
 
 /** One covered line: x, y, w, h as shares of the whole original picture, so it follows every crop, size and format. */
@@ -164,6 +165,7 @@ export function firstLine(img: Img, sy: number, sh: number): [number, number] | 
 }
 
 const walls = new WeakMap<object, RGB>();
+onRepaint((el) => walls.delete(el));
 /** The colour behind the chat's bubbles: the most common one along the picture's two sides. */
 export function wallOf(img: Img): RGB {
   const hit = walls.get(img.el as object);

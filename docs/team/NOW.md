@@ -3,17 +3,18 @@ Updated 2026-12-30 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Everything o
 
 ## Live on main
 Template page (30 Dec, D-133): a tap on a template opens its page (big picture, small description, "More like this", "Use this template"). features/template-page.md; review notes handoff/review-tpl-page.md. Later items: features/open-list.md.
+After it, def2cc83 (30 Dec): designs that tone their photos no longer keep the drawn stand-in once the sample photo has loaded (`src/engine/repaint.ts`, check `qa/design-engine/samples-slow.mjs`).
 Before it, 3f153475 (30 Dec): the five redrawn carousels (Two cities, Window seat, Bombay by the sea, Two days in Udaipur, Just one photo) took the place of the old five (D-133); old ids are retired, old drafts still open. Looked at on the live site: all five on Home, no old one, all open. Known: with 17-18 photos 3 carousels are offered (was 4), with 19-20 only 1 (was 3).
 Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small editor fixes, first-time fixes, small faults round 2, Save at once, calm first design, example-words reminder). None of it tried on a real phone by us.
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now
-- Faces covered in the older photo carousels: spec on branch feat/faces-1 (features/faces-in-carousels.md); Plan DA attacking it, then spec v2 and builder A. New copies go live only after the owner's yes with pictures.
-- Six small Save sheet fixes: builder session_01DKV8rgSLwA5Kwuv9DXRQkJ, branch fix/sheet-small. Then Review DA, then merge.
-- Android smoke test repaired (30 Dec): it did not know the template page. The app itself was right.
+- Four older photo carousels with safer places for faces (Inset, Photo on photo, Long view, Out all day): last four fixes, builder session_01DKV8rfsRmo2YkdUNv4ZUHV on feat/faces-switch. Then old-above-new pictures to the owner with one yes/no question; merge only after their yes.
+- Carousels for 17 to 20 photos: the lead chose two of three rough ones (features/big-sets-round2.md); builder session_01DKV8riQxQZgLmeoEo5r9P2 on feat/big-sets finishes the drawing. Then registering, page counts, speed, review; the owner says yes from pictures. That branch contains the redrawn carousels: not to main before those are accepted.
+- Six small Save sheet fixes: join/sheet-small, Review DA session_01DKV8rffXfZ7ziQAdp9EJgG (report on review/sheet-small). Then merge.
 
 ## Next, in this order
-- 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; Out all day offered at some counts only; a design for big sets (17+ photos).
+- 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
 - Small items: features/open-list.md. Android `sharein` ANR on reopening (features/return-freeze-handoff.md, cause not proven; save /data/anr with the next android.yml change).
 - D-103: finish editing on single posts → Creator and carousels, bugs, one full check as a first-time user, a real phone pass (features/design-composer-spec.md 7). Then "Aa" and reels words, birthday + own frame, music engine B-057, R1.1 (video in any slot, background removal), Personal round B-054, monthly drop B-058.
 - Reels, later: features/engines.md; notes on da/reels-engine and study/music-engine.

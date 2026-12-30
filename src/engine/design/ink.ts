@@ -1,4 +1,5 @@
 /* Ink print: a photo as a press would lay it on paper. One recoloured copy per photo and colours, made once and kept; blending or pixels only, as iPhones have no canvas filters. */
+import { onRepaint } from '../repaint';
 import type { Img } from '../types';
 import type { PhotoPart } from './types';
 
@@ -7,6 +8,7 @@ const SIDE = 1620;
 /** Copies kept per photo: a design prints one photo in one or two ways. */
 const KEEP = 3;
 const kept = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+onRepaint((el) => kept.delete(el));
 
 export const rgb = (hex: string): [number, number, number] => {
   const h = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex;
