@@ -2798,8 +2798,9 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                 }}
               >
                 <Thumb img={img} ver={seen} className="slot-img" />
-                <span className="slot-n">{pos + 1}</span>
-                {!d.raw[i] && <span className="slot-tag">{s.sample}</span>}
+                {/* The photo behind the whole post is not one of the counted ones: it says what it is instead of a number. */}
+                {i === back ? <span className="slot-bg">{s.background}</span> : <span className="slot-n">{pos + 1}</span>}
+                {!d.raw[i] && <span className="slot-tag">{i === back ? s.optional : s.sample}</span>}
               </button>
               {verdicts[i]?.soft && (
                 <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge}>
@@ -3349,8 +3350,8 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
                   }}
                 >
                   <Thumb img={imgs[i]} ver={seen} className="slot-img" />
-                  <span className="slot-n">{pos + 1}</span>
-                  {!real && <span className="slot-tag">{s.sample}</span>}
+                  {i === back ? <span className="slot-bg">{s.background}</span> : <span className="slot-n">{pos + 1}</span>}
+                  {!real && <span className="slot-tag">{i === back ? s.optional : s.sample}</span>}
                 </button>
                 {verdicts[i]?.soft && (
                   <button className="slot-soft" onClick={() => setNote(i)} aria-label={s.softBadge}>

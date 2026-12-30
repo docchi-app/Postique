@@ -390,6 +390,23 @@ parts.swap = async () => {
   });
 };
 
+// The wide photo behind a carousel is named as the optional background, not shown as a ninth of eight.
+parts.background = async () => {
+  await withApp(
+    async (p) => {
+      await openCard(p, card('Out all day'));
+      await addPhotos(p, 8);
+      await p.waitForTimeout(2000);
+      await p.getByRole('button', { name: 'All photos', exact: true }).click();
+      await p.waitForTimeout(900);
+      const last = await p.locator('.pg-tile:not(.spare) > .pg-btn').last().evaluate((e) => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), cut: [...e.querySelectorAll('span')].some((x) => x.scrollWidth > x.clientWidth + 1) }));
+      check('the last tile reads "Background", "Optional" and has no number', last.text === 'Background Optional' && !last.cut, JSON.stringify(last));
+      await shot(p, 'background');
+    },
+    { w: 360, h: 800 },
+  );
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;

@@ -685,6 +685,18 @@ button:disabled {
   display: grid;
   place-items: center;
 }
+/* The photo behind the whole post: its name along the top, where the others have their number. */
+.slot-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.6);
+  padding: var(--sp-1) 0;
+  text-align: center;
+}
 .slot-tag {
   position: absolute;
   left: 0;
