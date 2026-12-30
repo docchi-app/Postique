@@ -32,7 +32,8 @@ export const pageSets = (tpl: Template, m: number): SeqSlide[][] => allowed(tpl,
 
 /** `pageSets`, each with the number of its photo spots. */
 function allowed(tpl: Template, m: number): { seq: SeqSlide[]; slots: number }[] {
-  if (!tpl.seq || !m) return [];
+  // A design that says `from` is not for fewer photos: not offered by "start with photos" or "Another design". Home does not ask here.
+  if (!tpl.seq || !m || m < (tpl.design?.from ?? 0)) return [];
   const all = defaultSeq(tpl.seq);
   const { ends, pages } = countsOf(tpl, all);
   const add = (on: boolean[], k: keyof Count) => pages.reduce((n, p, i) => n + (on[i] ? p[k] : 0), ends[k]);

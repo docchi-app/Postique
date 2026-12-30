@@ -7,7 +7,9 @@ const server = await createServer({ root: fileURLToPath(new URL('../../', import
 after(() => server.close());
 const { arrange, spotsOf } = await server.ssrLoadModule('/src/engine/design/arrange.ts');
 const { LOOK, pageSets, pickPages } = await server.ssrLoadModule('/src/engine/design/pages.ts');
-const { forAny } = await server.ssrLoadModule('/src/engine/design/rank.ts');
+const { forAny, rankOne, seqFor } = await server.ssrLoadModule('/src/engine/design/rank.ts');
+const { compileDesign } = await server.ssrLoadModule('/src/engine/design/compile.ts');
+const { validateDesign } = await server.ssrLoadModule('/src/engine/design/validate.ts');
 const { DESIGNS, OFFERED, LIVE } = await server.ssrLoadModule('/src/templates/designs/index.ts');
 const { defaultSeq } = await server.ssrLoadModule('/src/engine/seq.ts');
 const LIST = forAny(OFFERED);
@@ -105,6 +107,25 @@ test('P7: a set that leaves out over 2 photos more than the fullest one never wi
     assert.equal(picks(two, 18, 17, stay), 16);
     assert.ok(picks(two, 18, 16, stay) >= 16);
   }
+});
+test('P8: a design that says from N is not offered for fewer photos', () => {
+  const d = LIVE.find((o) => o.id === 'd-december-kept-b');
+  for (const from of [1, 8, 20]) assert.deepEqual(validateDesign({ ...d, from }), [], `${from}`);
+  for (const from of [0, 21, 8.5, '8', null]) assert.match(validateDesign({ ...d, from }).join(' '), /"from"/, `${from}`);
+  const plain = compileDesign(d);
+  const late = compileDesign({ ...d, from: 8 });
+  assert.equal(late.design.from, 8);
+  const [t, was] = forAny([late, plain]);
+  assert.equal(t.design.from, 8, 'also with the plain words');
+  for (let m = 1; m <= 20; m++) {
+    if (m < 8) assert.equal(seqFor(t, m), null, `${m}`);
+    else assert.deepEqual(pageSets(t, m).map(nums), pageSets(was, m).map(nums), `${m}`);
+  }
+  const photos = Array.from({ length: 7 }, (_, i) => shot(i));
+  assert.ok(rankOne(was, photos));
+  assert.equal(rankOne(t, photos), null);
+  // The design itself, as Home opens it, has all its slides.
+  assert.deepEqual(nums(defaultSeq(t.seq)), nums(defaultSeq(was.seq)));
 });
 test('no set at all: december for few, a single post for another number', () => {
   for (const id of ['d-december-kept', 'd-december-kept-b']) assert.deepEqual(pageSets(named(id), 5), [], id);
