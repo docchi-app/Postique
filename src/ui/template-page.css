@@ -5,21 +5,18 @@
   margin: 0 auto;
   padding-bottom: calc(1px + 12px + 52px + 16px + env(safe-area-inset-bottom) + 24px);
 }
-/* How tall the picture may be; only measured. */
+/*
+ * How tall the picture may be; only measured. 48% of the screen, 420 px at the most, and on a short screen no more than what
+ * leaves the name, the description and the facts above the button (376 px of bar, counter, words and button).
+ */
 .tp-probe {
   position: absolute;
   top: 0;
   left: 0;
   width: 0;
-  height: min(48vh, 420px);
-  height: min(48svh, 420px);
+  height: max(200px, min(48vh, 420px, calc(100vh - 376px)));
+  height: max(200px, min(48svh, 420px, calc(100svh - 376px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
   visibility: hidden;
-}
-@media (max-height: 599px) {
-  .tp-probe {
-    height: 40vh;
-    height: 40svh;
-  }
 }
 
 .tp-bar {
@@ -108,9 +105,13 @@
 .tp.sharp .tp-slide canvas {
   opacity: 1;
 }
-/* While the card's copy is on its way, its place is empty. */
-.tp.growing .tp-slide:first-child {
+/* While the card's copy is on its way there is no grey tile anywhere: its place and the next slide's stay empty. */
+.tp.enter:not(.sharp) .tp-slide {
   background: transparent;
+}
+/* The copy fades over a slide that is already there; two half-seen layers would dim the picture for a moment. */
+.tp.carded .tp-slide:first-child canvas {
+  transition: none;
 }
 .tp.growing .tp-live-box {
   opacity: 0;
@@ -245,9 +246,16 @@
   --toast-bottom: calc(81px + env(safe-area-inset-bottom) + 8px);
 }
 
-/* Opening from a card: the picture grows (TemplatePage), everything else comes up 8 px as it fades in. */
+/* Opening from a card: the picture grows (TemplatePage), everything else comes up 8 px as it fades in. The two bars are
+   solid from the first frame and only what is on them fades: nothing under the button ever shows through it. */
 .tp.enter .tp-rise {
   animation: tp-rise var(--med) var(--ease-out) both;
+}
+.tp.enter .tp-back,
+.tp.enter .tp-use,
+.tp.enter .tp-more .grid > *,
+.tp.enter .tp-all {
+  animation: tp-fade var(--med) ease both;
 }
 @keyframes tp-rise {
   from {

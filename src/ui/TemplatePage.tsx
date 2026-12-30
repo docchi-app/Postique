@@ -19,7 +19,7 @@ import { trendingNow } from '../usage/trending';
 import { newDraft, sampleTiers } from './Editor';
 import { LiveCanvas } from './LiveCanvas';
 import { cardLine, cardOf, SPLIT, type HomeCard, type Side } from './homeSplit';
-import { Card, REVEAL_FROM, REVEALS, useSamplesIn } from './TemplateCard';
+import { Card, REVEAL_FROM, useSamplesIn } from './TemplateCard';
 import { ABOUT } from './templateAbout';
 import { moreLike, type Like } from './moreLike';
 import { reducedMotion } from './motion';
@@ -315,7 +315,7 @@ function Page({ c, side, depth, from, onUse, onOpen, onBack, onAll }: Props & { 
 
   return (
     <div
-      className={'tp' + (moving ? ' enter' : '') + (grown ? '' : ' growing') + (sharp ? ' sharp' : '')}
+      className={'tp' + (moving ? ' enter' : '') + (start.from ? ' carded' : '') + (grown ? '' : ' growing') + (sharp ? ' sharp' : '')}
       ref={root}
       onClickCapture={(e) => {
         if (performance.now() - start.at >= SETTLE_MS) return;
@@ -324,7 +324,7 @@ function Page({ c, side, depth, from, onUse, onOpen, onBack, onAll }: Props & { 
       }}
     >
       <div className="tp-probe" ref={probe} aria-hidden />
-      <header className="tp-bar tp-rise" ref={bar}>
+      <header className="tp-bar" ref={bar}>
         <button className="tp-back" onClick={onBack} aria-label={s.back}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M19 12H5M11 18l-6-6 6-6" />
@@ -358,7 +358,8 @@ function Page({ c, side, depth, from, onUse, onOpen, onBack, onAll }: Props & { 
                 maxDpr={flags.feedLowDpr ? 1.5 : 2}
                 maxFps={flags.feedLowDpr ? 30 : undefined}
                 replayKey={thumbsIn ? 1 : 0}
-                replayFrom={story && REVEALS.has(t.id) && thumbsIn ? REVEAL_FROM : 0}
+                // Starts filled, as the card was a moment ago: from 0 the copy would fade onto a story still building itself up. The loop replays it.
+                replayFrom={story && thumbsIn ? REVEAL_FROM : 0}
                 input={input}
               />
             </div>
@@ -393,10 +394,13 @@ function Page({ c, side, depth, from, onUse, onOpen, onBack, onAll }: Props & { 
             six.map((x) => <Card key={x.t.id} c={x} i={0} s={s} hi={hi} trending={trending.has(x.t.id)} fresh={unseen.has(x.t.id)} onPick={open} row />)}
         </div>
       </section>
-      <button className="tp-all tp-rise" onClick={onAll}>
-        See all templates
-      </button>
-      <div className="tp-cta tp-rise">
+      {/* With the cards, not before them: it would jump down as they come in. */}
+      {more && (
+        <button className="tp-all" onClick={onAll}>
+          See all templates
+        </button>
+      )}
+      <div className="tp-cta">
         <button className="primary tp-use" onClick={use}>
           Use this template
         </button>
