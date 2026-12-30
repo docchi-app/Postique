@@ -18,7 +18,7 @@ import { filesOf, photoIdOf, photoIdsIn } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
-import { goesAlong, groundAlong, leftAlong, openChoice, photosFor, photosOf, replaceChoice } from './fromPhotos';
+import { goesAlong, groundAlong, leftAlong, openChoice, photosFor, photosOf, replaceChoice, wordsAlong } from './fromPhotos';
 
 type Told = { moved(): void; first(): void; design(c: Choice, wrapped: boolean): void; copied(c: Choice): void; failed(): void; full(): void };
 export type AgainJob = 'again' | 'another' | 'check';
@@ -162,6 +162,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const put = useRef<Draft[]>([]);
   const left = (made: Draft) => ((put.current = [...put.current.slice(-39), made]), made);
   const dropCopy = () => { copy.current?.cancel(); copy.current = null; };
+  /** See `wordsAlong`. Kept while the editor is open, never stored: the draft holds only the words its design shows. */
+  const remembered = useRef<Record<string, string>>({});
   /** The copies that presses made and used, each with the post it was made of. */
   const twins = useRef<(Twin & { at: Draft })[]>([]);
   // An edit: the copy is of a post that is no more.
@@ -286,7 +288,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     }
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
-    const worded = (made: Draft): Draft => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(words ?? {}).filter(([k]) => k in made.text)) } });
+    const along = (remembered.current = wordsAlong(remembered.current, at, words));
+    const worded = (made: Draft): Draft => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(along).filter(([k]) => k in made.text)) } });
     // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.
     // Nor are words that only came along from the design before: nothing has changed since a press put this post here.
     const own = !!at.held?.some((h) => h < countedSpots(at)) || !!words;

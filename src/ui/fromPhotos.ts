@@ -2,7 +2,7 @@
  * "Start with your photos": from the design that was chosen for the photos to a draft, and from one design to another in an open draft.
  * Plain functions; the screens call them (docs/team/features/start-with-photos-logic.md, sections 1, 3 and 4).
  */
-import { seqText } from '../engine/seq';
+import { seqFields, seqText } from '../engine/seq';
 import type { Choice } from '../engine/design/choose';
 import type { Img } from '../engine/types';
 import { newDraft, type Draft } from './Editor';
@@ -43,6 +43,16 @@ export function openChoice(photos: (Img | null)[], c: Chosen, memory: Memory = {
 
 /** What of a post goes along to another design, in the same draft or in a new one. */
 export const goesAlong = (d: Draft): Partial<Draft> => ({ filter: d.filter, strength: d.strength, watermark: d.watermark, ...(d.reel ? { reel: d.reel } : {}) });
+
+/**
+ * The words the person has typed, by field key, across designs that do not all have the same fields. `kept`: from the designs before. What the post
+ * `d` shows wins for each of its own fields: the word typed there (`typed`), or none where nothing typed is on screen (Undo, or the design's own put back).
+ */
+export function wordsAlong(kept: Record<string, string>, d: Draft, typed: Record<string, string> | null): Record<string, string> {
+  const out = { ...kept };
+  for (const f of d.tpl.seq && d.seq ? seqFields(d.tpl, d.seq) : d.tpl.fields) delete out[f.key];
+  return { ...out, ...typed };
+}
 
 /** `made` (another design) with the photo behind the post `d`: in its own place there, else waiting with the unused ones. */
 export function groundAlong(d: Draft, made: Draft): Draft {
