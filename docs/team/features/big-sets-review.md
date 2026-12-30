@@ -3,7 +3,7 @@
 
 ## Faults by weight
 1. **MUST. 17 photos often lose photos.** The app's chooser (`rankOne`), 17 test photos, 9 face turns: All of it showed all in 1, left out 2 in 4 and **8 in 4** (4 slides). One then many left out 3 in 8 of 9. `pickPages` puts faces before photos left out. 18 to 20 used all 8 slides (2 turns each).
-2. **MUST. The person may not be told.** `line.ts` tests "moved" before "did not fit": "1 photo moved…" showed with 8 left out. True for live designs too.
+2. **MUST. The person may not be told.** `line.ts` tests "moved" before "did not fit": "1 photo moved…" showed with 8 left out. Live designs too.
 3. **SHOULD. Heads.** All of it, faces under 85 % seen, of 42 per spot: 138x288 (slide 7) 9 and 9, 138x264 (slide 4) 9, 168x264 (slide 2) 8 and 7. 348x174 trims foreheads and chins. One then many: 126x196 (slide 2) 7, 348x450 (slide 3) 6.
 
 ## Layout changes (tried: check.mjs ok, no photo moves, room 12)
@@ -41,4 +41,4 @@ Nothing differs: `vite build` of main and branch is byte for byte the same; no c
 - `gaps` checks the full set only.
 
 ## Not checked
-Real phone, editor, template page, speed, judge.mjs, Hindi words; faces came from the stored list, not the live finder.
+Real phone, editor, template page, speed, judge.mjs, Hindi; faces came from the stored list.
