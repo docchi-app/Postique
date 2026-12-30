@@ -185,6 +185,35 @@ parts.words = async () => {
       { w, h },
     );
   }
+  // Words of two lines, or a shorter panel: not everything fits, and no control is left half under the sheet's header.
+  for (const [name, w, h, fx, fy] of [['Out all day', 360, 800, 0.25, 0.75], ['Out all day', 360, 640, 0.25, 0.75], ['In the car', 360, 640, 0.32, 0.11]]) {
+    await withApp(
+      async (p) => {
+        await openCard(p, card(name));
+        await addPhotos(p, 5);
+        await p.locator('.v2-bar .v2-tool', { hasText: 'Words' }).click();
+        await p.waitForTimeout(900);
+        const post = await p.locator('.v2-prev').first().boundingBox();
+        await p.touchscreen.tap(post.x + post.width * fx, post.y + post.height * fy);
+        await p.waitForTimeout(1300);
+        const r = await p.evaluate(() => {
+          const tools = document.querySelector('.v2 .w-tools');
+          const panel = tools?.closest('.a-scroll');
+          if (!panel) return null;
+          const P = panel.getBoundingClientRect();
+          const cut = [...tools.querySelectorAll('button, input')].filter((e) => {
+            const b = e.getBoundingClientRect();
+            return b.top < P.top - 0.5 && b.bottom > P.top + 0.5;
+          });
+          const box = panel.querySelector('.field[data-at] [data-key]').getBoundingClientRect();
+          return { box: box.top >= P.top - 0.5 && box.bottom <= P.bottom + 0.5, cut: cut.map((e) => e.getAttribute('aria-label') || e.textContent) };
+        });
+        check(`${name} ${w}x${h}: the text box is in sight and no control is cut by the header`, !!r && r.box && !r.cut.length, JSON.stringify(r));
+        await shot(p, `rows-${name.replace(/\W/g, '')}-${h}`);
+      },
+      { w, h },
+    );
+  }
 };
 
 // A short phone: a text box is in sight as soon as Words is open, and the card stays readable above the keyboard.

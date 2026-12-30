@@ -1650,11 +1650,13 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     const p = panel.getBoundingClientRect();
     let by = row.getBoundingClientRect().top - p.top - 4;
     const box = tapped.current === wsel.key ? panel.querySelector('.words [data-at]')?.getBoundingClientRect() : undefined;
-    // Below the fold: further, to show the whole box. The first row of buttons then goes up out of sight, whole, and size
-    // (the first slider) stands at the top with turn under it.
-    const more = box ? Math.min(box.bottom - p.bottom + 2, box.top - p.top - 4) : 0;
-    const size = panel.querySelector('.w-range')?.getBoundingClientRect();
-    if (box && more > by) by = Math.max(more, Math.min(size ? size.top - p.top : 0, box.top - p.top - 4));
+    // Below the fold: further, to show the whole box, stopping where a row of controls starts: rows go up out of sight
+    // whole, never cut. With no such stop (the box is all there is room for), the box stands at the top.
+    if (box && box.bottom - p.bottom > by) {
+      const top = box.top - p.top - 4;
+      const rows = [...panel.querySelectorAll('.w-tools button, .w-tools .w-range')].map((e) => e.getBoundingClientRect().top - p.top);
+      by = Math.min(top, ...rows.filter((r) => r >= box.bottom - p.bottom));
+    }
     panel.scrollTop += by;
   };
   const isLocked = (key: string) => isLockedNow(wordInput, key);
