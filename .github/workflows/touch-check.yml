@@ -39,6 +39,8 @@ jobs:
           - { name: keyboard 412 carousel, run: node qa/keyboard.mjs 412 carousel }
           - { name: keyboard 412 creator, run: node qa/keyboard.mjs 412 creator }
           - { name: another design, run: node qa/design-engine/swp-stuck.mjs }
+          # The one job with the template page on (D-133); every job above taps a card and expects the editor.
+          - { name: template page, page: '1', run: 'W=360 node qa/template-page.mjs && W=412 node qa/template-page.mjs && W=360 node qa/template-back.mjs && W=412 node qa/template-back.mjs' }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +54,8 @@ jobs:
       - name: Check
         env:
           URL: http://localhost:5199/
+          # '0': a card opens the editor directly, as the older checks expect. The dev server only: a build ignores it.
+          VITE_TPL_PAGE: ${{ matrix.page || '0' }}
         run: |
           npx vite --port 5199 --strictPort > vite.log 2>&1 &
           timeout 60 sh -c 'until curl -fs http://localhost:5199/ > /dev/null; do sleep 1; done'
