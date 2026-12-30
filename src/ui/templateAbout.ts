@@ -53,7 +53,7 @@ export const ABOUT: Record<string, About> = {
   'w5-long-view': a('trip', 'quiet', 'dark', 'grid', 'Big photos from edge to edge with thin white lines and very few words. Good for hills, sea and roads.'),
   'w5-inset': a('trip', 'friends', 'dark', 'prints', 'Bright prints on top of dark photos, some crossing into the next slide.'),
   'w3-wrapped12': a('year', 'any', 'light', 'grid', 'A photo for each month, and a page with all twelve at the end. For the year you had.'),
-  'w3-threelights': a('festive', 'family', 'light', 'full', 'A cover, then a page each in saffron, white and green with one photo. The words are in Hindi. For Republic Day.'),
+  'w3-threelights': a('festive', 'family', 'light', 'full', 'A cover, then a page each in saffron, white and green with one photo. The big words are in Hindi. For Republic Day.'),
   'w1-birthday': a('birthday', 'friends', 'colour', 'prints', 'A big age, a photo in an arch, a few prints, and a last page asking for wishes.'),
   'w1-scrapbook': a('trip', 'friends', 'light', 'prints', 'One page with three prints, some handwriting, and a tag for the place and date.'),
   'w1-festive': a('festive', 'family', 'dark', 'shape', 'A photo in a golden arch, with the festival, the date and your wish.'),

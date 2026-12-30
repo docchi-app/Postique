@@ -5,7 +5,7 @@
  * The big picture of a carousel is the browser's own sideways scroller with one canvas per slide. Only the shown slide and
  * one on each side have pixels (at most 2x). A story plays and the puzzle shows as on Home.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { loadSample, loadSamples, onSamples, releaseSamples, sampleImg, sampleImgs, samplesLoaded } from '../engine/samples';
 import { fontsLoaded, fontsReady } from '../engine/fonts';
 import { defaultGrid } from '../engine/layout';
@@ -43,6 +43,13 @@ type Props = {
   onOpen: (id: string, depth: number, card: HTMLElement) => void;
   onBack: () => void;
   onAll: () => void;
+};
+
+/** As many columns as Home's grid has at this width (styles.css `.grid`). */
+const gridColumns = () => (matchMedia('(min-width: 1100px)').matches ? 4 : matchMedia('(min-width: 720px)').matches ? 3 : 2);
+const onResize = (f: () => void) => {
+  window.addEventListener('resize', f);
+  return () => window.removeEventListener('resize', f);
 };
 
 /** Taps in a page's first moment are ignored: the second tap of a double tap on a low card would land on the button. */
@@ -149,9 +156,25 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
   }, [fonts]);
   const [loaded, setLoaded] = useState('');
   useEffect(() => {
-    const check = () => setLoaded(samplesLoaded(t.samples, 'thumb') + '.' + samplesLoaded(t.samples, 'full'));
-    check();
-    return onSamples(check);
+    // Full photos arrive one by one, and each would redraw the shown slide and its neighbours: they redraw once, a moment after the last one.
+    let full = samplesLoaded(t.samples, 'full');
+    let drawnFull = full;
+    let timer = 0;
+    const show = () => setLoaded(samplesLoaded(t.samples, 'thumb') + '.' + drawnFull);
+    show();
+    const off = onSamples(() => {
+      const n = samplesLoaded(t.samples, 'full');
+      if (n !== full) {
+        full = n;
+        clearTimeout(timer);
+        timer = window.setTimeout(() => ((drawnFull = full), show()), 150);
+      }
+      show();
+    });
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
   }, [t]);
 
   /* ---------------------------------------------------------------- slides */
@@ -192,15 +215,22 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
     // One slide a task, the shown one first, so a slow phone keeps drawing frames between them.
     const queue = [cur, cur + 1, cur - 1].filter((i) => i >= 0 && i < pages);
     let timer = 0;
+    let raf = 0;
+    const later = () => (timer = window.setTimeout(next, 0));
     const next = () => {
       const i = queue.shift();
       if (i === undefined) return;
       const worked = draw(i, sig);
       if (i === cur) setPainted(true);
-      timer = window.setTimeout(next, worked ? 16 : 0);
+      // After a draw, the next one waits for a frame to go out.
+      if (worked) raf = requestAnimationFrame(later);
+      else later();
     };
-    timer = window.setTimeout(next, 0);
-    return () => clearTimeout(timer);
+    later();
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
   }, [ready, cur, pages, sig, draw]);
 
   const frame = useRef(0);
@@ -284,6 +314,9 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
     return () => clearTimeout(timer);
   }, [more]);
 
+  // preventScroll: the page is where opening or coming back put it.
+  useEffect(() => title.current!.focus({ preventScroll: true }), []);
+
   /* ---------------------------------------------------------------- bar */
   const title = useRef<HTMLHeadingElement>(null);
   const bar = useRef<HTMLElement>(null);
@@ -308,6 +341,7 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
     return moreLike(likeOf(c), list.map(likeOf), side === 'personal').map((id) => byId.get(id)!);
   }, [c, side]);
   const unseen = useUnseen();
+  const columns = useSyncExternalStore(onResize, gridColumns);
   const [trending] = useState<ReadonlySet<string>>(() => new Set(trendingNow()));
   const openRef = useRef(onOpen);
   openRef.current = onOpen;
@@ -386,7 +420,10 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
         </p>
       )}
       <div className="tp-words tp-rise">
-        <h1 ref={title}>{name}</h1>
+        {/* Focused as the page opens, so a screen reader is told of the new screen. */}
+        <h1 ref={title} tabIndex={-1}>
+          {name}
+        </h1>
         {!hi && <p className="tp-best">{c.best}</p>}
         {about && <p className="tp-about">{about}</p>}
         <ul className="tp-facts">
@@ -400,8 +437,13 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
           <h2>More like this</h2>
         </div>
         <div className="grid">
+          {/* Dealt left to right, so the second best match is beside the first: CSS columns would put it underneath. */}
           {more &&
-            six.map((x) => <Card key={x.t.id} c={x} i={0} s={s} hi={hi} trending={trending.has(x.t.id)} fresh={unseen.has(x.t.id)} onPick={open} row />)}
+            Array.from({ length: columns }, (_, n) => (
+              <div className="tp-col" key={n}>
+                {six.map((x, j) => j % columns === n && <Card key={x.t.id} c={x} i={0} s={s} hi={hi} trending={trending.has(x.t.id)} fresh={unseen.has(x.t.id)} onPick={open} row />)}
+              </div>
+            ))}
         </div>
       </section>
       {/* With the cards, not before them: it would jump down as they come in. */}

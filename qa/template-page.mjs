@@ -70,6 +70,8 @@ for (const w of widths) {
   // Taps 44 px or more.
   const small = await page.evaluate(() => [...document.querySelectorAll('.tp button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
   check(`${tag} every button is 44 px or more`, small === 0, small);
+  const tops = await page.evaluate(() => [...document.querySelectorAll('.tp-more .tp-col > .card:first-child')].slice(0, 2).map((c) => Math.round(c.getBoundingClientRect().top)));
+  check(`${tag} "More like this": cards 1 and 2 have the same top`, tops.length === 2 && tops[0] === tops[1], tops);
 
   // "Use this template" opens the editor, from slide 1 and from a later one.
   for (const later of [false, true]) {

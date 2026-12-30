@@ -242,13 +242,15 @@ export function loadSample(id: string, tier: Tier, instant = false): Promise<voi
   const run = fetchPhoto(e.def, tier)
     .then(async (photo) => {
       // The entry may have been released while the file was on its way.
-      if (entries.get(k) !== e) return;
+      if (entries.get(k) !== e) return void ('close' in photo && photo.close());
       await crossfade(e, photo, instant);
       if ('close' in photo) photo.close();
       e.state = 'done';
       bump();
     })
     .catch(() => {
+      // A released entry's late failure says nothing about the one that took its place.
+      if (entries.get(k) !== e) return;
       e.state = 'failed';
       e.failedAt = performance.now();
       // With no tier of this photo loaded, the cartoon is what shows, so text colour must follow the cartoon.
@@ -260,7 +262,9 @@ export function loadSample(id: string, tier: Tier, instant = false): Promise<voi
         bump();
       }
     })
-    .finally(() => void inflight.delete(k));
+    .finally(() => {
+      if (inflight.get(k) === run) inflight.delete(k);
+    });
   inflight.set(k, run);
   return run;
 }
@@ -297,6 +301,8 @@ export function releaseSamples(tier: Tier, ids?: readonly string[]) {
       e.c.width = 0;
     }
     entries.delete(k);
+    // A fetch still on its way belongs to the released entry and will be thrown away: the next load starts its own.
+    inflight.delete(k);
   }
 }
 

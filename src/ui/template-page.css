@@ -208,6 +208,27 @@
 .tp-more {
   margin-top: 28px;
 }
+.tp-more .grid {
+  display: flex;
+  align-items: flex-start;
+  columns: auto;
+  gap: 12px;
+}
+@media (min-width: 720px) {
+  .tp-more .grid {
+    gap: 20px;
+  }
+}
+.tp-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+/* The focus it gets as the page opens is for screen readers: no ring. */
+.tp h1:focus {
+  outline: none;
+}
 .tp-all {
   display: flex;
   align-items: center;
