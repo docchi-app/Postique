@@ -104,20 +104,6 @@ test('a soft or dark photo never goes from a small print to a large one', () => 
   });
   assert.ok(ran >= 4, `${ran}`);
 });
-test('a dark photo leaves any large print for a small one; a soft photo only the cover and the largest', () => {
-  let ran = 0;
-  each((t, seq, spots) => {
-    const top = Math.max(...spots.map((s) => s.share));
-    const view = viewOf(t, seq);
-    const v = view.findIndex((s) => spots[s].large && spots[s].slide > 0 && spots[s].share < top - 0.01);
-    if (v < 0 || spots.some((s) => s.group) || !spots.some((s) => !s.large && s.slide > 0)) return;
-    const made = (bad) => arrange(t, seq, Array.from({ length: spots.length }, (_, i) => shot(i, i === v ? bad : {})));
-    assert.ok(spots.every((s, i) => !s.large || made(dark).order[i] !== v), t.id);
-    assert.equal(made(soft).moved, 0, t.id);
-    ran++;
-  });
-  assert.ok(ran >= 2, `${ran}`);
-});
 test('"a clearer one is shown big" only when the one that took the big spot has pixels enough for it', () => {
   const t = forAny(OFFERED).find((d) => d.id === 'd-one-long-sentence-c');
   const seq = defaultSeq(t.seq);

@@ -33,7 +33,7 @@ export function spotsOf(tpl: Template, seq: SeqSlide[]): Spot[] {
 /**
  * What can be wrong, worst first, and how much one counts. `cut`: a face the print's edge cuts. `hid`: one covered or cut by its shape.
  * `join`: one on the line between two slides. `word`: one in the room of words. `cover`, `large`: a soft or dark photo on the cover, or
- * in the largest spot; a dark one (hardly anything seen) in any large spot. `twice`: the same photo in one more large spot. `blur`: that spot shows it as a blur, having no white paper to turn
+ * in the largest spot. `twice`: the same photo in one more large spot. `blur`: that spot shows it as a blur, having no white paper to turn
  * grey on. `next`: a photo shown large beside itself, on one slide or on two side by side. `twins`: look-alikes, or small prints of one photo, there.
  */
 export const WORTH = { cut: 3, hid: 3, twice: 3, blur: 2, join: 2, next: 1.5, cover: 2, large: 2, word: 1, twins: 1 };
@@ -86,8 +86,6 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = 
   const [n, m] = [spots.length, shots.length];
   const same = shots.map((a) => shots.map((b) => a === b || alike(a.r, b.r)));
   const poor = shots.map(({ r }) => r.soft || r.light === 'dark');
-  /** Hardly anything of it is seen: not to be shown big anywhere. */
-  const dim = shots.map(({ r }) => r.light === 'dark');
   const top = Math.max(...spots.map((s) => s.share));
   /** The slot behind each photo of each slide that would turn into a blur as a repeat. */
   const bare = list.map(({ slide, slots }, i) => partsNow(tpl, seq, [], i).filter((p): p is PhotoPart => p.kind === 'photo').map((p, k) => (p.blur || isWhite(p) ? -1 : slots[slide.spots![k].photo])));
@@ -124,7 +122,7 @@ export function arrange(tpl: Template, seq: SeqSlide[], shots: Shot[], { stay = 
       out.away += (1 - Math.min(shots[order[i]].r.shape / s.shape, s.shape / shots[order[i]].r.shape)) * s.share;
       // A single post is all cover: there only the largest spot counts.
       if (poor[order[i]] && s.slide === 0 && list.length > 1) out.cover.push(i);
-      if ((poor[order[i]] && s.share > top - 0.01) || (dim[order[i]] && s.large)) out.large.push(i);
+      if (poor[order[i]] && s.share > top - 0.01) out.large.push(i);
       for (let j = 0; j < i; j++) if (spots[j].share && Math.abs(s.slide - spots[j].slide) < 2 && same[order[i]][order[j]]) out[order[i] === order[j] && (s.large || spots[j].large) ? 'next' : 'twins'].push(i);
       if (s.large && spots.some((q, j) => j < i && q.large && order[j] === order[i])) out.twice.push(i);
     });
