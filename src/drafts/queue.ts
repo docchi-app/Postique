@@ -38,6 +38,10 @@ type Job = {
   /** When the newest state was made, and when the one in the database was. */
   at: number;
   wrote?: number;
+  /** Made only for a new picture: it goes, and the draft with it, once that picture is settled. */
+  once?: boolean;
+  /** Pictures of this job still being made. */
+  making?: number;
 };
 
 const DEBOUNCE = 800;
@@ -89,6 +93,8 @@ class Saver {
     const files = filesOf(draft);
     const at = this.now();
     let j = this.jobs.get(id);
+    // Opened again and edited while only its picture was on the way: the edit gets a job of its own.
+    if (j?.once) j = undefined;
     // `files` starts as the photos the draft has now: a restored draft's photos are already on the device, so one removed later is noticed.
     if (!j) this.jobs.set(id, (j = { id, draft, ui, status, dirty: true, snapDue: false, files, since: Date.now(), onlyIfThere, spare, at }));
     else {
@@ -117,8 +123,17 @@ class Saver {
    */
   repicture(id: string, draft: Draft, at: number) {
     if (this.jobs.has(id)) return;
-    this.jobs.set(id, { id, draft, status: 'draft', dirty: false, snapDue: true, files: filesOf(draft), since: 0, at, wrote: at });
+    this.jobs.set(id, { id, draft, status: 'draft', dirty: false, snapDue: true, files: filesOf(draft), since: 0, at, wrote: at, once: true });
     void this.snapAll();
+  }
+
+  /** A picture of `j` was written, refused or not made. A job that was only for the picture lets the draft go. */
+  private settled(j: Job) {
+    j.making!--;
+    // Still to come: another picture on its way, or one for when the fonts are in.
+    if (!j.once || j.making || j.snapDue || this.again.has(j) || this.jobs.get(j.id) !== j) return;
+    this.jobs.delete(j.id);
+    this.pictured.delete(j.id);
   }
 
   /** A new post opens: whatever the last one reported is not about this one. */
@@ -328,24 +343,34 @@ class Saver {
     for (const j of [...this.jobs.values()]) if (j.snapDue && !j.dirty) await this.run(() => this.snap(j));
   }
   private async snap(j: Job) {
-    if (!j.snapDue || j.dirty || !this.jobs.has(j.id)) return;
+    // Not for a job that another one has replaced: its state would pass for the newest.
+    if (!j.snapDue || j.dirty || this.jobs.get(j.id) !== j) return;
     j.snapDue = false;
+    j.making = (j.making ?? 0) + 1;
     // Not a wait: this is the lane every draft is written in, and Home would have no picture for as long. The picture is made again once the fonts are in.
     const late = fontsPending();
     if (late && !this.again.has(j)) {
       this.again.add(j);
       void late.then(() => (this.again.delete(j), (j.snapDue ||= !j.dirty), this.snapAll()));
     }
+    let later = false;
     try {
       const { id, at } = j;
       this.pictured.set(id, at);
       const made = snapshot(j.draft);
       const b = await Promise.race([made, new Promise<'late'>((r) => setTimeout(r, SNAP_WAIT, 'late'))]);
       // It is put in when it comes, also for a copy that is finished by then: `setSnap` writes only into a record that is there.
-      if (b === 'late') void made.then((x) => this.run(() => this.picture(id, at, x))).catch(() => undefined);
-      else if (this.jobs.has(id)) await this.picture(id, at, b);
+      if (b === 'late') {
+        later = true;
+        void made
+          .then((x) => this.run(() => this.picture(id, at, x)))
+          .catch(() => undefined)
+          .finally(() => this.settled(j));
+      } else if (this.jobs.has(id)) await this.picture(id, at, b);
     } catch {
       // The card just has no picture.
+    } finally {
+      if (!later) this.settled(j);
     }
   }
   /** Not when a newer state has its own picture coming. */

@@ -55,11 +55,22 @@ parts.sheet = async () => {
       async (p) => {
         await openCard(p, card('Festive card'));
         await addPhotos(p, 1);
+        // The picture's height in the very frame it appears, before its file has been read.
+        await p.evaluate(() => {
+          new MutationObserver((_, seen) => {
+            const img = document.querySelector('.sheet .result img');
+            if (!img) return;
+            seen.disconnect();
+            window.__first = img.offsetHeight;
+          }).observe(document.body, { subtree: true, childList: true });
+        });
         await toSheet(p);
         await p.locator('.sheet .result img').waitFor({ timeout: 40000 });
         await p.waitForTimeout(900);
         const r = await p.locator('.sheet .result img').evaluate((i) => ({ box: i.offsetWidth / i.offsetHeight, file: i.naturalWidth / i.naturalHeight, w: i.offsetWidth, room: i.parentElement.clientWidth }));
         check(`${w}: a 4:5 post is shown whole`, Math.abs(r.box - r.file) < 0.01 && r.w <= r.room, `shown ${r.box.toFixed(3)} of ${r.file.toFixed(3)}, ${r.w} of ${r.room} px`);
+        const rooms = [await p.evaluate(() => window.__first), await p.locator('.sheet .result img').evaluate((i) => i.offsetHeight)];
+        check(`${w}: its room is there from the first frame`, rooms[0] > 0 && Math.abs(rooms[0] - rooms[1]) <= 1, `${rooms[0]} px, then ${rooms[1]} px`);
         await shot(p, `sheet-${w}`);
       },
       { w, h },
@@ -409,6 +420,87 @@ parts.background = async () => {
     },
     { w: 360, h: 800 },
   );
+};
+
+/** True on the dev server: these parts import the app's own modules. */
+const dev = async (p, name) => (await p.locator('script[src*="@vite/client"]').count()) > 0 || console.log(`skip [${name}]: needs the dev server`);
+
+// A job made only for a new picture does not keep the draft; one edited meanwhile saves as usual.
+parts.queue = async () => {
+  await withApp(async (p) => {
+    if (!(await dev(p, 'queue'))) return;
+    await seed(p, [{ tplId: 'ticket' }, { tplId: 'ticket' }]);
+    await p.evaluate(async () => {
+      const { saver } = await import('/src/drafts/queue.ts');
+      const db = await import('/src/drafts/db.ts');
+      const { decode } = await import('/src/drafts/codec.ts');
+      const q = (window.__q = { saver, db });
+      q.open = async (id) => {
+        const rec = await db.getDraft(id);
+        return { rec, d: await decode(rec.json, rec.v, new Map()) };
+      };
+      const a = await q.open('seed1');
+      q.first = a.rec.updated;
+      q.ref = new WeakRef(a.d);
+      saver.repicture('seed1', a.d, a.rec.updated);
+    });
+    await p.waitForTimeout(3000);
+    const cdp = await p.context().newCDPSession(p);
+    await cdp.send('HeapProfiler.enable');
+    await cdp.send('HeapProfiler.collectGarbage');
+    const left = await p.evaluate(async () => {
+      const { saver, db, ref, first } = window.__q;
+      const rec = await db.getDraft('seed1');
+      return { jobs: saver.jobs.size, held: !!ref.deref(), pictured: rec.snapAt === first };
+    });
+    check('the new picture is written', left.pictured, JSON.stringify(left));
+    check('then no job and no draft stay in memory', left.jobs === 0 && !left.held, JSON.stringify(left));
+    const edit = await p.evaluate(async () => {
+      const { saver, db, open } = window.__q;
+      const b = await open('seed2');
+      saver.repicture('seed2', b.d, b.rec.updated);
+      // Opened again and typed in while that picture is being made.
+      saver.save('seed2', { ...b.d, text: { ...b.d.text, dest: 'LADAKH' } }, undefined, 'draft');
+      await saver.flush();
+      await new Promise((r) => setTimeout(r, 3000));
+      const rec = await db.getDraft('seed2');
+      return { jobs: saver.jobs.size, saved: rec.json.includes('LADAKH') && rec.updated > b.rec.updated, pictured: rec.snapAt === rec.updated };
+    });
+    check('an edit meanwhile is saved with its picture, and its job lives on', edit.saved && edit.pictured && edit.jobs === 1, JSON.stringify(edit));
+  });
+};
+
+// Two tabs: an older picture never replaces a newer one.
+parts.setsnap = async () => {
+  await withApp(async (p) => {
+    if (!(await dev(p, 'setsnap'))) return;
+    await seed(p, [{ tplId: 'ticket' }]);
+    const r = await p.evaluate(async () => {
+      const db = await import('/src/drafts/db.ts');
+      const rec = await db.getDraft('seed1');
+      const at = rec.updated;
+      const put = (name, when) => db.setSnap('seed1', new Blob([name], { type: 'image/jpeg' }), when);
+      const now = async () => (await db.getDraft('seed1')).snap.text();
+      const out = {};
+      await put('mine', at);
+      out.usual = await now();
+      await put('older', at - 1000);
+      out.older = await now();
+      await db.putDraft({ ...rec, snap: undefined, updated: at + 5000 });
+      await put('late', at);
+      out.late = await now();
+      await put('newer', at + 5000);
+      out.newer = await now();
+      // Another tab's older words written over newer ones: the newer picture is not theirs, so theirs can still come.
+      await db.putDraft({ ...rec, snap: undefined, updated: at + 1000 });
+      await put('theirs', at + 1000);
+      out.theirs = await now();
+      return out;
+    });
+    check('a picture is written for the state on record', r.usual === 'mine' && r.newer === 'newer', JSON.stringify(r));
+    check('an older one does not replace it', r.older === 'mine' && r.late === 'mine', JSON.stringify(r));
+    check('older words written over newer get their own picture', r.theirs === 'theirs', JSON.stringify(r));
+  });
 };
 
 const want = process.argv.slice(2);

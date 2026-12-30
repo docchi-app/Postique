@@ -243,7 +243,9 @@ export const putDraft = (r: DraftRecord, onlyIfThere = false) =>
     const old = (await wrap(t.objectStore('drafts').get(r.id))) as DraftRecord | undefined;
     if (onlyIfThere && !old) return false;
     const had = r.snap ? undefined : old?.snap;
-    t.objectStore('drafts').put(had ? { ...r, snap: had, snapAt: old!.snapAt, bytes: r.bytes + had.size } : r);
+    // A picture of a state newer than the one written here (another tab's) is not of these words: it counts as an old one.
+    const hadAt = old?.snapAt !== undefined && old.snapAt <= r.updated ? old.snapAt : undefined;
+    t.objectStore('drafts').put(had ? { ...r, snap: had, snapAt: hadAt, bytes: r.bytes + had.size } : r);
     const keep = new Set(r.photoIds);
     const keys = await wrap(t.objectStore('photos').index('draft').getAllKeys(r.id));
     for (const k of keys) if (!keep.has(String(k))) t.objectStore('photos').delete(k);
@@ -298,11 +300,11 @@ export const deleteDrafts = (ids: string[], forRoom = false) => {
     });
 };
 
-/** Stores a fresh snapshot on a record without rewriting the draft (and keeps `bytes` right). */
+/** Stores a fresh snapshot on a record without rewriting the draft (and keeps `bytes` right). Never over a newer state's: another tab may have been faster. */
 export const setSnap = (id: string, snap: Blob, snapAt: number) =>
   tx(['drafts'], 'readwrite', async (t) => {
     const r = (await wrap(t.objectStore('drafts').get(id))) as DraftRecord | undefined;
-    if (r) t.objectStore('drafts').put({ ...r, snap, snapAt, bytes: r.bytes - (r.snap?.size ?? 0) + snap.size });
+    if (r && r.updated <= snapAt && (r.snapAt ?? 0) <= snapAt) t.objectStore('drafts').put({ ...r, snap, snapAt, bytes: r.bytes - (r.snap?.size ?? 0) + snap.size });
   });
 
 /**
