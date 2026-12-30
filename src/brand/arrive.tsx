@@ -22,7 +22,7 @@ type Box = { x: number; y: number; w: number };
 export type Place = Box & { tools?: number };
 export type Arrival = { first: Promise<void>; veiled: Promise<void>; land: () => void };
 
-/** The picture under the last tap. Cards, rows and lists need no change for it. */
+/** The picture under the last tap. Cards, rows and lists need no change for it. A tap on a button with no picture of its own passes one to arrive(). */
 let tapped: { at: number; el: Element | null } = { at: -1e9, el: null };
 document.addEventListener(
   'click',
@@ -32,11 +32,16 @@ document.addEventListener(
   },
   true,
 );
-const picture = () => {
-  if (performance.now() - tapped.at > 500) return null;
-  const el = tapped.el?.closest('button')?.querySelector<HTMLCanvasElement | HTMLImageElement>('canvas:not(.ghost), img');
-  const r = el?.getBoundingClientRect();
-  return el && r && r.width > 24 && r.height > 24 ? { el, r } : null;
+const picture = (given?: HTMLCanvasElement | null) => {
+  if (!given && performance.now() - tapped.at > 500) return null;
+  const el = given ?? tapped.el?.closest('button')?.querySelector<HTMLCanvasElement | HTMLImageElement>('canvas:not(.ghost), img');
+  // A canvas that has let its pixels go cannot be copied.
+  if (!el || (el instanceof HTMLCanvasElement && (!el.width || !el.height))) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 24 || r.height <= 24) return null;
+  // Scrolled out of sight: there is nothing to glide from, the cover fades in where it lands.
+  const away = !!given && (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth);
+  return { el, r, away };
 };
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, ms)));
@@ -69,9 +74,9 @@ export const covered = () => !!live && !live.used;
 /** `ratio`: height ÷ width of the picture. `peek`: how much of the editor's picture one slide fills (1, or less where its neighbours show).
  *  `room`: a Creator post's own place, worked out the first time only (its tools differ from job to job, so `id` keeps the jobs apart).
  *  `slide1` draws a carousel's first slide, for a card that shows another one. With reduced motion there is no cover: the page fades in, then the editor. */
-export function arrive(ratio: number, peek: number, label: string, shell: ReactNode, slide1?: (c: HTMLCanvasElement) => void, room?: { id: string; at: () => Place | null }): Arrival | null {
+export function arrive(ratio: number, peek: number, label: string, shell: ReactNode, slide1?: (c: HTMLCanvasElement) => void, room?: { id: string; at: () => Place | null }, pic?: HTMLCanvasElement | null): Arrival | null {
   cancelArrive();
-  const from = picture();
+  const from = picture(pic);
   if (!from) return null;
   const t0 = performance.now();
   const still = reducedMotion();
@@ -126,7 +131,8 @@ export function arrive(ratio: number, peek: number, label: string, shell: ReactN
   };
   place();
   draw(false);
-  glide(start, GLIDE);
+  if (!from.away) glide(start, GLIDE);
+  else box.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: still ? 160 : VEIL, easing: 'ease-out' });
   veil.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: still ? 160 : VEIL, easing: 'ease-out' });
   if (!still) src.style.visibility = 'hidden';
 
