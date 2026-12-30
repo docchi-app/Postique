@@ -14,7 +14,7 @@ process.env.PAGE = '0';
 const URL_ = process.env.URL || 'http://localhost:5173';
 const SHOTS = process.env.SHOTS;
 const { st, check: note } = makeChecker();
-// Parts run side by side (a minute and a half one after another is too slow), so each line names its part.
+// Parts run side by side (three minutes one after another is too slow), so each line names its part.
 const part = new AsyncLocalStorage();
 const check = (name, ok, extra) => note(`[${part.getStore()}] ${name}`, ok, extra);
 const parts = {};
@@ -412,10 +412,10 @@ parts.background = async () => {
 };
 
 const want = process.argv.slice(2);
-// The longest first, three at a time.
+// Four at a time.
 const todo = Object.keys(parts).filter((n) => !want.length || want.includes(n));
 await Promise.all(
-  [0, 1, 2].map(async () => {
+  [0, 1, 2, 3].map(async () => {
     for (let name = todo.shift(); name; name = todo.shift()) await part.run(name, parts[name]);
   }),
 );
