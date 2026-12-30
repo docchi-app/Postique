@@ -1167,11 +1167,24 @@ input[type='range']::-moz-range-thumb {
 .result video,
 .result img {
   height: min(52dvh, 520px);
-  aspect-ratio: 9 / 16;
+  /* The file's own shape, so nothing is cut; 9:16 only until it is known. */
+  aspect-ratio: auto 9 / 16;
   border-radius: 14px;
   background: #000;
   object-fit: cover;
   animation: pop var(--slow) var(--spring) both;
+}
+/* One picture: when it is wider than the sheet (4:5 on a narrow phone) it gets smaller, not cut. */
+.result:not(.many) img {
+  height: auto;
+  max-height: min(52dvh, 520px);
+  max-width: 100%;
+  min-width: 0;
+  align-self: center;
+}
+.result:not(.many) video {
+  max-width: 100%;
+  object-fit: contain;
 }
 .result.many {
   justify-content: flex-start;
@@ -1182,7 +1195,7 @@ input[type='range']::-moz-range-thumb {
 }
 .result.many img {
   height: min(40dvh, 360px);
-  aspect-ratio: 4 / 5;
+  aspect-ratio: auto 4 / 5;
   scroll-snap-align: center;
   flex: none;
 }
@@ -1685,7 +1698,7 @@ html[lang='hi'] .seg-row.stack .seg button {
 }
 .result.many video {
   height: min(40dvh, 360px);
-  aspect-ratio: 9 / 16;
+  aspect-ratio: auto 9 / 16;
   flex: none;
   scroll-snap-align: center;
 }
