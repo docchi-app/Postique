@@ -1157,6 +1157,15 @@ html[lang='hi'] .h-add svg {
   position: relative;
   flex: none;
 }
+/* The strip's row ends 6 to 8 px under a thumbnail and cut the soft dot's 44 px tap area (40 px on a short phone): the
+   area sits higher there. What is drawn stays. */
+.h-slot .slot-soft {
+  pointer-events: none;
+}
+.h-slot .slot-soft::after {
+  inset: -11px -4px 3px;
+  pointer-events: auto;
+}
 .h-thumb {
   position: relative;
   display: block;

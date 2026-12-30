@@ -203,6 +203,33 @@ parts.short = async () => {
   }
 };
 
+// The "may look soft" dot takes a finger on 44 px, in the strip too.
+parts.soft = async () => {
+  for (const [w, h] of [[360, 640], [390, 844]]) {
+    await withApp(
+      async (p) => {
+        await openCard(p, card('In the car'));
+        await addPhotos(p, 5);
+        await p.waitForTimeout(2000);
+        const r = await p.evaluate(() => {
+          const dot = [...document.querySelectorAll('.h-slot .slot-soft')].find((e) => e.getBoundingClientRect().right <= innerWidth && e.offsetHeight);
+          if (!dot) return null;
+          const b = dot.getBoundingClientRect();
+          const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+          const run = (dx, dy) => {
+            let n = 0;
+            while (n < 60 && document.elementFromPoint(x + dx * (n + 1), y + dy * (n + 1)) === dot) n++;
+            return n;
+          };
+          return { wide: run(-1, 0) + run(1, 0) + 1, high: run(0, -1) + run(0, 1) + 1, drawn: Math.round(b.width) };
+        });
+        check(`${w}x${h}: the soft dot's tap area in the strip is 44 px, drawn as before`, !!r && r.wide >= 44 && r.high >= 44 && r.wide <= 46 && r.high <= 46 && r.drawn === 36, JSON.stringify(r));
+      },
+      { w, h },
+    );
+  }
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;
