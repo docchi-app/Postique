@@ -8,3 +8,8 @@ Left:
   The script then stops at `.dr .dc-open`, so later checks did not run with the page on.
 - Not run yet: drafts.mjs on a built site (PAGE=0), swp-stuck, swp-again (both ways), first-photo pick with the page on.
 Run: dev server with the page on `npx vite --port 5199`; off: `VITE_TPL_PAGE=0 npx vite --port 5198`; `URL=... node qa/<script>`.
+
+## After merging the real page (ea90f48)
+tsc clean. template-back: 23/25 at 360 and at 412. Both fails are page scroll not restored (page 2 after the arrow; page after the editor).
+After the editor, y is 484 for 100 at 360 and 520 for 100 at 412: off by exactly the picture height (384 / 420). Likely cause (not verified):
+TemplatePage gives the picture its size only after App restored the scroll, and scroll anchoring adds it. Fix belongs in the page: size at first render.

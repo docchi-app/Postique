@@ -22,12 +22,12 @@ const is = async (what, screen, tpls, n, y) => {
   const got = s.st?.tpls ?? [];
   check(`${what}: ${screen}, path ${tpls.length}`, s.screen === screen && got.join() === tpls.join() && (n === undefined || s.n === n) && (y === undefined || Math.abs(s.y - y) <= 2), JSON.stringify({ screen: s.screen, got, n: s.n, y: s.y, want: { n, y } }));
 };
-const card = () => page.locator('.card[data-tid]:visible');
+const card = () => page.locator('.card:visible'); // Home's cards have data-tid, the page's related ones data-rid
 /** Taps the k-th card on screen and returns its id. */
 const open = async (k, twice) => {
   const c = card().nth(k);
   await c.scrollIntoViewIfNeeded();
-  const id = await c.getAttribute('data-tid');
+  const id = (await c.getAttribute('data-tid')) ?? (await c.getAttribute('data-rid'));
   const b = await c.boundingBox();
   const [x, y] = [b.x + b.width / 2, b.y + Math.min(b.height / 2, 60)];
   const y0 = (await state()).y;
