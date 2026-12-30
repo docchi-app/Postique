@@ -135,6 +135,40 @@ parts.crop = async () => {
   );
 };
 
+// A tap on a movable word on the card: its text box is in sight, with size and turn, and no keyboard.
+parts.words = async () => {
+  for (const [w, h] of [[390, 844], [360, 800]]) {
+    await withApp(
+      async (p) => {
+        await openCard(p, card('In the car'));
+        await addPhotos(p, 5);
+        await p.locator('.v2-bar .v2-tool', { hasText: 'Words' }).click();
+        await p.waitForTimeout(900);
+        const post = await p.locator('.v2-prev').first().boundingBox();
+        await p.touchscreen.tap(post.x + post.width * (w === 390 ? 0.4 : 0.32), post.y + post.height * 0.11);
+        await p.waitForTimeout(1200);
+        const r = await p.evaluate(() => {
+          const size = document.querySelector('.v2 .w-size input');
+          const panel = size?.closest('.a-scroll');
+          if (!panel) return null;
+          const P = panel.getBoundingClientRect();
+          const inside = (q) => {
+            const b = panel.querySelector(q)?.getBoundingClientRect();
+            return !!b && b.top >= P.top - 0.5 && b.bottom <= P.bottom + 0.5;
+          };
+          return { box: inside('.field[data-at] [data-key]'), size: inside('.w-size input'), turn: inside('.w-turn input'), keyboard: /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '') };
+        });
+        const after = await p.locator('.v2-prev').first().boundingBox();
+        check(`${w}: the tap picks the words`, !!r);
+        check(`${w}: the text box, size and turn are in sight`, !!r && r.box && r.size && r.turn, JSON.stringify(r));
+        check(`${w}: no keyboard, and the card stays`, !!r && !r.keyboard && Math.abs(after.y - post.y) < 1 && Math.abs(after.height - post.height) < 1);
+        await shot(p, `words-${w}`);
+      },
+      { w, h },
+    );
+  }
+};
+
 const want = process.argv.slice(2);
 for (const [name, fn] of Object.entries(parts)) {
   if (want.length && !want.includes(name)) continue;

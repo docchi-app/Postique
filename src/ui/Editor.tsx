@@ -1639,12 +1639,23 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const homes = useMemo(() => (homesAt && placing ? findHomes(wordSlide) : []), [homesAt, d.edit, wordSlide, d.creator, wordInput.creator?.kit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The key a field's box and place have (`WordBox.key`): shared Creator words have one per kind of slide. */
   const placeKey = (key: string) => (placing && isShared(key) ? `${key}@${pgs[wordSlide]?.[0]?.kind ?? 'head'}` : key);
+  /** The words a tap on the card has just picked: the panel goes on to their text box, so it is plain where to type. */
+  const tapped = useRef<string | null>(null);
   /** The tool row of the selected words at the top of the panel, with Put back under it; the row stands above the text box. */
   const showTools = () => {
     const row = document.querySelector('.v2 .w-tools') ?? document.querySelector('.v2 .words [data-at]');
     // Only the panel scrolls: scrollIntoView would push the whole screen up too.
     const panel = row?.closest('.a-scroll');
-    if (row && panel) panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 4;
+    if (!row || !panel) return;
+    const p = panel.getBoundingClientRect();
+    let by = row.getBoundingClientRect().top - p.top - 4;
+    const box = tapped.current === wsel.key ? panel.querySelector('.words [data-at]')?.getBoundingClientRect() : undefined;
+    // Below the fold: further, to show the whole box. The first row of buttons then goes up out of sight, whole, and size
+    // (the first slider) stands at the top with turn under it.
+    const more = box ? Math.min(box.bottom - p.bottom + 2, box.top - p.top - 4) : 0;
+    const size = panel.querySelector('.w-range')?.getBoundingClientRect();
+    if (box && more > by) by = Math.max(more, Math.min(size ? size.top - p.top : 0, box.top - p.top - 4));
+    panel.scrollTop += by;
   };
   const isLocked = (key: string) => isLockedNow(wordInput, key);
   const whyLocked = (key: string) => (isOnPrint(wordInput, key) ? s.wordsOnPrint : s.wordsFixed);
@@ -1661,6 +1672,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const onMany = !!own && isShared(fieldOfKey(own.key)) && slidesOfKey(wordInput, own.key).length > 1;
   // Other words picked, Words opened or the keyboard gone: once the panel has come to rest.
   useEffect(() => {
+    if (kb) tapped.current = null;
     if (!wordsOpen || !wsel.key || kb) return;
     const id = window.setTimeout(showTools, 380);
     return () => clearTimeout(id);
@@ -1856,6 +1868,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
         setWordKey(fieldOfKey(b.key));
         if (open && tool !== 'words') pickTool('words', false);
         // Its box in the panel, with Put back, comes into view (once the panel shows Words).
+        tapped.current = null;
         window.setTimeout(showTools, 350);
       },
     };
@@ -1878,6 +1891,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
       pickTool('words', false);
       if (again || !d.text[key]?.trim()) typeInBox(key);
       else {
+        tapped.current = key;
         setWordKey(key);
         chooseWords(key, 'picked');
         measureHomes(); // the ring at once, not after the pause for typing
@@ -3584,6 +3598,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
     pickTool('words', false);
     // The whole strip would show no selection. The word's own slide: chooseWords (slide lists) or the ring's measure (fixed pages).
     setWhole(false);
+    tapped.current = key;
     setWordKey(key);
     chooseWords(key, 'picked');
     measureHomes();
