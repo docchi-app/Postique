@@ -43,3 +43,4 @@
 - An emulator step that talks to the app over DevTools must call its own `connect()` first: a forward left by an earlier step is not there.
 - The app logs "screen home" for the template's page too. A test that must know which one shows asks the page (`.tp` or `.home`). Seen as "back on Home did not minimize": the app was right, the test pressed back one time too few.
 - A copy of a photo kept by the engine (toned, cut, blurred) must be dropped when the sample photo behind it finishes loading: register it with `onRepaint` (`src/engine/repaint.ts`), else the drawn stand-in stays. Check: `qa/design-engine/samples-slow.mjs`.
+- Never remove a draft while Home can already show it: a tap in that moment opens the post without its photos and stores it so. Remove before Home first reads the drafts, and only when no other tab has an editor up.

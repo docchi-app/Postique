@@ -36,7 +36,6 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 
 ## From round 2 (28 Dec), can wait
 - 130% text and a draft that can't open: Home still moves 12 px (DraftRow.tsx ~105). A drafts list slower than 2 s moves Home twice (~102).
-- A second quick tap on Undo, or a tap where Undo was after coming back from the background, opens the card under it (undoToast.ts ~27; the first is old).
 - Sideways at 130% text a carousel's tool panel has no body height (old).
 - After the first draft is made, Back to Home on a fast phone shows the tapped card 142 px lower (old). `qa/scroll-lock.mjs` ~208 passes or fails by speed for that reason; it should ask "is the tapped card where it was?".
 - A WAV song on the Flash-cut Reel can say "isn't on this phone any more" (Reels are hidden).
@@ -58,3 +57,7 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - A second tap on the dark area round the example-words reminder still closes it.
 - ✕ and Cancel still differ in four places (sheet-small-handoff.md, "Where ✕ and Cancel still differ"): needs a decision.
 - A thumbnail tap ignores a strip of the photo narrower than a quarter of the photo or slide.
+
+## From small faults round 3 (30 Dec), can wait
+- After Another design, Undo and the app closed with the editor up, the post is in Drafts twice. The repair (4f421a88 on fix/small-faults-3) was left out: it could store a post without its photos. What a new try needs: small-faults-3-review.md.
+- A tap where Undo was after coming back from the background, when the line has gone, opens the card under it.
