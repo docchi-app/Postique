@@ -3,11 +3,13 @@
  * that: the finder misses people who are far away, turned or have a hand up. So the figures are looked for too, as what stands
  * apart from the edges of the photo: sky, hills and sand can all be reached from an edge without a jump in colour, a person cannot.
  */
+import { onRepaint } from '../repaint';
 import type { Face, Img } from '../types';
 
 /** The size of the copy that is looked at. */
 const SIDE = 120;
 const kept = new WeakMap<object, Float32Array | null>();
+onRepaint((el) => kept.delete(el));
 
 /** How far each pixel stands apart from the edges of the picture (minimum barrier distance: the smallest jump in colour on any way there). */
 export function apart(px: ArrayLike<number>, w: number, h: number): Float32Array {
