@@ -15,34 +15,34 @@
  "pulledClear": true,
  "samples": [
   "shore-hug",
-  "selfie-wave",
-  "train-red-shoes",
-  "dume-cliffs",
   "shore-hands",
-  "walk-sea",
-  "selfie-best",
-  "train-red-seats",
-  "shore-picnic",
-  "shore-blanket",
+  "gokarna-coast",
+  "train-red-shoes",
   "walk-rocks",
-  "selfie-shout",
+  "selfie-best",
+  "walk-sea",
+  "train-red-seats",
+  "dume-cliffs",
+  "selfie-wave",
   "goa-beach-wide",
   "friends-roadtrip",
+  "shore-picnic",
+  "selfie-shout",
   "sand-feet",
   "shore-walk",
-  "friends-sunset-backs",
-  "train-dusk"
+  "train-dusk",
+  "friends-sunset-backs"
  ],
  "slides": [
   {
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
+     "frame": "thin",
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 362
+     "w": 450,
+     "h": 330
     },
     {
      "kind": "word",
@@ -57,9 +57,9 @@
       "hindi": "achhe din wale"
      },
      "x": 24,
-     "y": 418,
+     "y": 404,
      "w": 320,
-     "size": 38,
+     "size": 44,
      "face": "serif"
     }
    ]
@@ -69,26 +69,26 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 58,
-     "y": 34,
-     "w": 194,
-     "h": 228
+     "x": 108,
+     "y": 36,
+     "w": 234,
+     "h": 210
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 246,
+     "y": 264,
+     "w": 204,
+     "h": 150
     },
     {
      "kind": "photo",
      "frame": "full",
-     "x": 264,
-     "y": 128,
+     "x": 108,
+     "y": 276,
      "w": 126,
-     "h": 172
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 100,
-     "y": 282,
-     "w": 152,
-     "h": 142
+     "h": 150
     }
    ],
    "needs": [
@@ -99,11 +99,11 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 48,
+     "frame": "thin",
+     "x": 102,
      "y": 0,
      "w": 348,
-     "h": 392
+     "h": 450
     }
    ],
    "needs": [
@@ -115,34 +115,34 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 54,
-     "y": 66,
-     "w": 122,
-     "h": 148
+     "x": 108,
+     "y": 24,
+     "w": 240,
+     "h": 192
     },
     {
      "kind": "photo",
      "frame": "full",
-     "x": 188,
-     "y": 26,
-     "w": 202,
-     "h": 206
+     "x": 108,
+     "y": 234,
+     "w": 120,
+     "h": 192
     },
     {
      "kind": "photo",
      "frame": "full",
-     "x": 72,
-     "y": 244,
-     "w": 140,
-     "h": 138
+     "x": 240,
+     "y": 228,
+     "w": 120,
+     "h": 102
     },
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 224,
-     "y": 250,
-     "w": 122,
-     "h": 170
+     "frame": "thin",
+     "x": 240,
+     "y": 342,
+     "w": 210,
+     "h": 108
     }
    ],
    "needs": [
@@ -153,11 +153,11 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 66,
-     "y": 44,
-     "w": 330,
-     "h": 406
+     "frame": "thin",
+     "x": 24,
+     "y": 0,
+     "w": 426,
+     "h": 330
     }
    ],
    "needs": [
@@ -169,42 +169,42 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 54,
-     "y": 18,
-     "w": 198,
+     "x": 108,
+     "y": 24,
+     "w": 204,
+     "h": 180
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 324,
+     "y": 44,
+     "w": 126,
+     "h": 150
+    },
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": 108,
+     "y": 216,
+     "w": 120,
      "h": 210
     },
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 264,
-     "y": 70,
-     "w": 126,
-     "h": 156
+     "frame": "thin",
+     "x": 240,
+     "y": 216,
+     "w": 210,
+     "h": 120
     },
     {
      "kind": "photo",
      "frame": "full",
-     "x": 54,
-     "y": 240,
-     "w": 124,
-     "h": 104
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 190,
-     "y": 240,
-     "w": 128,
-     "h": 186
-    },
-    {
-     "kind": "photo",
-     "frame": "full",
-     "x": 54,
-     "y": 356,
-     "w": 124,
-     "h": 82
+     "x": 240,
+     "y": 348,
+     "w": 120,
+     "h": 90
     }
    ],
    "needs": [
@@ -215,11 +215,11 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "full",
-     "x": 48,
-     "y": 62,
+     "frame": "thin",
+     "x": 102,
+     "y": 36,
      "w": 348,
-     "h": 336
+     "h": 414
     }
    ],
    "needs": [
@@ -231,18 +231,18 @@
     {
      "kind": "photo",
      "frame": "full",
-     "x": 58,
-     "y": 26,
-     "w": 264,
-     "h": 312
+     "x": 204,
+     "y": 324,
+     "w": 132,
+     "h": 96
     },
     {
      "kind": "photo",
      "frame": "full",
-     "x": 182,
-     "y": 352,
-     "w": 140,
-     "h": 86
+     "x": 114,
+     "y": 36,
+     "w": 222,
+     "h": 276
     },
     {
      "kind": "word",
@@ -256,9 +256,9 @@
       "hinglish": "phir ghar",
       "hindi": "phir ghar"
      },
-     "x": 72,
-     "y": 394,
-     "w": 104,
+     "x": 114,
+     "y": 360,
+     "w": 84,
      "size": 22,
      "face": "serif",
      "lines": 2,
