@@ -20,17 +20,17 @@ function make(safe: boolean) {
   const at = (was: Box, now: Box): Box => (safe ? now : was);
   const coverSlide = slide({
     fixed: [0, 1],
-    pics: [ground(0, 0.34, true), print(1, ...at([44, 62, 214, 274], [22, 206, 124, 158]), -2, { edge: 10 })],
+    pics: [ground(0, 0.34, true), print(1, ...at([44, 62, 214, 274], [14, 188, 128, 156]), -2, { edge: 10 })],
     fields: [titleField('Little things, big days')],
     words: [{ k: 'title', x: 34, y: 398, w: 236, font: serif, size: 23, min: 15, lines: 2, lead: 1.02, col: WHITE, shade: 0.5, over: true, start: 0.3, hi: 0.78 }],
   });
-  const a = slide({ pics: [ground(0, 0.4, true), print(1, ...at([-18, 188, 150, 194], [-18, 272, 126, 126]), 3)], fields: [note], words: [cap(24, 424, 300)] });
-  const b = slide({ pics: [ground(0, 0.44, true), print(1, ...at([-117, 42, 134, 134], [-96, 262, 108, 108]), -4, { foot: safe ? 20 : 22 }), print(2, ...at([126, 202, 196, 200], [204, 286, 126, 126]), 2, { edge: safe ? 8 : 9 })] });
-  const c = slide({ pics: [ground(0, 0.4, true), print(1, ...at([-16, 56, 128, 166], [-16, 272, 126, 126]), -3)], fields: [note], words: [cap(24, 424, 300)] });
-  const d = slide({ pics: [ground(0, 0.52), print(1, ...at([-138, 190, 156, 196], [-104, 270, 122, 122]), 4), print(2, ...at([60, 262, 118, 118], [48, 308, 92, 92]), -3, { foot: safe ? 18 : 20, bw: true }), print(3, ...at([172, 214, 132, 164], [210, 288, 122, 122]), 3)] });
+  const a = slide({ pics: [ground(0, 0.4, true), print(1, ...at([-18, 188, 150, 194], [-18, 246, 116, 138]), 3)], fields: [note], words: [cap(24, 424, 300)] });
+  const b = slide({ pics: [ground(0, 0.44, true), print(1, ...at([-117, 42, 134, 134], [-90, 24, 100, 100]), -4, { foot: safe ? 20 : 22 }), print(2, ...at([126, 202, 196, 200], [206, 270, 138, 146]), 2, { edge: safe ? 8 : 9 })] });
+  const c = slide({ pics: [ground(0, 0.4, true), print(1, ...at([-16, 56, 128, 166], [-20, 44, 100, 112]), -3)], fields: [note], words: [cap(24, 424, 300)] });
+  const d = slide({ pics: [ground(0, 0.52), print(1, ...at([-138, 190, 156, 196], [-112, 236, 140, 140]), 4), print(2, ...at([60, 262, 118, 118], [48, 318, 92, 92]), -3, { foot: safe ? 18 : 20, bw: true }), print(3, ...at([172, 214, 132, 164], [214, 280, 112, 116]), 3)] });
   const endSlide = slide({
     fixed: [2, 3],
-    pics: [ground(0, 0.3, true), print(1, ...at([-18, 176, 146, 190], [-18, 256, 126, 126]), -3)],
+    pics: [ground(0, 0.3, true), print(1, ...at([-18, 176, 146, 190], [-18, 248, 118, 136]), -3)],
     fields: [endField('Till the next one')],
     words: [{ ...cap(336, 420, 210), k: 'end', font: serif, size: 21, min: 14, align: 'right' }],
   });
