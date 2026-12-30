@@ -8,8 +8,9 @@ Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small e
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now
-- Faces covered in three older photo carousels: built on feat/faces-a (77e9672), new ids still hidden; switch steps in features/faces-handoff.md on that branch. Lead's checks passed (build, faces-same 54/54, arrange 25/25, drafts 186/186). Review DA session_01DKV8rgUq1tiav5gSs8Rjye (branch review/faces-a) does the editor proofs. Then before and after pictures to the owner; live only after their yes.
-- Out all day: a wider side photo on slide 4, as hidden copy d-out-all-day-b on feat/oad-b (b9ba9ef, on top of feat/faces-a); goes to the owner with the three above. Handoff: features/oad-handoff.md on that branch.
+- Faces covered in three older photo carousels + Out all day's wider side photo: four safer copies, all on feat/faces-switch (b2cfbff, switch included). Review (review/faces-a, faces-review.md): two small must-fixes, builder on branch feat/faces-switch. Then old-above-new pictures to the owner with one yes/no question; merge only after their yes.
+- Live fault: designs that tone their photos (`ink`, `tint`, `light`) keep the drawn stand-in after the sample photo has loaded (seen on Home: Out all day shows a palm tree). Cause: `ink.ts` keeps its copy, `samples.ts` `invalidate` does not tell it. Same builder, branch fix/toned-samples from main; no design change, so it goes live without the owner's yes.
+- Carousels for 17 to 20 photos: features/big-sets.md (version 2); builder on feat/big-sets, new ids hidden until the owner picks.
 - Designs for 17 to 20 photos: spec features/big-sets.md, with a Plan DA; then a builder (rough round first). Owner picks from pictures.
 - Six small Save sheet fixes: builder session_01DKV8rgSLwA5Kwuv9DXRQkJ, branch fix/sheet-small. Then Review DA, then merge.
 - Android smoke test repaired (30 Dec): it did not know the template page. The app itself was right.
