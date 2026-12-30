@@ -2,7 +2,7 @@
 /*
  * The app's Save sheet with the real Save/Share code, in a desktop browser. The app build (`npm run build:native`) is served and given a
  * fake Android bridge, so Capacitor believes it is in the app and answers Filesystem, GallerySaver and Share in the page. It checks what
- * the emulator cannot show cheaply: the progress bar, the toast, haptic, and when the discard prompt does and does not come back.
+ * the emulator cannot show cheaply: the progress bar, the toast, haptic, and that a post which was not saved is kept as a draft.
  *
  *   npm run build:native && npx vite preview --outDir dist-native --port 4175
  *   node qa/nativesave.mjs [outdir for screenshots]      (env URL, default http://localhost:4175)
@@ -151,6 +151,13 @@ async function session(lang, sim, run, tap = '.pv-actions .primary', photos = 1,
         return { toast: t?.textContent ?? '', buttons: buttons.length, over: buttons.filter((b) => hits(b.getBoundingClientRect())).map((b) => b.textContent.trim()) };
       }),
     discardUp: async () => (await page.locator('.note').count()) > 0,
+    // A post left without being saved to the phone is kept as a draft on Home, so nothing asks to discard it.
+    kept: async () => {
+      // The editor was opened from the template page, so its back arrow leads there first.
+      if (await page.locator('.tp').count()) await page.goBack();
+      await page.locator('.dc-open').first().waitFor({ timeout: 5000 }).catch(() => undefined);
+      return (await page.locator('.note').count()) === 0 && (await page.locator('.dc-open').count()) === 1;
+    },
     // Close the Save sheet, then Preview (it sits over the editor), then the editor's own back arrow: that is what asks to discard.
     leave: async () => {
       await page.locator('.sheet-head .ghost').click();
@@ -229,7 +236,7 @@ await session('en', { saveError: { message: 'boom', code: 'SAVE_FAILED' } }, asy
   check('the sheet says "Couldn\'t save — try Share"', (await ui.warning()) === "Couldn't save — try Share", await ui.warning());
   check('the buttons are back', (await page.locator('.sheet .row button').count()) === 2);
   await ui.leave();
-  check('AC5: discard prompt after a failed save (nothing was saved)', await ui.discardUp());
+  check('AC5: after a failed save the post is a draft on Home', await ui.kept());
 });
 
 console.log('== Download, permission refused (Android 9 and older) ==');
@@ -237,7 +244,7 @@ await session('en', { saveError: { message: 'Storage permission denied', code: '
   await page.waitForTimeout(800);
   check('the sheet says "Allow storage to save, or use Share"', (await ui.warning()) === 'Allow storage to save, or use Share', await ui.warning());
   await ui.leave();
-  check('discard prompt stays', await ui.discardUp());
+  check('after a refused permission the post is a draft on Home', await ui.kept());
 });
 
 console.log('== Share ==');
@@ -254,7 +261,7 @@ await session('en', { shareError: 'Share canceled' }, async (page, ui) => {
   await page.waitForTimeout(1000);
   check('no toast when the share sheet is dismissed', (await ui.toast()) === '', await ui.toast());
   await ui.leave();
-  check('AC5: discard prompt after a cancelled share', await ui.discardUp());
+  check('AC5: after a cancelled share the post is a draft on Home', await ui.kept());
 }, SHARE);
 await session('en', { shareError: 'Something broke' }, async (page, ui) => {
   await page.waitForTimeout(1000);
@@ -262,7 +269,7 @@ await session('en', { shareError: 'Something broke' }, async (page, ui) => {
   check('...and no toast says it too', (await ui.toast()) === '', await ui.toast());
   check('...and Share is there to try again with', (await page.locator('.sheet').getByRole('button', { name: 'Share', exact: true }).count()) === 1);
   await ui.leave();
-  check('discard prompt after a failed share', await ui.discardUp());
+  check('after a failed share the post is a draft on Home', await ui.kept());
 }, SHARE);
 
 console.log('== Hindi ==');
