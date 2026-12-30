@@ -77,3 +77,17 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - `qa/first-save.mjs` part words is out of date (`d-just-one-photo`, `d-window-seat-b` are not on Home's Personal side).
 - `qa/drafts-back.mjs` "add + remove a slide, Back: Home, no dialog" fails, same on main before this.
 - Tips with its portrait filled and a spare tapped: could not be made to add an empty slide; `seqEdit.ts` already guards it.
+
+## From the second first-time check (30 Dec), can wait
+Two testers used the live app as new people. What was fixed: first-time-2-ui.md and first-time-2-photos.md.
+- Long words: the line on Trip ticket runs over a long place name; long titles on Just one photo and Sold by noon end in "...". WAITS for the owner's yes (old drafts with long words would change a little).
+- The closing card can cover the main thing in the photo (a cake).
+- A slide added to a design repeats its middle slide's words (`rows` in compile.ts). The fix is an `added` list in frozen designs, so it needs the owner's yes.
+- Arrange again after Remove fills the hole with a repeated photo (the line says so). Smallest fix: the button is grey while a spot is empty.
+- "Made with Postique" can't be read on Both kept with 2 photos.
+- A tap on one spare photo adds a slide and takes two spares.
+- Back with a panel open only folds the panel; a post opened from the Drafts list goes back to Home, not to the list.
+- With 3 photos some covers show a very small photo. A photo 120 px wide is not called poor.
+- An edit in the same moment as Another design can be overwritten (useAgain.ts ~325, older).
+- Scrapbook: words can't be moved. "Add slide" from slide 3 lands at 6. "Just looking" reads like a mode.
+- A date with only a month is still listed as an example word.
