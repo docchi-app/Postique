@@ -18,7 +18,8 @@ import { filesOf, photoIdOf, photoIdsIn } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
-import { goesAlong, groundAlong, leftAlong, openChoice, photosFor, photosOf, replaceChoice, wordsAlong } from './fromPhotos';
+import { allCame, goesAlong, groundAlong, leftAlong, openChoice, photosFor, photosOf, replaceChoice, worded, wordsAlong } from './fromPhotos';
+import { sameEdit } from '../engine/placed';
 
 type Told = { moved(): void; first(): void; design(c: Choice, wrapped: boolean): void; copied(c: Choice): void; failed(): void; full(): void };
 export type AgainJob = 'again' | 'another' | 'check';
@@ -64,6 +65,24 @@ const unchanged = (a: Draft, b: Draft) => sameEdits({ ...a, raw: b.raw }, b) && 
  * photo placed by hand in that moment would leave another one nowhere.
  */
 const untouched = (at: Draft, x: Draft, made: Draft) => (unchanged(at, x) ? made : x);
+
+/**
+ * The words on `d` all came from a design before and a draft other than the open one still holds each of them: changing the design where the post is
+ * loses nothing. Words moved or resized are the person's own.
+ */
+async function keptElsewhere(d: Draft, words: Record<string, string>) {
+  if (!allCame(d, words) || !sameEdit(d.edit, undefined)) return false;
+  await saver.flush();
+  const mine = new Set(filesOf(d).map(photoIdOf));
+  const texts = (await db.listDrafts()).filter((r) => !r.photoIds.some((p) => mine.has(p))).map((r) => {
+    try {
+      return (JSON.parse(r.json) as { text?: Record<string, string> }).text;
+    } catch {
+      return undefined;
+    }
+  });
+  return Object.entries(words).every(([k, v]) => texts.some((t) => t?.[k] === v));
+}
 
 /** A job whose answer is kept: a press that gave up on it leaves it running, and the next one finds it. */
 type Kept<T> = { got: Promise<T>; cancel(): void; since: number; done: boolean };
@@ -170,6 +189,8 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const dropCopy = () => { copy.current?.cancel(); copy.current = null; };
   /** See `wordsAlong`. Kept while the editor is open, never stored: the draft holds only the words its design shows. */
   const remembered = useRef<Record<string, string>>({});
+  /** The post as this editor opened it: nothing has been done to it yet, so its `came` words are still as a press left them. */
+  const opened = useRef(d);
   /** The copies that presses made and used, each with the post it was made of. */
   const twins = useRef<(Twin & { at: Draft })[]>([]);
   // An edit: the copy is of a post that is no more.
@@ -295,12 +316,13 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     const memory = { line: lineFor(c, r.job, at.line), again: undefined };
     const words = typed(at);
     const along = (remembered.current = wordsAlong(remembered.current, at, words));
-    const worded = (made: Draft): Draft => ({ ...made, text: { ...made.text, ...Object.fromEntries(Object.entries(along).filter(([k]) => k in made.text)) } });
     // The photo behind the post goes along (`groundAlong`): placing it alone is no reason to keep a copy.
-    // Nor are words that only came along from the design before: nothing has changed since a press put this post here.
-    const own = !!at.held?.some((h) => h < countedSpots(at)) || !!words;
-    if (!own || put.current.some((x) => unchanged(x, at))) {
-      set((x) => left(worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind))));
+    // Nor are words that only came along from a design before, while nothing has changed since a press put this post here. After the post is
+    // closed and opened again, the draft says which words came along (`came`).
+    const held = !!at.held?.some((h) => h < countedSpots(at));
+    if ((!held && !words) || put.current.some((x) => unchanged(x, at)) || (!held && unchanged(opened.current, at) && (await keptElsewhere(at, words!)))) {
+      if (!ok()) return no();
+      set((x) => left(worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind), along)));
       return told.design(c, i === r.list.length - 1);
     }
     let k = copy.current;
@@ -328,7 +350,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     twins.current.push({ ...kept, at });
     // This post is in Drafts now as it stands: after Undo, the next press needs no second copy of it.
     left(at);
-    const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind)));
+    const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind), along));
     // One step like any other: Undo brings the design before back, typed words and all.
     set(() => made);
     told.copied(c);

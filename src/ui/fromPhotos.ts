@@ -54,6 +54,21 @@ export function wordsAlong(kept: Record<string, string>, d: Draft, typed: Record
   return { ...out, ...typed };
 }
 
+/**
+ * Kept with a draft that has a `pick`, and saved: the words a press of "Another design" put on the post from a design before, by field key. While a
+ * word is still as noted it is not one typed on this post (a typed word differs, or has no note). Older drafts have none.
+ */
+export type Came = { came?: Record<string, string> };
+
+/** `made` (another design, `d` as it comes) with those of the words `along` that it has a field for, noted as come along. */
+export function worded(d: Draft, along: Record<string, string>): Draft & Came {
+  const came = Object.fromEntries(Object.entries(along).filter(([k]) => k in d.text));
+  return Object.keys(came).length ? { ...d, text: { ...d.text, ...came }, came } : d;
+}
+
+/** Is every word in `words` (those typed on `d`) still one that came along? False for none at all: then something else was changed. */
+export const allCame = (d: Draft & Came, words: Record<string, string>) => Object.keys(words).length > 0 && Object.entries(words).every(([k, v]) => d.came?.[k] === v);
+
 /** `made` (another design) with the photo behind the post `d`: in its own place there, else waiting with the unused ones. */
 export function groundAlong(d: Draft, made: Draft): Draft {
   const n = countedSpots(d);

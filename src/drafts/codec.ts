@@ -1,6 +1,7 @@
 import { plainOf } from '../engine/design/compile';
 import { readPan } from '../engine/crop';
 import type { Draft } from '../ui/Editor';
+import type { Came } from '../ui/fromPhotos';
 import { TEMPLATES } from '../templates';
 import { loadFile, PREVIEW_SIDE } from '../engine/photo';
 import { normalizeType, type TypeSel } from '../engine/typestyle';
@@ -99,6 +100,8 @@ type StoredDraft = {
   /** Begun with "Start with your photos": the photos in picking order (ids), and the slots the person placed. Older builds ignore both. */
   pick?: string[];
   held?: number[];
+  /** Words that came along from another design (ui/fromPhotos.ts `Came`). Older builds ignore it. */
+  came?: Record<string, string>;
 };
 
 /** This build cannot open the record: a newer format, a template that is gone, or damaged data. */
@@ -167,6 +170,7 @@ export function encode(d: Draft, idOf: (f: File) => string): string {
     const own = new Set(filesOf(d));
     out.pick = d.pick.filter((f) => own.has(f)).map(idOf);
     if (d.held?.length) out.held = d.held;
+    out.came = (d as Draft & Came).came;
   }
   return JSON.stringify(out);
 }
@@ -313,6 +317,7 @@ export async function decode(json: string, v: number, photos: Map<string, PhotoR
     draft.pick = [...new Set(j.pick.flatMap((p) => imgs.get(p)?.src ?? []))];
     const held = Array.isArray(j.held) ? [...new Set(j.held)].filter((s) => Number.isInteger(s) && !!raw[s]).sort((a, b) => a - b) : [];
     if (held.length) draft.held = held;
+    if (j.came) (draft as Draft & Came).came = j.came;
   }
   const creator = normalizeCreator(j.creator, tpl.id);
   if (creator) {

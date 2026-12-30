@@ -13,7 +13,7 @@ Branch `fix/first-time-2-photos`. Checks: `qa/first-time-2-photos.mjs` (dev serv
 
 ## 3. "Another design" dropped a typed title
 - Cause: words went only to the next design, which may have no such field. Fix: the editor keeps the typed words by key while it is open (not stored). What the post shows wins: a new word, or none (Undo). A typed word still opens a new draft.
-- One older check now fails and was left as it is (lead's call): `swp-stuck.mjs`, "count 10, the open one and 1 other saved: after coming back every press works". It passed because the typed words were gone by then. Now the post still shows them, so a press needs a new draft and, with no room, says the drafts are full.
+- After closing and reopening, words that only came along must not count as typed (else `swp-stuck.mjs` "after coming back every press works" fails: drafts full, the button stuck). The draft keeps `came`, the words a press put there (`fromPhotos.ts`, saved by `codec.ts`; older drafts have none). On the post as opened: no new draft while every typed word is as noted, nothing is held, moved or resized, and another stored draft still holds each word. After a change of the person's own, the words count as typed, as while the editor stayed open (`swp-stuck.mjs` "mix" asks for that copy).
 
 ## 4. A photo placed by hand in the moment of "Check again"
 - Confirmed (also "Arrange again"): the change was applied over an edit not yet redrawn, and one photo was in no slot and not spare. Fix: both change only the post their answer was worked out for.

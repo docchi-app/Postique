@@ -118,6 +118,32 @@ async function typeTitle(words) {
   check('a title typed in between wins over the one before', next.some((x) => x.endsWith(want)) && !next.some((x) => x.endsWith('Typed by me')), next.join(', '));
 }
 
+const drafts = async () => (await readDb(page)).drafts.length;
+const shows = (d) => `${d.tpl}=${d.text.title ?? '(no title)'}`;
+{
+  await start(photos.slice(0, 8));
+  await typeTitle('Kept words');
+  await another();
+  const made = await draft();
+  const n = await drafts();
+  // Closed and opened again: the editor remembers nothing, only the draft does.
+  await page.locator('.v2-back').click();
+  await page.waitForSelector('.dc-open, .dc');
+  await page.waitForTimeout(700);
+  await page.locator('.dc-open, .dc').first().click();
+  await editor();
+  await page.waitForTimeout(1500);
+  const back = await draft();
+  const seen = [await another(), await another()];
+  check('a title that came along, closed and reopened: Another design twice makes no new draft', back.tpl === made.tpl && back.text.title === 'Kept words' && (await drafts()) === n, `${shows(back)}, ${seen.map(shows).join(', ')}; drafts ${n} then ${await drafts()}`);
+  check('and the title is still there where the design has one', seen.every((d) => d.text.title === undefined || d.text.title === 'Kept words') && seen.some((d) => d.text.title === 'Kept words'), seen.map(shows).join(', '));
+  for (let i = 0; i < 3 && (await draft()).text.title === undefined; i++) await another();
+  const before = await drafts();
+  await typeTitle('Changed by hand');
+  await another();
+  check('a title changed by hand after that makes a copy again', (await drafts()) === before + 1, `drafts ${before} then ${await drafts()}`);
+}
+
 {
   // The hook itself, with a `set` that lets a photo placed by hand land just before the press's own change, as an edit not yet redrawn does.
   await home(page);
