@@ -344,7 +344,7 @@ const en = {
     noOtherDesign: 'No other design fits',
     asNewDraft: (name: string) => `${name}, as a new draft. Your first one is saved.`,
     checkAgain: 'Check again',
-    photosCount: (used: number, unused: number) => `${used} in, ${unused} not used`,
+    photosCount: (used: number, unused: number) => `${used} in, ${unused} spare`,
     unreadable: 'These photos could not be opened. Try others.',
     pick: 'Pick',
     pickMore: 'Pick 2 or more photos.',
@@ -364,7 +364,7 @@ const en = {
       8: (n) => (n === 1 ? '1 photo moved to keep similar photos apart.' : `${n} photos moved to keep similar photos apart.`),
       9: (n) => (n === 1 ? '1 photo moved for a better fit. The rest are in your order.' : `${n} photos moved for a better fit. The rest are in your order.`),
       /** `late`: faces not checked as well, so the line says both. Hindi has the row 10 sentence alone. */
-      10: (n, late) => (late ? `${n === 1 ? '1 photo' : `${n} photos`} did not fit, ${late} not checked for faces.` : n === 1 ? '1 photo did not fit. It is under Photos.' : `${n} photos did not fit. They are under Photos.`),
+      10: (n, late) => (late ? `${n} did not fit, ${late} not checked for faces.` : n === 1 ? '1 photo did not fit. It is under Photos.' : `${n} photos did not fit. They are under Photos.`),
       11: (n) => (n === 1 ? '1 photo is used more than once.' : `${n} photos are used more than once.`),
       12: () => 'Your photos are in the order you picked.',
     } as Record<LineRow, (n: number, late?: number) => string>,

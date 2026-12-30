@@ -117,7 +117,7 @@ const parts = {
     let s = await p.state();
     await p.page.waitForFunction(() => !document.querySelector('.a-title.status'), null, { timeout: 12000 });
     const head = await p.page.locator('.a-title').innerText();
-    check('b: the header counts', head.includes(`${new Set(s.raw).size} in, ${s.spare.length} not used`), head.replace('\n', ' · '));
+    check('b: the header counts', head.includes(`${new Set(s.raw).size} in, ${s.spare.length} spare`), head.replace('\n', ' · '));
     const y = await p.page.evaluate(() => [document.querySelector('.h-panel.hz .pstrip').getBoundingClientRect().bottom, document.querySelector('.h-panel.hz .swp-two').getBoundingClientRect()].map((x) => x.bottom ?? x).concat(document.querySelector('.v2-bar').getBoundingClientRect().top, document.querySelector('.h-panel.hz .swp-two').getBoundingClientRect().top));
     check('b: half sheet: buttons under the photos and above the bar', y[3] >= y[0] && y[1] <= y[2] + 1, y.map(Math.round).join());
     await p.page.locator('.h-panel.hz .h-thumb.spare').first().evaluate((x) => x.click());

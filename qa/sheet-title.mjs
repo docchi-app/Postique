@@ -61,7 +61,7 @@ for (const w of process.env.ONLY === 'start' ? [] : [320, 360, 390])
       check(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
       await close();
     }
-// "Start with your photos", more photos than the post holds: the title has a small line under it ("5 in, 11 not used")
+// "Start with your photos", more photos than the post holds: the title has a small line under it ("5 in, 11 spare")
 for (const lang of ['en', 'hi']) {
   const { page, errors, close } = await launch({ w: 320, h: 640, lang, dpr: process.env.OUT ? 2 : 1 });
   await page.goto(URL_);

@@ -90,7 +90,7 @@ Choosing Top, Centre or Bottom for its photo holds the slot too (their own crop:
 6. Undo and Redo in the same draft bring back template, slides, photos, crops, spares, holds, line and k together.
 
 ## 5. The line on the finished post
-One line under the strip. `moved` and the rest come from `Choice` (section 7, M3). The **first true row** is shown, never two, in this order: **1, 2, 3, 10, 4 to 9, 11, 12**. Row 10 comes before the moves: a move ranked above it hid that photos were left out ("1 photo moved" while 8 were not in the post). The row numbers are names; they do not give the order.
+One line under the strip. `moved` and the rest come from `Choice` (section 7, M3). The **first true row** is shown, never two, in this order: **1, 2, 3, 10, 4 to 9, 11, 12**. Row 10 comes before the moves: a move ranked above it hid that photos were left out ("1 photo moved" while 8 were not in the post). The row numbers are names; they do not give the order. Rows 3 and 10 both true: one line says both, "N did not fit, M not checked for faces." + **Check again** (Hindi: row 10's sentence + **फिर देखें**).
 
 `moved` = photos used whose first view place differs from that in the start order. `gone` = kinds in `was` and not in `left`, by family: face (cut, hid), join, word, poor (cover, large), same (twice, blur, next), alike (twins).
 | # | True when (value in the code) | English (1 / more) | Hindi (as the app: Devanagari) |
@@ -112,7 +112,7 @@ One line under the strip. `moved` and the rest come from `Choice` (section 7, M3
 - **"No face is cut" is never said.** The finder misses faces: in the group test set it sees 0 cut faces after arranging, by eye there are 51 (all 14 designs added up). Rows 4 to 6 say what the move was for, not that all is well.
 - **Two reasons at once are common** (2 to 7 of 10 draws from 5 photos on). Then row 9, because "4 moved for faces" would be untrue for some of them.
 - "Used more than once", not "twice": just-one-photo can show one three times.
-- After "Arrange again": rows 1 to 3 stay if still true, then 10 and 11; rows 4 to 9 and 12 never, as the order is no longer the person's. If none is true: no line. The toast says what happened. "Back to the first" shows that arrangement's own line again, row 12 included: it is true again (lead, 24 Dec).
+- After "Arrange again": rows 1 and 2 stay, the unchecked count stays (row 3, or the joint line with the new left-out count), then 10 and 11; rows 4 to 9 and 12 never, as the order is no longer the person's. If none is true: no line. The toast says what happened. "Back to the first" shows that arrangement's own line again, row 12 included: it is true again (lead, 24 Dec).
 - After "Another design": worked out afresh for that design.
 - "You placed them all" is the text on the grey button, never this line.
 - **It goes away** when a photo is dragged, zoomed, swapped, added, removed or replaced, when a slide is added or removed, or on leaving the editor. It has no timer and is not saved. Typing words or changing the look leaves it. Undo brings back the line that belonged to that step.

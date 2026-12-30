@@ -78,8 +78,8 @@ test('photos left out and faces not checked: one line says both', () => {
   is({ lost: [3], took: { late: 6 }, unused: [4] }, 1, 1);
   is({ over: 2, took: { late: 6 }, unused: [4] }, 2, 2);
   const { en, hi } = STRINGS;
-  assert.equal(en.swp.line[10](1, 6), '1 photo did not fit, 6 not checked for faces.');
-  assert.equal(en.swp.line[10](2, 1), '2 photos did not fit, 1 not checked for faces.');
+  assert.equal(en.swp.line[10](1, 6), '1 did not fit, 6 not checked for faces.');
+  assert.equal(en.swp.line[10](2, 1), '2 did not fit, 1 not checked for faces.');
   assert.equal(en.swp.line[10](1), '1 photo did not fit. It is under Photos.');
   assert.equal(en.swp.line[10](2), '2 photos did not fit. They are under Photos.');
   // No new Hindi writing: the joint line is the row 10 sentence.
