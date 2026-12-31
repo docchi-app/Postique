@@ -118,6 +118,15 @@ export function nameFor(f: File, draftId: string) {
   const id = ids.get(f);
   if (!id || (!id.startsWith(draftId + '.') && readFor.get(f) !== draftId)) ids.set(f, draftId + '.' + Math.random().toString(36).slice(2, 8));
 }
+/** For a File the app made as a copy of another, the picked one it goes back to. Two picks are never taken for each other. */
+const copyOf = new WeakMap<File, File>();
+export const originOf = (f: File) => copyOf.get(f) ?? f;
+/** A new File of the same photo, for a second draft: no two drafts share a File. */
+export function copyFile(f: File) {
+  const c = new File([f], f.name, { type: f.type, lastModified: f.lastModified });
+  copyOf.set(c, originOf(f));
+  return c;
+}
 /** Stored photos of a draft that could not be decoded when it was opened: they stay in the database, so a later open can try again. */
 const kept = new Map<string, Set<string>>();
 export const keptPhotoIds = (draftId: string) => [...(kept.get(draftId) ?? [])];

@@ -15,7 +15,7 @@ import { OFFERED } from '../templates/designs';
 import * as db from '../drafts/db';
 import { newId } from '../drafts/store';
 import { saver } from '../drafts/queue';
-import { filesOf, photoIdOf, photoIdsIn } from '../drafts/codec';
+import { copyFile, filesOf, photoIdOf, photoIdsIn } from '../drafts/codec';
 import { draftsChanged } from '../drafts/bus';
 import type { Draft } from './Editor';
 import { sameEdits, samePlaces } from './draftEdits';
@@ -137,7 +137,7 @@ async function keepCopy(d: Draft, off: () => boolean, onUndo: (undo: () => Promi
   // As in App: "Saved" drafts give way by themselves (the save queue sees to it), unfinished ones never do. The open one stays, whatever it is.
   if (db.isFull(db.usageOf(recs.filter((r) => r.status !== 'saved' || r === open)), open?.bytes)) return 'full';
   const own = new Map<File, File>();
-  const file = (f: File) => own.get(f) ?? (own.set(f, new File([f], f.name, { type: f.type, lastModified: f.lastModified })), own.get(f)!);
+  const file = (f: File) => own.get(f) ?? (own.set(f, copyFile(f)), own.get(f)!);
   const img = (im: Img): Img => (im.src ? { ...im, src: file(im.src) } : im);
   const copy: Draft = { ...d, raw: d.raw.map((im) => im && img(im)), spare: d.spare?.map((x) => ({ ...x, img: img(x.img) })), pick: d.pick?.map(file) };
   const id = newId();

@@ -2,7 +2,7 @@ import type { Draft } from '../ui/Editor';
 import { visibleSlots } from '../ui/Editor';
 import { countedSpots } from '../ui/seqEdit';
 import * as db from './db';
-import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, dropStored, photoIdOf, nameFor } from './codec';
+import { versionOf, encode, filesOf, keptPhotoIds, isStored, markStored, dropStored, photoIdOf, nameFor, originOf } from './codec';
 import { snapshot } from './snap';
 import { fontsPending } from '../engine/fonts';
 import { draftsChanged } from './bus';
@@ -81,8 +81,8 @@ class Saver {
   private copies = new WeakMap<File, Promise<void>>();
   /** Files that could not be read when last tried, with no copy in the database. */
   private unread = new WeakSet<File>();
-  /** Per picked file (`sameFile`), an id it was copied under. */
-  private copiedAs = new Map<string, string>();
+  /** Per picked file (`originOf`), an id it or a copy of it was stored under. */
+  private copiedAs = new WeakMap<File, string>();
   private told = new Set<string>();
   private queued = new WeakSet<File>();
   /** Per draft, the state its newest picture was begun from. */
@@ -278,7 +278,7 @@ class Saver {
       // A deleted file can also pass for an empty one, and the database would take that.
       p = (f.size ? db.putPhoto(rec) : Promise.reject(new db.DbError('unavailable'))).then(() => {
         this.unread.delete(f);
-        this.copiedAs.set(sameFile(f), rec.id);
+        this.copiedAs.set(originOf(f), rec.id);
         markStored(f);
       });
       this.copies.set(f, p);
@@ -321,7 +321,7 @@ class Saver {
     for (const f of files) {
       if (gone.has(f) || (await readable(f))) continue;
       const id = photoIdOf(f)!;
-      const [own, other] = await db.getPhotos([id, this.copiedAs.get(sameFile(f)) ?? id]);
+      const [own, other] = await db.getPhotos([id, this.copiedAs.get(originOf(f)) ?? id]);
       const twin = !own && other && (await readable(other.blob)) ? other : undefined;
       if (own || twin) {
         // The database has a copy: the record keeps the photo.
