@@ -3,7 +3,8 @@
  * A photo whose file cannot be read any more must not stop saving, and no two drafts share a photo (docs/team/features/photo-gone.md).
  *   URL=http://localhost:4173 node qa/photo-gone.mjs [parts…]     (default: all parts)
  * Every part has a kept profile: only there is a stored photo a copy of its own, not a pointer at the picked file.
- * The parts `queue`, `twin`, `refused` and `pairs` import the app's own modules, so they run on the dev server only (URL=http://localhost:5173).
+ * The parts `queue`, `twin`, `refused`, `pairs`, `waits`, `looks`, `empty` and `same` import the app's own modules, so they run on the dev server only
+ * (URL=http://localhost:5173).
  */
 import './shell-on.mjs';
 import fs from 'node:fs';
@@ -372,7 +373,8 @@ parts.twin = () =>
     // Borrowing the stored copy takes room too: with none, the reason given is that.
     const full = await p.evaluate(async () => {
       const f = window.__a.src;
-      const src = new File([f], f.name, { type: f.type, lastModified: f.lastModified });
+      // As the app copies a photo for a second post.
+      const src = window.__m.codec.copyFile?.(f) ?? new File([f], f.name, { type: f.type, lastModified: f.lastModified });
       window.__qa.only = src;
       const ok = await window.__m.put('two', { ...window.__a, src });
       window.__qa.only = null;
@@ -467,6 +469,279 @@ parts.pairs = () =>
     await p.evaluate(() => window.__m.db.deleteDrafts(['two']));
     d = (await stored(p)).drafts;
     check('deleting it leaves the first its photo', d.length === 1 && d[0].photos.length === 1 && !d[0].lost.length);
+  });
+
+// Told once for each pick: the same photo picked again, or in another post, is said again. The app's own retries are not.
+parts.newpick = () =>
+  withApp(async (p, files) => {
+    const bad = path.basename(files[1]);
+    const times = async () => (await said(p)).length;
+    await openCard(p, /^In the car$/);
+    await set(p, { flaky: bad });
+    await p.locator('input[type=file][multiple]').first().setInputFiles(files);
+    await words(p, 'Hello');
+    await settle(p, 6000);
+    check('told when it is first left out', (await times()) === 1, `${await times()}`);
+    await words(p, 'Hello again');
+    await settle(p, 6000);
+    check('later looks and saves do not repeat it', (await times()) === 1, `${await times()}`);
+    await tool(p, 'Photos');
+    await thumb(p, 1).click();
+    await p.locator('.chip.danger').click();
+    await settle(p);
+    await p.locator('input[type=file][multiple]').first().setInputFiles(files[1]);
+    await settle(p, 5000);
+    check('picked again, still unreadable: said again', (await times()) === 2, `${await times()}`);
+    await back(p);
+    await home(p);
+    await openCard(p, /^In the car$/);
+    await p.locator('input[type=file][multiple]').first().setInputFiles(files);
+    await words(p, 'Another post');
+    await settle(p, 6000);
+    check('in another post: said again', (await times()) === 3, `${await times()}`);
+    // Read and stored after all, then lost once more.
+    await set(p, { flaky: '' });
+    await words(p, 'It came');
+    await settle(p);
+    const last = (await stored(p)).drafts.at(-1);
+    check('readable: all 4 are stored', last.photos.length === 4 && !last.lost.length && last.text.includes('It came'), `${last.photos.length} listed, ${last.lost.length} without a file`);
+    await tool(p, 'Photos');
+    await thumb(p, 1).click();
+    await p.locator('.chip.danger').click();
+    await settle(p);
+    await set(p, { flaky: bad });
+    await undo(p);
+    await settle(p, 5000);
+    check('stored, then lost again: said again', (await times()) === 4, `${await times()}`);
+  });
+
+// Unreadable for a moment, and the person leaves in that moment: before the save without it, or just after.
+for (const [name, saved, when] of [['moment', false, 'left before the first save'], ['moment-saved', true, 'left just after saving without it']]) {
+  parts[name] = () =>
+    withApp(async (p, files) => {
+      await removedOne(p, files);
+      await set(p, { flaky: path.basename(files[1]) });
+      await undo(p);
+      await words(p, 'Leaving now');
+      if (saved) {
+        await settle(p);
+        await has(p, 'saved without it first', 3, 'Leaving now');
+      }
+      await p.evaluate(() => void setTimeout(() => (window.__qa.flaky = ''), 500));
+      await back(p);
+      await home(p);
+      await settle(p, 1500);
+      await has(p, `${when}: the photo is kept`, 4, 'Leaving now');
+    });
+}
+
+// Unreadable for a moment while the post stays open and nothing is changed.
+parts.later = () =>
+  withApp(async (p, files) => {
+    await removedOne(p, files);
+    await set(p, { flaky: path.basename(files[1]) });
+    await undo(p);
+    await words(p, 'Just looking');
+    await settle(p);
+    await has(p, 'saved without it', 3, 'Just looking');
+    await set(p, { flaky: '' });
+    await settle(p, 5000);
+    await has(p, 'with no edit, it is saved a little later', 4, 'Just looking');
+    const left = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('pq.last')));
+    check('nothing is left in localStorage', !left.length, String(left));
+    await p.reload();
+    await home(p);
+    await settle(p, 1000);
+    await has(p, 'and it is there after a reload', 4, 'Just looking');
+  });
+
+/** Counts the queue's own timers: `short` waits of a flush started, `later` looks still set. */
+const timers = (p) =>
+  p.evaluate(() => {
+    const t = (window.__t = { short: 0, later: new Set() });
+    const [st, ct] = [window.setTimeout, window.clearTimeout];
+    window.setTimeout = (fn, ms, ...a) => {
+      if (typeof fn !== 'function' || !new Error().stack.includes('/src/drafts/queue.ts')) return st(fn, ms, ...a);
+      if ([100, 200, 300, 400].includes(ms)) t.short++;
+      if (![2000, 5000, 15000, 30000].includes(ms)) return st(fn, ms, ...a);
+      const id = st(() => (t.later.delete(id), fn(...a)), ms);
+      t.later.add(id);
+      return id;
+    };
+    window.clearTimeout = (id) => (t.later.delete(id), ct(id));
+  });
+
+// The waits of a flush: once for a photo that is really gone, shared by two flushes, and never in the way of other writes.
+parts.waits = () =>
+  withApp(async (p, files) => {
+    if (!(await dev(p))) return;
+    await modules(p, files);
+    await timers(p);
+    await p.evaluate(async () => {
+      [window.__a, window.__b, window.__c] = [await window.__m.pick(0), await window.__m.pick(1), await window.__m.pick(2)];
+      const { newDraft } = await import('/src/ui/Editor.tsx');
+      window.__save = (id, img, text) => {
+        const d = newDraft(window.__m.tpl);
+        window.__m.saver.save(id, { ...d, raw: d.raw.map((_, i) => (i ? null : img)), text: { ...d.text, qa: text } }, undefined, 'draft');
+      };
+    });
+    fs.rmSync(files[0]);
+    const r = await p.evaluate(async () => {
+      const { saver, db } = window.__m;
+      const t0 = performance.now();
+      window.__save('gone', window.__a, 'one');
+      const first = saver.flush().then(() => performance.now() - t0);
+      await new Promise((r) => setTimeout(r, 100));
+      window.__save('other', window.__b, 'two');
+      void saver.flush();
+      while (!(await db.getDraft('other'))) await new Promise((r) => setTimeout(r, 20));
+      const other = performance.now() - t0;
+      const out = { first: await first, other, short: window.__t.short };
+      window.__save('gone', window.__a, 'three');
+      await saver.flush();
+      await saver.flush();
+      return { ...out, after: window.__t.short - out.short };
+    });
+    check('leaving waits about a second for it', r.first >= 900 && r.short === 4, `${Math.round(r.first)} ms, ${r.short} tries`);
+    check('another draft is written meanwhile', r.other < 900, `${Math.round(r.other)} ms`);
+    check('later saves and leaves do not wait for it again', r.after === 0, `${r.after} tries`);
+    await set(p, { flaky: path.basename(files[2]) });
+    const both = await p.evaluate(async () => {
+      const { saver, db } = window.__m;
+      const short = window.__t.short;
+      window.__save('soon', window.__c, 'x');
+      saver.flushSoon();
+      await new Promise((r) => setTimeout(r, 250));
+      const quick = window.__t.short - short;
+      const two = [saver.flush(), saver.flush()].map((f) => f.then(async () => (await db.getDraft('soon'))?.photoIds.length));
+      setTimeout(() => (window.__qa.flaky = ''), 350);
+      return { quick, two: await Promise.all(two) };
+    });
+    check('a page being hidden does not wait', both.quick === 0, `${both.quick} tries`);
+    check('two flushes at once both wait for the photo', String(both.two) === '1,1', String(both.two));
+  });
+
+// The later looks: a few, quiet, and none left for a job that is gone.
+parts.looks = () =>
+  withApp(async (p, files) => {
+    if (!(await dev(p))) return;
+    await modules(p, files);
+    await timers(p);
+    await p.evaluate(async () => (window.__a = await window.__m.pick(0)));
+    fs.rmSync(files[0]);
+    const r = await p.evaluate(async () => {
+      const { saver, put } = window.__m;
+      const f = window.__a.src;
+      const slice = f.slice.bind(f);
+      let reads = 0;
+      f.slice = (...a) => (reads++, slice(...a));
+      await put('a', window.__a);
+      const set = window.__t.later.size;
+      reads = 0;
+      const told = [];
+      const off = saver.subscribe((s) => told.push(s.status));
+      await new Promise((r) => setTimeout(r, 32500));
+      off();
+      return { set, reads, told, left: window.__t.later.size };
+    });
+    check('4 looks in half a minute, then no more', r.set === 4 && r.reads === 4 && r.left === 0, `${r.set} set, ${r.reads} reads, ${r.left} left`);
+    check('no "Saving" or "Saved" for them', !r.told.length, String(r.told));
+    const t = await p.evaluate(async () => {
+      const { saver, db, put } = window.__m;
+      await put('b', window.__a);
+      const b = window.__t.later.size;
+      saver.forget('b');
+      const forgot = window.__t.later.size;
+      await put('c', window.__a);
+      const c = window.__t.later.size;
+      await saver.refuse('c');
+      const refused = window.__t.later.size;
+      return { b, forgot, c, refused };
+    });
+    check('forget and refuse leave no timer', t.b === 4 && t.forgot === 0 && t.c === 4 && t.refused === 0, JSON.stringify(t));
+    // Deleted behind the job's back, then readable: it is not written again.
+    await p.evaluate(async () => (window.__b = await window.__m.pick(1)));
+    await set(p, { flaky: path.basename(files[1]) });
+    await p.evaluate(async () => {
+      await window.__m.put('d', window.__b);
+      await window.__m.db.deleteDrafts(['d']);
+      window.__qa.flaky = '';
+    });
+    await settle(p, 6000);
+    check('a deleted draft stays deleted', !(await p.evaluate(() => window.__m.db.getDraft('d'))));
+  });
+
+// A deleted file that passes for an empty one: saving to the phone takes the stored copy.
+parts.empty = () =>
+  withApp(async (p, files) => {
+    if (!(await dev(p))) return;
+    await modules(p, files);
+    await p.evaluate(async () => {
+      window.__a = await window.__m.pick(0);
+      await window.__m.put('one', window.__a);
+    });
+    fs.rmSync(files[0]);
+    const r = await p.evaluate(async () => {
+      const { original } = await import('/src/engine/photo.ts');
+      window.__a.src.slice = () => new Blob([]);
+      return original(window.__a.src).then((x) => `${x.w}×${x.h}`, (e) => e.message);
+    });
+    check('the stored copy is used', /^\d+×\d+$/.test(r), r.slice(0, 100));
+  });
+
+// Two different pictures with the same name, size, type and time: one is never taken for the other.
+parts.same = () =>
+  withApp(async (p, files) => {
+    if (!(await dev(p))) return;
+    await modules(p, files);
+    await p.evaluate(async () => {
+      const list = document.getElementById('qa-files').files;
+      const bytes = await Promise.all([0, 1].map(async (i) => new Uint8Array(await list[i].arrayBuffer())));
+      const size = Math.max(...bytes.map((b) => b.length));
+      const [a, b] = bytes.map((x) => {
+        const all = new Uint8Array(size);
+        all.set(x);
+        return new File([all], 'image.jpg', { type: 'image/jpeg', lastModified: 1000 });
+      });
+      const { loadFile } = await import('/src/engine/photo.ts');
+      window.__a = await loadFile(a);
+      window.__b = await loadFile(b);
+      await window.__m.put('one', window.__a);
+    });
+    // The second file cannot be read; the first one and its stored copy can.
+    await p.evaluate(async () => {
+      const b = window.__b.src;
+      b.slice = () => ({ arrayBuffer: () => Promise.reject(new DOMException('qa', 'NotReadableError')) });
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (v, ...a) {
+        if (v.blob === b) throw new DOMException('qa', 'DataError');
+        return put.call(this, v, ...a);
+      };
+      await window.__m.put('two', window.__b);
+    });
+    const d = (await stored(p)).drafts;
+    check('the second post does not get the first picture', d.length === 2 && d[1].photos.length === 0, d.map((x) => hashes(x).join(' ') || 'none').join(' | '));
+  });
+
+// Another design with the picked files deleted: the copy of the post has its own copy of every photo.
+parts.another = () =>
+  withApp(async (p, files, drop) => {
+    await p.locator('input[data-start-photos]').first().setInputFiles(files);
+    await p.waitForSelector('.editor.v2 .a-sheet');
+    await settle(p, 5000);
+    await words(p, 'My own words');
+    await settle(p);
+    const all = hashes((await stored(p)).drafts[0]);
+    check('the post is saved with 4 photos', all.length === 4 && all.every(Boolean), `${all.length}`);
+    drop();
+    // The button is on the Photos sheet.
+    await p.locator('.v2-bar .v2-tool').first().click();
+    await p.locator('.a-sheet .swp-b:visible').last().click();
+    await settle(p, 6000);
+    const d = (await stored(p)).drafts;
+    check('two posts, each with all 4 photos', d.length === 2 && d.every((x) => !x.lost.length && String(hashes(x)) === String(all)), d.map((x) => `${x.photos.length}/${x.lost.length}`).join(', '));
+    check('each has files of its own', apart(d));
+    check('nothing is said', !(await said(p)).length);
   });
 
 const want = process.argv.slice(2);
