@@ -234,6 +234,10 @@ button:disabled {
   height: 100%;
   display: block;
 }
+/* The canvas taking over from the picture (LiveCanvas `take`). */
+.live.taken canvas:not(.ghost) {
+  transition: opacity 0.2s linear;
+}
 /* The picture covers the shimmer: it need not run. */
 .live.pictured {
   animation: none;

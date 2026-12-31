@@ -971,7 +971,8 @@ export function LiveCanvas({
         return;
       }
       waits = false;
-      wrap.current?.classList.add('ready', 'instant');
+      // The canvas comes in over the picture, which stays opaque under it: a date or a sharper edge changes softly, nothing dims.
+      wrap.current?.classList.add('ready', reducedMotion() ? 'instant' : 'taken');
     };
     const offOffer: (() => void)[] = [];
     if (waits && img) {
