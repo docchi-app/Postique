@@ -21,13 +21,14 @@ const parts = {};
 
 /** Records every message that names a lost photo; `__qa.full` and `__qa.shut` stand in for a full disk and a refused database, `__qa.flaky` for one file that cannot be read just now. */
 const spy = () => {
-  const q = (window.__qa = { said: [], full: false, shut: false, flaky: '' });
+  const q = (window.__qa = { said: [], full: false, shut: false, flaky: '', only: null });
   new MutationObserver((list) => {
     for (const m of list) for (const n of m.addedNodes) if (n.textContent?.includes('can’t be read any more') && m.target.getAttribute?.('role') === 'status') q.said.push(n.textContent);
   }).observe(document, { childList: true, subtree: true });
   const put = IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put = function (v, ...a) {
-    if (q.full) throw new DOMException('qa', 'QuotaExceededError');
+    // `only`: the disk has room for no other file.
+    if (q.full || (q.only && v.blob && v.blob !== q.only)) throw new DOMException('qa', 'QuotaExceededError');
     if (q.flaky && v.name === q.flaky) throw new DOMException('qa', 'DataError');
     return put.call(this, v, ...a);
   };
@@ -368,10 +369,17 @@ parts.twin = () =>
       await window.__m.put('one', window.__a);
     });
     fs.rmSync(files[0]);
-    await p.evaluate(async () => {
+    // Borrowing the stored copy takes room too: with none, the reason given is that.
+    const full = await p.evaluate(async () => {
       const f = window.__a.src;
-      await window.__m.put('two', { ...window.__a, src: new File([f], f.name, { type: f.type, lastModified: f.lastModified }) });
+      const src = new File([f], f.name, { type: f.type, lastModified: f.lastModified });
+      window.__qa.only = src;
+      const ok = await window.__m.put('two', { ...window.__a, src });
+      window.__qa.only = null;
+      return ok ? 'saved' : window.__m.saver.state.error;
     });
+    check('no room for the copy: out of space, nothing left out', full === 'quota' && (await stored(p)).drafts.length === 1 && !(await said(p)).length, full);
+    await p.evaluate(() => window.__m.saver.flush());
     const d = (await stored(p)).drafts;
     check('the copy has its own file of the same photo', d.length === 2 && d[1].photos[0]?.hash === d[0].photos[0].hash && d[1].photos[0].id !== d[0].photos[0].id && d[1].photos[0].owner === 'two', JSON.stringify(d.map((x) => x.photos.map((y) => y.id))));
     check('nothing is said', !(await said(p)).length);
