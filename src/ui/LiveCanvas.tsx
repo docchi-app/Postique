@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from 'react';
 import { arriving } from '../brand/arrive';
 import { posterMoment } from './cardInput';
+import { sheetsBack, sheetsGone } from './sheetKeep';
 import { queueTakeover } from './takeover';
 import { facesPending } from '../engine/design/latin';
 import { cropLive } from '../engine/crop';
@@ -128,6 +129,8 @@ const QA_HOOKS = (() => {
 export const holdDraw = (ms: number) => void (holdUntil = performance.now() + ms);
 
 const PAN_EVERY = 2.4;
+/** Home's sheet cards share these: the frame in which a sheet was last painted ahead (one a frame), and when a card was last seen gliding. */
+const ahead = { frame: 0, glide: 0 };
 /** While Home scrolls, up to this many cards per screen frame catch up with a fresher picture (their own photos arrived since the last draw). A card that never drew is always drawn at once. */
 const CATCH_UP = 3;
 const catchUp = { frame: -1, n: 0 };
@@ -497,9 +500,54 @@ export function LiveCanvas({
     let calmAt = 0;
     let shownX = NaN;
     let sheets: HTMLCanvasElement[] = [];
+    const dropSheets = () => {
+      sheets.forEach((s) => (s.width = 0));
+      sheets = [];
+    };
+    /** How many glides this card has made: the slide it is on is this, round the slides. */
+    let panStep = 0;
+    /** The finished picture of slide `i`, painted now unless it is there. */
+    const sheet = (i: number, inp: RenderInput, t: number, now: number) => {
+      let s = sheets[i];
+      if (s) return s;
+      s = document.createElement('canvas');
+      s.width = c.width;
+      s.height = c.height;
+      cropLive.on = true;
+      cropLive.now = now;
+      try {
+        frameOf(s, inp, t, { x: i * SLIDE_W, w: SLIDE_W }, undefined, true);
+      } catch (e) {
+        // As below: one bad frame must not stop the loop.
+        drawFailed = true;
+        if (!failedOnce) console.error('[postique] preview frame failed', e);
+        failedOnce = true;
+      } finally {
+        cropLive.on = false;
+      }
+      return (sheets[i] = s);
+    };
+    /**
+     * True once every sheet the next glide passes over is there: the slide left and the next, or all of them for the way back to the first.
+     * A missing one is painted here, at most one a frame over all cards, and never while the page or a card is moving.
+     */
+    const sheetsFor = (inp: RenderInput, t: number, now: number) => {
+      const pages = inputPages(inp);
+      const from = panStep % pages;
+      const to = (panStep + 1) % pages;
+      for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+        if (sheets[i]) continue;
+        if (ahead.frame !== now && now - ahead.glide > 100 && !isScrolling()) {
+          ahead.frame = now;
+          sheet(i, inp, t, now);
+        }
+        return false;
+      }
+      return true;
+    };
     const calm = (inp: RenderInput, now: number) => {
       const key = [inp, stamp(), c.width, c.height];
-      if (key.some((k, i) => k !== calmKey[i])) (calmKey = key), (calmAt = now), (shownX = NaN), (sheets = []);
+      if (key.some((k, i) => k !== calmKey[i])) (calmKey = key), (calmAt = now), (shownX = NaN), dropSheets();
       return now - calmAt > CALM_MS;
     };
     const minGap = maxFps ? 1000 / maxFps - 5 : 0;
@@ -565,8 +613,9 @@ export function LiveCanvas({
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (!visible) sheets = [];
-      else if (pauseOnScroll && !waits) size();
+      if (!visible) sheetsGone(c, sheets.reduce((n, s) => n + s.width * s.height * 4, 0), dropSheets);
+      else sheetsBack(c);
+      if (visible && pauseOnScroll && !waits) size();
       if (waits) offer();
       if (visible && started && !raf) raf = requestAnimationFrame(loop);
     });
@@ -738,9 +787,22 @@ export function LiveCanvas({
         frame = frameInput;
       } else if (isCarousel(inp.template)) {
         const pages = inputPages(inp);
-        const target = (autoPan ? Math.floor(Math.max(0, secs - panFrom.current) / PAN_EVERY) % pages : Math.min(slideRef.current, pages - 1)) * SLIDE_W;
+        let slide = Math.min(slideRef.current, pages - 1);
+        if (autoPan) {
+          // One slide each PAN_EVERY. A card that was away goes on by one slide, not to wherever the clock has run to.
+          const n = Math.floor(Math.max(0, secs - panFrom.current) / PAN_EVERY);
+          if (n < panStep) panStep = n;
+          // A card that glides over sheets sets off only once they are there.
+          else if (n > panStep && (!inp.template.seq?.own || t < dur || (calm(inp, now) && sheetsFor(inp, t, now)))) {
+            panStep++;
+            panFrom.current = secs - panStep * PAN_EVERY;
+          }
+          slide = panStep % pages;
+        }
+        const target = slide * SLIDE_W;
         x += (target - x) * (1 - Math.exp(-dtReal * 8));
         if (Math.abs(target - x) < 0.05) x = target;
+        if (autoPan && x !== target) ahead.glide = now;
         view = { x, w: SLIDE_W };
       }
       if (!holding) last = now;
@@ -752,6 +814,8 @@ export function LiveCanvas({
         // Taking over from the picture, which is the slide at rest: paint it as a card at rest does, and count it as one.
         if (taking) (rest = true), (calmAt = -CALM_MS);
         if (rest && shownX === x) {
+          // At rest: what the next glide needs is painted ahead.
+          if (inp.template.seq?.own && x % SLIDE_W === 0) sheetsFor(inp, t, now);
           lastDraw = now;
           raf = requestAnimationFrame(loop);
           return;
@@ -764,25 +828,7 @@ export function LiveCanvas({
           g.setTransform(1, 0, 0, 1, 0, 0);
           g.clearRect(0, 0, w, c.height);
           for (let i = Math.floor(from / w); i * w < from + w; i++) {
-            let s = sheets[i];
-            if (!s) {
-              s = document.createElement('canvas');
-              s.width = w;
-              s.height = c.height;
-              cropLive.on = true;
-              cropLive.now = now;
-              try {
-                frameOf(s, inp, t, { x: i * SLIDE_W, w: SLIDE_W }, undefined, true);
-              } catch (e) {
-                // As below: one bad frame must not stop the loop.
-                drawFailed = true;
-                if (!failedOnce) console.error('[postique] preview frame failed', e);
-                failedOnce = true;
-              } finally {
-                cropLive.on = false;
-              }
-              sheets[i] = s;
-            }
+            const s = sheet(i, inp, t, now);
             g.drawImage(s, i * w - from, 0);
           }
           drawnStamp = stamp();
@@ -975,7 +1021,7 @@ export function LiveCanvas({
         // Not the whole picture: the ready-made one stays, and this is tried again when what was missing comes in.
         drawnStamp = -1;
         drawnSecs.current = null;
-        sheets = [];
+        dropSheets();
         calmKey = [];
         c.setAttribute('data-blank', '');
         leave();
@@ -1026,6 +1072,8 @@ export function LiveCanvas({
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      sheetsBack(c);
+      dropSheets();
       offScroll?.();
       offSamples?.();
       offPaper?.();
