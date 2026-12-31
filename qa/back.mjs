@@ -440,7 +440,7 @@ await tabTap(0);
 await tabTap(0);
 check('10c tapping the active Templates tab pushes nothing', (await pg.evaluate(() => history.length)) === lenC2);
 
-// (d) An editor opened from Music (Music > gear > Settings > Drafts > open) returns to Music.
+// (d) An editor opened from Music (Music > gear > Settings > Drafts > open) returns to the list, and from there, level by level, to Music.
 await freshM();
 await seed(pg, [{ tplId: 'w0-dump', have: 4, total: 8, updatedAgo: 5 }]);
 await pg.reload();
@@ -460,9 +460,14 @@ const openFromMusic = async () => {
 };
 await openFromMusic();
 check('10d the editor opened from Music (no tab bar in the editor)', !(await barUp()));
+const listUpM = () => pg.locator('.settings .dm').isVisible();
+/** From the Drafts list back to Music: Settings main, then Music. */
+const offList = async () => (await nativeBackM(), await nativeBackM());
 await pg.locator('.v2-top .v2-back').click();
 await pause2(1500);
-check('10d leaving the editor (arrow) returns to Music, bar back', (await musicUp()) && (await barUp()) && !(await pg.locator('.settings').isVisible()));
+check('10d leaving the editor (arrow) returns to the Drafts list', (await listUpM()) && !(await pg.locator('.editor.v2').count()));
+await offList();
+check('10d ...and two backs from there are Music, bar back', (await musicUp()) && (await barUp()) && !(await pg.locator('.settings').isVisible()));
 check('10d ...on the Music entry', (await pg.evaluate(() => history.state?.tab)) === 'music' && !(await pg.evaluate(() => history.state?.settings)) && !(await pg.evaluate(() => history.state?.editor)));
 m0 = await minimized();
 await nativeBackM();
@@ -476,7 +481,9 @@ await nativeBackM();
 check('10d [native] back closes the tool sheet first', !(await pg.locator('.editor.v2 .a-sheet').count()) && (await pg.locator('.editor.v2').count()) === 1);
 await nativeBackM();
 await pause2(900);
-check('10d [native] the next back leaves the editor for Music', (await musicUp()) && (await barUp()) && !(await pg.locator('.editor.v2').count()));
+check('10d [native] the next back leaves the editor for the Drafts list', (await listUpM()) && !(await pg.locator('.editor.v2').count()));
+await offList();
+check('10d [native] ...then Settings, then Music', (await musicUp()) && (await barUp()) && !(await pg.locator('.settings').isVisible()));
 await webBackM();
 check('10d [web] back from there is Templates', (await templatesUp()) && !(await musicUp()));
 
