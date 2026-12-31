@@ -1,7 +1,8 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-30 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Everything older: archive/now-2026-12-30.md (full copy of this file before the trim).
+Updated 2026-12-31 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Everything older: archive/now-2026-12-30.md (full copy of this file before the trim).
 
 ## Live on main
+A photo that can't be read any more no longer stops saving, is named, and is tried again; drafts made by the app no longer share a photo (31 Dec). features/photo-gone.md. Not tried on a real phone.
 A photo brought back with Undo or Redo is kept on the device (30 Dec, older fault). features/photo-undo.md.
 Second first-time check (30 Dec): two testers, their faults fixed. Photos: a dark photo is not put first, Another design keeps the typed words and never loses a restyled post, Arrange again always answers. Screens: the Save sheet shows the whole picture, the words' box is in sight after a tap, Swap takes an empty spot, Back leaves Select first, an old picture on Home is made anew. features/first-time-2-ui.md, first-time-2-photos.md; left for later: features/open-list.md. Not tried on a real phone.
 Before it (30 Dec): small faults rounds 3 and 4 and the Save sheet's small fixes (features/open-list.md, sheet-small-handoff.md).
@@ -13,7 +14,6 @@ Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small e
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now
-- Follow-up to the photo fix: an unreadable photo must not stop saving, two drafts must not share a photo id (features/open-list.md, top "NEXT").
 - Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
 - Two carousels for 18 to 20 photos ("the good days"/One then many, "all of it"): repaired, joined and measured on feat/big-sets-round7 d68d969 (`from: 18`; 18 photos: none left out). New pictures sent 30 Dec, WAIT for the owner's yes. Then the switch-on list (big-sets-review.md, photo-singles-handoff.md; the comment in designs/index.ts says 17). Both stay in `WAITING`. Older big-sets branches: do not merge.
 

@@ -78,11 +78,12 @@ Same on main before the fixes unless it says otherwise. "Read" = seen in the cod
 - `qa/drafts-back.mjs` "add + remove a slide, Back: Home, no dialog" fails, same on main before this.
 - Tips with its portrait filled and a spare tapped: could not be made to add an empty slide; `seqEdit.ts` already guards it.
 
-## From the photo lost after Undo (30 Dec), NEXT, own fix
-The fault itself is fixed: photo-undo.md. Two older ones the review found near it:
-- One photo that can't be read any more (removed, deleted from the gallery, then Undo) stops every later save of the post: "Not saved", and leaving says the browser does not allow drafts, which is not the reason. Wanted: save the words and the photos that can be read, and name the one that is gone (`write()` in src/drafts/queue.ts; `photoGone` in src/i18n.ts).
-- Two drafts can share one photo id: `createPersonalDraft` (src/creator/share/intake.ts) and `createCreatorDraft` (src/creator/draft.ts) throw when there is no room without `saver.forget(id)`; a second tap queues a second draft with the same file, and deleting one later takes the other's photo.
-- `qa/photo-undo.mjs` runs in a private window, where stored copies still point at the picked file; a part with a kept profile would cover deleted gallery files.
+## From the two photo fixes (30 and 31 Dec), can wait
+Fixed: photo-undo.md, photo-gone.md. Left, all rare:
+- One picked File in drafts A and B, B deleted, the file gone from the gallery, A saved again: A's own stored photo is dropped (`nameFor` in src/drafts/codec.ts gives the File a new id). Not reached through the screens. Also: B saved again while A is still copying (A's record can name B's ids).
+- Replacing a stored photo with one that can't be read removes the old one (the person is told).
+- `createPersonalDraft` (src/creator/share/intake.ts) reports success when a photo could not be stored, and refuses a new draft when ANOTHER draft fails first. The shared photo is in memory by then, so not seen in real use.
+- A "can't be read" message that is no longer needed still takes its 4.2 s turn (src/App.tsx, `onGone`); it also polls every 300 ms while the page is hidden.
 
 ## From the second first-time check (30 Dec), can wait
 Two testers used the live app as new people. What was fixed: first-time-2-ui.md and first-time-2-photos.md.
