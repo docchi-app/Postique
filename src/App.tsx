@@ -176,12 +176,17 @@ export function App() {
 
   // Coming back to Home (or to a tab) lands where you left it.
   const appeared = useRef(-1e9);
+  /** The post on screen was opened from this Settings page (the Drafts list): it shows again when the post is left. */
+  const fromList = useRef<SettingsView | null>(null);
   useLayoutEffect(() => {
     // The card's copy is for the page's first appearance only, not for coming back from the editor.
     if (draft) return setTop((t) => (t.from ? { ids: t.ids, from: null } : t));
     const n = pages.length;
     if (n) appeared.current = performance.now();
     window.scrollTo(0, n ? (pageScroll.current[n - 1] ?? 0) : songRoute ? 0 : scrolls.current[tab]);
+    // Only now: Settings holds the page still where it is when it opens.
+    if (fromList.current) setSview(fromList.current);
+    fromList.current = null;
   }, [draft, tab, songRoute, pages]);
   /** Shows a tab, remembering where the one it leaves was scrolled to. */
   const showTab = (next: Tab) => {
@@ -651,6 +656,8 @@ export function App() {
         return;
       }
       if (!d) {
+        // Back from a post that was opened from the Drafts list: stay on the list's entry, it shows again with Home (above).
+        if (fromList.current && e.state?.settings) return;
         // Forward onto an editor or Settings entry from earlier: step off it again.
         // An overlay's entry left underneath something that has since closed goes the same way.
         if (e.state?.editor || e.state?.settings || e.state?.guard) return history.back();
@@ -744,6 +751,7 @@ export function App() {
     noSave.current = false;
     setNoSaveState(false);
     saver.clearState();
+    fromList.current = sviewRef.current;
     setSview(null);
     setDraft(d);
     setShown((n) => n + 1);
@@ -1050,6 +1058,8 @@ export function App() {
   const onTap = async (r: TapRoute) => {
     skipOpening();
     if (r.kind === 'draft' && draftRef.current && idRef.current === r.draftId) return;
+    // A tapped notification leads on from Home, wherever the post on screen was opened from.
+    fromList.current = null;
     if (r.kind === 'draft' && (await swapDraft(r.draftId))) return;
     if (!(await leaveForTap())) return;
     if (r.kind === 'new') {
