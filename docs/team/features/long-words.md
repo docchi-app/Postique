@@ -57,3 +57,21 @@ AC risks to check: `pull.ts` `roomOf` (used to keep neighbour prints off words, 
 - The dry run must still log the words (use `paintText`/`fillText` as now) or the hint and touch box break.
 
 **QA notes:** hashes: copy the pattern of `qa/design-engine/old.ts`+`old.mjs` (vite server per root, `renderFrame` at t=9, `samplesOf`/`seqText`, `loadSample`); ticket is a plain template (`photos` from `t.samples`, 360×640). Long example: "Goa trip with the whole gang and more". Field limit 40 (90 if `multiline`). `drafts-lib.mjs` / `qa/design-engine/show.ts` are further starting points.
+
+## Trip ticket handoff 2 (branch `fix/long-words-ticket`, builder stopped at 180K)
+
+**Done:** `ticket.ts` has a new path (`longLines`) used only when words are wider than their place at today's smallest size; `draw.ts` untouched.
+`dest`: smaller, or two lines ending at baseline 318. `from`/`to`: two lines upward, flight path only between the names. `name`/`date`/`seat`: two lines at cy+17.
+Sizes never under 26 px, "…" only there; the editor gets "smaller" through `fitRuns`/`shrinkLog`. `tsc` clean.
+**Check:** `node qa/long-words-ticket.mjs <main worktree> [--v] [--shots dir]`; `ONLY='original d'` runs some styles/fields and skips typing.
+Only run since the script's last fixes: `ONLY='original d'` = 14 frames as before, 18 long, 0 failures. **No full run since**, so AC1/AC2 are open for the other fields and styles.
+
+**Left, in order**
+1. Full run. The last one (before the script fixes) had 52 "pixels changed" (not reproduced alone: taken to be Chromium's letter cache, now rechecked in fresh pages, unproven)
+   and from/to "outside" (the ink diff caught the moved flight path; now measured from text boxes). It took 195 s: bring it near a minute.
+2. Typing failures: "2 steps to more lines" on from/to is probably the script counting the other end's word as a row when it moves (`lines()` in the .ts): check.
+   "much smaller" under handwritten/poster is probably today's `fitFont` 2-point steps near 8 to 6 on words that fit: confirm on main (point the first root at it), do not assume.
+3. Known corner, by reasoning, not seen: in a type style, today's floor (6) is under 26 px, so a long word with no space may get **larger** at the letter where the new path starts (AC4 against AC2). Lead's call.
+4. Nothing has been looked at: AC3 hint, AC4 in the editor, AC5 touch box and ring on two lines, move/turn words with two lines, first second of the film, label effect.
+5. Pictures on `design/long-words-ticket-shots` (folder `designs/`): not made. `--shots` writes before/after PNGs for the long cases.
+6. Not run: `npm run build`, `test:trending`, `node --test qa/design-engine/*.test.mjs`, `qa/posters.mjs`.
