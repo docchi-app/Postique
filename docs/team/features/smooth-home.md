@@ -81,3 +81,7 @@ State: `npm ci` done, branch and main (7fe126e1) both build. Next: job 1.
 - Review's "2 of 8 hidden": `states.mjs` still FAILs that case; in the run inspected, both cards' pictures were off screen (caption only). Script unchanged.
 - Open: jobs 5 (opening-start) and 6 (rest.mjs, incl. the seven at 360x800).
 - NOT run on the new code: lag.mjs speed, test:trending, design-engine, posters, the rest of smooth-review, other opening checks, template-page, template-back, feed-rest.
+
+## Stalled cards after Back (fixed, 31 Dec)
+- Cause: hidden Home resizes its canvases, which drops their sheets; one was then painted only after 100 ms with no card gliding, which spread-out glides rarely leave.
+- Fix (`LiveCanvas.tsx`, `ahead.want`): while a card whose turn has come is short of a sheet, no card sets off. No extra memory.
