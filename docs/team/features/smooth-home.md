@@ -68,3 +68,9 @@ State: `npm ci` done, branch and main (7fe126e1) both build. Next: job 1.
 - Part 3: a sheet card paints only sheet 0 at takeover; the others are still painted inside the first glide (`panFrom` is the glide clock's start).
 - Known: dated cards' pictures show the day they were made (date changes at takeover); picture is 368 px under a canvas up to 546 px.
 - Not done: the at-rest pixel comparison of branch against main (job 5, second half).
+
+## Builder 3: parts 2 and 3 built (numbers in the report to the lead)
+- Takeover fades the canvas in over its picture (0.2 s, none with reduced motion). All waiting cards are painted hidden first, then shown.
+- Opening: first-screen canvases are painted under the splash (`unseenFor`, brand/opening.ts). Warm start: all of them. Cold start with slow fonts: few or none.
+- Glides: sheets painted ahead at rest, one a frame; a card that was away goes on by one slide. Off-screen cap 16 MB (`ui/sheetKeep.ts`, cards 368x460 = 0.7 MB a sheet).
+- Not done: at-rest pixel comparison of branch against main; no scripted test of the glide wait or the eviction.
