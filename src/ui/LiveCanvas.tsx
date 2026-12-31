@@ -23,7 +23,7 @@ import { flags } from '../platform/flags';
 import { noteRender } from '../platform/measure';
 import { reducedMotion, settled } from './motion';
 import { isScrolling, onScrollEnd } from './scrolling';
-import { onSamples, samplesLoaded } from '../engine/samples';
+import { loadSamples, onSamples, samplesLoaded } from '../engine/samples';
 import { onPaper, paperLater, papersIn } from '../templates/wave5/strip-b';
 import { capture, useAbandon } from './WordBox';
 import type { HandFingers, LiveWords, WordDrag, WordPinch } from './WordBox';
@@ -181,6 +181,10 @@ function sizeLater(f: () => void) {
 const CALM_MS = 700;
 /** A card on a still screen waits this long for its ready-made picture, then paints without it. */
 const POSTER_WAIT = 2500;
+/** A card on screen that still shows its picture looks this often (ms) whether it can take over now, and asks again for a photo it lacks. */
+const LOOK_MS = 1000;
+/** Its first frame threw: the next try waits this long (ms) for each time it has. */
+const BROKEN_MS = 10_000;
 
 /** The spring behind every camera move (mode switch and snapping): about half a second to settle. */
 /** The spring that moves the camera between one slide and the whole strip settles in about this long. */
@@ -955,9 +959,24 @@ export function LiveCanvas({
     let fontsAsked = false;
     const leave = () => (unqueue?.(), (unqueue = undefined));
     const picIn = () => !!img && img.complete && img.naturalWidth > 0;
+    /*
+     * Not every change is announced, and a notice can come a moment before what it announces is done. So a card that waits on screen also
+     * looks by itself until it has taken over. Its photos are asked for again then too (engine/samples.ts fetches a failed one at most every
+     * 20 s): that covers coming into view, the app coming back and the network returning.
+     */
+    let again = 0;
+    let broken = 0;
+    let notBefore = 0;
+    const look = () => {
+      again = 0;
+      const ids = inputRef.current.template.samples;
+      if (waits && alive && visible && !document.hidden && samplesLoaded(ids, 'thumb') < ids.length) void loadSamples(ids, 'thumb', true);
+      offer();
+    };
     /** In line when everything the first frame needs is in; out of line when off screen. Called whenever one of them may have changed. */
     const offer = () => {
       if (!waits || !alive || !visible) return leave();
+      again ||= window.setTimeout(look, LOOK_MS);
       if (!picIn()) {
         giveUp ||= window.setTimeout(function late() {
           if (!alive || picIn()) return;
@@ -980,6 +999,8 @@ export function LiveCanvas({
       const ids = inputRef.current.template.samples;
       if (samplesLoaded(ids, 'thumb') < ids.length || facesPending()) return;
       if (missed.size && !papersIn(missed)) return;
+      // Touching the edge of the screen is not on it (the observer above says it is): looked at again later.
+      if (performance.now() < notBefore || !inView()) return leave();
       unqueue ??= queueTakeover(c, paint, take);
     };
     /** The first frame is on the canvas, not yet shown. */
@@ -1019,6 +1040,7 @@ export function LiveCanvas({
       started = false;
       if (drawFailed || missed.size || facesPending()) {
         // Not the whole picture: the ready-made one stays, and this is tried again when what was missing comes in.
+        if (drawFailed) notBefore = performance.now() + BROKEN_MS * ++broken;
         drawnStamp = -1;
         drawnSecs.current = null;
         dropSheets();
@@ -1038,7 +1060,9 @@ export function LiveCanvas({
       playFrom(takeAt());
       // The canvas comes in over the picture, which stays opaque under it: a date or a sharper edge changes softly, nothing dims.
       wrap.current?.classList.add('ready', reducedMotion() ? 'instant' : 'taken');
-      raf = requestAnimationFrame(loop);
+      // The screen may have been turned or resized since the hidden paint: sizes are not followed while a card waits.
+      size();
+      if (!raf) raf = requestAnimationFrame(loop);
     };
     const offOffer: (() => void)[] = [];
     if (waits && img) {
@@ -1079,6 +1103,7 @@ export function LiveCanvas({
       offPaper?.();
       offWait?.();
       leave();
+      clearTimeout(again);
       clearTimeout(giveUp);
       offOffer.forEach((off) => off());
       unsized.delete(size);
