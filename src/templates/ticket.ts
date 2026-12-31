@@ -18,13 +18,15 @@ const fields = byDate((c) => [
 
 /*
  * Words too long for their place even at the smallest size `fitFont` goes to. Everything that fits never comes here.
+ * "Fits" means the free room round the words (to the ticket's edge or the next column), a little more than the margin width
+ * they were sized for: words that were whole there stay as they were. What does come here is laid within the margin width.
  */
 
 /** 26 px in the saved file (1080 wide). */
 const MIN = 26 / 3;
 
 /** Do the words, in the font now set, run past `maxW`? Words the person wrapped themselves are left as they are. */
-const runsOver = (ctx: CanvasRenderingContext2D, v: string, maxW: number) => !isWrapped(v) && v.split('\n').some((l) => ctx.measureText(l).width > maxW);
+const runsOver = (ctx: CanvasRenderingContext2D, v: string, maxW: number) => !isWrapped(v) && v.split('\n').some((l) => ctx.measureText(l.trimEnd()).width > maxW);
 
 /** The leads between `lines` in the font now set, and what the whole block takes above its last baseline and below it. */
 function measured(ctx: CanvasRenderingContext2D, lines: string[]) {
@@ -41,6 +43,8 @@ function measured(ctx: CanvasRenderingContext2D, lines: string[]) {
  * One smaller line, or two where the words have a space (the second line is what lets them stay large: up to `cap`).
  * Typed lines stay as typed. Never under `MIN`; there, and only there, "…". Sizes are the letters' own, whatever the type style's scale.
  * The wider of the two best lines only grows as letters are added, so the size never jumps up while typing.
+ * The height that says whether two lines win is that of plain letters of the script, not of the letters typed: a Hindi
+ * sign above or below would otherwise move the words between one line and two as it is typed.
  */
 function longLines(ctx: CanvasRenderingContext2D, make: (size: number) => string, v: string, maxW: number, cap: number, room: number) {
   const today = fontPx(ctx.font);
@@ -48,10 +52,11 @@ function longLines(ctx: CanvasRenderingContext2D, make: (size: number) => string
   const scale = fontPx(ctx.font) / 100;
   const set = (px: number) => void (ctx.font = make(px / scale));
   const widest = (lines: string[]) => Math.max(...lines.map((l) => ctx.measureText(l).width));
-  const largest = (lines: string[], from: number) => {
+  /** The largest size at which `lines` are no wider than `maxW` and letters like `tall` no higher than `room`. */
+  const largest = (lines: string[], from: number, tall = lines) => {
     for (let s = from; s > MIN; s -= 0.25) {
       set(s);
-      if (widest(lines) <= maxW && measured(ctx, lines).height <= room) return s;
+      if (widest(lines) <= maxW && measured(ctx, tall).height <= room) return s;
     }
     return MIN;
   };
@@ -64,9 +69,11 @@ function longLines(ctx: CanvasRenderingContext2D, make: (size: number) => string
     let two = splits.reduce((a, b) => (widest(b) < widest(a) ? b : a));
     // not even the best two hold at the smallest size: fill the first line, and the second is cut
     if (widest(two) > maxW) two = splits.filter(([a]) => ctx.measureText(a).width <= maxW).pop() ?? splits[0];
-    const s2 = largest(two, cap);
+    const plain = isDevanagari(v) ? 'कौंकू' : 'H';
+    const s2 = largest(two, cap, two.map(() => plain));
     set(MIN);
-    if (s2 >= size || widest(lines) > maxW) [lines, size] = [two, s2];
+    // the letters typed can still only make the two lines smaller: whatever they are, they stay in the room
+    if (s2 >= size || widest(lines) > maxW) [lines, size] = [two, largest(two, s2)];
   }
   set(size);
   return { lines: lines.map((l) => ellipsize(ctx, l, maxW)), size };
@@ -209,7 +216,8 @@ export const ticketTpl: Template = {
     const dest = (text.dest || '').toUpperCase();
     const big = (s: number) => f(400, s, ANTON);
     fitFont(ctx, big, dest, w - 36, isDevanagari(dest) ? 58 : 72, 30);
-    if (runsOver(ctx, dest, w - 36)) {
+    // free up to the ticket's edge: the words start 16 in
+    if (runsOver(ctx, dest, w - 16)) {
       const fit = longLines(ctx, big, dest, w - 36, 34, 68);
       const { leads, below } = measured(ctx, fit.lines);
       let y = Math.min(318, 327 - below) - leads.reduce((a, b) => a + b, 0);
@@ -244,7 +252,8 @@ export const ticketTpl: Template = {
       ctx.fillStyle = '#0B0B0C';
       const small = (s: number) => f(700, s, SANS);
       fitFont(ctx, small, v, 130, 18, 10);
-      if (runsOver(ctx, v, 130)) {
+      // free up to the ticket's edge, or in the left column up to 6 short of the next one, 150 further on
+      if (runsOver(ctx, v, i % 2 ? x0 + w - cx : 144)) {
         // two lines sit where the template already puts a typed second line, clear of the label below
         const fit = longLines(ctx, small, v, 130, 14, 36);
         const { leads } = measured(ctx, fit.lines);

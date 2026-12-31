@@ -17,6 +17,17 @@ function input(field: string, value: string, type: Partial<TypeSel>, more: Recor
   const text: Record<string, string> = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), date: '31 DEC', [field]: value, ...more };
   return { template: tpl, photos: tpl.samples.map((s) => sampleImg(s, 'full')), text, accent: tpl.accents[0], watermark: false, type: { ...DEFAULT_TYPE, ...type } } as never;
 }
+/** A line's width without the spaces typed after its last letter: they draw nothing. */
+function width(b: { text: string; fw?: number; font?: string }) {
+  const text = b.text.trimEnd();
+  if (text === b.text) return b.fw!;
+  const x = g();
+  x.save();
+  x.font = b.font!;
+  const w = x.measureText(text).width;
+  x.restore();
+  return w;
+}
 /** The field's own lines as a dry run sees them: what is left when the field is empty is not the field's. */
 function lines(field: string, value: string, type: Partial<TypeSel>, t: number) {
   const run = (v: string) => {
@@ -34,7 +45,7 @@ function lines(field: string, value: string, type: Partial<TypeSel>, t: number) 
     .filter((b) => b.text && !base.has(key(b)))
     // the two route ends share one size, so the other end's word moves too: keep only the field's own side
     .filter((b) => (field === 'from' ? b.x < 100 : field === 'to' ? b.x + b.w > 260 : true))
-    .map((b) => ({ text: b.text, size: b.size!, w: b.fw!, x: b.x, y: b.y - rise(t), bw: b.w, bh: b.h }));
+    .map((b) => ({ text: b.text, size: b.size!, w: width(b), x: b.x, y: b.y - rise(t), bw: b.w, bh: b.h }));
 }
 const api = {
   async ready(types: Partial<TypeSel>[]) {

@@ -2,6 +2,8 @@
 /*
  * Long words on Trip ticket. Every field, short / at the edge / 40 letters / one long word / typed break / Hindi, in several type styles,
  * against main: the same pixels where the words fitted, inside their own place where they did not; then typed letter by letter.
+ * "Fitted" is whole and touching nothing on main: up to the ticket's edge or the next column (`free`), a little past the margin
+ * width (`w`) that new lines are held to.
  *   git worktree add /tmp/x origin/main && ln -s "$PWD/node_modules" /tmp/x/node_modules
  *   node qa/long-words-ticket.mjs /tmp/x [--v] [--shots dir]
  * Parts can run side by side: ONLY='poster' (frames of one style, no typing), ONLY=typing (typing only).
@@ -30,15 +32,27 @@ const STYLES = { original: {}, poster: { pack: 'poster' }, handwritten: { pack: 
 const PHRASE = 'Thiruvananthapuram and Kanyakumari trips';
 const HINDI = 'तिरुवनंतपुरम और कन्याकुमारी की लंबी सैर';
 const WORD = 'Thiruvananthapuramkanyakumarirameswaram';
-/** Each field's own place on the card: the width its template line gives it, and the ink box [left, top, right, bottom] it may use. */
+/**
+ * Each field's own place on the card: the margin width its template line gives it, how far words may run before they leave
+ * the ticket (x 332) or come within 6 of the next column (x 196), and the ink box [left, top, right, bottom] new lines may use.
+ * Place starts at x 44, From and To run into the plane past their width, the details start at x 46 and 196.
+ */
 const FIELDS = {
-  dest: { short: 'GOA', hi: 'गोवा', w: 268, room: [42, 247, 318, 329] },
-  from: { short: 'BOM', hi: 'मुंबई', w: 118, room: [44, 209, 166, 250] },
-  to: { short: 'GOI', hi: 'गोवा', w: 118, room: [194, 209, 316, 250] },
-  name: { short: 'YOU + 3', hi: 'तुम + 3', w: 130, room: [44, 364, 178, 407] },
-  date: { short: '12 MAR', hi: '१२ मार्च', w: 130, room: [194, 364, 328, 407] },
-  seat: { short: '1A', hi: '१ए', w: 130, room: [44, 414, 178, 476] },
+  dest: { short: 'GOA', hi: 'गोवा', w: 268, free: 288, room: [42, 247, 318, 329] },
+  from: { short: 'BOM', hi: 'मुंबई', w: 118, free: 118, room: [44, 209, 166, 250] },
+  to: { short: 'GOI', hi: 'गोवा', w: 118, free: 118, room: [194, 209, 316, 250] },
+  name: { short: 'YOU + 3', hi: 'तुम + 3', w: 130, free: 144, room: [44, 364, 178, 407] },
+  date: { short: '12 MAR', hi: '१२ मार्च', w: 130, free: 136, room: [194, 364, 328, 407] },
+  seat: { short: '1A', hi: '१ए', w: 130, free: 144, room: [44, 414, 178, 476] },
 };
+/** Words main draws whole, a little past their margin: they must stay as on main. */
+const WHOLE = {
+  dest: { bhubaneswar: 'Bhubaneswar and Puri', rishikesh: 'Rishikesh and Haridwar', spaceAfter: 'Rishikesh and Haridwar ' },
+  name: { mummy: 'Mummy Papa aur poori gang' },
+  seat: { window: 'Whichever one has a window' },
+};
+/** A Hindi place that moved between one line and two as it was typed. */
+const HINDI_PLACE = 'तिरुवनंतपुरम और कन्याकुमारी';
 const MIN = 26 / 3;
 
 async function open(root, i) {
@@ -85,14 +99,20 @@ const fail = (id, why) => {
 for (const [style, type] of Object.entries(STYLES)) {
   for (const [field, f] of Object.entries(FIELDS)) {
     if (only && !`${style} ${field}`.startsWith(only)) continue;
-    // the edge: the longest start of the phrase that fits today, and the next one
-    let n = 1;
-    while (n < PHRASE.length && fitsIn(await run(B, 'lines', field, PHRASE.slice(0, n + 1), type, 9), f.w)) n++;
-    const cases = { short: f.short, edge: PHRASE.slice(0, n), over: PHRASE.slice(0, n + 1), forty: PHRASE, word: WORD, hindi: f.hi, hindiLong: HINDI };
+    // the edges: the longest start of the phrase within the margin, and within the free room, and the next one of each
+    const edge = async (w) => {
+      let n = 1;
+      while (n < PHRASE.length && fitsIn(await run(B, 'lines', field, PHRASE.slice(0, n + 1), type, 9), w)) n++;
+      return n;
+    };
+    const [n, m] = [await edge(f.w), await edge(f.free)];
+    const cases = { short: f.short, edge: PHRASE.slice(0, n), over: PHRASE.slice(0, n + 1), ...(m > n && { freeEdge: PHRASE.slice(0, m), freeOver: PHRASE.slice(0, m + 1) }), forty: PHRASE, word: WORD, hindi: f.hi, hindiLong: HINDI, ...WHOLE[field] };
+    if (field === 'dest') cases.hindiPlace = HINDI_PLACE;
     if (field === 'dest' || field === 'name') Object.assign(cases, { breaks: 'Goa with\nthe gang', breaksLong: 'Thiruvananthapuram and\nKanyakumari' });
     for (const [kind, value] of Object.entries(cases)) {
       const old = await run(B, 'case', field, value, type, 9);
-      const fitted = fitsIn(old.lines, f.w);
+      const fitted = fitsIn(old.lines, f.free);
+      if (WHOLE[field]?.[kind] && !fitted) fail(`${style} ${field} ${kind}`, `main no longer draws it whole: ${old.lines.map((x) => Math.round(x.w))}`);
       // the ticket flies in: a long word must also sit on the card during the first second
       // (the details under the tear line only appear after the first second)
       const early = ['dest', 'from', 'to'].includes(field) ? [0.7] : [1.5];
@@ -120,7 +140,7 @@ for (const [style, type] of Object.entries(STYLES)) {
         if (size < MIN - 0.01) fail(id, `size ${size.toFixed(2)} under 26 px`);
         if (now.lines.some((x) => x.text.includes('…')) && size > MIN + 0.05) fail(id, `cut at size ${size.toFixed(2)}`);
       }
-      if (shots && ['forty', 'word', 'hindiLong'].includes(kind)) {
+      if (shots && (['forty', 'word', 'hindiLong', 'hindiPlace'].includes(kind) || WHOLE[field]?.[kind])) {
         mkdirSync(shots, { recursive: true });
         for (const [side, s] of [['before', B], ['after', A]]) writeFileSync(join(shots, `${style}-${field}-${kind}-${side}.png`), Buffer.from((await run(s, 'shot', field, value, type, 9)).split(',')[1], 'base64'));
       }
@@ -150,7 +170,8 @@ let todays = 0;
 let ups = 0;
 for (const style of only && only !== 'typing' ? [] : ['original', 'handwritten', 'poster']) {
   for (const field of Object.keys(FIELDS)) {
-    for (const phrase of [PHRASE, HINDI, 'Goa Thiruvananthapuramkanyakumari beach', WORD]) {
+    const extra = field === 'dest' ? [HINDI_PLACE, WHOLE.dest.rishikesh] : Object.values(WHOLE[field] ?? {});
+    for (const phrase of [PHRASE, HINDI, 'Goa Thiruvananthapuramkanyakumari beach', WORD, ...extra]) {
       let prev = null;
       let steps = 0;
       let up = 0;
@@ -160,12 +181,17 @@ for (const style of only && only !== 'typing' ? [] : ['original', 'handwritten',
         const lines = await run(A, 'lines', field, value, STYLES[style], 9);
         if (!lines.length) continue;
         const was = await run(B, 'lines', field, value, STYLES[style], 9);
-        const now = { size: Math.min(...lines.map((l) => l.size)), rows: lines.length, over: !fitsIn(lines, FIELDS[field].w), fitted: fitsIn(was, FIELDS[field].w), was: Math.min(...was.map((l) => l.size)) };
+        const { w, free } = FIELDS[field];
+        const fitted = fitsIn(was, free);
+        const now = { size: Math.min(...lines.map((l) => l.size)), rows: lines.length, over: !fitsIn(lines, fitted ? free : w), fitted, was: Math.min(...was.map((l) => l.size)) };
         trail.push(`${n}:${now.size.toFixed(1)}x${now.rows}`);
         const id = `typing ${style} ${field} "${value}"`;
+        const set = (all) => JSON.stringify(all.map((l) => [l.text, l.size, Math.round(l.x), Math.round(l.y)]));
+        if (fitted && set(lines) !== set(was)) fail(id, `fitted before, now ${set(lines)} for ${set(was)}`);
         if (prev) {
           const step = now.rows > prev.rows;
           if (step) steps++;
+          if (now.rows < prev.rows) fail(id, 'back to fewer lines');
           if (now.size > prev.size + 0.01 && !step) {
             if (prev.fitted && !now.fitted && prev.size < MIN && now.size <= MIN + 0.05 && !up++) ups++;
             else fail(id, `larger: ${prev.size.toFixed(1)} to ${now.size.toFixed(1)}`);
