@@ -13,4 +13,4 @@ Opening (not changed): slides 1-2 repaint when full photos arrive; "More like th
 ## Branch fix/smooth-slides (second review)
 - Fault 1 fixed: an unpainted slide in view or about to be (0.6 slide ahead) is painted while moving. 4x, w5-album: empty 0 ms at flicks 40/350 ms and resting finger (main 0); frames over 50 ms in the lag swipes on 6 (main 29).
 - Fault 3 fixed: `src/posters/words.json` holds what each picture says; used only while the card says the same (festive 308, puzzle 333, cover 365 of 366 days; else it paints itself). `qa/posters.mjs` walks a year.
-- Fault 2 (loader with slow fonts) NOT started. Not run on the final code: template-page (58/58 before job 3 code), template-back, slow-photos, swp-open, swp-gone, trending, design-engine, lag twice, fade/film scripts.
+- Fault 2 (loader with slow fonts) NOT started. Not run on the final code: template-page (58/58 before the picture-words change), template-back, slow-photos, swp-open, swp-gone, trending, design-engine, lag twice, fade/film scripts.
