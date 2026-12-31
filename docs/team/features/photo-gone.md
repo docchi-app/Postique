@@ -9,9 +9,16 @@
 - After a failed write the files themselves are read. Only one that can't be read, with no copy on the device, is left out.
   The words and the other photos are saved. A full disk or a blocked database behaves as before.
 - The stored draft opens with an empty spot. The open post still shows the photo.
-- The person is told once per photo: "The photo “…” can’t be read any more. Add it again, then save."
+- The person is told once for each pick: "The photo “…” can’t be read any more. Add it again, then save." Picking the same
+  photo again, or for another post, says it again. So does losing a photo that was stored since.
+- A photo can be unreadable only for a moment:
+  - Leaving (any `flush`) tries it again for about 1 second, once per file. A page being hidden does not wait.
+  - While the post stays open it is looked at 2, 5, 15 and 30 seconds after the save, then no more. Nothing is written
+    and nothing is shown unless it can be read.
 - The next write tries the file again. So does leaving, if the file can be read by then.
 - A stored copy is never removed for this. A copy of the post (Another design) uses the stored copy of the same file.
+  Only the app's own copies share like this (`copyFile`). Two picks never do, even with the same name, size and time.
+- Saving to the phone also counts an empty read as gone, and uses the stored copy.
 - A deleted file can look like an empty one, and the database would store it. An empty file is never copied.
 
 ## The fix for 2
@@ -21,11 +28,12 @@
 
 ## The check: `qa/photo-gone.mjs`
 It uses a kept browser profile and picture files that it deletes. Run it on the dev server and on a built site.
-- Dev server: 82 of 82 (old code 49 of 78). Built site: 62 of 62; five parts need the dev server.
+- Dev server: 122 of 122 (before the last fixes, f5803bc6: 109 of 122). Built site: 91 of 91 (84 of 91); the parts that
+  import the app's modules need the dev server.
 
 ## Not checked, and left open
 - A real phone, Safari and the Android app. All runs were in Chromium.
 - A full disk, a blocked database and a file that fails only once are stand-ins in the page, not the real thing.
 - Drafts that already share a photo: if the draft that owns the file is deleted first, the other has already lost it.
-- Saving to the phone (`original()` in src/engine/photo.ts) tests a file the same way the old code did. A deleted file
-  that looks empty would give "could not save" instead of using the stored copy. Not changed.
+- The message can appear for a photo that the short wait on leaving then saves.
+- A photo that stays unreadable for longer than the waits above, on a post that is left, is still not saved.
