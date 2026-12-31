@@ -934,45 +934,65 @@ export function LiveCanvas({
       const ids = inputRef.current.template.samples;
       if (samplesLoaded(ids, 'thumb') < ids.length || facesPending()) return;
       if (missed.size && !papersIn(missed)) return;
-      unqueue ??= queueTakeover(c, take);
+      unqueue ??= queueTakeover(c, paint, take);
     };
-    /** Paints the picture's own moment while the canvas is still unseen, and shows it only when nothing is missing from it. */
-    const take = () => {
-      unqueue = undefined;
-      if (!waits || !alive || !inView()) return;
-      size();
-      missed.clear();
-      const base = posterMoment(inputRef.current).t + 0.001;
+    /** The first frame is on the canvas, not yet shown. */
+    let painted = false;
+    /** The clock runs from the picture's moment, `base` seconds in. */
+    const playFrom = (base: number) => {
+      const now = performance.now();
       started = true;
       playing = true;
-      const now = performance.now();
       last = now;
       tickAt = 0;
       gapEma = 0;
       start.current = now - base * 1000;
       panFrom.current = isCarousel(inputRef.current.template) ? base : 0;
+      return now;
+    };
+    const takeAt = () => posterMoment(inputRef.current).t + 0.001;
+    /**
+     * Paints the picture's own moment while the canvas is still unseen (no `.ready`). True when it painted now; `painted` is then set, unless
+     * something was missing from the frame, and the card has left the line.
+     */
+    const paint = () => {
+      if (painted || !waits || !alive || !inView()) return false;
+      size();
+      missed.clear();
       drawFailed = false;
+      const now = playFrom(takeAt());
       taking = force = true;
       try {
         loop(now);
       } finally {
         taking = force = false;
       }
+      // The loop is not left running: `take` starts it.
+      cancelAnimationFrame(raf);
+      raf = 0;
+      started = false;
       if (drawFailed || missed.size || facesPending()) {
         // Not the whole picture: the ready-made one stays, and this is tried again when what was missing comes in.
-        cancelAnimationFrame(raf);
-        raf = 0;
-        started = false;
         drawnStamp = -1;
         drawnSecs.current = null;
         sheets = [];
         calmKey = [];
         c.setAttribute('data-blank', '');
-        return;
+        leave();
+        return true;
       }
+      return (painted = true);
+    };
+    /** Shows the canvas and lets it play on from the picture's moment. */
+    const take = () => {
+      unqueue = undefined;
+      if (!painted) paint();
+      if (!waits || !alive || !inView() || !painted) return;
       waits = false;
+      playFrom(takeAt());
       // The canvas comes in over the picture, which stays opaque under it: a date or a sharper edge changes softly, nothing dims.
       wrap.current?.classList.add('ready', reducedMotion() ? 'instant' : 'taken');
+      raf = requestAnimationFrame(loop);
     };
     const offOffer: (() => void)[] = [];
     if (waits && img) {

@@ -264,6 +264,13 @@ let waiting: (() => void)[] = [];
 /** Runs `f` once the opening is gone (at once when there is none). Until then nobody has seen what is under it. */
 export const afterOpening = (f: () => void) => void (document.getElementById('opening') ? waiting.push(f) : f());
 
+let coveredUntil = 0;
+/**
+ * For how many more ms Home is certainly unseen under the opening. Work done in that time stops nothing anyone can see: the opening moves by
+ * transform and opacity alone, which go on while the page is busy. 0 with no opening, a still or skipped one, or before its second part.
+ */
+export const unseenFor = () => Math.max(0, coveredUntil - performance.now());
+
 let aimed: Promise<unknown> = Promise.resolve();
 /**
  * Home's cards wait for this: drawing them is one long task, and a drafts list that is answered while it runs is only heard after it. The slide would then
@@ -287,6 +294,7 @@ export function startOpening() {
   const end = () => {
     if (over) return;
     over = true;
+    coveredUntil = 0;
     skipNow = null;
     s.remove();
     all.forEach((a) => a.cancel());
@@ -297,6 +305,7 @@ export function startOpening() {
   };
   const fade = (ms: number) => {
     if (over) return;
+    coveredUntil = 0;
     s.style.pointerEvents = 'none';
     s.style.transition = `opacity ${ms}ms linear`;
     s.style.opacity = '0';
@@ -389,6 +398,8 @@ export function startOpening() {
       two.forEach((a) => (folded && s.contains((a.effect as KeyframeEffect).target) ? a.pause() : a.cancel()));
     };
     partTwo(s, g, spot, adder(two, from));
+    // Once these have started by themselves: the ink over Home begins to fade at `dip`.
+    void two[0]?.ready.then(() => !over && !skipped && (coveredUntil = from + TM.dip[0]), () => undefined);
     two.reduce((a, b) => (Number(b.effect!.getComputedTiming().endTime) > Number(a.effect!.getComputedTiming().endTime) ? b : a)).onfinish = end;
     // Something above the button came or went before the slide set off for it: hold on and let Home fade in as it is now.
     const wait = from + TM.up[0] - 60 - now();
