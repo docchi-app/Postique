@@ -129,8 +129,11 @@ const QA_HOOKS = (() => {
 export const holdDraw = (ms: number) => void (holdUntil = performance.now() + ms);
 
 const PAN_EVERY = 2.4;
-/** Home's sheet cards share these: the frame in which a sheet was last painted ahead (one a frame), and when a card was last seen gliding. */
-const ahead = { frame: 0, glide: 0 };
+/**
+ * Home's sheet cards share these: the frame in which a sheet was last painted ahead (one a frame), when a card was last seen gliding, and
+ * when a card whose turn had come was last short of a sheet.
+ */
+const ahead = { frame: 0, glide: 0, want: 0 };
 /** While Home scrolls, up to this many cards per screen frame catch up with a fresher picture (their own photos arrived since the last draw). A card that never drew is always drawn at once. */
 const CATCH_UP = 3;
 const catchUp = { frame: -1, n: 0 };
@@ -796,10 +799,16 @@ export function LiveCanvas({
           // One slide each PAN_EVERY. A card that was away goes on by one slide, not to wherever the clock has run to.
           const n = Math.floor(Math.max(0, secs - panFrom.current) / PAN_EVERY);
           if (n < panStep) panStep = n;
-          // A card that glides over sheets sets off only once they are there.
-          else if (n > panStep && (!inp.template.seq?.own || t < dur || (calm(inp, now) && sheetsFor(inp, t, now)))) {
-            panStep++;
-            panFrom.current = secs - panStep * PAN_EVERY;
+          else if (n > panStep) {
+            // A card that glides over sheets sets off only once they are there.
+            let go = !inp.template.seq?.own || t < dur;
+            if (!go && calm(inp, now) && !(go = sheetsFor(inp, t, now))) ahead.want = performance.now();
+            // While one is short of a sheet no card sets off: a sheet is painted only when nothing glides, and with cards gliding one
+            // after another that moment might never come.
+            if (go && performance.now() - ahead.want > 100) {
+              panStep++;
+              panFrom.current = secs - panStep * PAN_EVERY;
+            }
           }
           slide = panStep % pages;
         }
