@@ -4,6 +4,8 @@
  * against main: the same pixels where the words fitted, inside their own place where they did not; then typed letter by letter.
  *   git worktree add /tmp/x origin/main && ln -s "$PWD/node_modules" /tmp/x/node_modules
  *   node qa/long-words-ticket.mjs /tmp/x [--v] [--shots dir]
+ * Parts can run side by side: ONLY='poster' (frames of one style, no typing), ONLY=typing (typing only).
+ * SAME=1 draws main against main in the same way: it shows whether a difference is the browser's own.
  */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,6 +22,8 @@ const si = argv.indexOf('--shots');
 const only = process.env.ONLY;
 const shots = si < 0 ? null : resolve(argv.splice(si, 2)[1]);
 const main = resolve(argv.find((a) => !a.startsWith('--')) ?? '');
+const branch = process.env.SAME ? main : here;
+const part = `${process.env.SAME ? 'same-' : ''}${only ?? 'all'}`.replace(/\W+/g, '-');
 const browser = await chromium.launch();
 
 const STYLES = { original: {}, poster: { pack: 'poster' }, handwritten: { pack: 'handwritten' }, rounded: { pack: 'rounded' }, label: { effect: 'label' } };
@@ -42,7 +46,7 @@ async function open(root, i) {
     mkdirSync(join(root, 'qa'), { recursive: true });
     copyFileSync(join(here, 'qa/long-words-ticket.ts'), join(root, 'qa/long-words-ticket.ts'));
   }
-  const server = await createServer({ root, base: '/', logLevel: 'error', cacheDir: join(tmpdir(), `long-ticket-${i}`), server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } });
+  const server = await createServer({ root, base: '/', logLevel: 'error', cacheDir: join(tmpdir(), `long-ticket-${part}-${i}`), server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } });
   await server.listen();
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.log('page error:', e.message));
@@ -53,10 +57,10 @@ async function open(root, i) {
   await page.evaluate((t) => window.api.ready(t), Object.values(STYLES));
   return { page, server };
 }
-const A = await open(here, 0);
+const A = await open(branch, 0);
 const B = await open(main, 1);
 const run = (side, fn, ...args) => side.page.evaluate(([f, a]) => window.api[f](...a), [fn, args]);
-const fresh = [await open(here, 2), await open(main, 3)];
+const fresh = [await open(branch, 2), await open(main, 3)];
 async function freshSame(...args) {
   const hashes = [];
   for (const side of fresh) {
@@ -124,32 +128,62 @@ for (const [style, type] of Object.entries(STYLES)) {
   }
 }
 
-// typed letter by letter: never larger (but for the one step to two lines), never much smaller at once
-for (const style of only ? [] : ['original', 'handwritten', 'poster']) {
+// both route ends at once: they share one size, and neither may take the other under 26 px or onto its side
+for (const [style, type] of Object.entries(STYLES)) {
+  if (only && only !== style) continue;
+  for (const [from, to] of [[PHRASE, 'Thiruvananthapur'], ['Thiruvananthapur', PHRASE], [PHRASE, PHRASE], [PHRASE, 'New York'], [WORD, HINDI]]) {
+    const id = `${style} from+to "${from.slice(0, 12)}" "${to.slice(0, 12)}"`;
+    const lines = await run(A, 'ends', from, to, type);
+    const size = Math.min(...lines.map((l) => l.size));
+    if (verbose) console.log(id, lines.map((l) => `${l.text}@${l.size.toFixed(1)}`).join(' / '));
+    if (size < MIN - 0.01) fail(id, `size ${size.toFixed(2)} under 26 px`);
+    const off = lines.filter((l) => !(l.x >= 43 && l.x + l.w <= 167) && !(l.x >= 193 && l.x + l.w <= 317));
+    if (lines.length < 2 || off.length) fail(id, `off its side: ${off.map((l) => `${l.text} ${Math.round(l.x)}+${Math.round(l.w)}`)}`);
+  }
+}
+
+// typed letter by letter: never larger, never much smaller at once. Main is typed beside it, for the only two ways out:
+//  - one step up, to 26 px and no more, at the letter where words that fitted today (under 26 px, in a type style) stop fitting
+//    (the one step to two lines is allowed too);
+//  - a step down that today's own frames make on words that still fit: the branch must then have main's very sizes, before and after.
+let todays = 0;
+let ups = 0;
+for (const style of only && only !== 'typing' ? [] : ['original', 'handwritten', 'poster']) {
   for (const field of Object.keys(FIELDS)) {
-    for (const phrase of [PHRASE, HINDI, 'Goa Thiruvananthapuramkanyakumari beach']) {
+    for (const phrase of [PHRASE, HINDI, 'Goa Thiruvananthapuramkanyakumari beach', WORD]) {
       let prev = null;
       let steps = 0;
+      let up = 0;
       const trail = [];
       for (let n = 1; n <= phrase.length; n++) {
-        const lines = await run(A, 'lines', field, phrase.slice(0, n), STYLES[style], 9);
+        const value = phrase.slice(0, n);
+        const lines = await run(A, 'lines', field, value, STYLES[style], 9);
         if (!lines.length) continue;
-        const now = { size: Math.min(...lines.map((l) => l.size)), rows: lines.length, over: !fitsIn(lines, FIELDS[field].w) };
+        const was = await run(B, 'lines', field, value, STYLES[style], 9);
+        const now = { size: Math.min(...lines.map((l) => l.size)), rows: lines.length, over: !fitsIn(lines, FIELDS[field].w), fitted: fitsIn(was, FIELDS[field].w), was: Math.min(...was.map((l) => l.size)) };
         trail.push(`${n}:${now.size.toFixed(1)}x${now.rows}`);
+        const id = `typing ${style} ${field} "${value}"`;
         if (prev) {
           const step = now.rows > prev.rows;
           if (step) steps++;
-          if (now.size > prev.size + 0.01 && !step) fail(`typing ${style} ${field} "${phrase.slice(0, n)}"`, `larger: ${prev.size.toFixed(1)} to ${now.size.toFixed(1)}`);
-          if (now.size < prev.size * 0.8) fail(`typing ${style} ${field} "${phrase.slice(0, n)}"`, `much smaller: ${prev.size.toFixed(1)} to ${now.size.toFixed(1)}`);
+          if (now.size > prev.size + 0.01 && !step) {
+            if (prev.fitted && !now.fitted && prev.size < MIN && now.size <= MIN + 0.05 && !up++) ups++;
+            else fail(id, `larger: ${prev.size.toFixed(1)} to ${now.size.toFixed(1)}`);
+          }
+          if (now.size < prev.size * 0.8) {
+            if (prev.fitted && now.fitted && Math.abs(prev.size - prev.was) < 0.01 && Math.abs(now.size - now.was) < 0.01) todays++;
+            else fail(id, `much smaller: ${prev.size.toFixed(1)} to ${now.size.toFixed(1)}`);
+          }
         }
-        if (now.over) fail(`typing ${style} ${field} "${phrase.slice(0, n)}"`, 'wider than its place');
+        if (now.over) fail(id, 'wider than its place');
         prev = now;
       }
       if (steps > 1) fail(`typing ${style} ${field} ${phrase.slice(0, 12)}`, `${steps} steps to more lines`);
-      if (verbose && phrase === PHRASE && style === 'original') console.log('trail', field, trail.join(' '));
+      if (verbose && (phrase === PHRASE || phrase === WORD)) console.log('trail', style, field, trail.join(' '));
     }
   }
 }
+if (todays || ups) console.log(`typing: ${todays} steps down that main makes too, ${ups} allowed steps up to 26 px`);
 
 for (const x of fresh) await x.server.close();
 await A.server.close();

@@ -32,6 +32,8 @@ function lines(field: string, value: string, type: Partial<TypeSel>, t: number) 
   const base = new Set(run('').map(key));
   return run(value)
     .filter((b) => b.text && !base.has(key(b)))
+    // the two route ends share one size, so the other end's word moves too: keep only the field's own side
+    .filter((b) => (field === 'from' ? b.x < 100 : field === 'to' ? b.x + b.w > 260 : true))
     .map((b) => ({ text: b.text, size: b.size!, w: b.fw!, x: b.x, y: b.y - rise(t), bw: b.w, bh: b.h }));
 }
 const api = {
@@ -42,6 +44,23 @@ const api = {
     await document.fonts.ready;
   },
   lines,
+  /** Both route ends set at once: every word in their band that an empty route does not have. */
+  ends(from: string, to: string, type: Partial<TypeSel>) {
+    const run = (a: string, b: string) => {
+      beginTextLog(cv.width / 360, [a, b]);
+      try {
+        const i = input('from', a, type) as unknown as { text: Record<string, string> };
+        i.text.to = b;
+        renderFrame(cv, i as never, 9);
+        return textLog.boxes;
+      } finally {
+        endTextLog();
+      }
+    };
+    return run(from, to)
+      .map((b) => ({ text: b.text, size: b.size!, x: b.x, y: b.y - rise(9), w: b.w }))
+      .filter((b) => b.text && b.text !== '✈' && b.y > 200 && b.y < 250);
+  },
   async case(field: string, value: string, type: Partial<TypeSel>, t: number) {
     renderFrame(cv, input(field, '', type), t);
     const a = g().getImageData(0, 0, 1080, 1920).data;

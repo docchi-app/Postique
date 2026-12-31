@@ -160,14 +160,21 @@ export const ticketTpl: Template = {
     let lines = ends.map((v) => [v]);
     // A name too long for its end takes a second line above, where the ticket is free. Both ends still share one size.
     if (ends.some((v) => runsOver(ctx, v, 118))) {
+      const px = (size: number) => {
+        ctx.font = route(100);
+        ctx.font = route((size * 100) / fontPx(ctx.font));
+      };
       const fit = ends.map((v) => {
         ctx.font = route(rs);
-        if (runsOver(ctx, v, 118)) return { ...longLines(ctx, route, v, 118, 12, 30), long: true };
-        return { lines: [v], size: Math.min(12, fontPx(ctx.font)), long: false };
+        // the shared size must not take a long name under `MIN` because the other end's short one stopped lower
+        const least = Math.max(fontPx(ctx.font), MIN);
+        px(least);
+        const long = runsOver(ctx, v, 118);
+        ctx.font = route(rs);
+        return long ? { ...longLines(ctx, route, v, 118, 12, 30), long } : { lines: [v], size: Math.min(12, least), long };
       });
       const size = Math.min(...fit.map((e) => e.size));
-      ctx.font = route(100);
-      ctx.font = route((size * 100) / fontPx(ctx.font));
+      px(size);
       lines = fit.map((e) => e.lines);
       fit.forEach((e, i) => e.long && shrunk(i ? 'to' : 'from', size));
     }
