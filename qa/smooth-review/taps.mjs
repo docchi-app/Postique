@@ -24,7 +24,7 @@ const ref = await R.p.evaluate(async () => Object.fromEntries((await Promise.all
 await R.b.close();
 console.log(`${U} ${W}x${H} ${SIDE}: ${Object.keys(ref).length} first pictures known`);
 const start = (o = {}) => phone({ url: U, w: +W, h: +H, dpr: 2, side: SIDE, init, cpu: +CPU || 0, ...o });
-const tap = async (x, at) => { await touch(x.cdp, 'touchStart', [at]); await wait(40); await touch(x.cdp, 'touchEnd'); };
+const tap = async (x, at) => { await touch(x.cdp, 'touchStart', [{ x: at.x, y: at.y }]); await wait(40); await touch(x.cdp, 'touchEnd'); };
 /** The card under a point, or a card's middle on screen. */
 const at = (x, id) => x.p.evaluate((id) => { const pick = () => { for (let y = innerHeight * 0.45; y < innerHeight - 130; y += 25) for (const x of [0.27, 0.73]) { const c = document.elementFromPoint(innerWidth * x, y)?.closest('.card[data-tid]'); if (c) return [c, innerWidth * x, y]; } return []; }; const [e, px, py] = id ? [document.querySelector(`.card[data-tid="${id}"]`)] : pick(); if (!e) return null; const r = e.getBoundingClientRect(); return { x: px ?? r.x + r.width / 2, y: py ?? Math.min(innerHeight - 110, Math.max(130, r.y + r.height / 2)), id: e.dataset.tid, name: e.querySelector('.card-name').textContent, blank: !!e.querySelector('canvas[data-blank]') || !e.querySelector('.live.ready'), y0: scrollY, was: __shows(e) }; }, id);
 const over = (x, p) => x.p.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y)?.closest('.card'); return e ? { id: e.dataset.tid ?? e.dataset.rid, name: e.querySelector('.card-name').textContent, was: __shows(e), y0: scrollY } : null; }, p);
