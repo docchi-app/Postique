@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /*
  * Small faults, round 5 (docs/team/features/small-faults-5.md), with touch.
- *   URL=http://localhost:5173 [W=360|412] node qa/small-faults-5.mjs [hole] [back] [edit] [over] [month]   (dev server; default: all)
+ *   URL=http://localhost:5173 [W=360|412] node qa/small-faults-5.mjs [hole] [back] [edit] [over]   (dev server; default: all)
  */
 import './shell-on.mjs';
 import { finderFiles } from './design-engine/page.mjs';
-import { launch, makeChecker, openCard, openOld, photos } from './drafts-lib.mjs';
+import { launch, makeChecker, photos } from './drafts-lib.mjs';
 
 process.env.PAGE = '0';
 const URL_ = process.env.URL || 'http://localhost:5173';
@@ -283,50 +283,6 @@ parts.over = async () => {
       const x = await post(p);
       check(`${lang}: after Check again the first 20 are still said, faces no more`, first.test(t) && !late.test(t) && x.line?.row === 2 && x.tpl === s.tpl && everyPhoto(x) === everyPhoto(s), J([t, x.line]));
     }, silentFaces);
-  }
-};
-
-// A date of a month only, as the app filled it in, is not one of "our example words" (a full date of today is not either).
-parts.month = async () => {
-  /** The words the reminder lists after all but the month is made the person's own; [] when Save goes straight on. */
-  const listed = async (p, card, addN) => {
-    if (card === 'Album pages') await openCard(p, card);
-    // Home no longer offers these two: an old draft of them opens.
-    else await openOld(p, card);
-    await editorUp(p);
-    await p.locator('input[type=file][multiple]').first().setInputFiles(photos.slice(0, addN));
-    await wait(p, 1500);
-    await p.locator('.v2-bar .v2-tool', { hasText: 'Words' }).tap();
-    await wait(p, 900);
-    const boxes = p.locator('.v2 .words [data-key]');
-    const month = [];
-    for (let i = 0; i < (await boxes.count()); i++) {
-      const b = boxes.nth(i);
-      const [key, value, field] = await b.evaluate((e) => [e.dataset.key, e.value, /^(INPUT|TEXTAREA)$/.test(e.tagName)]);
-      if (!field) continue;
-      if (/(^|\.)(date|month)$/.test(key)) month.push(value);
-      else await b.fill('Mine ' + i);
-    }
-    await p.evaluate(() => document.activeElement?.blur());
-    await wait(p, 900);
-    await p.locator('.v2-top .v2-preview').tap();
-    await p.locator('.pv-actions button.primary').tap();
-    await p.locator('.exw [role=dialog], .sheet-wrap:not(.exw) .sheet').first().waitFor();
-    return { month, words: await p.locator('.exw li').allTextContents() };
-  };
-  // A clock of our own: the middle of a month, and its first days (a recap is then about the month before).
-  for (const [day, want] of [['2027-03-15', 'MARCH'], ['2027-04-02', 'MARCH']]) {
-    for (const [card, n] of [['monthrecap', 6], ['Album pages', 4], ['w0-dump', 4]]) {
-      await withApp(async (p) => {
-        await p.clock.setFixedTime(new Date(`${day}T10:00:00+05:30`));
-        await p.reload();
-        await p.waitForSelector('.grid .card');
-        await wait(p);
-        const r = await listed(p, card, n);
-        const months = r.words.filter((w) => r.month.includes(w));
-        check(`${day}, ${card}: the month the app wrote (${r.month.join(', ')}) is not listed`, r.month.some((m) => new RegExp(want.slice(0, 3), 'i').test(m)) && !months.length, `listed: ${r.words.join(' · ') || 'nothing'}`);
-      });
-    }
   }
 };
 

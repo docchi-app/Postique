@@ -1,6 +1,6 @@
 # Small faults, round 5 (branch `fix/small-faults-5`)
 
-No look, design or template file changed. Check for the fixes: `qa/small-faults-5.mjs` (dev server; parts `hole back edit over month`).
+No look, design or template file changed. Check for the fixes: `qa/small-faults-5.mjs` (dev server; parts `hole back edit over`).
 
 | # | What was wrong | What changed | Check |
 |---|---|---|---|
@@ -10,7 +10,7 @@ No look, design or template file changed. Check for the fixes: `qa/small-faults-
 | 4 | Another design could write over an edit not yet redrawn (both ways: same draft, new draft). Check again and Arrange again were already safe. | Another design makes its change only on the post it was worked out for; else the press says it did not work, and a copy made for it is removed (`useAgain.ts`). | `edit` |
 | 5a | "Not checked" without Check again after Another design with a photo behind the post. | **Nothing**: not reachable today (see below). | |
 | 5b | Over 20 picked: faces not checked was never said. | The line says the first-20 sentence and then the existing "Faces in N photos were not checked." with Check again; the first 20 stay said afterwards (`line.ts`, `Editor.tsx`, `useAgain.ts`). | `over` |
-| 6 | A month the app had filled in ("March 2027", "MAR '27", "MARCH") was listed as an example word. | Left out like a date of today (`ExampleWords.tsx`). This ends the note in first-time-2-ui.md that a month stays listed. | `month` |
+| 6 | A month the app had filled in is listed as an example word. | **Nothing**: taken out again at the join; first-time-2-ui.md says a month stays listed. | |
 
 ## Why 2 is left
 The new slide takes its spots' worth of spares, the tapped one first; with one spare and two spots one spot stays empty. Nothing on screen says otherwise: the strip moves to the new slide, the spare count drops, Undo takes it all back.
