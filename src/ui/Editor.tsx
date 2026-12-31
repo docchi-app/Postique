@@ -851,6 +851,7 @@ export function Editor({ fromPhotos, d, set: setRaw, s, lang, onBack, onExport, 
   const swpLine = swp.on && (
     <p className="swp-line" role="status">
       {d.line && s.swp.line[d.line.row as LineRow](d.line.n, d.line.late, d.line.out)}
+      {d.line?.row === 2 && !!d.line.late && ' ' + s.swp.line[3](d.line.late)}
       {swp.checkable && (d.line?.row === 3 || !!d.line?.late) && <button aria-busy={swp.busy === 'check'} onClick={() => (haptic(), void swp.check())}>{s.swp.checkAgain}</button>}
     </p>
   );

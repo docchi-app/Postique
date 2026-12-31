@@ -34,9 +34,9 @@ function nowOf(d: Draft, photos: Img[]): number[] {
   return now;
 }
 
-/** Rows 1 and 2 are about the pick, so they stay true whatever design it is in. */
+/** Rows 1 and 2 are about the pick, so they stay true whatever design it is in; whether faces were checked is this job's answer. */
 const lineFor = (c: Choice, job: Choosing, before?: Draft['line']): Draft['line'] =>
-  before && before.row <= 2 ? stays(before as Line, c.unused.length) : (lineOf({ ...c, lost: job.lost, nulls: 0, over: 0, took: job.took }) ?? undefined);
+  before && before.row <= 2 ? stays(before as Line, c.unused.length, job.took.late) : (lineOf({ ...c, lost: job.lost, nulls: 0, over: 0, took: job.took }) ?? undefined);
 
 /** How long a press may stay unanswered, in time the page is on screen: after it the button says so and works again. */
 const END_MS = 7500;
@@ -387,7 +387,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!ok() || !c || c.order.length !== countedSpots(at) || job.took.late) return no();
     dropRing(ring.current);
     ring.current = null;
-    if (!apply(at, (x) => replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined }))) no();
+    if (!apply(at, (x) => replaceChoice(x, ph, c, { line: lineFor(c, job, at.line), again: undefined }))) no();
   });
 
   return { on, busy, again, another, checkable, arrange, other, check };
