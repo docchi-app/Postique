@@ -129,16 +129,34 @@ function partOne(s: HTMLElement, g: Geo, add: Add) {
   }), { duration: qd, delay: tq });
 }
 
-/** The real button, when it is there and wholly on screen. */
-function button(): { b: HTMLElement; r: DOMRect } | null {
-  const b = document.querySelector<HTMLElement>('.home:not([hidden]) .starts .st-photos');
-  const r = b?.getBoundingClientRect();
-  const bar = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;
-  return b && r && r.width > 0 && r.top >= 0 && r.bottom <= bar ? { b, r } : null;
+/**
+ * What the slide opens into: the real button while any of it is on screen above the tab bar. When none of it is (a tall drafts row on a short
+ * screen, Creator setup), the first thing under the top bar, in a box of the button's kind: the dot still opens into Home.
+ */
+type Spot = { b: HTMLElement; left: number; top: number; width: number; height: number };
+function spotNow(): Spot | null {
+  const home = document.querySelector('.home:not([hidden])');
+  if (!home) return null;
+  const low = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;
+  const shown = (e: Element) => {
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.top < low && r.bottom > 0;
+  };
+  const button = home.querySelector<HTMLElement>('.starts .st-photos');
+  if (button && shown(button)) {
+    const { left, top, width, height } = button.getBoundingClientRect();
+    return { b: button, left, top, width, height };
+  }
+  const b = Array.from(home.children).find((e) => !e.matches('.top') && shown(e)) as HTMLElement | undefined;
+  if (!b) return null;
+  const r = b.getBoundingClientRect(), left = Math.max(16, r.left), top = Math.max(0, r.top);
+  return { b, left, top, width: Math.min(innerWidth - 16, r.right) - left, height: Math.max(48, Math.min(120, Math.min(low, r.bottom) - top)) };
 }
+const moved = (a: Spot, z: Spot) => a.b !== z.b || (['left', 'top', 'width', 'height'] as const).some((k) => Math.abs(a[k] - z[k]) > 1);
 
 /* part two: the name folds into the dot; the dot dips, springs up as a 4:5 slide, pulls Home up behind it and opens into the button */
-function partTwo(s: HTMLElement, g: Geo, { b, r }: { b: HTMLElement; r: DOMRect }, add: Add) {
+function partTwo(s: HTMLElement, g: Geo, r: Spot, add: Add) {
+  const { b } = r;
   const q1 = (c: string) => s.querySelector(c), cut = cutter(add);
   const [tf, df] = TM.fold, [td, dd] = TM.dip, [tu, du] = TM.up, [cx, cy] = g.dot, { x, y } = g;
   cut(q1('.op-one'), 0, tf);
@@ -194,12 +212,14 @@ function partTwo(s: HTMLElement, g: Geo, { b, r }: { b: HTMLElement; r: DOMRect 
     add(e, [{ ...k[0], offset: 0 }, ...k.map((f, i) => ({ ...f, offset: (hold + (ms * i) / (k.length - 1)) / all }))], { duration: all, delay: td, fill: 'forwards' });
   };
   if (bar) go(bar, bar.offsetHeight + 2, -60, 200);
-  const starts = b.parentElement!;
+  /* Home's own child that holds what the slide opens into */
+  let own = b;
+  while (own.parentElement !== home) own = own.parentElement!;
   let below = false, late = 56;
   for (const e of Array.from(home.children)) {
-    if (e === starts) {
+    if (e === own) {
       below = true;
-      for (const o of Array.from(starts.children)) if (o !== b) go(o, D, 48, 380);
+      if (own !== b) for (const o of Array.from(own.children)) if (o !== b) go(o, D, 48, 380);
     } else if (!below) {
       add(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: tu + 190 });
       add(e, frames(200, (u) => ({ transform: `translateY(${(-10 * (1 - TOW(u))).toFixed(2)}px)` })), { duration: 200, delay: tu + 190 });
@@ -228,7 +248,7 @@ export const openingOn = () => !!window.__pqOpening;
 /*
  * "There were no drafts": then no row will come in above the button, and the slide can set off before the list is read. On a slow phone that
  * answer is stuck behind the drawing of Home's cards and would hold Home back by more than a second. Any change to the drafts sets the note to 0;
- * a wrong note is caught just before the slide sets off (the button has moved: plain fade).
+ * after a wrong note the row comes in late, and the slide is aimed again at where the button has gone.
  */
 const NO_DRAFTS = 'pq.nodrafts.v1';
 const noDrafts = (v?: boolean) => {
@@ -264,13 +284,6 @@ let waiting: (() => void)[] = [];
 /** Runs `f` once the opening is gone (at once when there is none). Until then nobody has seen what is under it. */
 export const afterOpening = (f: () => void) => void (document.getElementById('opening') ? waiting.push(f) : f());
 
-let coveredUntil = 0;
-/**
- * For how many more ms Home is certainly unseen under the opening. Work done in that time stops nothing anyone can see: the opening moves by
- * transform and opacity alone, which go on while the page is busy. 0 with no opening, a still or skipped one, or before its second part.
- */
-export const unseenFor = () => Math.max(0, coveredUntil - performance.now());
-
 let aimed: Promise<unknown> = Promise.resolve();
 /**
  * Home's cards wait for this: drawing them is one long task, and a drafts list that is answered while it runs is only heard after it. The slide would then
@@ -294,7 +307,6 @@ export function startOpening() {
   const end = () => {
     if (over) return;
     over = true;
-    coveredUntil = 0;
     skipNow = null;
     s.remove();
     all.forEach((a) => a.cancel());
@@ -305,7 +317,6 @@ export function startOpening() {
   };
   const fade = (ms: number) => {
     if (over) return;
-    coveredUntil = 0;
     s.style.pointerEvents = 'none';
     s.style.transition = `opacity ${ms}ms linear`;
     s.style.opacity = '0';
@@ -338,7 +349,7 @@ export function startOpening() {
   let drafts = -1;
   readDraftsEarly().then((n) => noDrafts(!(drafts = n)), () => (drafts = 0));
   // The row sits above the button and moves it: settled when there are no drafts, or when it is on the page.
-  const settled = () => (drafts < 0 ? noDrafts() && !!button() : !drafts || !!document.querySelector('.home [data-draft]'));
+  const settled = () => (drafts < 0 ? noDrafts() && !!document.querySelector('.home .starts .st-photos') : !drafts || !!document.querySelector('.home [data-draft]'));
 
   // Home is there when it is mounted and its drafts row has settled.
   const homeUp = new Promise<void>((r) => {
@@ -377,7 +388,7 @@ export function startOpening() {
       all.push(a);
     };
     s.classList.add('op-began');
-    const one: Animation[] = [], two: Animation[] = [];
+    const one: Animation[] = [];
     // No start time given: the browser starts them together on the frame it first draws, so a busy page delays the start and never eats it.
     partOne(s, g, adder(one));
     await one[0].ready;
@@ -385,31 +396,38 @@ export function startOpening() {
     await homeUp;
     if (over || skipped) return;
     const now = () => Number(document.timeline.currentTime);
-    const spot = button();
+    let spot = spotNow();
     if (!spot) {
-      // No button to become (Creator setup, or it is off screen): hold the name, then a plain fade.
+      // Home is not what is on screen: hold the name, then a plain fade.
       setTimeout(() => !skipped && fade(150), Math.max(0, t0 + TM.fold[0] - now()));
       return;
     }
     const from = Math.max(t0, now() - TM.fold[0]);
+    let two: Animation[] = [];
     // Home goes to its place at once. What the opening itself shows stays as it is and fades: put back to the start, the name would come up again.
     undoTwo = () => {
       const folded = now() - from >= TM.fold[0];
       two.forEach((a) => (folded && s.contains((a.effect as KeyframeEffect).target) ? a.pause() : a.cancel()));
     };
-    partTwo(s, g, spot, adder(two, from));
-    // Once these have started by themselves: the ink over Home begins to fade at `dip`.
-    void two[0]?.ready.then(() => !over && !skipped && (coveredUntil = from + TM.dip[0]), () => undefined);
-    two.reduce((a, b) => (Number(b.effect!.getComputedTiming().endTime) > Number(a.effect!.getComputedTiming().endTime) ? b : a)).onfinish = end;
-    // Something above the button came or went before the slide set off for it: hold on and let Home fade in as it is now.
-    const wait = from + TM.up[0] - 60 - now();
-    setTimeout(() => {
-      const p = button();
-      if (!over && !skipped && (!p || Math.abs(p.r.top - spot.r.top) > 1 || Math.abs(p.r.width - spot.r.width) > 1)) {
-        undoTwo();
-        fade(150);
+    const aim = () => {
+      two = [];
+      partTwo(s, g, spot!, adder(two, from));
+      two.reduce((a, b) => (Number(b.effect!.getComputedTiming().endTime) > Number(a.effect!.getComputedTiming().endTime) ? b : a)).onfinish = end;
+    };
+    aim();
+    // The button can still move (the drafts row, a font, the system bars): then the second part is made again for where it is now, on the same clock.
+    const follow = () => {
+      if (over || skipped) return;
+      const next = spotNow();
+      if (next && moved(spot!, next)) {
+        // Taken away first: Home is measured where it rests.
+        two.forEach((a) => a.cancel());
+        spot = next;
+        aim();
       }
-    }, Math.max(0, wait));
+      requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
   };
   run().catch(end);
 }
