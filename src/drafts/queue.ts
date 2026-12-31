@@ -425,6 +425,7 @@ class Saver {
       const gone = new Set<File>();
       let shown = draft;
       let there: false | string[];
+      let again = true;
       for (;;) {
         try {
           const kept = files.filter((f) => !gone.has(f));
@@ -440,9 +441,12 @@ class Saver {
           there = await db.putDraft(rec, j.onlyIfThere, kept.map((f) => photoOf(f, j.id)));
           break;
         } catch (e) {
-          // Only a file that cannot be read is worth another try without it; anything else fails as it is.
-          // A borrowed copy that finds no room says so itself.
-          if (!(await this.look(files, gone, j.id))) throw e;
+          // A file that cannot be read is worth another try without it. A borrowed copy that finds no room says so itself.
+          // With nothing new to see, one more try (a file refused at the copy may read again by the time it is looked at), then it fails.
+          if (!(await this.look(files, gone, j.id))) {
+            if (!again || (e as db.DbError).reason === 'quota') throw e;
+            again = false;
+          }
         }
       }
       j.without = gone.size ? { files: [...gone], draft: shown } : undefined;
