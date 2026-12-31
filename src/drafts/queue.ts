@@ -62,9 +62,6 @@ const idle = (ms = 120) =>
 /** A picked photo that was deleted from the gallery, say, cannot be read any more: a byte of it is refused, or it has none. */
 const readable = (f: Blob) => f.slice(0, 1).arrayBuffer().then((b) => b.byteLength > 0, () => false);
 
-/** One picked file, also when a copy of a draft holds it as a new File. */
-const sameFile = (f: File) => [f.name, f.size, f.type, f.lastModified].join('/');
-
 /** The draft as it is stored when these files are gone: an empty spot, or one spare less. */
 const without = (d: Draft, gone: Set<File>): Draft =>
   gone.size ? { ...d, raw: d.raw.map((i) => (i?.src && gone.has(i.src) ? null : i)), spare: d.spare?.filter((s) => !s.img.src || !gone.has(s.img.src)) } : d;
@@ -83,7 +80,8 @@ class Saver {
   private unread = new WeakSet<File>();
   /** Per picked file (`originOf`), an id it or a copy of it was stored under. */
   private copiedAs = new WeakMap<File, string>();
-  private told = new Set<string>();
+  /** Picked files the person was told are lost. */
+  private told = new WeakSet<File>();
   private queued = new WeakSet<File>();
   /** Per draft, the state its newest picture was begun from. */
   private pictured = new Map<string, number>();
@@ -278,6 +276,8 @@ class Saver {
       // A deleted file can also pass for an empty one, and the database would take that.
       p = (f.size ? db.putPhoto(rec) : Promise.reject(new db.DbError('unavailable'))).then(() => {
         this.unread.delete(f);
+        // Stored after all: should it be lost later, that is said again.
+        this.told.delete(originOf(f));
         this.copiedAs.set(originOf(f), rec.id);
         markStored(f);
       });
@@ -338,8 +338,8 @@ class Saver {
   }
 
   private tell(f: File) {
-    if (this.told.has(sameFile(f))) return;
-    this.told.add(sameFile(f));
+    if (this.told.has(originOf(f))) return;
+    this.told.add(originOf(f));
     this.onGone?.(f.name);
   }
 
