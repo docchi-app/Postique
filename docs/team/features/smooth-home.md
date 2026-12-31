@@ -81,3 +81,7 @@ State: `npm ci` done, branch and main (7fe126e1) both build. Next: job 1.
 - Review's "2 of 8 hidden": `states.mjs` still FAILs that case; in the run inspected, both cards' pictures were off screen (caption only). Script unchanged.
 - Open: jobs 5 (opening-start) and 6 (rest.mjs, incl. the seven at 360x800).
 - NOT run on the new code: lag.mjs speed, test:trending, design-engine, posters, the rest of smooth-review, other opening checks, template-page, template-back, feed-rest.
+
+## Late fonts: the list loader came over finished pictures (branch fix/smooth-fonts)
+- `ui/Home.tsx`: the list loader now comes only where no card in the grid has a ready-made picture (Hindi, say). Check: `qa/smooth-review/late-fonts.mjs`.
+- Whole list, not the first cards: the loader hides every card, and the two columns start at the top and middle of the list.
