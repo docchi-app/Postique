@@ -58,6 +58,8 @@ const SETTLE_MS = 350;
 const PRELOAD_MS = 300;
 /** The slides two away are painted by then, though the full photos are not all in. */
 const SPARE_MS = 3000;
+/** How far ahead of a moving strip a slide is painted, in slide widths. */
+const AHEAD = 0.6;
 const GUTTER = 16;
 /** At the least this much of the next slide shows. */
 const MIN_PEEK = 32;
@@ -85,6 +87,25 @@ function hold(ids: readonly string[]) {
       if (free.length) releaseSamples('full', free);
     }, 300);
   };
+}
+
+/*
+ * The slides in view, the most visible first; with `way` (1 or -1: moving), then those about to come into view that way, the nearest first.
+ * The strip's slides are `w` wide, with no gap, after a padding of GUTTER. Less than a slide is looked ahead, so that a swipe of one slide
+ * finds nothing that was not painted at rest.
+ */
+function inView(x: number, view: number, w: number, pages: number, way: number) {
+  const ahead = way ? w * AHEAD : 0;
+  const found: [number, number][] = [];
+  for (let i = 0; i < pages; i++) {
+    const a = GUTTER + i * w;
+    const seen = Math.min(a + w, x + view) - Math.max(a, x);
+    // How far beyond the leading edge it is.
+    const off = way > 0 ? a - (x + view) : x - (a + w);
+    if (seen > 0.5) found.push([i, seen]);
+    else if (way && off >= -0.5 && off < ahead) found.push([i, -off]);
+  }
+  return found.sort((p, q) => q[1] - p[1]).map((p) => p[0]);
 }
 
 /* The slide shown, kept outside the page's state: the number changes in the middle of a swipe, and only what shows it renders again. */
@@ -240,8 +261,9 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
   const [grown, setGrown] = useState(!moving);
 
   /* ---------------------------------------------------------------- painting */
-  // A slide takes long enough to paint that it drops frames of a swipe: slides are painted only at rest, two either side of the shown one, ready
-  // for the next swipe. One not painted yet shows its tile's own tone.
+  // A slide takes long enough to paint that it drops frames of a swipe: the spare ones, two either side of the shown one, are painted only at
+  // rest, ready for the next swipe. A slide with no pixels that is in view, or about to come into view, is painted at once all the same (moving,
+  // finger down, page still opening): an empty tile is worse than a dropped frame. Until then it shows its tile's own tone.
   const fullIn = loaded.endsWith('.' + t.samples.length);
   const [late, setLate] = useState(false);
   useEffect(() => {
@@ -251,7 +273,11 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
   const spare = grown && (fullIn || late);
   const swiping = useRef(false);
   const opened = useRef(false);
+  /** The strip's last position and the way it is moving. */
+  const lastX = useRef(0);
+  const way = useRef(1);
   const pump = useRef(() => {});
+  const urgent = useRef(() => {});
   useEffect(
     () =>
       onScrollEnd(() => {
@@ -263,51 +289,73 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
   useEffect(() => {
     if (!ready) return;
     let timer = 0;
-    let raf = 0;
-    const later = () => (timer = window.setTimeout(next, 0));
+    let wait = 0;
+    const later = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(next, 0);
+    };
     const next = () => {
-      // Moving: the end of it starts this again. The first picture does not wait for the page's own scroll (coming back puts it in place).
-      if (swiping.current || (opened.current && isScrolling())) return;
+      clearTimeout(timer);
+      // One slide a frame, so a slow phone keeps drawing frames between them.
+      const el = scroller.current;
+      if (wait || !el) return;
       const at = slide.get();
-      // Slides further than two away let go of their pixels.
+      // The first picture does not wait for the page's own scroll (coming back puts it in place).
+      const moving = swiping.current || (opened.current && isScrolling());
+      const near = strip ? inView(el.scrollLeft, el.clientWidth, size!.w, pages, moving ? way.current : 0) : [0];
+      // Two either side; more when the slides are so small that more than one after the shown one are in view.
+      const keep = strip ? Math.max(2, Math.floor(el.clientWidth / size!.w) + 1) : 2;
+      // Slides further away let go of their pixels; while moving, with one to spare, so a turn back finds them.
       canvases.current.forEach((canvas, i) => {
-        if (!canvas || Math.abs(i - at) <= 2 || !canvas.width) return;
+        if (!canvas || !canvas.width || Math.abs(i - at) <= keep + (moving ? 1 : 0) || near.includes(i)) return;
         canvas.width = 0;
         canvas.height = 0;
         drawn.current.delete(canvas);
       });
-      // The shown one first, then its neighbours, then theirs. As the page opens, theirs wait for the full photos, so as not to be painted twice.
-      for (const i of spare || at > 0 ? [at, at + 1, at - 1, at + 2, at - 2] : [at, at + 1, at - 1]) {
-        if (i < 0 || i >= pages) continue;
+      let list = near;
+      if (!moving) {
+        // Those in view first, then the spare ones, the way of the last swipe before the other. As the page opens, those beyond the
+        // neighbours wait for the full photos, so as not to be painted twice.
+        list = [...near, at];
+        for (let j = 1; j <= (spare || at > 0 ? keep : 1); j++) list.push(at + j * way.current, at - j * way.current);
+      }
+      for (const i of list) {
+        const canvas = canvases.current[i];
+        // Moving: only a slide with nothing on it. One with older photos is repainted at rest.
+        if (!canvas || (moving && drawn.current.has(canvas))) continue;
         const worked = draw(i, sig);
         if (i === at && !opened.current) {
           opened.current = true;
           setPainted(true);
         }
-        // One slide a frame, so a slow phone keeps drawing frames between them.
-        if (worked) return void (raf = requestAnimationFrame(later));
+        if (!worked) continue;
+        wait = requestAnimationFrame(() => {
+          wait = 0;
+          later();
+        });
+        return;
       }
     };
-    pump.current = () => {
-      clearTimeout(timer);
-      cancelAnimationFrame(raf);
-      later();
-    };
-    pump.current();
-    const off = slide.subscribe(pump.current);
+    pump.current = later;
+    urgent.current = next;
+    later();
+    const off = slide.subscribe(later);
     return () => {
       off();
       clearTimeout(timer);
-      cancelAnimationFrame(raf);
-      pump.current = () => {};
+      cancelAnimationFrame(wait);
+      pump.current = urgent.current = () => {};
     };
-  }, [ready, pages, sig, draw, spare, slide]);
+  }, [ready, pages, strip, size, sig, draw, spare, slide]);
 
   const frame = useRef(0);
   const onScroll = () => {
     // At once, not a frame later: the cards under the slides hold from the first frame of a swipe.
     swiping.current = true;
     noteSwipe();
+    const x = scroller.current!.scrollLeft;
+    if (x !== lastX.current) way.current = x > lastX.current ? 1 : -1;
+    lastX.current = x;
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
@@ -320,6 +368,8 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
       slide.set(best);
       // Only while the copy is up: asking again would render the page in the middle of the swipe.
       if (el.scrollLeft > 2 && copyRef.current) setCopy(false);
+      // In this same frame: what has just come into view, or is about to.
+      urgent.current();
     });
   };
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
