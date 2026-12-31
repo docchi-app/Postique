@@ -39,3 +39,6 @@ export function onScrollEnd(fn: () => void) {
   ends.add(fn);
   return () => void ends.delete(fn);
 }
+
+/** A swipe of something that does not scroll the page (the template page's slides) counts as moving too: call this on each of its scroll events. */
+export const noteSwipe = () => onScroll();

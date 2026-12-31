@@ -23,6 +23,7 @@ import { Card, REVEAL_FROM, useSamplesIn } from './TemplateCard';
 import { ABOUT } from './templateAbout';
 import { moreLike, type Like } from './moreLike';
 import { reducedMotion } from './motion';
+import { isScrolling, noteSwipe, onScrollEnd } from './scrolling';
 import './template-page.css';
 
 /** The tapped card's picture and where it was on the screen: the page's picture grows out of it. Null when coming back. */
@@ -82,6 +83,33 @@ function hold(ids: readonly string[]) {
       if (free.length) releaseSamples('full', free);
     }, 300);
   };
+}
+
+/* The slide shown, kept outside the page's state: the number changes in the middle of a swipe, and only what shows it renders again. */
+function slideStore() {
+  let at = 0;
+  const fns = new Set<() => void>();
+  return {
+    get: () => at,
+    set(i: number) {
+      if (i === at) return;
+      at = i;
+      for (const fn of [...fns]) fn();
+    },
+    subscribe(fn: () => void) {
+      fns.add(fn);
+      return () => void fns.delete(fn);
+    },
+  };
+}
+
+function SlideCount({ slide, pages }: { slide: ReturnType<typeof slideStore>; pages: number }) {
+  const at = useSyncExternalStore(slide.subscribe, slide.get);
+  return (
+    <p className="tp-count tp-rise" aria-hidden>
+      {at + 1} / {pages}
+    </p>
+  );
 }
 
 function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props & { c: HomeCard }) {
@@ -181,7 +209,7 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
   const scroller = useRef<HTMLDivElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const drawn = useRef(new WeakMap<HTMLCanvasElement, string>());
-  const [cur, setCur] = useState(0);
+  const [slide] = useState(slideStore);
   const [painted, setPainted] = useState(false);
 
   const draw = useCallback(
@@ -203,38 +231,74 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
   );
   const sig = size ? `${size.w}x${size.h}:${loaded}` : '';
   const ready = carousel && thumbsIn && fonts && !!size;
+
+  /* ---------------------------------------------------------------- opening */
+  const [start] = useState(() => ({ from: from && from.canvas.width > 0 && from.rect.width > 0 ? from : null, reduced: reducedMotion(), at: performance.now() }));
+  const moving = !!start.from && !start.reduced;
+  const [grown, setGrown] = useState(!moving);
+
+  /* ---------------------------------------------------------------- painting */
+  // A slide takes long enough to paint that it drops frames of a swipe: slides are painted only at rest, two either side of the shown one, ready
+  // for the next swipe. One not painted yet shows its tile's own tone.
+  const swiping = useRef(false);
+  const opened = useRef(false);
+  const pump = useRef(() => {});
+  useEffect(
+    () =>
+      onScrollEnd(() => {
+        swiping.current = false;
+        pump.current();
+      }),
+    [],
+  );
   useEffect(() => {
-    // Slides further than one away let go of their pixels.
-    canvases.current.forEach((canvas, i) => {
-      if (!canvas || Math.abs(i - cur) <= 1 || !canvas.width) return;
-      canvas.width = 0;
-      canvas.height = 0;
-      drawn.current.delete(canvas);
-    });
     if (!ready) return;
-    // One slide a task, the shown one first, so a slow phone keeps drawing frames between them.
-    const queue = [cur, cur + 1, cur - 1].filter((i) => i >= 0 && i < pages);
     let timer = 0;
     let raf = 0;
     const later = () => (timer = window.setTimeout(next, 0));
     const next = () => {
-      const i = queue.shift();
-      if (i === undefined) return;
-      const worked = draw(i, sig);
-      if (i === cur) setPainted(true);
-      // After a draw, the next one waits for a frame to go out.
-      if (worked) raf = requestAnimationFrame(later);
-      else later();
+      // Moving: the end of it starts this again. The first picture does not wait for the page's own scroll (coming back puts it in place).
+      if (swiping.current || (opened.current && isScrolling())) return;
+      const at = slide.get();
+      // Slides further than two away let go of their pixels.
+      canvases.current.forEach((canvas, i) => {
+        if (!canvas || Math.abs(i - at) <= 2 || !canvas.width) return;
+        canvas.width = 0;
+        canvas.height = 0;
+        drawn.current.delete(canvas);
+      });
+      // The shown one first, then its neighbours, then theirs (those not until the opening movement is over).
+      for (const i of grown ? [at, at + 1, at - 1, at + 2, at - 2] : [at, at + 1, at - 1]) {
+        if (i < 0 || i >= pages) continue;
+        const worked = draw(i, sig);
+        if (i === at && !opened.current) {
+          opened.current = true;
+          setPainted(true);
+        }
+        // One slide a frame, so a slow phone keeps drawing frames between them.
+        if (worked) return void (raf = requestAnimationFrame(later));
+      }
     };
-    later();
-    return () => {
+    pump.current = () => {
       clearTimeout(timer);
       cancelAnimationFrame(raf);
+      later();
     };
-  }, [ready, cur, pages, sig, draw]);
+    pump.current();
+    const off = slide.subscribe(pump.current);
+    return () => {
+      off();
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      pump.current = () => {};
+    };
+  }, [ready, pages, sig, draw, grown, slide]);
 
   const frame = useRef(0);
   const onScroll = () => {
+    // At once, not a frame later: the cards under the slides hold from the first frame of a swipe.
+    swiping.current = true;
+    noteSwipe();
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
@@ -244,20 +308,18 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
       // Where each slide comes to rest; the last ones stop at the end of the scroller.
       let best = 0;
       for (let i = 1; i < pages; i++) if (Math.abs(Math.min(i * size.w, max) - el.scrollLeft) <= Math.abs(Math.min(best * size.w, max) - el.scrollLeft)) best = i;
-      setCur(best);
-      if (el.scrollLeft > 2) setCopy(false);
+      slide.set(best);
+      // Only while the copy is up: asking again would render the page in the middle of the swipe.
+      if (el.scrollLeft > 2 && copyRef.current) setCopy(false);
     });
   };
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   // A new size (the phone turned): stay on the same slide.
   useLayoutEffect(() => {
-    if (scroller.current && size) scroller.current.scrollLeft = cur * size.w;
+    if (scroller.current && size) scroller.current.scrollLeft = slide.get() * size.w;
   }, [size]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* ---------------------------------------------------------------- opening */
-  const [start] = useState(() => ({ from: from && from.canvas.width > 0 && from.rect.width > 0 ? from : null, reduced: reducedMotion(), at: performance.now() }));
-  const moving = !!start.from && !start.reduced;
-  const [grown, setGrown] = useState(!moving);
+  /* ---------------------------------------------------------------- the card's copy */
   const [copy, setCopy] = useState(!!start.from);
   const copyRef = useRef<HTMLCanvasElement | null>(null);
   const setCopyCanvas = useCallback(
@@ -347,12 +409,17 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
   openRef.current = onOpen;
   const open = useCallback((tpl: Template, el: HTMLElement) => openRef.current(tpl.id, depth, el), [depth]);
 
+  // The strip's name for a screen reader says which slide is shown: set on the element, so that a swipe renders nothing but the number.
+  const label = (at: number) => (strip ? `${name}, ${s.slideOf(at + 1, pages)}` : name);
+  useEffect(() => slide.subscribe(() => scroller.current?.setAttribute('aria-label', label(slide.get()))));
+
   const use = () => {
     let el: HTMLCanvasElement | null;
     if (carousel) {
-      draw(cur, sig);
-      el = canvases.current[cur];
-      el?.toggleAttribute('data-off', cur > 0);
+      const at = slide.get();
+      draw(at, sig);
+      el = canvases.current[at];
+      el?.toggleAttribute('data-off', at > 0);
     } else el = root.current!.querySelector<HTMLCanvasElement>('.tp-live canvas');
     if (el) onUse(el);
   };
@@ -381,7 +448,7 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
       <div className="tp-pic">
         {size &&
           (carousel ? (
-            <div className={'tp-strip' + (strip ? '' : ' one')} ref={scroller} onScroll={strip ? onScroll : undefined} role="img" aria-label={strip ? `${name}, ${s.slideOf(cur + 1, pages)}` : name}>
+            <div className={'tp-strip' + (strip ? '' : ' one')} ref={scroller} onScroll={strip ? onScroll : undefined} role="img" aria-label={label(slide.get())}>
               {Array.from({ length: pages }, (_, i) => (
                 <div className="tp-slide" key={i} style={{ width: size.w, height: size.h }}>
                   <canvas
@@ -414,11 +481,7 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
           </div>
         )}
       </div>
-      {strip && (
-        <p className="tp-count tp-rise" aria-hidden>
-          {cur + 1} / {pages}
-        </p>
-      )}
+      {strip && <SlideCount slide={slide} pages={pages} />}
       <div className="tp-words tp-rise">
         {/* Focused as the page opens, so a screen reader is told of the new screen. */}
         <h1 ref={title} tabIndex={-1}>
