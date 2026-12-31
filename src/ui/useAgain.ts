@@ -213,7 +213,10 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const m = d.pick?.length ?? 0;
   const photos = on ? photosOf(d) : [];
   const free = on && photos.length ? freeOf(d.tpl, d.seq!, photos.length, d.held ?? [], nowOf(d, photos)) : null;
-  const again: 'on' | 'placed' | 'none' | 'hidden' = m < 2 || !free ? 'hidden' : !free.slots.length || !free.photos.length ? 'placed' : none && samePlaces(none, d) ? 'none' : 'on';
+  // With a photo spot left empty (a photo was removed) another order would fill it with a photo that is in the post already.
+  const empty = on && d.raw.slice(0, countedSpots(d)).includes(null);
+  const again: 'on' | 'placed' | 'empty' | 'none' | 'hidden' =
+    m < 2 || !free ? 'hidden' : !free.slots.length || !free.photos.length ? 'placed' : empty ? 'empty' : none && samePlaces(none, d) ? 'none' : 'on';
   const another = on && forAny(OFFERED).some((t) => t.id !== d.tpl.id && !!seqFor(t, m));
 
   /**
