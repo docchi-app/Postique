@@ -57,3 +57,16 @@ AC risks to check: `pull.ts` `roomOf` (used to keep neighbour prints off words, 
 - The dry run must still log the words (use `paintText`/`fillText` as now) or the hint and touch box break.
 
 **QA notes:** hashes: copy the pattern of `qa/design-engine/old.ts`+`old.mjs` (vite server per root, `renderFrame` at t=9, `samplesOf`/`seqText`, `loadSample`); ticket is a plain template (`photos` from `t.samples`, 360×640). Long example: "Goa trip with the whole gang and more". Field limit 40 (90 if `multiline`). `drafts-lib.mjs` / `qa/design-engine/show.ts` are further starting points.
+
+## Handoff 2 (branch `fix/long-words`; both designs built, builder stopped at 180K)
+
+**Done** (`long` word key in `parts.ts`, `types.ts`, `validate.ts`, the two design JSONs; `qa/long-words.mjs <worktree of origin/main>`):
+- Last run all green: 256 checks same as main; 195 of 195 cases main cut are whole, ≥26 px, on their slide, off words and photos; 66 words typed letter by letter, largest new one-letter shrink 10%. `npm run build` passes.
+- Also in the code: long words keep a right margin (`min(x, 16)`); two lines at full size leave no "Made smaller" note.
+- AC3 seen in the app on Just one photo: "Made smaller to fit", "Line 2 of 2 · Made smaller to fit", and for 40 W's "Too long: end is cut off".
+
+**Left:**
+1. Other checks, none run yet: `old.mjs` 3 parts, `test:trending`, `node --test qa/design-engine/*.test.mjs`, `qa/posters.mjs`.
+2. Pictures at 2x (branch `design/long-words-shots`, folder `designs/`), none made: before/after on both designs with "Goa trip with the whole gang and more", one Hindi, one slide other than the first. Look at each: in a 1x app view the two-line cover title sits close under the photo frame and near the foot; judge it.
+3. AC3 on Sold by noon in the app (my probe timed out on it; a tap at 190,410 may miss the title).
+4. AC5 (move, turn, resize long words, "Another design", Words boxes): only seen that the touch box wraps the two lines on the cover.

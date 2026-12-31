@@ -4,7 +4,7 @@ import { graphemes, hprog, isDevanagari } from '../text';
 import { currentStyle } from '../typestyle';
 import { SLIDE_W, type Img, type SlideArgs } from '../types';
 import { DISPLAY, HAND, MONO, SANS, SERIF, f } from '../../templates/fonts';
-import { fitLines, paintLines, rise, wordCuts, type Lines } from '../../templates/wave0/kit';
+import { fitLines, paintLines, rise, shrinkLog, wordCuts, type Lines } from '../../templates/wave0/kit';
 import { isDark, surfaceFill, type Surface } from './surfaces';
 import { photoShape } from '../luma';
 import { outline, type PhotoShape } from '../shapes';
@@ -433,6 +433,7 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
   const lead = mate ? Math.max(mate.lead, w.lead ?? 0) : hindi && isOwn(w.face) ? Math.max(1.3, w.lead ?? 0) : leadOf(w);
   const size = Math.max(MIN_WORD, w.size * deva);
   const min = Math.min(size, Math.max(MIN_WORD, (w.min ?? w.size * 0.62) * deva));
+  const logged = shrinkLog.length;
   const fit = (from: number) => fitLines(ctx, make, s, w.w, w.lines ?? 1, from, min, lead, 'design ' + w.key);
   let l = fit(size);
   // fitLines steps by 2, so it can cut the words before it has tried the smallest size, and typed lines can take it under the floor.
@@ -451,6 +452,8 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
     const wide = (w.align ?? 'left') === 'left' ? Math.min(w.w, SLIDE_W - w.x - Math.min(w.x, 16)) : w.w;
     const k = layInk(ctx, { ...w, w: wide, lines: Math.max(2, w.lines ?? 1), hang: false }, w.long, make, s, size, hindi ? lead : 1.15, MIN_WORD);
     l = k.l;
+    // Two lines can keep the full size: then the editor's hint must not say the words got smaller.
+    if (l.size >= size - 0.01) shrinkLog.length = logged;
     ctx.font = make(l.size);
     return { make, size, min, l, dy: k.dy, box: k.box, cut: !allThere(l, s) };
   }
