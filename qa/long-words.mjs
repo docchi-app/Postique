@@ -4,7 +4,7 @@
  *   git worktree add /tmp/x origin/main && ln -s "$PWD/node_modules" /tmp/x/node_modules
  *   node qa/long-words.mjs /tmp/x
  * Where main drew the words whole, the slide is the same pixel for pixel. Where main cut them, they are whole now,
- * 26 px or more, on their slide, off the other words and off the photos.
+ * 26 px or more, on their slide, off the other words and off the photos. Typed letter by letter, the size never jumps up.
  */
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -49,6 +49,7 @@ async function open(root, n) {
   await page.evaluate(() => window.api.fonts());
   return {
     info: (id) => page.evaluate((i) => window.api.info(i), id),
+    typing: (id, s) => page.evaluate(([i, x]) => window.api.typing(i, x), [id, s]),
     draw: (a) => page.evaluate((x) => window.api.draw(x), a),
     under: (a, boxes) => page.evaluate(([x, b]) => window.api.under(x, b), [a, boxes]),
     close: () => server.close(),
@@ -59,7 +60,8 @@ const now = await open(here, 1);
 
 const bad = [];
 const lastResort = new Set();
-const tally = { same: 0, whole: 0, cutOnMain: 0 };
+const tally = { same: 0, whole: 0, cutOnMain: 0, typed: 0 };
+let drop = 1;
 /** Letters are lost. Typed with its own "…", only the letters can tell. */
 const cut = (calls, asked) => (asked.includes('…') ? calls.map((c) => c.s).join('').replace(/\s/g, '') !== asked.replace(/\s/g, '') : calls.some((c) => c.s.includes('…')));
 const id2 = (c) => [c.s, c.x0, c.x1, c.y0, c.y1, c.px].map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join();
@@ -137,11 +139,32 @@ for (const id of IDS) {
     const hit = calls.filter((c, i) => calls.some((o, j) => j > i && meet(c, o) && c.s !== o.s));
     if (hit.length) bad.push(`${id} all ${name}: words meet: ${hit.map((c) => c.s).join(' / ')}`);
   }
+
+  // Typing: one letter more never makes the letters larger, or much smaller, apart from the one step to two lines.
+  const typed = [SENTENCE, CASES.goa, CASES.hinglish, CASES.hindi, CASES.oneword, 'My mom and I at the lake in May, so cold'];
+  const was0 = await main.typing(id, typed);
+  for (const [n, t] of (await now.typing(id, typed)).entries()) {
+    let steps = 0;
+    t.at.forEach(([size, lines], i) => {
+      if (!i) return;
+      const [was, had] = t.at[i - 1];
+      // Both letters as on main: today's own steps.
+      if (`${t.at[i - 1]} ${t.at[i]}` === `${was0[n].at[i - 1]} ${was0[n].at[i]}`) return;
+      const k = size / was;
+      if (lines > had) return void steps++;
+      const why = lines < had ? 'back to fewer lines' : k > 1.001 ? 'larger' : '';
+      drop = Math.min(drop, lines === had ? k : 1);
+      if (why || k < 0.8) bad.push(`${id} ${t.name} typing "${t.all.slice(0, i + 1)}": ${why || 'much smaller'} (${(was * 3).toFixed(0)} px x${had} to ${(size * 3).toFixed(0)} px x${lines})`);
+    });
+    if (steps > 1) bad.push(`${id} ${t.name} typing "${t.all.slice(0, 40)}": ${steps} steps to more lines`);
+    tally.typed++;
+  }
 }
 await browser.close();
 await main.close();
 await now.close();
 console.log(`${tally.same} same as main, ${tally.whole} of ${tally.cutOnMain} cut on main are whole and clear now`);
+console.log(`${tally.typed} words typed letter by letter; the largest one-letter drop that is new here is to ${(drop * 100).toFixed(0)}%`);
 if (lastResort.size) console.log(`"…" at 26 px (the last way out): ${lastResort.size}\n  ` + [...lastResort].join('\n  '));
 const show = process.argv.includes('--all') ? bad : bad.slice(0, 30);
 console.log(bad.length ? `${bad.length} red\n  ${show.join('\n  ')}` : 'all green');

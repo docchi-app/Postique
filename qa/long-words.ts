@@ -5,6 +5,10 @@ import { renderFrame } from '../src/engine/render';
 import { seqFields, seqOfLength, seqPages, seqText, samplesOf, slideOfKey, type SetId } from '../src/engine/seq';
 import { loadSample, sampleImg } from '../src/engine/samples';
 import { DEFAULT_TYPE } from '../src/engine/typestyle';
+import { layWord } from '../src/engine/design/parts';
+import type { Design, WordPart } from '../src/engine/design/types';
+import jop from '../src/templates/designs/just-one-photo-b.json';
+import sbn from '../src/templates/designs/sold-by-noon.json';
 
 type Call = { s: string; x0: number; x1: number; y0: number; y1: number; px: number };
 export type Ask = { id: string; over?: Record<string, string>; set?: SetId; pack?: string; scale?: number; flat?: string };
@@ -61,6 +65,21 @@ const api = {
     const t = tpl(id);
     const seq = seqOfLength(t.seq!, t.seq!.max);
     return seqFields(t, seq).map((f) => ({ key: f.key, max: f.multiline ? 90 : 40, slide: slideOfKey(t, seq, f.key) }));
+  },
+  /** Each word of the design, typed one letter at a time: [letters' size, lines] after every letter. */
+  typing(id: string, sentences: string[]) {
+    const d = [jop, sbn].find((x) => x.id === id) as unknown as Design;
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const words = d.slides.flatMap((s, i) => s.parts.filter((p): p is WordPart => p.kind === 'word').map((w) => ({ w, name: `${w.key} (slide ${i + 1})` })));
+    return words.flatMap(({ w, name }) =>
+      sentences.map((all) => {
+        const letters = [...new Intl.Segmenter().segment(all.slice(0, 40))].map((g) => g.segment);
+        return { name, all, at: letters.map((_, i) => {
+          const { l } = layWord(ctx, w, letters.slice(0, i + 1).join('').trim());
+          return [l.size, l.lines.length];
+        }) };
+      }),
+    );
   },
   async draw(a: Ask) {
     const { c, calls, pages } = await paint(a);
