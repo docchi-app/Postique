@@ -802,10 +802,11 @@ export function LiveCanvas({
           else if (n > panStep) {
             // A card that glides over sheets sets off only once they are there.
             let go = !inp.template.seq?.own || t < dur;
-            if (!go && calm(inp, now) && !(go = sheetsFor(inp, t, now))) ahead.want = performance.now();
+            if (!go && calm(inp, now) && !(go = sheetsFor(inp, t, now))) ahead.want = now;
             // While one is short of a sheet no card sets off: a sheet is painted only when nothing glides, and with cards gliding one
             // after another that moment might never come.
-            if (go && performance.now() - ahead.want > 100) {
+            // `last` is this card's frame before, so a slow frame cannot make the mark look old.
+            if (go && ahead.want < last) {
               panStep++;
               panFrom.current = secs - panStep * PAN_EVERY;
             }
