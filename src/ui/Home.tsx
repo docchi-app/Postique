@@ -102,13 +102,20 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
   const listLoader = bare && listWait.shown;
   const waited = useRef(false);
   if (listLoader) waited.current = true;
-  // The papers of the carousels further down are painted in small steps while the page is still.
-  useEffect(() => warmPapers(isScrolling), []);
+  // The papers of the carousels further down are painted in small steps while the page is still. Not under the opening: it would not stay smooth.
+  useEffect(() => {
+    let live = true, stop = () => {};
+    afterOpening(() => live && (stop = warmPapers(isScrolling)));
+    return () => {
+      live = false;
+      stop();
+    };
+  }, []);
   useEffect(() => {
     startUsage();
-    let live = true;
+    let live = true, t = 0;
     // A moment after the first cards are up: the chips are only decoration.
-    const t = setTimeout(() => void loadTrending().then((ids) => live && ids.length && setTrending(new Set(ids))), 1500);
+    afterOpening(() => live && (t = window.setTimeout(() => void loadTrending().then((ids) => live && ids.length && setTrending(new Set(ids))), 1500)));
     return () => {
       live = false;
       clearTimeout(t);
