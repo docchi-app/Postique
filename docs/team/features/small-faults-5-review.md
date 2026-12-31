@@ -5,7 +5,8 @@
 ## SHOULD
 1. **The Drafts list can come up over Home without a history entry (browser only; new).** Home, See all, open a post, then go back two entries at once
    (`history.go(-2)`, what a long press on Back does, or two Backs in the same moment). An open panel takes the first try; do it again.
-   Expected: Home. Got: the Drafts list with history on Home's entry; the next Back leaves the site (2 of 2 ways). origin/main: Home.
+   Expected: Home. Got: the Drafts list with history on Home's entry; the next Back leaves the site.
+   Seen once with each of the two; origin/main showed Home in both. One more `go(-2)` run left the site on this branch and on origin/main alike, so it proves nothing.
    Two Backs 30 ms or more apart are fine, also at CPU 4x. Arrow then Android Back is fine from 0 ms, at CPU 4x.
    Cause: `fromList` is still set when Back lands on an entry that is not Settings, and the layout effect in `App.tsx` then shows the list.
    Likely fix: in `onPop`, with no post, clear `fromList.current` when `e.state?.settings` is not there (not tried).
