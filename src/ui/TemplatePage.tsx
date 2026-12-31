@@ -56,6 +56,8 @@ const onResize = (f: () => void) => {
 /** Taps in a page's first moment are ignored: the second tap of a double tap on a low card would land on the button. */
 const SETTLE_MS = 350;
 const PRELOAD_MS = 300;
+/** The slides two away are painted by then, though the full photos are not all in. */
+const SPARE_MS = 3000;
 const GUTTER = 16;
 /** At the least this much of the next slide shows. */
 const MIN_PEEK = 32;
@@ -240,6 +242,13 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
   /* ---------------------------------------------------------------- painting */
   // A slide takes long enough to paint that it drops frames of a swipe: slides are painted only at rest, two either side of the shown one, ready
   // for the next swipe. One not painted yet shows its tile's own tone.
+  const fullIn = loaded.endsWith('.' + t.samples.length);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLate(true), SPARE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const spare = grown && (fullIn || late);
   const swiping = useRef(false);
   const opened = useRef(false);
   const pump = useRef(() => {});
@@ -267,8 +276,8 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
         canvas.height = 0;
         drawn.current.delete(canvas);
       });
-      // The shown one first, then its neighbours, then theirs (those not until the opening movement is over).
-      for (const i of grown ? [at, at + 1, at - 1, at + 2, at - 2] : [at, at + 1, at - 1]) {
+      // The shown one first, then its neighbours, then theirs. As the page opens, theirs wait for the full photos, so as not to be painted twice.
+      for (const i of spare || at > 0 ? [at, at + 1, at - 1, at + 2, at - 2] : [at, at + 1, at - 1]) {
         if (i < 0 || i >= pages) continue;
         const worked = draw(i, sig);
         if (i === at && !opened.current) {
@@ -292,7 +301,7 @@ function Page({ c, side, depth, from, y, onUse, onOpen, onBack, onAll }: Props &
       cancelAnimationFrame(raf);
       pump.current = () => {};
     };
-  }, [ready, pages, sig, draw, grown, slide]);
+  }, [ready, pages, sig, draw, spare, slide]);
 
   const frame = useRef(0);
   const onScroll = () => {
