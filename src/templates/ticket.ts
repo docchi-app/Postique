@@ -69,8 +69,8 @@ function longLines(ctx: CanvasRenderingContext2D, make: (size: number) => string
     let two = splits.reduce((a, b) => (widest(b) < widest(a) ? b : a));
     // not even the best two hold at the smallest size: fill the first line, and the second is cut
     if (widest(two) > maxW) two = splits.filter(([a]) => ctx.measureText(a).width <= maxW).pop() ?? splits[0];
-    const plain = isDevanagari(v) ? 'कौंकू' : 'H';
-    const s2 = largest(two, cap, two.map(() => plain));
+    const plain = two.map((l) => (isDevanagari(l) ? 'कौंकू' : 'H'));
+    const s2 = largest(two, cap, plain);
     set(MIN);
     // the letters typed can still only make the two lines smaller: whatever they are, they stay in the room
     if (s2 >= size || widest(lines) > maxW) [lines, size] = [two, largest(two, s2)];

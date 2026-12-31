@@ -35,8 +35,9 @@ Owner's yes: 31 Dec 2026. Old drafts with long words on these three may look sli
 - The ring round the words matches the drawn letters. Move, Undo, and reopening the draft from Home keep the words and their look. No page errors.
 - Home card of Sold by noon: the business side, stored as `homeSide` = `creator`.
 
-## Trip ticket: how it works (branch `fix/long-words-ticket`)
-- `ticket.ts` only; `draw.ts` untouched. A new path (`longLines`) runs only when words are wider than their place at today's smallest size. Everything else draws as before.
+## Trip ticket: how it works (branch `fix/long-words-ticket-2`)
+- `ticket.ts` only; `draw.ts` untouched. A new path (`longLines`) runs only when words, at today's smallest size, run past their free room: Place 288 (the ticket's edge), Passenger and Seat 144 (6 short of the next column), Date 136 (the edge), From/To 118 (the plane). Everything else draws as before. New lines stay within the margin widths (268, 130, 118).
+- Two lines are chosen, and sized, by the height of plain letters of the script, not of the letters typed, so Hindi moves to two lines once and stays. Typed letters can only make them smaller.
 - Place: smaller, or two lines ending at baseline 318. From/To: two lines upward, flight path only between the names. Passenger/Date/Seat: two lines in the free room under the label.
 - Never under 26 px there; "…" only at 26 px. From and To share one size, and a short end never takes a long one under 26 px.
 - Lead's decision: AC1 and AC2 win over AC4. In Poster/Handwritten the size may step up once, to 26 px, at the letter where the new path starts.
@@ -44,9 +45,10 @@ Owner's yes: 31 Dec 2026. Old drafts with long words on these three may look sli
 
 ## Trip ticket: checked
 - `node qa/long-words-ticket.mjs <main worktree>`; parts side by side: `ONLY=original|poster|handwritten|rounded|label|typing`; `SAME=1` is main against main.
-  All five styles: 310 frames pixel-identical to main, 150 long frames pass, 0 failures. Main against main: no pixel differences. Typing: 0 failures
-  (49 steps down that main makes too, 4 allowed steps up). After the last change (place block 76 to 68 high) only the place/date frames of each style were rerun: 0 failures.
-  One run of Original once showed 4 "pixels changed" that 5 later runs did not (likely a web font arriving late).
+  "Fitted" means whole and touching nothing on main (the free room above). All five styles: 408 frames pixel-identical to main, 152 long frames pass,
+  0 failures. Typing: 0 failures (49 steps down that main makes too, 4 allowed steps up). On the version before this, the four phrases
+  ("Bhubaneswar and Puri", "Rishikesh and Haridwar", "Mummy Papa aur poori gang", "Whichever one has a window") and the Hindi place were red.
+- The app checks below were done before the free-room and Hindi changes, and not repeated.
 - App, 390x844 and 360x800: tap box covers both lines (main's runs off the screen), words stay locked to the ticket as on main, Undo, reopened draft pixel-identical, no page errors.
 - Film's first second and the label effect with two lines: looked right.
 - Build, `test:trending` 25, design-engine tests 59, `qa/posters.mjs`: clean.
