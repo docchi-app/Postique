@@ -74,3 +74,10 @@ State: `npm ci` done, branch and main (7fe126e1) both build. Next: job 1.
 - Opening: first-screen canvases are painted under the splash (`unseenFor`, brand/opening.ts). Warm start: all of them. Cold start with slow fonts: few or none.
 - Glides: sheets painted ahead at rest, one a frame; a card that was away goes on by one slide. Off-screen cap 16 MB (`ui/sheetKeep.ts`, cards 368x460 = 0.7 MB a sheet).
 - Not done: at-rest pixel comparison of branch against main; no scripted test of the glide wait or the eviction.
+
+## Fixes after the review (builder stopped at the context limit; jobs 1, 2, 4 done)
+- Done: finger lift (`ui/scrolling.ts`; `touches.mjs` all ok); failed photo and screen edge (`LiveCanvas.tsx` `look`; `takes.mjs` 11/11 ok, old head fails 5).
+- Job 3 open: opening-ends "turned" not reproduced on built sites (branch and old head pass, main too). The dev server fails every case on both. No app change.
+- Review's "2 of 8 hidden": `states.mjs` still FAILs that case; in the run inspected, both cards' pictures were off screen (caption only). Script unchanged.
+- Open: jobs 5 (opening-start) and 6 (rest.mjs, incl. the seven at 360x800).
+- NOT run on the new code: lag.mjs speed, test:trending, design-engine, posters, the rest of smooth-review, other opening checks, template-page, template-back, feed-rest.
