@@ -5,7 +5,7 @@ import type { Strings } from '../i18n';
 import { flags } from '../platform/flags';
 import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
-import { cardInput } from './cardInput';
+import { cardInput, cardWords } from './cardInput';
 import { posterOf } from './posters';
 import { isScrolling } from './scrolling';
 import { cardLine, type HomeCard } from './homeSplit';
@@ -105,7 +105,8 @@ export const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick, m
   const line = cardLine(c, s);
   // The ready-made picture, until it turns out it cannot be had. Hindi on: the card paints itself, as before the pictures.
   const [noPoster, setNoPoster] = useState(false);
-  const poster = hi || noPoster ? undefined : posterOf(t.id);
+  const words = useMemo(() => cardWords(input), [input]);
+  const poster = hi || noPoster ? undefined : posterOf(t.id, words);
   const samplesIn = useSamplesIn(t, REVEALS.has(t.id));
   // With the picture there is no shimmer to wait behind and no reveal to replay: the card starts from the picture's moment.
   const waiting = !poster && !samplesIn;
