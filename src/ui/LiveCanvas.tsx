@@ -1,8 +1,12 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from 'react';
 import { arriving } from '../brand/arrive';
+import { posterMoment } from './cardInput';
+import { sheetsBack, sheetsGone } from './sheetKeep';
+import { queueTakeover } from './takeover';
+import { facesPending } from '../engine/design/latin';
 import { cropLive } from '../engine/crop';
 import { hindiVersion } from '../engine/design/hindi';
-import { fontsLoaded, fontsReady } from '../engine/fonts';
+import { fontsLoaded, fontsPending, fontsReady } from '../engine/fonts';
 import { GridTween, resolveGrid } from '../engine/layout';
 import { designSize } from '../engine/types';
 import { drawCutOff, hit, hitSlot, panTarget, slotQuads } from '../engine/luma';
@@ -19,7 +23,7 @@ import { flags } from '../platform/flags';
 import { noteRender } from '../platform/measure';
 import { reducedMotion, settled } from './motion';
 import { isScrolling, onScrollEnd } from './scrolling';
-import { onSamples, samplesLoaded } from '../engine/samples';
+import { loadSamples, onSamples, samplesLoaded } from '../engine/samples';
 import { onPaper, paperLater, papersIn } from '../templates/wave5/strip-b';
 import { capture, useAbandon } from './WordBox';
 import type { HandFingers, LiveWords, WordDrag, WordPinch } from './WordBox';
@@ -97,6 +101,13 @@ type Props = {
   audioClock?: () => number | null;
   /** The song time at which the Reel starts (its section start). */
   audioStart?: number;
+  /**
+   * A card's ready-made picture (ui/posters.ts), shown under the canvas. With it the card paints nothing until the page is still
+   * (ui/takeover.ts), then takes over at exactly the picture's moment. Cards only (with `pauseOnScroll`).
+   */
+  poster?: string;
+  /** The picture cannot be had: the card is to work without it. */
+  onPosterFail?: () => void;
 };
 
 /** A swipe of the strip by speed: lifted within this time, after going at least this far. */
@@ -118,6 +129,11 @@ const QA_HOOKS = (() => {
 export const holdDraw = (ms: number) => void (holdUntil = performance.now() + ms);
 
 const PAN_EVERY = 2.4;
+/**
+ * Home's sheet cards share these: the frame in which a sheet was last painted ahead (one a frame), when a card was last seen gliding, and
+ * when a card whose turn had come was last short of a sheet.
+ */
+const ahead = { frame: 0, glide: 0, want: 0 };
 /** While Home scrolls, up to this many cards per screen frame catch up with a fresher picture (their own photos arrived since the last draw). A card that never drew is always drawn at once. */
 const CATCH_UP = 3;
 const catchUp = { frame: -1, n: 0 };
@@ -166,6 +182,12 @@ function sizeLater(f: () => void) {
 
 /** After this long with the same photos and words a finished carousel card no longer changes (a crop eases for 280 ms, a layout for less than this). */
 const CALM_MS = 700;
+/** A card on a still screen waits this long for its ready-made picture, then paints without it. */
+const POSTER_WAIT = 2500;
+/** A card on screen that still shows its picture looks this often (ms) whether it can take over now, and asks again for a photo it lacks. */
+const LOOK_MS = 1000;
+/** Its first frame threw: the next try waits this long (ms) for each time it has. */
+const BROKEN_MS = 10_000;
 
 /** The spring behind every camera move (mode switch and snapping): about half a second to settle. */
 /** The spring that moves the camera between one slide and the whole strip settles in about this long. */
@@ -306,7 +328,14 @@ export function LiveCanvas({
   onTime,
   audioClock,
   audioStart = 0,
+  poster,
+  onPosterFail,
 }: Props) {
+  const pic = useRef<HTMLImageElement>(null);
+  const failRef = useRef(onPosterFail);
+  failRef.current = onPosterFail;
+  /** A card that took over from its picture glides from then on, as if the intro had just ended. */
+  const panFrom = useRef(0);
   const pan = useRef<PanGesture | null>(null);
   const panSlotRef = useRef(panSlot);
   panSlotRef.current = panSlot;
@@ -398,6 +427,7 @@ export function LiveCanvas({
     if (atRest.current?.key === replayKey) return;
     atRest.current = null;
     start.current = performance.now() - fromRef.current * 1000;
+    panFrom.current = 0;
     playOnce.current = true;
   }, [replayKey]);
 
@@ -462,6 +492,12 @@ export function LiveCanvas({
       }
     };
     const stale = () => drawnStamp !== stamp();
+    // A card with a picture, not painted yet: nothing is drawn until takeover.ts says so.
+    const img = pauseOnScroll ? pic.current : null;
+    let waits = !!img && drawnSecs.current === null;
+    if (waits) c.setAttribute('data-blank', '');
+    let taking = false;
+    let drawFailed = false;
     let force = false;
     let failedOnce = false;
     let lastDraw = 0;
@@ -471,9 +507,54 @@ export function LiveCanvas({
     let calmAt = 0;
     let shownX = NaN;
     let sheets: HTMLCanvasElement[] = [];
+    const dropSheets = () => {
+      sheets.forEach((s) => (s.width = 0));
+      sheets = [];
+    };
+    /** How many glides this card has made: the slide it is on is this, round the slides. */
+    let panStep = 0;
+    /** The finished picture of slide `i`, painted now unless it is there. */
+    const sheet = (i: number, inp: RenderInput, t: number, now: number) => {
+      let s = sheets[i];
+      if (s) return s;
+      s = document.createElement('canvas');
+      s.width = c.width;
+      s.height = c.height;
+      cropLive.on = true;
+      cropLive.now = now;
+      try {
+        frameOf(s, inp, t, { x: i * SLIDE_W, w: SLIDE_W }, undefined, true);
+      } catch (e) {
+        // As below: one bad frame must not stop the loop.
+        drawFailed = true;
+        if (!failedOnce) console.error('[postique] preview frame failed', e);
+        failedOnce = true;
+      } finally {
+        cropLive.on = false;
+      }
+      return (sheets[i] = s);
+    };
+    /**
+     * True once every sheet the next glide passes over is there: the slide left and the next, or all of them for the way back to the first.
+     * A missing one is painted here, at most one a frame over all cards, and never while the page or a card is moving.
+     */
+    const sheetsFor = (inp: RenderInput, t: number, now: number) => {
+      const pages = inputPages(inp);
+      const from = panStep % pages;
+      const to = (panStep + 1) % pages;
+      for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+        if (sheets[i]) continue;
+        if (ahead.frame !== now && now - ahead.glide > 100 && !isScrolling()) {
+          ahead.frame = now;
+          sheet(i, inp, t, now);
+        }
+        return false;
+      }
+      return true;
+    };
     const calm = (inp: RenderInput, now: number) => {
       const key = [inp, stamp(), c.width, c.height];
-      if (key.some((k, i) => k !== calmKey[i])) (calmKey = key), (calmAt = now), (shownX = NaN), (sheets = []);
+      if (key.some((k, i) => k !== calmKey[i])) (calmKey = key), (calmAt = now), (shownX = NaN), dropSheets();
       return now - calmAt > CALM_MS;
     };
     const minGap = maxFps ? 1000 / maxFps - 5 : 0;
@@ -526,6 +607,7 @@ export function LiveCanvas({
     };
     // A card gets its bitmap when it comes on screen: Home has some fifty, and most are never looked at.
     const sizeSeen = () => {
+      if (waits) return;
       if (!pauseOnScroll || visible || inView()) size();
       else sizeLater(size);
     };
@@ -538,8 +620,10 @@ export function LiveCanvas({
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (!visible) sheets = [];
-      else if (pauseOnScroll) size();
+      if (!visible) sheetsGone(c, sheets.reduce((n, s) => n + s.width * s.height * 4, 0), dropSheets);
+      else sheetsBack(c);
+      if (visible && pauseOnScroll && !waits) size();
+      if (waits) offer();
       if (visible && started && !raf) raf = requestAnimationFrame(loop);
     });
     io.observe(c);
@@ -710,9 +794,28 @@ export function LiveCanvas({
         frame = frameInput;
       } else if (isCarousel(inp.template)) {
         const pages = inputPages(inp);
-        const target = (autoPan ? Math.floor(secs / PAN_EVERY) % pages : Math.min(slideRef.current, pages - 1)) * SLIDE_W;
+        let slide = Math.min(slideRef.current, pages - 1);
+        if (autoPan) {
+          // One slide each PAN_EVERY. A card that was away goes on by one slide, not to wherever the clock has run to.
+          const n = Math.floor(Math.max(0, secs - panFrom.current) / PAN_EVERY);
+          if (n < panStep) panStep = n;
+          else if (n > panStep) {
+            // A card that glides over sheets sets off only once they are there.
+            let go = !inp.template.seq?.own || t < dur;
+            if (!go && calm(inp, now) && !(go = sheetsFor(inp, t, now))) ahead.want = performance.now();
+            // While one is short of a sheet no card sets off: a sheet is painted only when nothing glides, and with cards gliding one
+            // after another that moment might never come.
+            if (go && performance.now() - ahead.want > 100) {
+              panStep++;
+              panFrom.current = secs - panStep * PAN_EVERY;
+            }
+          }
+          slide = panStep % pages;
+        }
+        const target = slide * SLIDE_W;
         x += (target - x) * (1 - Math.exp(-dtReal * 8));
         if (Math.abs(target - x) < 0.05) x = target;
+        if (autoPan && x !== target) ahead.glide = now;
         view = { x, w: SLIDE_W };
       }
       if (!holding) last = now;
@@ -720,8 +823,12 @@ export function LiveCanvas({
         // For a cover made from this card (arrive.tsx): it is not on its first slide.
         const off = x > 1 ? '1' : '';
         if ((c.dataset.off ?? '') !== off) c.dataset.off = off;
-        const rest = calm(inp, now) && t >= dur && !force && !holding;
+        let rest = calm(inp, now) && t >= dur && !force && !holding;
+        // Taking over from the picture, which is the slide at rest: paint it as a card at rest does, and count it as one.
+        if (taking) (rest = true), (calmAt = -CALM_MS);
         if (rest && shownX === x) {
+          // At rest: what the next glide needs is painted ahead.
+          if (inp.template.seq?.own && x % SLIDE_W === 0) sheetsFor(inp, t, now);
           lastDraw = now;
           raf = requestAnimationFrame(loop);
           return;
@@ -734,26 +841,12 @@ export function LiveCanvas({
           g.setTransform(1, 0, 0, 1, 0, 0);
           g.clearRect(0, 0, w, c.height);
           for (let i = Math.floor(from / w); i * w < from + w; i++) {
-            let s = sheets[i];
-            if (!s) {
-              s = document.createElement('canvas');
-              s.width = w;
-              s.height = c.height;
-              cropLive.on = true;
-              cropLive.now = now;
-              try {
-                frameOf(s, inp, t, { x: i * SLIDE_W, w: SLIDE_W }, undefined, true);
-              } catch (e) {
-                // As below: one bad frame must not stop the loop.
-                if (!failedOnce) console.error('[postique] preview frame failed', e);
-                failedOnce = true;
-              } finally {
-                cropLive.on = false;
-              }
-              sheets[i] = s;
-            }
+            const s = sheet(i, inp, t, now);
             g.drawImage(s, i * w - from, 0);
           }
+          drawnStamp = stamp();
+          drawnSecs.current = t;
+          c.removeAttribute('data-blank');
           lastDraw = now;
           raf = requestAnimationFrame(loop);
           return;
@@ -801,6 +894,7 @@ export function LiveCanvas({
       } catch (e) {
         // One bad frame (a photo that was just released, an odd word) must not stop the loop for good: the canvas would stay blank (black)
         // until the editor is reopened. The next frame tries again.
+        drawFailed = true;
         if (!failedOnce) console.error('[postique] preview frame failed', e);
         failedOnce = true;
       } finally {
@@ -814,6 +908,7 @@ export function LiveCanvas({
       ringNow(c);
       drawnStamp = stamp();
       drawnSecs.current = t;
+      c.removeAttribute('data-blank');
       lastDraw = now;
       if (!holding) raf = requestAnimationFrame(loop);
     }
@@ -867,6 +962,134 @@ export function LiveCanvas({
           start.current = last - head * 1000;
         });
     };
+    // ---- Taking over from the ready-made picture ----
+    let unqueue: (() => void) | undefined;
+    let giveUp = 0;
+    let fontsAsked = false;
+    const leave = () => (unqueue?.(), (unqueue = undefined));
+    const picIn = () => !!img && img.complete && img.naturalWidth > 0;
+    /*
+     * Not every change is announced, and a notice can come a moment before what it announces is done. So a card that waits on screen also
+     * looks by itself until it has taken over. Its photos are asked for again then too (engine/samples.ts fetches a failed one at most every
+     * 20 s): that covers coming into view, the app coming back and the network returning.
+     */
+    let again = 0;
+    let broken = 0;
+    let notBefore = 0;
+    const look = () => {
+      again = 0;
+      const ids = inputRef.current.template.samples;
+      if (waits && alive && visible && !document.hidden && samplesLoaded(ids, 'thumb') < ids.length) void loadSamples(ids, 'thumb', true);
+      offer();
+    };
+    /** In line when everything the first frame needs is in; out of line when off screen. Called whenever one of them may have changed. */
+    const offer = () => {
+      if (!waits || !alive || !visible) return leave();
+      again ||= window.setTimeout(look, LOOK_MS);
+      if (!picIn()) {
+        giveUp ||= window.setTimeout(function late() {
+          if (!alive || picIn()) return;
+          // Off screen it is not waited on: the clock starts again when the card is back.
+          if (!visible) giveUp = 0;
+          else if (isScrolling()) giveUp = window.setTimeout(late, 500);
+          else failRef.current?.();
+        }, POSTER_WAIT);
+        return;
+      }
+      wrap.current?.classList.add('pictured');
+      const fonts = fontsPending();
+      if (!fontsLoaded || fonts) {
+        if (!fontsAsked) {
+          fontsAsked = true;
+          void Promise.all([fontsReady(), fonts]).then(() => ((fontsAsked = false), offer()));
+        }
+        return;
+      }
+      const ids = inputRef.current.template.samples;
+      if (samplesLoaded(ids, 'thumb') < ids.length || facesPending()) return;
+      if (missed.size && !papersIn(missed)) return;
+      // Touching the edge of the screen is not on it (the observer above says it is): looked at again later.
+      if (performance.now() < notBefore || !inView()) return leave();
+      unqueue ??= queueTakeover(c, paint, take);
+    };
+    /** The first frame is on the canvas, not yet shown. */
+    let painted = false;
+    /** The clock runs from the picture's moment, `base` seconds in. */
+    const playFrom = (base: number) => {
+      const now = performance.now();
+      started = true;
+      playing = true;
+      last = now;
+      tickAt = 0;
+      gapEma = 0;
+      start.current = now - base * 1000;
+      panFrom.current = isCarousel(inputRef.current.template) ? base : 0;
+      return now;
+    };
+    const takeAt = () => posterMoment(inputRef.current).t + 0.001;
+    /**
+     * Paints the picture's own moment while the canvas is still unseen (no `.ready`). True when it painted now; `painted` is then set, unless
+     * something was missing from the frame, and the card has left the line.
+     */
+    const paint = () => {
+      if (painted || !waits || !alive || !inView()) return false;
+      size();
+      missed.clear();
+      drawFailed = false;
+      const now = playFrom(takeAt());
+      taking = force = true;
+      try {
+        loop(now);
+      } finally {
+        taking = force = false;
+      }
+      // The loop is not left running: `take` starts it.
+      cancelAnimationFrame(raf);
+      raf = 0;
+      started = false;
+      if (drawFailed || missed.size || facesPending()) {
+        // Not the whole picture: the ready-made one stays, and this is tried again when what was missing comes in.
+        if (drawFailed) notBefore = performance.now() + BROKEN_MS * ++broken;
+        drawnStamp = -1;
+        drawnSecs.current = null;
+        dropSheets();
+        calmKey = [];
+        c.setAttribute('data-blank', '');
+        leave();
+        return true;
+      }
+      return (painted = true);
+    };
+    /** Shows the canvas and lets it play on from the picture's moment. */
+    const take = () => {
+      unqueue = undefined;
+      if (!painted) paint();
+      if (!waits || !alive || !inView() || !painted) return;
+      waits = false;
+      playFrom(takeAt());
+      // The canvas comes in over the picture, which stays opaque under it: a date or a sharper edge changes softly, nothing dims.
+      wrap.current?.classList.add('ready', reducedMotion() ? 'instant' : 'taken');
+      // The screen may have been turned or resized since the hidden paint: sizes are not followed while a card waits.
+      size();
+      if (!raf) raf = requestAnimationFrame(loop);
+    };
+    const offOffer: (() => void)[] = [];
+    if (waits && img) {
+      const fail = () => failRef.current?.();
+      img.addEventListener('load', offer);
+      img.addEventListener('error', fail);
+      // A face that came in says so here (design/hindi.ts, redrawn).
+      document.fonts?.addEventListener('loadingdone', offer);
+      offOffer.push(onSamples(offer), onPaper(offer), () => {
+        img.removeEventListener('load', offer);
+        img.removeEventListener('error', fail);
+        document.fonts?.removeEventListener('loadingdone', offer);
+      });
+      if (picIn()) wrap.current?.classList.add('pictured');
+      // Broken before anyone listened.
+      else if (img.complete && img.currentSrc) fail();
+    }
+
     startLadder();
     let offWait: (() => void) | undefined;
     const go = (instant: boolean) => {
@@ -874,21 +1097,28 @@ export function LiveCanvas({
       if (pauseOnScroll && visible) offWait = withPhotos(inputRef.current.template.samples, () => begin(instant));
       else begin(instant);
     };
-    if (fontsLoaded) go(true);
+    if (waits) offer();
+    else if (fontsLoaded) go(true);
     else fontsReady().then(() => go(false));
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      sheetsBack(c);
+      dropSheets();
       offScroll?.();
       offSamples?.();
       offPaper?.();
       offWait?.();
+      leave();
+      clearTimeout(again);
+      clearTimeout(giveUp);
+      offOffer.forEach((off) => off());
       unsized.delete(size);
       mq.removeEventListener?.('change', sizeSeen);
     };
-  }, [hold, maxDpr, maxFps, pauseOnScroll, autoPan, strip]);
+  }, [hold, maxDpr, maxFps, pauseOnScroll, autoPan, strip, !!poster]);
 
   // ---- Touch: hold to compare, drag to pan the strip, tap to place a photo ----
   const gest = useRef<{ id: number; x: number; y: number; t: number; lastX: number; lastT: number; vx: number; held: boolean; dragging: boolean; far: boolean; timer: number; cx0: number } | null>(null);
@@ -1335,6 +1565,7 @@ export function LiveCanvas({
       style={style}
       {...(interactive ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onLostPointerCapture: lostCapture, onClick: click } : {})}
     >
+      {poster && <img ref={pic} className="poster" src={poster} alt="" aria-hidden decoding="async" loading="lazy" draggable={false} />}
       <canvas ref={ref} />
       <canvas ref={ghost} className="ghost" aria-hidden />
       {ringSlot !== undefined && (

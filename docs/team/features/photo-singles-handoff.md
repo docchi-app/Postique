@@ -22,6 +22,7 @@ Pictures: branch `design/photo-singles`, `mockups/photo-singles/` (README there)
 2. `node qa/design-engine/check.mjs --add`, commit `live.json`. From then on spots and word keys are frozen.
 3. `node scripts/trending-ids.mjs` and `node qa/notify-ids.mjs`, commit what they write; look that no "new template" notice goes out unless wanted.
 4. For a Home card as well, add a row in `src/ui/homeSplit.ts`. Without it they are reached only from the person's photos.
+   Then make the picture of each new Home card: `node scripts/posters.mjs <id>`, look at it, commit `src/posters/<id>.webp` (`node qa/posters.mjs` names a missing or old one).
 5. `arrange.test.mjs` expects 14 designs (`each`) and all six in `WAITING`: update both; its rules were written for carousels and have not been run on live singles.
 
 ## Checked

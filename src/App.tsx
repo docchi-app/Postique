@@ -757,12 +757,18 @@ export function App() {
     if (depth && performance.now() - appeared.current < PAGE_TAP_MS) return;
     haptic();
     keepScroll();
-    const src = card?.querySelector<HTMLCanvasElement>('canvas:not(.ghost)') ?? (card instanceof HTMLCanvasElement ? card : null);
+    // A card not painted yet (`data-blank`) gives its ready-made picture.
+    const src =
+      card?.querySelector<HTMLCanvasElement>('canvas:not(.ghost):not([data-blank])') ??
+      card?.querySelector<HTMLImageElement>('img.poster') ??
+      (card instanceof HTMLCanvasElement ? card : null);
     let from: PageFrom = null;
-    if (src?.width && src.height) {
+    const sw = src instanceof HTMLImageElement ? src.naturalWidth : src?.width;
+    const sh = src instanceof HTMLImageElement ? src.naturalHeight : src?.height;
+    if (src && sw && sh) {
       const canvas = document.createElement('canvas');
-      canvas.width = src.width;
-      canvas.height = src.height;
+      canvas.width = sw;
+      canvas.height = sh;
       canvas.getContext('2d')?.drawImage(src, 0, 0);
       from = { canvas, rect: src.getBoundingClientRect() };
     }

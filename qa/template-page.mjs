@@ -27,7 +27,7 @@ async function open(page, id) {
 const state = (page) =>
   page.evaluate(() => ({
     count: document.querySelector('.tp-count')?.textContent,
-    held: [...document.querySelectorAll('.tp-slide canvas')].filter((c) => c.width).length,
+    held: [...document.querySelectorAll('.tp-slide canvas')].flatMap((c, i) => (c.width ? [i + 1] : [])),
     left: document.querySelector('.tp-strip')?.scrollLeft,
     max: (() => { const e = document.querySelector('.tp-strip'); return e && e.scrollWidth - e.clientWidth; })(),
     slide: document.querySelector('.tp-slide')?.getBoundingClientRect().width,
@@ -46,21 +46,26 @@ for (const w of widths) {
     let s = await state(page);
     const n = +s.count.split('/')[1];
     check(`${tag} ${id} starts at 1 / ${n}`, s.count === `1 / ${n}`, s.count);
-    let most = s.held;
+    let most = s.held.length;
+    let odd = '';
     let rests = true;
     let counted = true;
     const y = Math.round((await page.locator('.tp-strip').boundingBox()).y + 150);
     for (let i = 0; i < n + 1; i++) {
       await swipe(cdp, page, w - 60, y, -220, 0);
       s = await state(page);
-      most = Math.max(most, s.held);
+      most = Math.max(most, s.held.length);
       const k = +s.count.split('/')[0];
+      // At rest, ready for the next swipe either way and no more: the slide shown and two either side (docs/team/features/smooth-home.md, part 4).
+      const near = [k - 2, k - 1, k, k + 1, k + 2].filter((j) => j >= 1 && j <= n);
+      if (s.held.join() !== near.join()) odd ||= `on ${k}: ${s.held}`;
       rests &&= Math.abs(s.left - Math.min((k - 1) * s.slide, s.max)) < 2;
       counted &&= k >= Math.min(i + 2, n - 1);
     }
     check(`${tag} ${id} every swipe rests on a slide`, rests);
     check(`${tag} ${id} counter reaches the last`, counted && s.count === `${n} / ${n}`, s.count);
-    check(`${tag} ${id} at most 3 slides hold pixels`, most <= 3, most);
+    check(`${tag} ${id} at rest exactly the slides within two hold pixels`, !odd, odd);
+    check(`${tag} ${id} at most 5 slides hold pixels`, most <= 5, most);
     check(`${tag} ${id} nothing wider than the screen`, !s.sideways);
     await swipe(cdp, page, w / 2, y, 0, -250);
     const after = await state(page);

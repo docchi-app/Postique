@@ -22,6 +22,8 @@ import '../music/music.css';
 import './start-photos.css';
 import { creatorR1 } from './shellFlags';
 import { Card } from './TemplateCard';
+import { cardInput, cardWords } from './cardInput';
+import { posterOf } from './posters';
 import { afterOpening, openingAimed, openingOn } from '../brand/opening';
 import { WM_DOT, WM_PATH, WM_VIEWBOX } from '../brand/mark';
 import { SetupCard } from '../creator/SetupCard';
@@ -80,7 +82,8 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
   const pick = useCallback((t: Template, el: HTMLElement) => pickRef.current(t, el), []);
   // Trending (src/usage): send queued save counts now that Home is up, and read the daily ranking. A failure just means no chips.
   const [trending, setTrending] = useState<ReadonlySet<string>>(() => new Set(trendingNow()));
-  // The list wait: cards draw once the fonts are in. Past 0.4 s, one loader for the whole list.
+  // The list wait: cards draw once the fonts are in. Past 0.4 s, one loader for the whole list, but it hides every card,
+  // so only where not one of them has a ready-made picture to show (Hindi, say). A few without one do not count.
   const [drawn, setDrawn] = useState(fontsLoaded);
   useEffect(() => {
     // At once: on a slow phone the loader's timer is overdue by now and would put the loader over cards that have just been drawn.
@@ -93,9 +96,12 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
     if (covered) afterOpening(() => live && setCovered(false));
     return () => void (live = false);
   }, [covered]);
-  const listWait = useWait(!drawn && !covered);
+  const bare = lang === 'hi' || !SPLIT[side].some((c) => posterOf(c.t.id, cardWords(cardInput(c.t))));
+  const listWait = useWait(bare && !drawn && !covered);
+  // `bare` again: after a change of language or side the loader must not serve out its minimum time over pictures.
+  const listLoader = bare && listWait.shown;
   const waited = useRef(false);
-  if (listWait.shown) waited.current = true;
+  if (listLoader) waited.current = true;
   // The papers of the carousels further down are painted in small steps while the page is still.
   useEffect(() => warmPapers(isScrolling), []);
   useEffect(() => {
@@ -231,17 +237,17 @@ export function Home({ s, lang, onPick, onOpenDraft, onOpenNew, onSeeAll, onSett
             <h2>{side === 'personal' ? s.tagline : s.taglineCreator}</h2>
           </div>
           <div
-            className={'grid' + (listWait.shown ? ' bl-wait' : '')}
+            className={'grid' + (listLoader ? ' bl-wait' : '')}
             key={side}
             ref={(el) => {
               // Once, as the loader leaves: the cards fade in.
-              if (!el || listWait.shown || !waited.current) return;
+              if (!el || listLoader || !waited.current) return;
               waited.current = false;
               el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
             }}
           >
             {renderCards(SPLIT[side])}
-            {listWait.shown && (
+            {listLoader && (
               <div className="bl-list">
                 <BrandLoader state="gallery" label={s.loadingTemplates} since={listWait.since} />
               </div>

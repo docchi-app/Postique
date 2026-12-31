@@ -51,6 +51,9 @@ function load(face: OwnFace): Promise<void> {
   return p;
 }
 
+/** True while any of these faces is being fetched: a picture drawn now may be missing a word. */
+export const facesPending = () => loading.size > 0;
+
 /** True while a word's face is on its way for the first time: nothing is drawn yet. Asks for the face. */
 export function awaits(face: WordPart['face']): boolean {
   if (!isOwn(face) || got.has(face)) return false;
