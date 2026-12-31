@@ -741,7 +741,10 @@ await section('MISC1', async () => {
   await page.locator('.v2-top .v2-back').click();
   await page.waitForSelector('.grid .card');
   await U.pause(page, 700);
-  check('MISC ... Back from it lands on Home (not on a stale Settings page)', (await homeUp(page)) && (await page.locator('.settings').count()) === 0 && !(await editorUp(page)));
+  check('MISC ... Back from it lands on the Drafts list it was opened from', (await page.locator('.settings .dm').count()) === 1 && !(await editorUp(page)));
+  await page.goBack();
+  await U.pause(page, 500);
+  check('MISC ... and one more Back on Home (no stale Settings page)', (await homeUp(page)) && (await page.locator('.settings').count()) === 0 && !(await editorUp(page)));
   noErr(L, 'MISC1 leaving + Settings');
   await L.close();
 

@@ -154,10 +154,14 @@ const parts = {
     check('b: 1 photo: only Another design', (await p.page.locator('.h-panel.hz .swp-b').count()) === 1, (await p.btn(0).innerText()) + ' ' + s.tpl);
     await p.begin(20, 5);
     const k = (await p.state()).spare.length;
-    const twenty = k ? `First 20 taken, ${k} did not fit.` : 'Only the first 20 photos are used.';
-    check('b: 25 files: the line', k > 0 && (await p.line()) === twenty, await p.line());
+    // Faces the finder was too late for are said after it, with the button: that depends on the machine, so it is read from the post.
+    const twenty = async () => {
+      const { late } = (await p.state()).line ?? {};
+      return (k ? `First 20 taken, ${k} did not fit.` : 'Only the first 20 photos are used.') + (late ? ` Faces in ${late} photos were not checked.Check again` : '');
+    };
+    check('b: 25 files: the line', k > 0 && (await p.line()) === (await twenty()), await p.line());
     await p.press(1);
-    check('b: and it stays with another design', (await p.line()) === twenty, await p.line());
+    check('b: and it stays with another design', (await p.line()) === (await twenty()), await p.line());
     // New photos for the finder: a page of its own.
     await p.start();
     await p.page.evaluate(() => (window.silent = true));
@@ -302,7 +306,8 @@ const parts = {
       await p.page.waitForSelector('.editor.v2 .swp-two', { timeout: 45000 });
       await p.page.waitForTimeout(1000);
       const line = await p.line();
-      check(`e: ${name}: a line`, want ? line === want : !!line, line);
+      // After the first 20, faces the finder was too late for are said too (it depends on the machine).
+      check(`e: ${name}: a line`, want ? line === want || (/^First 20/.test(want) && line.startsWith(want) && /^ Faces in \d+ photos were not checked\.Check again$/.test(line.slice(want.length))) : !!line, line);
       let said = '';
       for (let i = 0; i < 24 && !/Back to the first/.test(said); i++) said = await p.press(0);
       check(`e: ${name}: back to the first, with its line`, /Back to the first/.test(said) && (await p.line()) === line, `${said}: "${await p.line()}"`);
