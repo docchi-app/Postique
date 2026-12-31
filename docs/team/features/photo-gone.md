@@ -16,6 +16,8 @@
   - While the post stays open it is looked at 2, 5, 15 and 30 seconds after the save, then no more. Nothing is written
     and nothing is shown unless it can be read.
 - The next write tries the file again. So does leaving, if the file can be read by then.
+- A photo refused at the copy that reads again a moment later gets one more try, unless storage is full. The message is
+  not shown if the photo is stored by then, and leaving never writes over a draft deleted or written newer in another tab.
 - A stored copy is never removed for this. A copy of the post (Another design) uses the stored copy of the same file.
   Only the app's own copies share like this (`copyFile`). Two picks never do, even with the same name, size and time.
 - Saving to the phone also counts an empty read as gone, and uses the stored copy.
@@ -28,12 +30,10 @@
 
 ## The check: `qa/photo-gone.mjs`
 It uses a kept browser profile and picture files that it deletes. Run it on the dev server and on a built site.
-- Dev server: 122 of 122 (before the last fixes, f5803bc6: 109 of 122). Built site: 91 of 91 (84 of 91); the parts that
-  import the app's modules need the dev server.
+- Dev server: 132 of 132. Built site: 97 of 97; the parts that import the app's modules need the dev server.
 
 ## Not checked, and left open
 - A real phone, Safari and the Android app. All runs were in Chromium.
 - A full disk, a blocked database and a file that fails only once are stand-ins in the page, not the real thing.
 - Drafts that already share a photo: if the draft that owns the file is deleted first, the other has already lost it.
-- The message can appear for a photo that the short wait on leaving then saves.
 - A photo that stays unreadable for longer than the waits above, on a post that is left, is still not saved.
