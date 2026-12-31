@@ -17,6 +17,7 @@ const here = fileURLToPath(new URL('../', import.meta.url));
 const argv = process.argv.slice(2);
 const verbose = argv.includes('--v');
 const si = argv.indexOf('--shots');
+const only = process.env.ONLY;
 const shots = si < 0 ? null : resolve(argv.splice(si, 2)[1]);
 const main = resolve(argv.find((a) => !a.startsWith('--')) ?? '');
 const browser = await chromium.launch();
@@ -55,6 +56,19 @@ async function open(root, i) {
 const A = await open(here, 0);
 const B = await open(main, 1);
 const run = (side, fn, ...args) => side.page.evaluate(([f, a]) => window.api[f](...a), [fn, args]);
+const fresh = [await open(here, 2), await open(main, 3)];
+async function freshSame(...args) {
+  const hashes = [];
+  for (const side of fresh) {
+    await side.page.reload();
+    await side.page.waitForFunction(() => window.api, null, { timeout: 120000 });
+    await side.page.evaluate((t) => window.api.ready(t), Object.values(STYLES));
+    hashes.push((await run(side, 'case', ...args)).hash);
+  }
+  again++;
+  return hashes[0] === hashes[1];
+}
+let again = 0;
 const fitsIn = (lines, w) => lines.every((l) => l.w <= w + 0.01);
 
 let bad = 0;
@@ -66,6 +80,7 @@ const fail = (id, why) => {
 };
 for (const [style, type] of Object.entries(STYLES)) {
   for (const [field, f] of Object.entries(FIELDS)) {
+    if (only && !`${style} ${field}`.startsWith(only)) continue;
     // the edge: the longest start of the phrase that fits today, and the next one
     let n = 1;
     while (n < PHRASE.length && fitsIn(await run(B, 'lines', field, PHRASE.slice(0, n + 1), type, 9), f.w)) n++;
@@ -75,14 +90,17 @@ for (const [style, type] of Object.entries(STYLES)) {
       const old = await run(B, 'case', field, value, type, 9);
       const fitted = fitsIn(old.lines, f.w);
       // the ticket flies in: a long word must also sit on the card during the first second
-      for (const t of fitted ? [9, 0.7] : [9, 0.7, 1]) {
+      // (the details under the tear line only appear after the first second)
+      const early = ['dest', 'from', 'to'].includes(field) ? [0.7] : [1.5];
+      for (const t of [9, ...early]) {
         const id = `${style} ${field} ${kind} t=${t}`;
         const was = t === 9 ? old : await run(B, 'case', field, value, type, t);
         const now = await run(A, 'case', field, value, type, t);
         const size = Math.min(...now.lines.map((l) => l.size));
         if (verbose && t === 9) console.log(id, fitted ? 'fitted' : 'OVER', '| was', was.lines.map((l) => `${l.text}@${l.size}`).join(' / '), '| now', now.lines.map((l) => `${l.text}@${l.size.toFixed(1)}`).join(' / '), '| ink', now.ink?.map(Math.round).join(','));
         if (fitted) {
-          if (was.hash !== now.hash) fail(id, 'fitted before, pixels changed');
+          // Chromium's letter cache makes a frame depend on what the page drew before it: a difference counts only if two fresh pages show it too
+          if (was.hash !== now.hash && !(await freshSame(field, value, type, t))) fail(id, 'fitted before, pixels changed');
           else same++;
           continue;
         }
@@ -91,8 +109,10 @@ for (const [style, type] of Object.entries(STYLES)) {
         // a label's pill reaches a little past its letters
         const pad = type.effect === 'label' ? size * 0.4 : 0;
         if (!fitsIn(now.lines, f.w)) fail(id, `a line is wider than ${f.w}: ${now.lines.map((x) => Math.round(x.w))}`);
-        if (!now.ink) fail(id, 'nothing drawn');
-        else if (t === 9 && (now.ink[0] < l - pad || now.ink[1] < top - pad || now.ink[2] > r + pad || now.ink[3] > bot + pad)) fail(id, `ink ${now.ink.map((v) => v.toFixed(1))} outside ${f.room}`);
+        // (a long name at either end also moves the flight path, so there the letters' own boxes are measured, not what changed in the frame)
+        const ink = field === 'from' || field === 'to' ? [Math.min(...now.lines.map((x) => x.x)), Math.min(...now.lines.map((x) => x.y)), Math.max(...now.lines.map((x) => x.x + x.bw)), Math.max(...now.lines.map((x) => x.y + x.bh))] : now.ink;
+        if (!ink) fail(id, 'nothing drawn');
+        else if (t === 9 && (ink[0] < l - pad || ink[1] < top - pad || ink[2] > r + pad || ink[3] > bot + pad)) fail(id, `ink ${ink.map((v) => v.toFixed(1))} outside ${f.room}`);
         if (size < MIN - 0.01) fail(id, `size ${size.toFixed(2)} under 26 px`);
         if (now.lines.some((x) => x.text.includes('…')) && size > MIN + 0.05) fail(id, `cut at size ${size.toFixed(2)}`);
       }
@@ -105,7 +125,7 @@ for (const [style, type] of Object.entries(STYLES)) {
 }
 
 // typed letter by letter: never larger (but for the one step to two lines), never much smaller at once
-for (const style of ['original', 'handwritten', 'poster']) {
+for (const style of only ? [] : ['original', 'handwritten', 'poster']) {
   for (const field of Object.keys(FIELDS)) {
     for (const phrase of [PHRASE, HINDI, 'Goa Thiruvananthapuramkanyakumari beach']) {
       let prev = null;
@@ -131,8 +151,9 @@ for (const style of ['original', 'handwritten', 'poster']) {
   }
 }
 
+for (const x of fresh) await x.server.close();
 await A.server.close();
 await B.server.close();
 await browser.close();
-console.log(`${same} frames as before, ${changed} with long words, ${bad} failures`);
+console.log(`${same} frames as before, ${changed} with long words, ${again} rechecked in fresh pages, ${bad} failures`);
 process.exit(bad ? 1 : 0);
