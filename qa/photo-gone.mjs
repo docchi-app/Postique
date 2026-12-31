@@ -3,7 +3,7 @@
  * A photo whose file cannot be read any more must not stop saving, and no two drafts share a photo (docs/team/features/photo-gone.md).
  *   URL=http://localhost:4173 node qa/photo-gone.mjs [parts…]     (default: all parts)
  * Every part has a kept profile: only there is a stored photo a copy of its own, not a pointer at the picked file.
- * The parts `queue`, `twin`, `refused`, `pairs`, `waits`, `looks`, `empty` and `same` import the app's own modules, so they run on the dev server only
+ * The parts `queue`, `twin`, `refused`, `pairs`, `waits`, `looks`, `empty`, `same`, `tries` and `elsewhere` import the app's own modules, so they run on the dev server only
  * (URL=http://localhost:5173).
  */
 import './shell-on.mjs';
@@ -20,9 +20,9 @@ const part = new AsyncLocalStorage();
 const check = (name, ok, extra) => note(`[${part.getStore()}] ${name}`, ok, extra);
 const parts = {};
 
-/** Records every message that names a lost photo; `__qa.full` and `__qa.shut` stand in for a full disk and a refused database, `__qa.flaky` for one file that cannot be read just now. */
+/** Records every message that names a lost photo; `__qa.full` and `__qa.shut` stand in for a full disk and a refused database, `__qa.flaky` for one file that cannot be read just now, `__qa.gap` for one that reads again, once `__qa.leaving` is set, right after a copy of it is refused. */
 const spy = () => {
-  const q = (window.__qa = { said: [], full: false, shut: false, flaky: '', only: null });
+  const q = (window.__qa = { said: [], full: false, shut: false, flaky: '', only: null, gap: '', leaving: false, reads: false });
   new MutationObserver((list) => {
     for (const m of list) for (const n of m.addedNodes) if (n.textContent?.includes('can’t be read any more') && m.target.getAttribute?.('role') === 'status') q.said.push(n.textContent);
   }).observe(document, { childList: true, subtree: true });
@@ -31,6 +31,10 @@ const spy = () => {
     // `only`: the disk has room for no other file.
     if (q.full || (q.only && v.blob && v.blob !== q.only)) throw new DOMException('qa', 'QuotaExceededError');
     if (q.flaky && v.name === q.flaky) throw new DOMException('qa', 'DataError');
+    if (v.blob && v.name === q.gap) {
+      q.reads = q.leaving;
+      throw new DOMException('qa', 'DataError');
+    }
     return put.call(this, v, ...a);
   };
   const open = IDBDatabase.prototype.transaction;
@@ -40,6 +44,10 @@ const spy = () => {
   };
   const slice = Blob.prototype.slice;
   Blob.prototype.slice = function (...a) {
+    if (q.gap && this.name === q.gap) {
+      if (!q.reads) return { arrayBuffer: () => Promise.reject(new DOMException('qa', 'NotReadableError')) };
+      q.gap = '';
+    }
     return q.flaky && this.name === q.flaky ? { arrayBuffer: () => Promise.reject(new DOMException('qa', 'NotReadableError')) } : slice.apply(this, a);
   };
 };
@@ -532,6 +540,8 @@ for (const [name, saved, when] of [['moment', false, 'left before the first save
       await home(p);
       await settle(p, 1500);
       await has(p, `${when}: the photo is kept`, 4, 'Leaving now');
+      // Saved by the wait before anything could be shown: there is nothing to tell.
+      if (!saved) check('and nothing is said about it', !(await said(p)).length, (await said(p)).join(' | ').slice(0, 90));
     });
 }
 
@@ -742,6 +752,85 @@ parts.another = () =>
     check('two posts, each with all 4 photos', d.length === 2 && d.every((x) => !x.lost.length && String(hashes(x)) === String(all)), d.map((x) => `${x.photos.length}/${x.lost.length}`).join(', '));
     check('each has files of its own', apart(d));
     check('nothing is said', !(await said(p)).length);
+  });
+
+// Refused at the copy and readable again by the time it is looked at: the write tries once more. Left at once, so that
+// the write on leaving is the first one, with no left-out photo for the flush to wait for and write again.
+parts.again = () =>
+  withApp(async (p, files) => {
+    await openCard(p, /^In the car$/);
+    await set(p, { gap: path.basename(files[1]) });
+    await p.locator('input[type=file][multiple]').first().setInputFiles(files);
+    await settle(p, 300);
+    await words(p, 'Off I go');
+    await set(p, { leaving: true });
+    await back(p);
+    await settle(p);
+    const q = await dialog(p);
+    check('leaving asks nothing', !/allow saving|If you leave/.test(q), q.slice(0, 90));
+    await has(p, 'the words and all 4 photos are saved', 4, 'Off I go');
+  });
+
+// One more try, not more, and none on a full disk: what fails still fails, for the same reason.
+parts.tries = () =>
+  withApp(async (p, files) => {
+    if (!(await dev(p))) return;
+    await modules(p, files);
+    const r = await p.evaluate(async () => {
+      const { saver, pick, put } = window.__m;
+      const img = await pick(0);
+      let n = 0;
+      let name = 'DataError';
+      const was = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (v, ...a) {
+        if (v.blob) {
+          n++;
+          throw new DOMException('qa', name);
+        }
+        return was.call(this, v, ...a);
+      };
+      const out = [];
+      for (name of ['DataError', 'QuotaExceededError']) {
+        n = 0;
+        const ok = await put(name, img);
+        // One of the copies is the one made when the draft was handed over; the others are the write's.
+        out.push({ ok, error: saver.state.error, copies: n });
+        saver.forget(name);
+      }
+      return out;
+    });
+    check('always refused: not saved, after one more try', !r[0].ok && r[0].error === 'unavailable' && r[0].copies === 3, JSON.stringify(r[0]));
+    check('no room: not saved, no other try', !r[1].ok && r[1].error === 'quota' && r[1].copies === 2, JSON.stringify(r[1]));
+  });
+
+// Left out, then deleted or written newer in another tab: a flush leaves that as it is, though the file can be read again.
+parts.elsewhere = () =>
+  withApp(async (p, files) => {
+    if (!(await dev(p))) return;
+    await modules(p, files);
+    for (const [id, how] of [['gone', 'deleted'], ['newer', 'written newer']]) {
+      await set(p, { flaky: path.basename(files[1]) });
+      const r = await p.evaluate(async ([id, how]) => {
+        const { saver, db, pick, tpl } = window.__m;
+        const { newDraft } = await import('/src/ui/Editor.tsx');
+        const imgs = [await pick(0), await pick(1)];
+        const d = newDraft(tpl);
+        saver.save(id, { ...d, raw: d.raw.map((_, i) => imgs[i] ?? null), text: { ...d.text, qa: 'mine' } }, undefined, 'draft');
+        await saver.flush(false);
+        const left = (await db.getDraft(id)).photoIds.length;
+        if (how === 'deleted') await db.deleteDrafts([id]);
+        else {
+          const rec = await db.getDraft(id);
+          await db.putDraft({ ...rec, updated: rec.updated + 5000, json: rec.json.replace('"mine"', '"theirs"') }, true);
+        }
+        window.__qa.flaky = '';
+        await saver.flush();
+        const rec = await db.getDraft(id);
+        saver.forget(id);
+        return { left, now: rec ? `${rec.photoIds.length} ${JSON.parse(rec.json).text.qa}` : 'none' };
+      }, [id, how]);
+      check(`${how} elsewhere: left as it is`, r.left === 1 && r.now === (how === 'deleted' ? 'none' : '1 theirs'), JSON.stringify(r));
+    }
   });
 
 const want = process.argv.slice(2);
