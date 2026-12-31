@@ -39,3 +39,24 @@ Cards at rest look as now (compare at rest, all cards, main against branch). Dra
 
 ## Targets (qa/lag.mjs, 4x, same machine, main and branch taken in turn, two runs each)
 Home first way down: under 2 s of long tasks, at most 6 frames over 100 ms, no first picture painted while moving. Opening: first Home frame has every card on screen filled; no stand-still over 150 ms after that. Template swipes: no slide or card painted while moving; at most 6 frames over 50 ms in 4 swipes. If one cannot be met, report the number; do not trade looks for it.
+
+## Builder handoff 1 (no code yet; from reading the code, nothing below is tested)
+State: `npm ci` done, branch and main (7fe126e1) both build. Next: job 1.
+
+**Traps for job 1**
+- `.live.ready canvas:first-child` and `.live.instant canvas:first-child` (styles.css ~223) stop matching if the `<img>` goes first inside `.live`: use `canvas:not(.ghost)`. Inside `.live` the picture gets the same box, corners and hover/press transform.
+- An unsized canvas is 300x150, not 0. `openPage` (App.tsx ~755, `src.width && src.height`) and `picture()` (brand/arrive.tsx ~653) would copy an empty picture. Mark it (e.g. `data-blank` until first paint) and fall back to the card's `<img>`. `picture()` takes the first of `canvas, img` in DOM order, so ask for the painted canvas first.
+- `.card-skel` (REVEALS: booth) would cover the picture; its `replayKey`/`replayFrom` flip would also restart the clock after takeover. Keep both only when the picture failed.
+- Takeover time: story `min(STILL_TIME, dur)`; carousel `dur`, but the glide clock (`autoPan` uses `floor(secs / PAN_EVERY)`) must start from the takeover, or it jumps off slide 1 at once.
+- Sheet cards (`seq.own`): make the takeover draw sheet 0 and blit it, and count it as calm at once. Otherwise it renders live every frame for CALM_MS (700 ms), then paints sheet 0 again.
+- Papers: draw while `.ready` is not yet set; if `missed` is non-empty, stay on the picture and wait for `onPaper`.
+- `fontsReady()` gives up after 2.5 s and sets `fontsLoaded`; `fontsPending()` (engine/fonts.ts) says whether the faces are really in.
+- Also hold the takeover until `afterOpening` (brand/opening.ts), during the first-visit `.intro .card` rise, and while `arriving()`.
+- Hindi: cards' stamp uses `hindiVersion()`; skip the picture when the card draws Hindi (check engine/design/hindi.ts).
+- "Finger down counts": add it in ui/scrolling.ts (also used by creator/thumbs.ts and brand/creatorRoom.tsx). Listen for touchend/touchcancel on `e.target` itself: a removed node's events never reach `window`.
+- `flags.feedLowDpr` is false by default, so cards can be drawn at 3x (about 546 px) against a 368 px picture: compare for softness.
+
+**Jobs 3 to 5**
+- A wrap from the last slide to the first glides across all sheets, so all must be painted before it.
+- Template page: `cur` state drives the draw effect, `.tp-count`, `aria-label`, `use()` and the resize layout effect; move it to a ref plus a small subscribed counter. `.tp-slide` already has the card tone (#1c1c1c), except `.tp.enter:not(.sharp)`.
+- posters.mjs idea: vite `createServer`, then in the page import the engine and `renderFrame(c, input, t, view, undefined, true)`; put the card's `input` in one shared function. Import pictures with `import.meta.glob(..., '?url&no-inline')`; sw.js already caches `assets/*` first. Check that Google Fonts load in this container before trusting a picture.
