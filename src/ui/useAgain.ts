@@ -336,7 +336,9 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     const held = !!at.held?.some((h) => h < countedSpots(at));
     if ((!held && !words) || put.current.some((x) => unchanged(x, at)) || (!held && unchanged(opened.current, at) && (await keptElsewhere(at, words!)))) {
       if (!ok()) return no();
-      set((x) => left(worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind), along)));
+      let made = at;
+      if (!apply(at, (x) => (made = worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind), along)))) return no();
+      left(made);
       return told.design(c, i === r.list.length - 1);
     }
     let k = copy.current;
@@ -361,12 +363,16 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     copy.current = null;
     if (kept === 'full') return told.full();
     if (!kept) throw new Error('The first draft was not saved');
+    const made = worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind), along);
+    // One step like any other: Undo brings the design before back, typed words and all. Edited in the same moment: as above, the copy goes.
+    if (!apply(at, () => made)) {
+      no();
+      return kept.undo().catch(() => undefined);
+    }
     twins.current.push({ ...kept, at });
     // This post is in Drafts now as it stands: after Undo, the next press needs no second copy of it.
     left(at);
-    const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind), along));
-    // One step like any other: Undo brings the design before back, typed words and all.
-    set(() => made);
+    left(made);
     told.copied(c);
   });
 
