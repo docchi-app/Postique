@@ -99,3 +99,11 @@ Two testers used the live app as new people. What was fixed: first-time-2-ui.md 
 - Scrapbook: words can't be moved. "Add slide" from slide 3 lands at 6. "Just looking" reads like a mode.
 - A date with only a month is still listed as an example word.
 - On phones 915 px high the first Words box of a single post still starts partly under the edge (the short layout stops at 899 px in editor-v2.css).
+
+## From the smooth Home (31 Dec), can wait
+- On a very slow phone just after Back a second card can set off while another waits for a slide picture. Two-line fix on fix/smooth-glide 867995d8, NOT merged and not reviewed.
+- After a tap on `d-her-hands-b` and Back its row moves less for the first 6 s, then as before. Cause not looked at.
+- Opening or closing a template page still hitches about 250 ms; swipes to the end of `d-sea-line-b` are no smoother than before.
+- With the template page off (not a live setting) the editor's picture was once not drawn 0.7 s after it opened; one run.
+- A changed or new template needs its card picture made again: scripts/posters.mjs, check qa/posters.mjs.
+- drafts AC1b2 screenshot missed once in 4 runs on the branch, 0 in 4 on main; the canvas was the same; seen before this work. Not explained.

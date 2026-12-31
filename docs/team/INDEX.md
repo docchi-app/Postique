@@ -31,6 +31,7 @@
 | Editor v2 (A: pinned preview + bottom sheet, no Save button, autosave signal) | features/editor-v2.md | live 7737caa | Editor.tsx, LiveCanvas.tsx | 2026-12-15 |
 | Drafts on device + come-back notifications (local only) | features/drafts.md | R1 live f3d2a22 (+polish d5b8557); R2 next | src/drafts, App.tsx, DraftRow.tsx, Settings*.tsx | 2026-12-16 |
 | Native save to gallery + share (Android) | features/native-save.md | live af60607, phone test | export.ts, ExportSheet.tsx, android/ | 2026-12-14 |
+| Smooth Home: opening, scroll, template swipe | features/smooth-home.md | live 95cdf6e1, phone test | Home.tsx, LiveCanvas.tsx, TemplatePage.tsx, takeover.ts, sheetKeep.ts, posters/ | 2026-12-31 |
 | Feed scroll smoothness (Home grid) | features/feed-scroll.md | live 10155b4, phone test | Home.tsx, LiveCanvas.tsx | 2026-12-14 |
 | P1a smooth preview: jank meter, filter bitmaps, fitted ladder, qa/smooth.mjs | features/smooth-preview.md | live 51b9123, phone test | photo.ts, resize.ts, LiveCanvas.tsx, measure.ts | 2026-12-14 |
 | P1b WebCodecs video export, Mediabunny, MediaRecorder fallback | features/webcodecs-export.md | live | export.ts, qa/video.mjs | 2026-12-14 |

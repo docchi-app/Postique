@@ -85,3 +85,7 @@ State: `npm ci` done, branch and main (7fe126e1) both build. Next: job 1.
 ## Late fonts: the list loader came over finished pictures (branch fix/smooth-fonts)
 - `ui/Home.tsx`: the list loader now comes only where no card in the grid has a ready-made picture (Hindi, say). Check: `qa/smooth-review/late-fonts.mjs`.
 - Whole list, not the first cards: the loader hides every card, and the two columns start at the top and middle of the list.
+
+## Stalled cards after Back (fixed, 31 Dec, live)
+- Cause: hidden Home resizes its canvases, which drops their sheets; one was then painted only after 100 ms with no card gliding, which spread-out glides rarely leave.
+- Fix (`LiveCanvas.tsx`, `ahead.want`): while a card whose turn has come is short of a sheet, no card sets off. No extra memory. A later two-line tweak (867995d8) is not live, see open-list.md.
