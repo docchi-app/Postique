@@ -35,5 +35,23 @@ Owner's yes: 31 Dec 2026. Old drafts with long words on these three may look sli
 - The ring round the words matches the drawn letters. Move, Undo, and reopening the draft from Home keep the words and their look. No page errors.
 - Home card of Sold by noon: the business side, stored as `homeSide` = `creator`.
 
+## Trip ticket: how it works (branch `fix/long-words-ticket`)
+- `ticket.ts` only; `draw.ts` untouched. A new path (`longLines`) runs only when words are wider than their place at today's smallest size. Everything else draws as before.
+- Place: smaller, or two lines ending at baseline 318. From/To: two lines upward, flight path only between the names. Passenger/Date/Seat: two lines in the free room under the label.
+- Never under 26 px there; "…" only at 26 px. From and To share one size, and a short end never takes a long one under 26 px.
+- Lead's decision: AC1 and AC2 win over AC4. In Poster/Handwritten the size may step up once, to 26 px, at the letter where the new path starts.
+- As on the live app (words that still fit, so AC1): Poster/Handwritten/Rounded draw some longish words under 26 px, and typing there has today's 2-point size steps.
+
+## Trip ticket: checked
+- `node qa/long-words-ticket.mjs <main worktree>`; parts side by side: `ONLY=original|poster|handwritten|rounded|label|typing`; `SAME=1` is main against main.
+  All five styles: 310 frames pixel-identical to main, 150 long frames pass, 0 failures. Main against main: no pixel differences. Typing: 0 failures
+  (49 steps down that main makes too, 4 allowed steps up). After the last change (place block 76 to 68 high) only the place/date frames of each style were rerun: 0 failures.
+  One run of Original once showed 4 "pixels changed" that 5 later runs did not (likely a web font arriving late).
+- App, 390x844 and 360x800: tap box covers both lines (main's runs off the screen), words stay locked to the ticket as on main, Undo, reopened draft pixel-identical, no page errors.
+- Film's first second and the label effect with two lines: looked right.
+- Build, `test:trending` 25, design-engine tests 59, `qa/posters.mjs`: clean.
+- Pictures: branch `design/long-words-ticket-shots`, `designs/`.
+- **Not checked:** the "Made smaller to fit" line in the editor (it needs the phone keyboard up, which headless has not; the code reports it as other templates do), "Another design", saved video files, a real phone.
+
 ## Not checked
 - "Another design" with long words (only on posts begun with "Start with your photos").
