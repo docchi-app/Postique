@@ -358,24 +358,27 @@ const FACE = { hand: HAND, serif: SERIF, sans: SANS, mono: MONO, display: DISPLA
 const leadOf = (w: WordPart) => w.lead ?? (isOwn(w.face) ? ownLead(w.face) : w.face === 'serif' ? 0.98 : w.face === 'hand' ? 0.92 : w.face === 'display' ? 1.15 : 1.4);
 
 type Inked = { l: Lines; /** The baseline's shift. */ dy: number; /** The letters, from the word's (x, y), before any turn. */ box: Area };
+/** Every letter is there. Not by looking for "…": the person may have typed one. */
+const allThere = (l: Lines, s: string) => l.lines.join('').replace(/\s/g, '') === s.replace(/\s/g, '');
 const inked = new Map<string, Inked>();
 /** A word with `ink`: the largest letters, on one line or more, whose real height and width fit its room. The baseline gives way before the size does. */
-function layInk(ctx: CanvasRenderingContext2D, w: WordPart, [up, down]: [number, number], make: (n: number) => string, s: string, cap: number, lead: number): Inked {
+function layInk(ctx: CanvasRenderingContext2D, w: WordPart, [up, down]: [number, number], make: (n: number) => string, s: string, cap: number, lead: number, floor = s.includes('\n') ? 8 : MIN_WORD): Inked {
   ctx.font = make(100);
   // The width is in the key: a font that comes in later is measured again.
-  const key = [ctx.font, ctx.measureText(s).width, s, up, down, cap, lead, w.w, w.lines, w.align, w.hang].join('|');
+  const key = [ctx.font, ctx.measureText(s).width, s, up, down, cap, lead, floor, w.w, w.lines, w.up, w.align, w.hang].join('|');
   const had = inked.get(key);
   if (had) return had;
   const lay = (n: number, rows: number) => {
     const l = fitLines(ctx, make, s, w.w, rows, n, n, lead, 'design ' + w.key);
     ctx.font = make(l.size);
     const ms = l.lines.map((line) => ctx.measureText(line));
-    const top = Math.max(...ms.map((m, i) => m.actualBoundingBoxAscent - i * l.lead));
-    const foot = Math.max(...ms.map((m, i) => m.actualBoundingBoxDescent + i * l.lead));
+    // With `up` the last line stands on the baseline, not the first.
+    const rise = w.up ? (l.lines.length - 1) * l.lead : 0;
+    const top = Math.max(...ms.map((m, i) => m.actualBoundingBoxAscent - i * l.lead)) + rise;
+    const foot = Math.max(...ms.map((m, i) => m.actualBoundingBoxDescent + i * l.lead)) - rise;
     const wide = Math.max(...ms.map((m) => m.width));
-    return { l, top, foot, wide, ok: top + foot <= up + down && wide <= w.w + 0.5 && l.size >= n - 0.01 && (s.includes('…') || !l.lines.some((x) => x.includes('…'))) };
+    return { l, top, foot, wide, ok: top + foot <= up + down && wide <= w.w + 0.5 && l.size >= n - 0.01 && (w.long ? allThere(l, s) : s.includes('…') || !l.lines.some((x) => x.includes('…'))) };
   };
-  const floor = s.includes('\n') ? 8 : MIN_WORD;
   let best = lay(floor, 1);
   for (let rows = 1; rows <= (w.lines ?? 1); rows++) {
     let [lo, hi, at] = [floor, cap, lay(cap, rows)];
@@ -441,6 +444,15 @@ export function layWord(ctx: CanvasRenderingContext2D, w: WordPart, s: string) {
     // As fitLines leaves it: the painter does not set the font again.
     ctx.font = make(l.size);
     return { make, size, min, l, dy: k.dy, box: k.box, cut: cut() };
+  }
+  // Words with free room round them: only where letters would be lost. Not `cut()`, which cannot tell for words typed with their own "…".
+  if (w.long && !allThere(l, s)) {
+    // A long line must not end against the slide's edge, where a short one never reached.
+    const wide = (w.align ?? 'left') === 'left' ? Math.min(w.w, SLIDE_W - w.x - Math.min(w.x, 16)) : w.w;
+    const k = layInk(ctx, { ...w, w: wide, lines: Math.max(2, w.lines ?? 1), hang: false }, w.long, make, s, size, hindi ? lead : 1.15, MIN_WORD);
+    l = k.l;
+    ctx.font = make(l.size);
+    return { make, size, min, l, dy: k.dy, box: k.box, cut: !allThere(l, s) };
   }
   return { make, size, min, l, cut: cut() };
 }
