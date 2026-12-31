@@ -46,6 +46,7 @@
 - features/music.md: music end to end (sources, editor music bar, transitions, audio export, trending clips, look rollout) (D-047, D-048)
 - features/music-r1.md: build specs W1 (Home look + tab bar, flag) and W2 (beat engine, Short/Long, transitions), W3 outline
 - features/music-w3.md (live dee5426): W3 build spec (W3a library + Music tab, W3b audio pipeline + editor music bar + My songs); starts after W1+W2 merge
+- features/small-faults-5.md and small-faults-5-review.md (live 31 Dec): Back to the Drafts list, Arrange again with an empty spot, faces line over 20 photos, Another design and edits
 - features/photo-undo.md (live 30 Dec): stored photos kept by id, a photo back after Undo is copied again
 - features/photo-gone.md (live 31 Dec): a photo that can't be read no longer stops saving; message, retries, no shared photo
 - features/first-time-2-ui.md and first-time-2-photos.md (30 Dec): what the second first-time check fixed; testers' notes first-time-check-a.md, first-time-check-b.md

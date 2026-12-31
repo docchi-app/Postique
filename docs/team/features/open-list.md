@@ -87,17 +87,15 @@ Fixed: photo-undo.md, photo-gone.md. Left, all rare:
 
 ## From the second first-time check (30 Dec), can wait
 Two testers used the live app as new people. What was fixed: first-time-2-ui.md and first-time-2-photos.md.
-- Long words: the line on Trip ticket runs over a long place name; long titles on Just one photo and Sold by noon end in "...". WAITS for the owner's yes (old drafts with long words would change a little).
+- Long words: the line on Trip ticket runs over a long place name; long titles on Just one photo and Sold by noon end in "...". Owner's yes 31 Dec; being built (long-words.md).
 - The closing card can cover the main thing in the photo (a cake).
 - A slide added to a design repeats its middle slide's words (`rows` in compile.ts). The fix is an `added` list in frozen designs, so it needs the owner's yes.
-- Arrange again after Remove fills the hole with a repeated photo (the line says so). Smallest fix: the button is grey while a spot is empty.
 - "Made with Postique" can't be read on Both kept with 2 photos.
-- A tap on one spare photo adds a slide and takes two spares.
-- Back with a panel open only folds the panel; a post opened from the Drafts list goes back to Home, not to the list.
+- A tap on one spare photo adds a slide and can take two spares. Looked at, left as it is: why in small-faults-5.md.
+- Back with a panel open only folds the panel.
 - With 3 photos some covers show a very small photo. A photo 120 px wide is not called poor.
-- An edit in the same moment as Another design can be overwritten (useAgain.ts ~325, older).
 - Scrapbook: words can't be moved. "Add slide" from slide 3 lands at 6. "Just looking" reads like a mode.
-- A date with only a month is still listed as an example word.
+- A date with only a month is still listed as an example word: meant so (first-time-2-ui.md).
 - On phones 915 px high the first Words box of a single post still starts partly under the edge (the short layout stops at 899 px in editor-v2.css).
 
 ## From the smooth Home (31 Dec), can wait
@@ -107,3 +105,8 @@ Two testers used the live app as new people. What was fixed: first-time-2-ui.md 
 - With the template page off (not a live setting) the editor's picture was once not drawn 0.7 s after it opened; one run.
 - A changed or new template needs its card picture made again: scripts/posters.mjs, check qa/posters.mjs.
 - drafts AC1b2 screenshot missed once in 4 runs on the branch, 0 in 4 on main; the canvas was the same; seen before this work. Not explained.
+
+## From small faults 5 (31 Dec), can wait (more in small-faults-5-review.md)
+- Browser only: a post opened from the Drafts list, then two Backs in the same moment (or a long press on Back): the list stands over Home and the next Back leaves the site. Likely fix, not tried: in `onPop` (App.tsx), with no post, clear `fromList.current` when `e.state?.settings` is missing.
+- Browser only: that post, Back, then Forward closes the list; the next Back seems to do nothing.
+- Read in the code, never seen: Another design, Back while it works, and the save on leaving fails: the change still lands after the press said it did not work.
