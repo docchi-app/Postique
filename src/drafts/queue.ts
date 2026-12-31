@@ -335,7 +335,11 @@ class Saver {
   }
   /** Marks for writing every draft that can have a left-out file back. */
   private async takeBack() {
-    for (const j of this.jobs.values()) if (!j.dirty && (await this.canRead(j))) j.dirty = true;
+    for (const j of this.jobs.values()) {
+      if (j.dirty || !(await this.canRead(j))) continue;
+      // Only over what this page wrote, as in `peek`: a draft deleted meanwhile, or written by another tab, is left as it is.
+      if ((await db.getDraft(j.id).catch(() => undefined))?.updated === j.wrote && !j.dirty && this.jobs.get(j.id) === j) j.dirty = true;
+    }
   }
   /** Tries the left-out files for a moment, each File only once, ever. True when there was one. */
   private async giveTime() {
