@@ -34,9 +34,9 @@ function nowOf(d: Draft, photos: Img[]): number[] {
   return now;
 }
 
-/** Rows 1 and 2 are about the pick, so they stay true whatever design it is in. */
+/** Rows 1 and 2 are about the pick, so they stay true whatever design it is in; whether faces were checked is this job's answer. */
 const lineFor = (c: Choice, job: Choosing, before?: Draft['line']): Draft['line'] =>
-  before && before.row <= 2 ? stays(before as Line, c.unused.length) : (lineOf({ ...c, lost: job.lost, nulls: 0, over: 0, took: job.took }) ?? undefined);
+  before && before.row <= 2 ? stays(before as Line, c.unused.length, job.took.late) : (lineOf({ ...c, lost: job.lost, nulls: 0, over: 0, took: job.took }) ?? undefined);
 
 /** How long a press may stay unanswered, in time the page is on screen: after it the button says so and works again. */
 const END_MS = 7500;
@@ -213,7 +213,10 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
   const m = d.pick?.length ?? 0;
   const photos = on ? photosOf(d) : [];
   const free = on && photos.length ? freeOf(d.tpl, d.seq!, photos.length, d.held ?? [], nowOf(d, photos)) : null;
-  const again: 'on' | 'placed' | 'none' | 'hidden' = m < 2 || !free ? 'hidden' : !free.slots.length || !free.photos.length ? 'placed' : none && samePlaces(none, d) ? 'none' : 'on';
+  // With a photo spot left empty (a photo was removed) another order would fill it with a photo that is in the post already.
+  const empty = on && d.raw.slice(0, countedSpots(d)).includes(null);
+  const again: 'on' | 'placed' | 'empty' | 'none' | 'hidden' =
+    m < 2 || !free ? 'hidden' : !free.slots.length || !free.photos.length ? 'placed' : empty ? 'empty' : none && samePlaces(none, d) ? 'none' : 'on';
   const another = on && forAny(OFFERED).some((t) => t.id !== d.tpl.id && !!seqFor(t, m));
 
   /**
@@ -333,7 +336,9 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     const held = !!at.held?.some((h) => h < countedSpots(at));
     if ((!held && !words) || put.current.some((x) => unchanged(x, at)) || (!held && unchanged(opened.current, at) && (await keptElsewhere(at, words!)))) {
       if (!ok()) return no();
-      set((x) => left(worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind), along)));
+      let made = at;
+      if (!apply(at, (x) => (made = worded(leftAlong(x, replaceChoice(x, ph, c, memory), behind), along)))) return no();
+      left(made);
       return told.design(c, i === r.list.length - 1);
     }
     let k = copy.current;
@@ -358,12 +363,16 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     copy.current = null;
     if (kept === 'full') return told.full();
     if (!kept) throw new Error('The first draft was not saved');
+    const made = worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind), along);
+    // One step like any other: Undo brings the design before back, typed words and all. Edited in the same moment: as above, the copy goes.
+    if (!apply(at, () => made)) {
+      no();
+      return kept.undo().catch(() => undefined);
+    }
     twins.current.push({ ...kept, at });
     // This post is in Drafts now as it stands: after Undo, the next press needs no second copy of it.
     left(at);
-    const made = left(worded(leftAlong(at, groundAlong(at, { ...openChoice(ph, c, memory), ...goesAlong(at) }), behind), along));
-    // One step like any other: Undo brings the design before back, typed words and all.
-    set(() => made);
+    left(made);
     told.copied(c);
   });
 
@@ -378,7 +387,7 @@ export function useAgain(d: Draft, set: (fn: (d: Draft) => Draft) => void, typed
     if (!ok() || !c || c.order.length !== countedSpots(at) || job.took.late) return no();
     dropRing(ring.current);
     ring.current = null;
-    if (!apply(at, (x) => replaceChoice(x, ph, c, { line: lineFor(c, job), again: undefined }))) no();
+    if (!apply(at, (x) => replaceChoice(x, ph, c, { line: lineFor(c, job, at.line), again: undefined }))) no();
   });
 
   return { on, busy, again, another, checkable, arrange, other, check };

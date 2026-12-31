@@ -12,12 +12,18 @@ import type { Draft } from './Editor';
 
 export type ExportHow = 'save' | 'share';
 
-/** A date field that holds today's date, as the templates write it: the app filled it in, so it is not an example of ours. */
-function isToday({ key, text }: ExampleWord): boolean {
-  const { day, dd, mm, dmy, yy, weekday, monthShort, monthHi } = dateCopy();
+/**
+ * A date field that holds today's date, as the templates write it: the app filled it in, so it is not an example of ours. The same for a
+ * month alone, as they write a recap's (`DateCopy.recap`): "March 2027", "MAR '27", or "MARCH" in a field of its own.
+ */
+function filledIn({ key, text }: ExampleWord): boolean {
+  const { day, dd, mm, dmy, yy, weekday, monthShort, monthHi, recap } = dateCopy();
   const month = monthShort[0] + monthShort.slice(1).toLowerCase();
   const ways = [`${day} ${monthShort}`, `${weekday}, ${day} ${monthShort}`, `${day} ${month} '${yy}`, `${day} ${monthHi}`, `${dd} ${mm} '${yy}`, dmy];
-  return key.slice(key.indexOf('.') + 1) === 'date' && ways.includes(text.trim());
+  const name = recap.monthName[0] + recap.monthName.slice(1).toLowerCase();
+  const months = [`${name} ${recap.year}`, `${recap.monthShort} '${recap.yy}`];
+  const field = key.slice(key.indexOf('.') + 1);
+  return field === 'date' ? [...ways, ...months].includes(text.trim()) : field === 'month' && text.trim() === recap.monthName;
 }
 
 /** Taps on the reminder's buttons are ignored for this long after it appears. */
@@ -76,7 +82,7 @@ export function useExampleWords(d: Draft, open: boolean, onExport: (how: ExportH
     if (!open) setAsk(null);
   }, [open]);
   const go = (how: ExportHow) => {
-    const words = exampleWords(d).filter((w) => !isToday(w));
+    const words = exampleWords(d).filter((w) => !filledIn(w));
     if (words.every((w) => allowed.current.has(mark(w)))) return onExport(how);
     setAsk({ how, words });
   };

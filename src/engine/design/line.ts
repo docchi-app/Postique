@@ -6,13 +6,13 @@ import type { Kind } from './arrange';
 
 export type LineRow = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 /**
- * `late`: only on a row 10 line, the photos whose faces were not checked. It is said beside the ones left out.
+ * `late`: only on a row 10 or a row 2 line, the photos whose faces were not checked. It is said beside the ones left out, or after the first 20.
  * `out`: only on a row 2 line, those of the first 20 that did not fit. "Only the first 20 are used" alone would be untrue.
  */
 export type Line = { row: LineRow; n: number; late?: number; out?: number };
-const firstTwenty = (n: number, out: number): Line => (out ? { row: 2, n, out } : { row: 2, n });
+const firstTwenty = (n: number, out: number, late = 0): Line => ({ row: 2, n, ...(out ? { out } : {}), ...(late ? { late } : {}) });
 /** Rows 1 and 2 stay with "Arrange again" and "Another design". What did not fit of the first 20 is counted for what is now on screen. */
-export const stays = (before: Line, out: number): Line => (before.row === 2 ? firstTwenty(before.n, out) : { ...before });
+export const stays = (before: Line, out: number, late = before.late): Line => (before.row === 2 ? firstTwenty(before.n, out, late) : { ...before });
 
 type Found = { kind: Kind }[];
 export type LineIn = {
@@ -60,7 +60,7 @@ function movedRow({ was, left, doubt, clearer = true }: LineIn): LineRow {
 export function lineOf(v: LineIn): Line | null {
   const failed = v.lost.length + v.nulls;
   if (failed > 0) return { row: 1, n: failed };
-  if (v.over > 0) return firstTwenty(v.over, v.unused.length);
+  if (v.over > 0) return firstTwenty(v.over, v.unused.length, v.took.late);
   // Not checked must not hide left out: one line says both.
   if (v.took.late > 0) return v.unused.length > 0 ? { row: 10, n: v.unused.length, late: v.took.late } : { row: 3, n: v.took.late };
   // Before the moves: a photo that is not in the post, or is in it twice, matters more than one that changed its place.

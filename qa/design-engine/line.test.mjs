@@ -53,7 +53,9 @@ test('rows 4 to 8 only when the one reason is gone for certain', () => {
 
 test('pairs of rows: the first true one only', () => {
   is({ lost: [3], over: 2 }, 1, 1);
-  is({ over: 2, took: { late: 3 } }, 2, 2);
+  // Over 20 and faces not checked: the line says both.
+  assert.deepEqual(lineOf(v({ over: 2, took: { late: 3 } })), { row: 2, n: 2, late: 3 });
+  assert.deepEqual(lineOf(v({ over: 2, unused: [3], took: { late: 3 } })), { row: 2, n: 2, out: 1, late: 3 });
   is({ over: 2, moved: 2, was: f('cut') }, 2, 2);
   is({ took: { late: 3 }, moved: 2, was: f('cut') }, 3, 3);
   is({ moved: 2, was: f('cut'), unused: [3] }, 10, 1);
@@ -84,9 +86,9 @@ test('photos left out and faces not checked: one line says both', () => {
   // Only one of the two: its own row, with no `late` on it.
   is({ unused: [3] }, 10, 1);
   is({ took: { late: 6 } }, 3, 6);
-  // Rows 1 and 2 still win.
+  // Rows 1 and 2 still win; row 2 carries the faces not checked.
   is({ lost: [3], took: { late: 6 }, unused: [4] }, 1, 1);
-  assert.deepEqual(lineOf(v({ over: 2, took: { late: 6 }, unused: [4] })), { row: 2, n: 2, out: 1 });
+  assert.deepEqual(lineOf(v({ over: 2, took: { late: 6 }, unused: [4] })), { row: 2, n: 2, out: 1, late: 6 });
   const { en, hi } = STRINGS;
   assert.equal(en.swp.line[10](1, 6), '1 did not fit, 6 not checked for faces.');
   assert.equal(en.swp.line[10](2, 1), '2 did not fit, 1 not checked for faces.');
@@ -138,6 +140,10 @@ test('more than 20 picked and one of the 20 left out: one line says both', () =>
   assert.deepEqual(lineAgain({ ...again, unused: [] }), { row: 2, n: 5 });
   assert.deepEqual(stays({ row: 2, n: 5 }, 3), { row: 2, n: 5, out: 3 });
   assert.deepEqual(stays({ row: 1, n: 2 }, 3), { row: 1, n: 2 });
+  // Faces not checked stays said after the first 20, until a job that did check them.
+  assert.deepEqual(stays({ row: 2, n: 5, late: 3 }, 1), { row: 2, n: 5, out: 1, late: 3 });
+  assert.deepEqual(stays({ row: 2, n: 5, late: 3 }, 1, 0), { row: 2, n: 5, out: 1 });
+  assert.deepEqual(lineAgain({ ...again, unused: [], before: { row: 2, n: 5, late: 3 } }), { row: 2, n: 5, late: 3 });
 });
 
 test('one photo and nothing else to say: no line', () => {
