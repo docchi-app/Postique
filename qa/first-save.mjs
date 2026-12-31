@@ -230,12 +230,12 @@ const SMALLER = 'Made smaller to fit';
 const LONG = 'Goa trip with the whole gang and more ok'; // 40 letters
 /** Card, field, then [what is typed, the note under the box]. */
 const WORDS = [
-  { id: 'd-just-one-photo', side: 'personal', key: 'title', say: [['Goa', ''], ['Goa trip with the gang', SMALLER], [LONG, CUT], ['Goa', '']], shot: 'words-cut' },
+  { id: 'd-just-one-photo-b', side: 'personal', key: 'title', say: [['Goa', ''], ['Goa trip with the gang', SMALLER], [LONG, CUT], ['Goa', '']], shot: 'words-cut' },
   { id: 'd-sold-by-noon', side: 'creator', key: 'title', say: [['Goa', ''], ['Goa trip with the gang', SMALLER], [LONG, CUT]] },
   // a fixed number of letters in the header, with no "…"
   { id: 'w1-birthday', side: 'personal', key: 'handle', say: [['asha', ''], [LONG, CUT]] },
   // spaced letters: they shrink and all stay
-  { id: 'd-window-seat-b', side: 'personal', key: 'title', say: [['GOA', ''], [LONG, SMALLER]] },
+  { id: 'd-window-seat-c', side: 'personal', key: 'title', say: [['GOA', ''], [LONG, SMALLER]] },
 ];
 
 /** The Words tool with the box of `key` focused and the screen as short as with a keyboard. */
@@ -303,7 +303,7 @@ parts.words = async () => {
     await page.evaluate(() => localStorage.setItem('postique.homeSide', 'personal'));
     await page.reload();
     await page.locator('.grid .card').first().waitFor();
-    const name = await page.evaluate(async () => (await import('/src/ui/homeSplit.ts')).SPLIT.personal.find((c) => c.t.id === 'd-just-one-photo').name[1]);
+    const name = await page.evaluate(async () => (await import('/src/ui/homeSplit.ts')).SPLIT.personal.find((c) => c.t.id === 'd-just-one-photo-b').name[1]);
     await openCard(page, name);
     await addPhotos(page, 3);
     const box = await typeIn(page, 'title');

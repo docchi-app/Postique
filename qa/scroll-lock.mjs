@@ -161,6 +161,10 @@ const seeds = (n) => Array.from({ length: n }, (_, k) => ({ tplId: 'w0-dump', up
   await page.locator('.grid .card').nth(8).scrollIntoViewIfNeeded();
   await U.pause(page, 300);
   const homeY = await sy(page);
+  const tapped = await page.locator('.grid .card').nth(8).getAttribute('data-tid');
+  /** How far down the screen the tapped card is. */
+  const cardY = () => page.locator(`.grid .card[data-tid="${tapped}"]`).first().evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  const cardWas = await cardY();
   await page.locator('.grid .card').nth(8).click();
   await page.waitForSelector('.editor.v2 .a-sheet');
   await U.pause(page, 1200);
@@ -200,12 +204,12 @@ const seeds = (n) => Array.from({ length: n }, (_, k) => ({ tplId: 'w0-dump', up
       await page.keyboard.press('Escape');
     },
   });
-  // Leaving the editor: Home comes back at the px it was left at, and nothing is held any more.
+  // Leaving the editor: the tapped card is where it was, and nothing is held any more. (Not the page's px: the first draft's row comes in above.)
   await page.locator('.v2-top .v2-back').click();
   await page.waitForSelector('.grid .card');
   await U.pause(page, 900);
-  const homeBack = await sy(page);
-  check(`EDITOR: Back to Home puts the page at ${homeY} again and nothing is held (${homeBack})`, homeY > 500 && Math.abs(homeBack - homeY) <= 1 && (await bodyLock(page)) === '', `page at ${homeBack}, position=${await bodyLock(page)}`);
+  const cardBack = await cardY();
+  check(`EDITOR: Back to Home shows the tapped card where it was (${cardWas} -> ${cardBack} px down) and nothing is held`, homeY > 500 && Math.abs(cardBack - cardWas) <= 1 && (await bodyLock(page)) === '', `page at ${await sy(page)} (was ${homeY}), position=${await bodyLock(page)}`);
   check('EDITOR: 0 page errors', L.errors.filter((e) => !/Transition was skipped|vibrate/.test(e)).length === 0, L.errors.join(' | ').slice(0, 300));
   await L.close();
 }
