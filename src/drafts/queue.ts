@@ -16,6 +16,7 @@ import { dropLast, putLast } from './last';
  * - Debounce 800 ms after the last change, and chunked: a step waits for an idle moment between photos and the record.
  * - Photos are copied into the database once, as soon as they show up in a draft (before the debounce), then only referenced.
  * - A photo whose file can no longer be read, with no copy in the database, is left out of the write: the words and the other photos are saved.
+ *   It may be unreadable only for a moment: a flush waits about a second for it, once, and while the draft's job is there it is looked at a few more times.
  * - Never blocks input: `save()` only stores a reference and arms a timer; all work is async and off the typing path.
  * - Before the page may go away, what is not written yet is also left in localStorage at once (last.ts): the database is too slow for that moment.
  * - Flush now (`flush()`) on leaving, on the app going to the background and before the photo picker opens.
@@ -44,6 +45,8 @@ type Job = {
   making?: number;
   /** The last write left these files out, and `draft` is what it stored. */
   without?: { files: File[]; draft: Draft };
+  /** The looks still to come at those files, for the state made at `at`. */
+  watch?: { at: number; timers: number[] };
 };
 
 const DEBOUNCE = 800;
@@ -51,6 +54,10 @@ const SNAP_AFTER = 3000;
 /** How long the lane waits for a picture. A design's own faces can take 15 s on a slow line, and every save, and "Another design", would wait behind it. */
 const SNAP_WAIT = 1500;
 const MAX_WAIT = 5000;
+/** A file that was left out is looked at again this long after the write, and then no more. */
+const LOOKS = [2000, 5000, 15000, 30000];
+/** The pauses between the tries of a flush before it accepts that a file is lost: about a second together. */
+const TRIES = [100, 200, 300, 400];
 
 /** Waits for an idle moment (a frame or two on a busy page), at most `ms`. Safari has no requestIdleCallback: a short timeout stands in. */
 const idle = (ms = 120) =>
@@ -82,6 +89,8 @@ class Saver {
   private copiedAs = new WeakMap<File, string>();
   /** Picked files the person was told are lost. */
   private told = new WeakSet<File>();
+  /** The one wait each unreadable file gets from a flush. */
+  private waited = new WeakMap<File, Promise<void>>();
   private queued = new WeakSet<File>();
   /** Per draft, the state its newest picture was begun from. */
   private pictured = new Map<string, number>();
@@ -161,6 +170,7 @@ class Saver {
 
   /** Stops saving a draft (it was deleted). */
   forget(id: string) {
+    this.unwatch(this.jobs.get(id));
     this.jobs.delete(id);
     this.unleave(id);
   }
@@ -179,15 +189,16 @@ class Saver {
     return !!this.jobs.get(id)?.dirty;
   }
 
-  /** Writes everything that is waiting, now. True when nothing is left unsaved. */
-  async flush(): Promise<boolean> {
+  /** Writes everything that is waiting, now. True when nothing is left unsaved. `patient`: a file about to be left out is given a moment first. */
+  async flush(patient = true): Promise<boolean> {
     clearTimeout(this.timer);
     // A file the last write left out can be read after all (a slow cloud photo): it is written now.
-    for (const j of this.jobs.values()) if (!j.dirty && j.without && (await Promise.all(j.without.files.map(readable))).includes(true)) j.dirty = true;
-    // A timer pass may be running (it writes each draft once): go round again until nothing is dirty or a write failed.
-    for (let i = 0; i < 6; i++) {
-      await this.drain();
-      if (!this.pending || this.state.status === 'error') break;
+    await this.takeBack();
+    await this.drainAll();
+    // Not in the lane: other writes go on meanwhile.
+    if (patient && (await this.giveTime())) {
+      await this.takeBack();
+      if (this.pending) await this.drainAll();
     }
     if (this.pending) return false;
     // A fresh snapshot of each draft that has changed, so Home shows what the person just left.
@@ -197,7 +208,7 @@ class Saver {
   /** Fire and forget: the page may be about to go away (hidden, paused, picker opening). */
   flushSoon() {
     for (const j of this.jobs.values()) if (j.at !== j.wrote) this.leave(j);
-    if (this.jobs.size) void this.flush();
+    if (this.jobs.size) void this.flush(false);
   }
   /** Leaves a post that is only just becoming a draft (it has an id, but room for it is still being looked for). */
   leaveNew(id: string, draft: Draft, ui: unknown) {
@@ -310,6 +321,65 @@ class Saver {
   private next() {
     return [...this.jobs.values()].find((j) => j.dirty);
   }
+  /** A timer pass may be running (it writes each draft once): go round again until nothing is dirty or a write failed. */
+  private async drainAll() {
+    for (let i = 0; i < 6; i++) {
+      await this.drain();
+      if (!this.pending || this.state.status === 'error') break;
+    }
+  }
+
+  /** Can any file the last write of `j` left out be read now? */
+  private async canRead(j: Job) {
+    return (await Promise.all((j.without?.files ?? []).map(readable))).includes(true);
+  }
+  /** Marks for writing every draft that can have a left-out file back. */
+  private async takeBack() {
+    for (const j of this.jobs.values()) if (!j.dirty && (await this.canRead(j))) j.dirty = true;
+  }
+  /** Tries the left-out files for a moment, each File only once, ever. True when there was one. */
+  private async giveTime() {
+    const files = [...this.jobs.values()].flatMap((j) => j.without?.files ?? []);
+    await Promise.all(
+      files.map((f) => {
+        let p = this.waited.get(f);
+        if (!p) {
+          p = (async () => {
+            for (const ms of TRIES) {
+              await new Promise((r) => setTimeout(r, ms));
+              if (await readable(f)) return;
+            }
+          })();
+          this.waited.set(f, p);
+        }
+        return p;
+      }),
+    );
+    return files.length > 0;
+  }
+
+  /** After a write: sets the later looks at what it left out. A write of the same state (a retry, a flush) does not start them again. */
+  private watch(j: Job) {
+    if (j.watch && j.without && j.watch.at === j.wrote) return;
+    this.unwatch(j);
+    if (j.without) j.watch = { at: j.wrote!, timers: LOOKS.map((ms) => window.setTimeout(() => void this.peek(j).catch(() => undefined), ms)) };
+  }
+  private unwatch(j?: Job) {
+    j?.watch?.timers.forEach(clearTimeout);
+    if (j) j.watch = undefined;
+  }
+  /** One later look. Nothing is written, and nothing is said about saving, unless a file can be read again. */
+  private async peek(j: Job) {
+    // An edit that is waiting, or a failed write, brings its own next try.
+    const free = () => this.jobs.get(j.id) === j && !j.dirty && this.state.status !== 'error';
+    if (!free() || !(await this.canRead(j))) return;
+    await this.run(async () => {
+      // Only over what this page wrote: a draft deleted meanwhile, or written by another tab, is left as it is.
+      if ((await db.getDraft(j.id))?.updated !== j.wrote || !free()) return;
+      j.dirty = true;
+      await this.write(j);
+    });
+  }
 
   /**
    * A copy or a write has failed: looks at the files themselves. One that cannot be read and has no copy in the database
@@ -379,7 +449,9 @@ class Saver {
       if (there) gone.forEach((f) => this.tell(f));
       if (there) j.wrote = at;
       this.unleave(j.id, there ? at : Infinity);
-      if (!there) return this.jobs.delete(j.id), true;
+      if (!there) return this.unwatch(j), this.jobs.delete(j.id), true;
+      // Not for a job forgotten while it was written.
+      if (this.jobs.get(j.id) === j) this.watch(j);
       // The copies this write dropped are not "stored" any more: a photo that comes back (Undo, Redo) is copied again.
       dropStored(there);
       j.snapDue = !j.dirty;
