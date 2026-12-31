@@ -103,8 +103,8 @@ class Saver {
   state: SaveState = { status: 'idle' };
   /** Told when the oldest "Saved ✓" draft was removed to make room (App shows the toast). */
   onEvict?: () => void;
-  /** Told the name of a photo that was left out of a draft because it cannot be read any more. */
-  onGone?: (name: string) => void;
+  /** Told the name of a photo that was left out of a draft because it cannot be read any more. `lost`: is that still so? */
+  onGone?: (name: string, lost: () => boolean) => void;
 
   subscribe(fn: (s: SaveState) => void) {
     this.listeners.add(fn);
@@ -410,7 +410,7 @@ class Saver {
   private tell(f: File) {
     if (this.told.has(originOf(f))) return;
     this.told.add(originOf(f));
-    this.onGone?.(f.name);
+    this.onGone?.(f.name, () => this.told.has(originOf(f)));
   }
 
   /** One draft: its photos (already there, or copied now), then the record. */

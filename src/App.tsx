@@ -274,8 +274,9 @@ export function App() {
     saver.onEvict = () => toast(sRef.current.toastEvict);
     // One after another, once the page can be seen, and after "Saved to drafts" of a leave that is running.
     let free = 0;
-    saver.onGone = (name) => {
-      const say = () => (leaving.current || document.hidden ? void setTimeout(say, 300) : toast(sRef.current.photoGone(name)));
+    saver.onGone = (name, lost) => {
+      // Asked when it is about to show: the wait on leaving may have saved the photo by then.
+      const say = () => (leaving.current || document.hidden ? void setTimeout(say, 300) : lost() && toast(sRef.current.photoGone(name)));
       setTimeout(say, Math.max(0, free - Date.now()));
       free = Math.max(free, Date.now()) + 4200;
     };
