@@ -48,7 +48,7 @@ async function leave() {
   if (!(await Notify.areEnabled()).enabled) return;
   // What is on screen is written first: a post just edited, a delete just made.
   await commitDeletes().catch(() => undefined);
-  await saver.flush().catch(() => false);
+  await saver.flush(false).catch(() => false);
   const recs = await db.listDrafts().catch(() => [] as db.DraftRecord[]);
   const drafts: DraftInfo[] = recs.filter((r) => !!templateOf(r.tplId) && r.v <= VERSION).map((r) => ({ id: r.id, status: r.status, updated: r.updated }));
   const now = Date.now();
