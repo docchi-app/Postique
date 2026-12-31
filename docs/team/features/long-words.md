@@ -30,8 +30,10 @@ Owner's yes: 31 Dec 2026. Old drafts with long words on these three may look sli
 - Pictures: branch `design/long-words-shots`, `designs/`. Sold by noon's Hindi pair is the price slide (its Hindi cover title was never cut).
 - App, Just one photo at 390x844 only: words kept through move, two-finger turn and resize, two Undos, close and reopen; no page errors.
 
-## Not checked (job 3 unfinished)
-- App: Sold by noon at all (script found the card's side as business, then `openCard` timed out: the card name or side is wrong in my probe, try `openOld` or read the Home list).
-- App: 360x800; "Another design" (no button found in tools 1 to 4 on Just one photo, so find where it is or whether this template has one).
-- App: the "Made smaller to fit" hint read empty for the long cover title in my probe. Handoff 2 had seen it on this design. Check by eye: it may be the probe (wrong element) or a real fault. Also reopen: compared words only, not pixels.
-- App: touch box against drawn lines only by arithmetic (ring height scales to the 72 unit block), not looked at.
+## Checked in the app by the lead (31 Dec, built app, phone screens by script)
+- Just one photo at 360x800, Sold by noon at 360x800 and 390x844: every Words box with a short, a 37 letter and a one-word 36 letter text, keyboard up. All words whole; the note under the box reads "Line 2 of 2 · Made smaller to fit". It shows only while the keyboard is up, which is why the earlier probe read nothing.
+- The ring round the words matches the drawn letters. Move, Undo, and reopening the draft from Home keep the words and their look. No page errors.
+- Home card of Sold by noon: the business side, stored as `homeSide` = `creator`.
+
+## Not checked
+- "Another design" with long words (only on posts begun with "Start with your photos").
