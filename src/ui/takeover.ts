@@ -2,16 +2,17 @@
  * Cards that show their ready-made picture start painting here: one at a time, at most one per frame with a free frame
  * between, and only while nothing moves (no scroll, no finger on the screen, no opening or entrance, no cover gliding).
  * All that wait are painted first, unseen, and then shown, so no card that has started to play stands still for the next
- * one's paint. Under the opening the first of them are painted ahead, where nobody can see the page stand still.
+ * one's paint. None is painted while the opening is up or in the first second of Home after it: a paint holds the phone's
+ * drawing, and the slide and the rising cards stand still with it. The cards show their pictures meanwhile.
  */
 import { arriving } from '../brand/arrive';
-import { afterOpening, unseenFor } from '../brand/opening';
+import { afterOpening, openingOn } from '../brand/opening';
 import { isScrolling, onScrollEnd } from './scrolling';
 
 /** `paint` draws the first frame without showing it (true: it spent the time on that now); `take` shows the card. */
 type Waiting = { el: HTMLElement; paint: () => boolean; take: () => void };
-/** No paint is begun under the opening with less cover left than this. One that runs a little over still hides behind the rise, but none may be near its end. */
-const PAINT_MS = 100;
+/** How long Home is left alone after the opening. */
+const SETTLE_MS = 1000;
 const queue = new Set<Waiting>();
 let running = false;
 let installed = false;
@@ -56,23 +57,16 @@ function step() {
   if (queue.size) run();
 }
 
-/** While the opening is up: one hidden paint at a time, as long as Home stays covered. */
-function behind() {
-  if (opened) return;
-  if (unseenFor() > PAINT_MS && !isScrolling()) for (const w of queue) if (w.paint()) break;
-  setTimeout(behind, 32);
-}
-
 /** Puts a card in line. Returns the way to take it out again. */
 export function queueTakeover(el: HTMLElement, paint: () => boolean, take: () => void) {
   if (!installed) {
     installed = true;
     onScrollEnd(run);
-    afterOpening(() => {
+    const open = () => {
       opened = true;
       run();
-    });
-    if (!opened) setTimeout(behind, 32);
+    };
+    afterOpening(() => void (openingOn() ? setTimeout(open, SETTLE_MS) : open()));
   }
   const w = { el, paint, take };
   queue.add(w);
