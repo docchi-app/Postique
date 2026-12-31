@@ -210,7 +210,7 @@ export const ticketTpl: Template = {
     const big = (s: number) => f(400, s, ANTON);
     fitFont(ctx, big, dest, w - 36, isDevanagari(dest) ? 58 : 72, 30);
     if (runsOver(ctx, dest, w - 36)) {
-      const fit = longLines(ctx, big, dest, w - 36, 34, 76);
+      const fit = longLines(ctx, big, dest, w - 36, 34, 68);
       const { leads, below } = measured(ctx, fit.lines);
       let y = Math.min(318, 327 - below) - leads.reduce((a, b) => a + b, 0);
       fit.lines.forEach((l, i) => paintText(ctx, l, x0 + 16, (y += leads[i - 1] ?? 0), { t, start: 0.5 }));

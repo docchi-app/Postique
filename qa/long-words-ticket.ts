@@ -13,8 +13,8 @@ const g = () => cv.getContext('2d', { willReadFrequently: true })!;
 /** How far the card still is below its place at time `t` (ticket.ts). */
 const rise = (t: number) => 56 + Math.pow(1 - Math.min(1, t / 0.9), 3) * 640;
 
-function input(field: string, value: string, type: Partial<TypeSel>) {
-  const text: Record<string, string> = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), date: '31 DEC', [field]: value };
+function input(field: string, value: string, type: Partial<TypeSel>, more: Record<string, string> = {}) {
+  const text: Record<string, string> = { ...Object.fromEntries(tpl.fields.map((f) => [f.key, f.value])), date: '31 DEC', [field]: value, ...more };
   return { template: tpl, photos: tpl.samples.map((s) => sampleImg(s, 'full')), text, accent: tpl.accents[0], watermark: false, type: { ...DEFAULT_TYPE, ...type } } as never;
 }
 /** The field's own lines as a dry run sees them: what is left when the field is empty is not the field's. */
@@ -84,8 +84,8 @@ const api = {
       lines: lines(field, value, type, t),
     };
   },
-  shot(field: string, value: string, type: Partial<TypeSel>, t: number) {
-    renderFrame(cv, input(field, value, type), t);
+  shot(field: string, value: string, type: Partial<TypeSel>, t: number, more?: Record<string, string>) {
+    renderFrame(cv, input(field, value, type, more), t);
     return cv.toDataURL('image/png');
   },
 };
