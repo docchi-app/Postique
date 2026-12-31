@@ -87,7 +87,7 @@ Fixed: photo-undo.md, photo-gone.md. Left, all rare:
 
 ## From the second first-time check (30 Dec), can wait
 Two testers used the live app as new people. What was fixed: first-time-2-ui.md and first-time-2-photos.md.
-- Long words: the line on Trip ticket runs over a long place name; long titles on Just one photo and Sold by noon end in "...". Owner's yes 31 Dec; being built (long-words.md).
+- Long words, left (long-words-review-2.md): a 40 letter title on Just one photo can't be moved right; Poster/Handwritten/Rounded keep some longish words very small (as before); Label style's plate can leave Trip ticket by up to 8; "Another design" can land on All mine or Left to right, which still cut a long title.
 - The closing card can cover the main thing in the photo (a cake).
 - A slide added to a design repeats its middle slide's words (`rows` in compile.ts). The fix is an `added` list in frozen designs, so it needs the owner's yes.
 - "Made with Postique" can't be read on Both kept with 2 photos.

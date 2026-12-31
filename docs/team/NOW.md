@@ -2,6 +2,7 @@
 Updated 2026-12-31 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Older: archive/now-2026-12-30.md.
 
 ## Live on main
+Splash ending and long words (31 Dec, 94dd32d7, the owner's yes): the dot turns into Home again (features/splash-fix.md); long words stay whole on Trip ticket, Just one photo and Sold by noon (features/long-words.md). Not tried on a real phone.
 Small faults 5 (31 Dec): Back goes to the Drafts list a post was opened from; Arrange again is off with an empty spot; over 20 photos the line also says when faces were not checked; Another design never writes over an edit. features/small-faults-5.md, small-faults-5-review.md. Not tried on a real phone.
 Smooth Home (31 Dec, 95cdf6e1): opening, Home scroll and the template swipe. Cards show a ready-made picture first and draw themselves only at rest. features/smooth-home.md, reviews smooth-home-review-2 to 4.md. Left for later: features/open-list.md.
 A photo that can't be read any more no longer stops saving, is named, and is tried again; drafts made by the app no longer share a photo (31 Dec). features/photo-gone.md. Not tried on a real phone.
@@ -16,8 +17,6 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 ## Running now
 - Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
 - Two carousels for 18 to 20 photos ("the good days"/One then many, "all of it"): repaired, joined and measured on feat/big-sets-round7 d68d969 (`from: 18`; 18 photos: none left out). New pictures sent 30 Dec, WAIT for the owner's yes. Then the switch-on list (big-sets-review.md, photo-singles-handoff.md; the comment in designs/index.ts says 17). Both stay in `WAITING`. Older big-sets branches: do not merge.
-- Splash (owner, 31 Dec: smooth, and the dot must turn into Home; no full tests): builder 14 session_01DKV8riAMpQQKF4sjRtkb5k on fix/splash.
-- Long words (owner's yes 31 Dec), spec features/long-words.md on fix/long-words: builder 12 session_01DKV8rj1jvVAftUoZwmZYBv (Just one photo, Sold by noon, fix/long-words), builder 13 session_01DKV8rgQ9Ei8fgBtSNnGBnF (Trip ticket, fix/long-words-ticket). Then: join, one Opus review session, before/after pictures to the owner, live if the review passes.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
@@ -28,6 +27,7 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 - Pre-launch: AAC/licence review and lawyer note (D-067); Sentry DSN; cheap Android 9 phone test; Hindi native read.
 
 ## Rules that bite
+- A push to main can be refused by the session's own guard: ask the owner in the chat, naming main; never find a way round.
 - The owner, 31 Dec: do only what they ask, then stop. All building and reviewing in child sessions (create_session), telling them when one starts and ends.
 - Live designs are frozen: changed photo spots or word keys need a new id. New designs need the owner's yes with pictures. Prices stay locked.
 - A session whose first message quotes the "Report to" words is counted as a child by .claude/hooks/context-limit.py. Never put them with a colon in a lead's first message.
@@ -37,6 +37,7 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 - Android `launch` on 14 can go red at "activity made again in the same process" (known).
 
 ## Waiting on the owner (none blocking)
+- Two New Year designs (couples, friends): asked 31 Dec, pictures first. The Android `ota` test fix: asked twice.
 - Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both.
 - Whether the stuck feeling on their phone is gone (item 13).
 
