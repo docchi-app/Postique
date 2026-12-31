@@ -96,6 +96,8 @@ export type WordPart = {
   hang?: boolean;
   /** With `ink`: the key of a word whose room meets this one's. Each names the other, and both get smaller together until their letters are clear. */
   apart?: string;
+  /** Free room for the letters above and below `y`, used only for words that would lose letters without it: they get as small as it takes, on one line, or two where that leaves them clearly larger. */
+  long?: [up: number, down: number];
   /** Other values for a wide photo: see `Wide`. */
   wide?: Wide;
   /** Smallest size it may shrink to. Never below MIN_WORD. */
