@@ -34,7 +34,9 @@ document.addEventListener(
 );
 const picture = (given?: HTMLCanvasElement | null) => {
   if (!given && performance.now() - tapped.at > 500) return null;
-  const el = given ?? tapped.el?.closest('button')?.querySelector<HTMLCanvasElement | HTMLImageElement>('canvas:not(.ghost), img');
+  const button = tapped.el?.closest('button');
+  // A card not painted yet (`data-blank`) gives its ready-made picture, which lies under its canvas.
+  const el = given ?? button?.querySelector<HTMLCanvasElement | HTMLImageElement>('canvas:not(.ghost):not([data-blank]), img:not(.poster)') ?? button?.querySelector<HTMLImageElement>('img.poster');
   // A canvas that has let its pixels go cannot be copied.
   if (!el || (el instanceof HTMLCanvasElement && (!el.width || !el.height))) return null;
   const r = el.getBoundingClientRect();

@@ -220,11 +220,23 @@ button:disabled {
 .live.ready {
   animation: none;
 }
-.live.ready canvas:first-child {
+.live.ready canvas:not(.ghost) {
   opacity: 1;
 }
-.live.instant canvas:first-child {
+.live.instant canvas:not(.ghost) {
   transition: none;
+}
+/* A card's ready-made picture, under its canvas (ui/LiveCanvas.tsx, `poster`). */
+.live img.poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* The picture covers the shimmer: it need not run. */
+.live.pictured {
+  animation: none;
 }
 .live canvas.ghost {
   /* If the picture changed shape (puzzle rows), the old one fades out uncropped-stretch free. */

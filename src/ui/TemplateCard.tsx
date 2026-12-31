@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { loadSamples, onSamples, sampleImgs, samplesLoaded } from '../engine/samples';
-import { defaultGrid } from '../engine/layout';
+import { loadSamples, onSamples, samplesLoaded } from '../engine/samples';
 import type { Template } from '../engine/types';
 import type { Strings } from '../i18n';
 import { flags } from '../platform/flags';
 import type { RenderInput } from '../engine/render';
 import { LiveCanvas } from './LiveCanvas';
+import { cardInput } from './cardInput';
+import { posterOf } from './posters';
 import { isScrolling } from './scrolling';
 import { cardLine, type HomeCard } from './homeSplit';
 import { observeSeen } from '../notify/api';
@@ -99,20 +100,15 @@ export const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick, m
     [t],
   );
   // The same object every render, so the canvas is not asked to look again.
-  const input = useMemo<RenderInput>(
-    () => ({
-      template: t,
-      photos: sampleImgs(t.samples, 'thumb'),
-      text: Object.fromEntries(t.fields.map((f) => [f.key, f.value])),
-      accent: t.accents[0],
-      watermark: false,
-      grid: defaultGrid(t),
-    }),
-    [t],
-  );
+  const input = useMemo<RenderInput>(() => cardInput(t), [t]);
   const style = useMemo(() => ({ '--i': i }) as CSSProperties, [i]);
   const line = cardLine(c, s);
-  const waiting = !useSamplesIn(t, REVEALS.has(t.id));
+  // The ready-made picture, until it turns out it cannot be had. Hindi on: the card paints itself, as before the pictures.
+  const [noPoster, setNoPoster] = useState(false);
+  const poster = hi || noPoster ? undefined : posterOf(t.id);
+  const samplesIn = useSamplesIn(t, REVEALS.has(t.id));
+  // With the picture there is no shimmer to wait behind and no reveal to replay: the card starts from the picture's moment.
+  const waiting = !poster && !samplesIn;
   return (
     <button ref={ref} className="card" {...(row ? { 'data-rid': t.id } : { 'data-tid': t.id })} style={style} onClick={(e) => onPick(t, e.currentTarget)}>
       <span className="card-frame">
@@ -123,9 +119,11 @@ export const Card = memo(function Card({ c, i, s, hi, trending, fresh, onPick, m
           pauseOnScroll
           maxDpr={flags.feedLowDpr ? 2 : 3}
           maxFps={flags.feedLowDpr ? 30 : undefined}
-          replayKey={waiting ? 0 : 1}
-          replayFrom={REVEALS.has(t.id) && !waiting ? REVEAL_FROM : 0}
+          replayKey={waiting || poster ? 0 : 1}
+          replayFrom={REVEALS.has(t.id) && !waiting && !poster ? REVEAL_FROM : 0}
           input={input}
+          poster={poster}
+          onPosterFail={() => setNoPoster(true)}
         />
         {waiting && <span className="card-skel" aria-hidden />}
         {line.badge ? <span className="card-badge">⇆ {line.badge}</span> : c.kind === 'reel' && (
