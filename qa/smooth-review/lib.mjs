@@ -11,7 +11,7 @@ export async function phone(o = {}) {
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => m.type() === 'error' && !/Failed to load|ERR_/.test(m.text()) && errs.push(m.text()));
   if (!o.opening) await p.addInitScript(() => (window.PQLaunch = { mode: () => 'skip', painted() {} }));
-  await p.addInitScript(([side, lang]) => { try { localStorage.setItem('postique.homeSide', side); localStorage.setItem('postique.lang', lang); } catch {} }, [o.side || 'personal', o.lang || 'en']);
+  await p.addInitScript(([side, lang]) => { try { if (location.port === '4180' || location.port === '4181') localStorage.setItem('postique.dev.page', '0'); localStorage.setItem('postique.homeSide', side); localStorage.setItem('postique.lang', lang); } catch {} }, [o.side || 'personal', o.lang || 'en']);
   if (o.init) await p.addInitScript(o.init);
   if (o.route) await o.route(p, ctx);
   const cdp = await ctx.newCDPSession(p);
