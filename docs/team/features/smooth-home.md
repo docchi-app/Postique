@@ -60,3 +60,11 @@ State: `npm ci` done, branch and main (7fe126e1) both build. Next: job 1.
 - A wrap from the last slide to the first glides across all sheets, so all must be painted before it.
 - Template page: `cur` state drives the draw effect, `.tp-count`, `aria-label`, `use()` and the resize layout effect; move it to a ref plus a small subscribed counter. `.tp-slide` already has the card tone (#1c1c1c), except `.tp.enter:not(.sharp)`.
 - posters.mjs idea: vite `createServer`, then in the page import the engine and `renderFrame(c, input, t, view, undefined, true)`; put the card's `input` in one shared function. Import pictures with `import.meta.glob(..., '?url&no-inline')`; sw.js already caches `assets/*` first. Check that Google Fonts load in this container before trusting a picture.
+
+## Builder 2: parts 1 and 5 built (numbers and checks in the report to the lead)
+- Pictures `src/posters/<id>.webp` (`node scripts/posters.mjs [ids]`, `node qa/posters.mjs`); the card's input and moment: `ui/cardInput.ts`.
+- A card with a picture: `LiveCanvas` `poster` prop; `waits` → `offer()` → `ui/takeover.ts` → `take()`. Its canvas has `data-blank` until painted. A finger counts as moving (`ui/scrolling.ts`).
+- Part 2: pictures are `loading="lazy"`; fetch and decode the first screen's behind the splash. Takeover already waits for `afterOpening` and the `.intro .card` rise.
+- Part 3: a sheet card paints only sheet 0 at takeover; the others are still painted inside the first glide (`panFrom` is the glide clock's start).
+- Known: dated cards' pictures show the day they were made (date changes at takeover); picture is 368 px under a canvas up to 546 px.
+- Not done: the at-rest pixel comparison of branch against main (job 5, second half).
