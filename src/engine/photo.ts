@@ -113,7 +113,8 @@ export async function original(file: File) {
   try {
     return await decode(file);
   } catch (e) {
-    const readable = await file.slice(0, 1).arrayBuffer().then(() => true, () => false);
+    // A deleted file can also pass for an empty one.
+    const readable = await file.slice(0, 1).arrayBuffer().then((b) => b.byteLength > 0, () => false);
     if (readable) throw e;
     try {
       // Loaded here: the drafts code imports this module.
