@@ -371,7 +371,8 @@ class Saver {
           break;
         } catch (e) {
           // Only a file that cannot be read is worth another try without it; anything else fails as it is.
-          if (!(await this.look(files, gone, j.id).catch(() => false))) throw e;
+          // A borrowed copy that finds no room says so itself.
+          if (!(await this.look(files, gone, j.id))) throw e;
         }
       }
       j.without = gone.size ? { files: [...gone], draft: shown } : undefined;
