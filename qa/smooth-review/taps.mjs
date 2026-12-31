@@ -32,8 +32,8 @@ const over = (x, p) => x.p.evaluate(({ x, y }) => { const e = document.elementFr
 async function opened(x, c, what) {
   if (OFF) {
     await x.p.waitForSelector('.editor.v2 .a-sheet', { timeout: 15000 }).catch(() => {}); await wait(700);
-    const t = await x.p.evaluate(() => ({ title: document.querySelector('.title-name')?.textContent, tp: !!document.querySelector('.tp'), pic: __thumb(document.querySelector('.v2-prev .preview canvas:not(.ghost)') ?? {}) !== null }));
-    return say(t.title === c.name && !t.tp && t.pic, `${what}: ${c.id} "${c.name}" -> editor "${t.title}", picture ${t.pic}`);
+    const t = await x.p.evaluate(() => ({ title: document.querySelector('.title-name')?.textContent, dev: localStorage.getItem('postique.dev.page'), what: document.querySelector('.tp') ? 'page' : document.querySelector('.editor') ? 'editor' : 'home', tp: !!document.querySelector('.tp'), pic: __thumb(document.querySelector('.v2-prev .preview canvas:not(.ghost)') ?? {}) !== null }));
+    return say(t.title === c.name && !t.tp && t.pic, `${what}: ${c.id} "${c.name}" -> editor "${t.title}", picture ${t.pic}, now on ${t.what}`);
   }
   await x.p.waitForSelector('.tp', { timeout: 6000 }).catch(() => {});
   const copy = await x.p.evaluate((was) => { const c = document.querySelector('.tp-copy canvas'); return c && was ? Math.round(__dist(__thumb(c), was)) : null; }, c.was);
@@ -51,7 +51,7 @@ async function home(x, y, what) {
   const r = await x.p.evaluate(() => { __w.on = false; return { y: scrollY, up: !!document.querySelector('.tp, .editor'), n: __seen().length, w: __w }; });
   say(!r.up && Math.abs(r.y - y) < 2 && r.w.homeEmpty === 0, `${what}: Home at ${Math.round(r.y)} (was ${Math.round(y)}), ${r.n} cards on screen, a card empty for ${Math.round(r.w.homeEmpty)} ms ${JSON.stringify(r.w.ids)}`);
 }
-const go = async (x, id, what) => { const c = await at(x, id); await x.p.evaluate(() => __watch()); await tap(x, c); await opened(x, c, what); return c; };
+const go = async (x, id, what) => { let c = await at(x, id); if (c.id !== (await over(x, c))?.id) { console.log(`     ${what}: ${id} was not under the finger, moved it there`); await put(x, id); await wait(100); c = await at(x, id); } await x.p.evaluate(() => __watch()); await tap(x, c); await opened(x, c, what); return c; };
 const flick = async (x, dist, ms = 90) => { const x0 = W / 2, y0 = H * 0.75; await touch(x.cdp, 'touchStart', [{ x: x0, y: y0 }]); for (let i = 1; i <= 6; i++) { await touch(x.cdp, 'touchMove', [{ x: x0, y: y0 - (dist * i) / 6 }]); await wait(ms / 6); } await touch(x.cdp, 'touchEnd'); };
 const still = (x) => x.p.evaluate(async () => { let y = -1, k = 0; while (k < 3) { if (scrollY === y) k++; else k = 0; y = scrollY; await new Promise(requestAnimationFrame); } return y; });
 const ids = (x) => x.p.evaluate(() => [...document.querySelectorAll('.card[data-tid]')].map((e) => e.dataset.tid));
