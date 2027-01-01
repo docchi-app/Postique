@@ -1,0 +1,12 @@
+# Design philosophy, one idea each (written from the canvas-design method, kept short)
+- **One leads to another: Hinge.** Each page holds the next one in its hand. The print is the only object; its white border is the only paper. Size and corner change so the eye has to look for it.
+- **Open one: Accordion.** All the photos are always there; attention is the only thing that moves. No colour of its own, 3 px white gaps, full height.
+- **She took these: The one behind the camera.** Black and white means absent, colour means here. She grows from a stamp to the whole page.
+- **The cloth is the page: Touch first.** Fabric before garment: the weave fills the page, the person is a print on it. Price comes once, at the end, small.
+- **That dot is me: Scale.** The place is big, the person is small, one hairline says where. Nothing else is drawn.
+- **Colour, slowly: The page gives up.** White paper and grey photos lose to colour, a little on each page. No powder is drawn.
+- **P.S.: The letter you don't see.** Only the afterthoughts are shown. The P's multiply, the letters shrink, one page is silent.
+- **You, by me: Two cameras.** The line between two views moves, then goes.
+- **Not about you: Denial.** Quiet pages that get less convincing.
+- **Just us two: Filling up.** One photo, two, four, then one again with everybody in it.
+- **Dawn to dusk (cut): The sun as ruler.** It read as a chart over boxed photos.
