@@ -1,0 +1,24 @@
+{
+ "schema": 1,
+ "id": "d-hold-on",
+ "name": "Hold on",
+ "nameHi": "Hold on",
+ "about": "any",
+ "paper": "#101010",
+ "fibres": false,
+ "ink": "#F4F1EA",
+ "accent": "#F4F1EA",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  { "parts": [ { "kind": "photo", "frame": "thin", "x": 0, "y": 0, "w": 720, "h": 450, "zoom": 1.12, "fy": 0.25 } ] },
+  { "parts": [ { "kind": "photo", "frame": "thin", "x": 236, "y": 0, "w": 248, "h": 450 } ] },
+  { "parts": [
+     { "kind": "photo", "frame": "thin", "x": 124, "y": 0, "w": 362, "h": 200 },
+     { "kind": "photo", "frame": "thin", "x": 124, "y": 200, "w": 362, "h": 250 }
+  ] },
+  { "parts": [] },
+  { "parts": [ { "kind": "photo", "frame": "thin", "x": -238, "y": 0, "w": 598, "h": 450 } ] }
+ ],
+ "samples": [ "wedding-water", "hands-walk", "move-in-floor", "rain-umbrella", "shore-hands" ]
+}
