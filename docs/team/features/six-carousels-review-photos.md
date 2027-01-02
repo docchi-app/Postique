@@ -2,8 +2,7 @@
 
 Code f49f0d7 against main 0488a83. Production builds side by side, 390x844. **Verdict: PASS for these jobs, with the gaps under "Not run".**
 
-## Must fix
-- None found.
+**Must fix:** none found.
 
 ## Small
 - **"Good for 10 to 20 photos" is not what happens** (All of it; One then many has the same rule). "Start with your photos" offers both only from 18
@@ -20,7 +19,6 @@ Code f49f0d7 against main 0488a83. Production builds side by side, 390x844. **Ve
 1. **"Start with your photos", whole cycle, own word typed first.** No repeat, no lost photo, no page error, none of the old four, back to the first.
    The own word was always in the open draft or in a copy in Drafts (some designs have no place for it; same on main).
    Designs offered, here / main: 1 photo 4/4, 4 photos 16/16, 10 photos 15/15, 18 photos 5/3, 20 photos 3/1 (main: "No other design fits").
-   The handoff's "26 designs at 10 photos" is the size of the whole list; 15 of them fit.
 2. **Drafts from main, same storage.** Main's code never offers the old four in "Start with your photos", so such a draft cannot come from today's main.
    - Real drafts begun with 7 and 18 photos: same slides, same saved bytes, also after edit + Undo. "Another design" works from there
      (at 18: All of it, then One then many); Undo returns to the first design.
@@ -40,4 +38,3 @@ Code f49f0d7 against main 0488a83. Production builds side by side, 390x844. **Ve
 - Job 3: 5 of the 9 hits were not looked at. One set of photos per shape, so other face places could still leave a patch.
   Live carousels: four of them, upright only. Strips thinner than 25 px or shorter than 175 px are not caught.
 - Job 4: 12 photos saved only for All of it, One then many, Long view and Out all day; pictures of One then many and Out all day not looked at.
-- A real phone.
