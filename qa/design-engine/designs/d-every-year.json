@@ -1,0 +1,222 @@
+{
+ "schema": 1,
+ "id": "d-every-year",
+ "name": "Every year",
+ "nameHi": "Every year",
+ "about": "any",
+ "paper": "#A94327",
+ "ink": "#FBF0E2",
+ "accent": "#F6CFA8",
+ "fibres": false,
+ "keepTop": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 96,
+     "y": 356,
+     "w": 72,
+     "h": 94
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Laddoo",
+      "hinglish": "Laddoo",
+      "hindi": "Laddoo"
+     },
+     "label": [
+      "Name",
+      "Name"
+     ],
+     "x": 24,
+     "y": 112,
+     "w": 312,
+     "size": 84,
+     "face": "serif",
+     "min": 20,
+     "lines": 2,
+     "lead": 0.95
+    },
+    {
+     "kind": "line",
+     "x1": 168,
+     "y1": 356,
+     "x2": 456,
+     "y2": 356,
+     "width": 1.6,
+     "col": "#E8A584"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 96,
+     "y": 298,
+     "w": 120,
+     "h": 152
+    },
+    {
+     "kind": "line",
+     "x1": 24,
+     "y1": 298,
+     "x2": 96,
+     "y2": 298,
+     "width": 3,
+     "col": "ink"
+    },
+    {
+     "kind": "word",
+     "key": "y1",
+     "text": {
+      "en": "1",
+      "hinglish": "1",
+      "hindi": "1"
+     },
+     "label": [
+      "Age or year",
+      "Age ya saal"
+     ],
+     "x": 24,
+     "y": 288,
+     "w": 66,
+     "size": 40,
+     "face": "serif",
+     "up": true
+    },
+    {
+     "kind": "line",
+     "x1": 216,
+     "y1": 298,
+     "x2": 456,
+     "y2": 298,
+     "width": 1.6,
+     "col": "#E8A584"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 96,
+     "y": 212,
+     "w": 188,
+     "h": 238
+    },
+    {
+     "kind": "line",
+     "x1": 24,
+     "y1": 212,
+     "x2": 96,
+     "y2": 212,
+     "width": 3,
+     "col": "ink"
+    },
+    {
+     "kind": "word",
+     "key": "y2",
+     "text": {
+      "en": "3",
+      "hinglish": "3",
+      "hindi": "3"
+     },
+     "label": [
+      "Age or year",
+      "Age ya saal"
+     ],
+     "x": 24,
+     "y": 202,
+     "w": 66,
+     "size": 40,
+     "face": "serif",
+     "up": true
+    },
+    {
+     "kind": "line",
+     "x1": 284,
+     "y1": 212,
+     "x2": 456,
+     "y2": 212,
+     "width": 1.6,
+     "col": "#E8A584"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 96,
+     "y": 128,
+     "w": 236,
+     "h": 322
+    },
+    {
+     "kind": "line",
+     "x1": 24,
+     "y1": 128,
+     "x2": 96,
+     "y2": 128,
+     "width": 3,
+     "col": "ink"
+    },
+    {
+     "kind": "word",
+     "key": "y3",
+     "text": {
+      "en": "5",
+      "hinglish": "5",
+      "hindi": "5"
+     },
+     "label": [
+      "Age or year",
+      "Age ya saal"
+     ],
+     "x": 24,
+     "y": 118,
+     "w": 66,
+     "size": 40,
+     "face": "serif",
+     "up": true
+    },
+    {
+     "kind": "line",
+     "x1": 332,
+     "y1": 128,
+     "x2": 346,
+     "y2": 128,
+     "width": 1.6,
+     "col": "#E8A584"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": -14,
+     "y": 0,
+     "w": 374,
+     "h": 450
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "baby-grip",
+  "beach-walk-hands",
+  "walk-rocks",
+  "walk-park",
+  "walk-sea"
+ ]
+}
