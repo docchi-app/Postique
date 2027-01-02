@@ -1,0 +1,343 @@
+{
+ "schema": 1,
+ "id": "d-candles",
+ "name": "Candles",
+ "nameHi": "Candles",
+ "about": "any",
+ "paper": "#1D1512",
+ "ink": "#F5E9D6",
+ "accent": "#E9B566",
+ "keepTop": true,
+ "ground": {
+  "kind": "bands",
+  "bands": [
+   {
+    "y": 0,
+    "h": 375,
+    "col": "#1D1512"
+   },
+   {
+    "y": 375,
+    "h": 75,
+    "col": "#150F0D"
+   }
+  ]
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 171,
+     "w": 60,
+     "h": 204
+    },
+    {
+     "kind": "line",
+     "x1": 54.0,
+     "y1": 154,
+     "x2": 54.0,
+     "y2": 167,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 96,
+     "y": 59,
+     "w": 192,
+     "h": 316
+    },
+    {
+     "kind": "line",
+     "x1": 192.0,
+     "y1": 42,
+     "x2": 192.0,
+     "y2": 55,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 300,
+     "y": 131,
+     "w": 100,
+     "h": 244
+    },
+    {
+     "kind": "line",
+     "x1": 350.0,
+     "y1": 114,
+     "x2": 350.0,
+     "y2": 127,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "Laddoo",
+      "hinglish": "Laddoo",
+      "hindi": "Laddoo"
+     },
+     "x": 24,
+     "y": 415,
+     "w": 312,
+     "size": 34,
+     "face": "serif",
+     "min": 16,
+     "label": [
+      "Name",
+      "Name"
+     ]
+    },
+    {
+     "kind": "word",
+     "key": "age",
+     "text": {
+      "en": "five candles",
+      "hinglish": "paanch candles",
+      "hindi": "paanch candles"
+     },
+     "x": 24,
+     "y": 438,
+     "w": 312,
+     "size": 18,
+     "face": "serif",
+     "italic": true,
+     "col": "accent",
+     "label": [
+      "Age (may be empty)",
+      "Age"
+     ]
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 376.5,
+     "x2": 360,
+     "y2": 376.5,
+     "width": 3,
+     "col": "accent"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 32,
+     "y": 93,
+     "w": 100,
+     "h": 282
+    },
+    {
+     "kind": "line",
+     "x1": 82.0,
+     "y1": 76,
+     "x2": 82.0,
+     "y2": 89,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 144,
+     "y": 199,
+     "w": 80,
+     "h": 176
+    },
+    {
+     "kind": "line",
+     "x1": 184.0,
+     "y1": 182,
+     "x2": 184.0,
+     "y2": 195,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 236,
+     "y": 123,
+     "w": 136,
+     "h": 252
+    },
+    {
+     "kind": "line",
+     "x1": 304.0,
+     "y1": 106,
+     "x2": 304.0,
+     "y2": 119,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 376.5,
+     "x2": 360,
+     "y2": 376.5,
+     "width": 3,
+     "col": "accent"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 25,
+     "w": 348,
+     "h": 350
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 376.5,
+     "x2": 360,
+     "y2": 376.5,
+     "width": 3,
+     "col": "accent"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 161,
+     "w": 84,
+     "h": 214
+    },
+    {
+     "kind": "line",
+     "x1": 66.0,
+     "y1": 144,
+     "x2": 66.0,
+     "y2": 157,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 120,
+     "y": 113,
+     "w": 132,
+     "h": 262
+    },
+    {
+     "kind": "line",
+     "x1": 186.0,
+     "y1": 96,
+     "x2": 186.0,
+     "y2": 109,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 264,
+     "y": 185,
+     "w": 116,
+     "h": 190
+    },
+    {
+     "kind": "line",
+     "x1": 322.0,
+     "y1": 168,
+     "x2": 322.0,
+     "y2": 181,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 376.5,
+     "x2": 360,
+     "y2": 376.5,
+     "width": 3,
+     "col": "accent"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 94,
+     "y": 61,
+     "w": 172,
+     "h": 314
+    },
+    {
+     "kind": "line",
+     "x1": 180.0,
+     "y1": 44,
+     "x2": 180.0,
+     "y2": 57,
+     "width": 2.4,
+     "col": "accent"
+    },
+    {
+     "kind": "word",
+     "key": "close",
+     "text": {
+      "en": "make a wish",
+      "hinglish": "wish maango",
+      "hindi": "wish maango"
+     },
+     "x": 180,
+     "y": 424,
+     "w": 300,
+     "size": 30,
+     "face": "serif",
+     "italic": true,
+     "align": "center",
+     "label": [
+      "Last line",
+      "Last line"
+     ]
+    },
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 376.5,
+     "x2": 360,
+     "y2": 376.5,
+     "width": 3,
+     "col": "accent"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "walk-go",
+  "call-her-look",
+  "walk-sea",
+  "walk-park",
+  "baby-grip",
+  "walk-rocks",
+  "call-them-wave",
+  "beach-walk-hands",
+  "shore-walk",
+  "concert-crowd",
+  "cake-candles"
+ ]
+}
