@@ -46,3 +46,4 @@ Not a FAIL: no fault was found in what ran. Do not go live on this report alone.
 - Job 4: "Start with your photos" with 1, 4, 10, 18, 20 photos through the whole cycle.
 - From job 2: a "Start with your photos" draft made on main that landed on one of the old four.
 - From job 5: drafts-back against main.
+- Asked by the lead afterwards: does `clearJoins` slide an edge-to-edge box and leave bare ground (upright selfies, every box at a join)?
