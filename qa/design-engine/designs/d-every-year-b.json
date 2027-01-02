@@ -1,0 +1,56 @@
+{
+ "schema": 1,
+ "id": "d-every-year-b",
+ "name": "Every year",
+ "nameHi": "Every year",
+ "plainName": {"en": "Year by year", "hi": "Year by year"},
+ "about": "any",
+ "paper": "#E0A02E",
+ "ink": "#1B1712",
+ "accent": "#1B1712",
+ "fibres": false,
+ "keepTop": true,
+ "slides": [
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 0, "y": 282, "w": 400, "h": 168},
+   {"kind": "word", "key": "title", "label": ["Name", "Name"], "text": {"en": "Laddoo", "hinglish": "Laddoo", "hindi": "Laddoo"}, "plain": {"en": "Look at you", "hinglish": "Dekho toh", "hindi": "Dekho toh"}, "x": 22, "y": 264, "up": true, "w": 270, "size": 92, "face": "poster", "min": 28, "lines": 2, "lead": 0.9, "col": "#1B1712"}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 44, "y": 258, "w": 356, "h": 192},
+   {"kind": "word", "key": "y1", "label": ["Age or year", "Age ya saal"], "text": {"en": "1", "hinglish": "1", "hindi": "1"}, "plain": {"en": "1", "hinglish": "1", "hindi": "1"}, "x": 62, "y": 248, "up": true, "w": 200, "size": 72, "face": "poster", "col": "#1B1712", "min": 20}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 44, "y": 234, "w": 356, "h": 216},
+   {"kind": "word", "key": "y2", "label": ["Age or year", "Age ya saal"], "text": {"en": "2", "hinglish": "2", "hindi": "2"}, "plain": {"en": "2", "hinglish": "2", "hindi": "2"}, "x": 62, "y": 224, "up": true, "w": 200, "size": 72, "face": "poster", "col": "#1B1712", "min": 20}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 44, "y": 210, "w": 356, "h": 240},
+   {"kind": "word", "key": "y3", "label": ["Age or year", "Age ya saal"], "text": {"en": "3", "hinglish": "3", "hindi": "3"}, "plain": {"en": "3", "hinglish": "3", "hindi": "3"}, "x": 62, "y": 200, "up": true, "w": 200, "size": 72, "face": "poster", "col": "#1B1712", "min": 20}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 44, "y": 186, "w": 356, "h": 264},
+   {"kind": "word", "key": "y4", "label": ["Age or year", "Age ya saal"], "text": {"en": "4", "hinglish": "4", "hindi": "4"}, "plain": {"en": "4", "hinglish": "4", "hindi": "4"}, "x": 62, "y": 176, "up": true, "w": 200, "size": 72, "face": "poster", "col": "#1B1712", "min": 20}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 44, "y": 162, "w": 356, "h": 288},
+   {"kind": "word", "key": "y5", "label": ["Age or year", "Age ya saal"], "text": {"en": "5", "hinglish": "5", "hindi": "5"}, "plain": {"en": "5", "hinglish": "5", "hindi": "5"}, "x": 62, "y": 152, "up": true, "w": 200, "size": 72, "face": "poster", "col": "#1B1712", "min": 20}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 44, "y": 136, "w": 356, "h": 314},
+   {"kind": "word", "key": "y6", "label": ["Age or year", "Age ya saal"], "text": {"en": "6", "hinglish": "6", "hindi": "6"}, "plain": {"en": "6", "hinglish": "6", "hindi": "6"}, "x": 62, "y": 126, "up": true, "w": 200, "size": 72, "face": "poster", "col": "#1B1712", "min": 20}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 44, "y": 110, "w": 356, "h": 340},
+   {"kind": "word", "key": "y7", "label": ["Age or year", "Age ya saal"], "text": {"en": "7", "hinglish": "7", "hindi": "7"}, "plain": {"en": "7", "hinglish": "7", "hindi": "7"}, "x": 62, "y": 100, "up": true, "w": 200, "size": 72, "face": "poster", "col": "#1B1712", "min": 20}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "thin", "x": 44, "y": 84, "w": 356, "h": 366},
+   {"kind": "word", "key": "y8", "label": ["Age or year", "Age ya saal"], "text": {"en": "8", "hinglish": "8", "hindi": "8"}, "plain": {"en": "8", "hinglish": "8", "hindi": "8"}, "x": 62, "y": 74, "up": true, "w": 200, "size": 72, "face": "poster", "col": "#1B1712", "min": 20}
+  ]},
+  {"parts": [
+   {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 450, "shade": "foot"},
+   {"kind": "word", "key": "age", "label": ["Age now (can be empty)", "Abhi ki age (khali bhi chalega)"], "text": {"en": "now 9", "hinglish": "ab 9", "hindi": "ab 9"}, "plain": {"en": "now 9", "hinglish": "ab 9", "hindi": "ab 9"}, "x": 336, "y": 424, "up": true, "w": 250, "size": 76, "face": "poster", "align": "right", "col": "#FFF6DF", "min": 24}
+  ]}
+ ],
+ "samples": ["baby-grip", "walk-rocks", "walk-park", "walk-school", "walk-go", "walk-sea", "shore-hands", "shore-hug", "call-her-laugh", "call-her-look"]
+}
