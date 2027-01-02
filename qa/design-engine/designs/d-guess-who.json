@@ -13,60 +13,141 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "circle",
-     "x": 36,
-     "y": 148,
-     "w": 288,
-     "h": 288,
-     "zoom": 2.8
+     "frame": "thin",
+     "x": 68,
+     "y": 190,
+     "w": 224,
+     "h": 236
     },
     {
-     "kind": "photo",
-     "frame": "circle",
-     "x": 336,
-     "y": 18,
-     "w": 130,
-     "h": 130
+     "kind": "sheet",
+     "x": 176.0,
+     "y": 190,
+     "w": 8,
+     "h": 236,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 68,
+     "y": 304.0,
+     "w": 224,
+     "h": 8,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 68.0,
+     "y": 190.0,
+     "w": 108.0,
+     "h": 114.0,
+     "col": "accent",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 154.0,
+     "y": 242.0,
+     "w": 10,
+     "h": 10,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 68.0,
+     "y": 312.0,
+     "w": 108.0,
+     "h": 114.0,
+     "col": "accent",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 154.0,
+     "y": 364.0,
+     "w": 10,
+     "h": 10,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 184.0,
+     "y": 190.0,
+     "w": 108.0,
+     "h": 114.0,
+     "col": "accent",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 196.0,
+     "y": 242.0,
+     "w": 10,
+     "h": 10,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": 184.0,
+     "y1": 313.5,
+     "x2": 292.0,
+     "y2": 313.5,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "line",
+     "x1": 185.5,
+     "y1": 315.0,
+     "x2": 185.5,
+     "y2": 426.0,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
     },
     {
      "kind": "word",
      "key": "title",
      "text": {
-      "en": "guess who\u2019s turning five",
-      "hinglish": "batao kaun paanch ka hua",
-      "hindi": "batao kaun paanch ka hua"
+      "en": "guess who",
+      "hinglish": "batao kaun",
+      "hindi": "batao kaun"
      },
      "label": [
       "Question",
       "Sawaal"
      ],
-     "x": 24,
-     "y": 64,
-     "w": 296,
-     "size": 50,
+     "x": 180,
+     "y": 102,
+     "w": 312,
+     "size": 60,
      "face": "serif",
-     "lines": 2,
-     "lead": 0.95
-    }
-   ]
-  },
-  {
-   "parts": [
-    {
-     "kind": "photo",
-     "frame": "arch",
-     "x": 104,
-     "y": 150,
-     "w": 160,
-     "h": 260
+     "align": "center"
     },
     {
-     "kind": "photo",
-     "frame": "circle",
-     "x": 336,
-     "y": 306,
-     "w": 130,
-     "h": 130
+     "kind": "word",
+     "key": "age",
+     "text": {
+      "en": "is turning five",
+      "hinglish": "paanch saal ka hua",
+      "hindi": "paanch saal ka hua"
+     },
+     "label": [
+      "Age line",
+      "Umar"
+     ],
+     "x": 180,
+     "y": 144,
+     "w": 312,
+     "size": 24,
+     "face": "serif",
+     "italic": true,
+     "align": "center",
+     "col": "accent"
     }
    ]
   },
@@ -74,19 +155,101 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "arch",
-     "x": 122,
-     "y": 26,
-     "w": 196,
-     "h": 412
+     "frame": "thin",
+     "x": -20,
+     "y": 64,
+     "w": 332,
+     "h": 340
     },
     {
-     "kind": "photo",
-     "frame": "circle",
-     "x": 336,
-     "y": 24,
-     "w": 130,
-     "h": 130
+     "kind": "sheet",
+     "x": 141.0,
+     "y": 64,
+     "w": 10,
+     "h": 340,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -20,
+     "y": 229.0,
+     "w": 332,
+     "h": 10,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -20.0,
+     "y": 64.0,
+     "w": 161.0,
+     "h": 165.0,
+     "col": "accent",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 119.0,
+     "y": 141.5,
+     "w": 10,
+     "h": 10,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -20.0,
+     "y1": 240.5,
+     "x2": 141.0,
+     "y2": 240.5,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "line",
+     "x1": -18.5,
+     "y1": 242.0,
+     "x2": -18.5,
+     "y2": 404.0,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "sheet",
+     "x": 151.0,
+     "y": 64.0,
+     "w": 161.0,
+     "h": 165.0,
+     "col": "accent",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 163.0,
+     "y": 141.5,
+     "w": 10,
+     "h": 10,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": 151.0,
+     "y1": 240.5,
+     "x2": 312.0,
+     "y2": 240.5,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "line",
+     "x1": 152.5,
+     "y1": 242.0,
+     "x2": 152.5,
+     "y2": 404.0,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
     }
    ]
   },
@@ -94,11 +257,101 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "circle",
-     "x": 64,
-     "y": 184,
-     "w": 220,
-     "h": 220
+     "frame": "thin",
+     "x": -20,
+     "y": 22,
+     "w": 348,
+     "h": 406
+    },
+    {
+     "kind": "sheet",
+     "x": 149.0,
+     "y": 22,
+     "w": 10,
+     "h": 406,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": -20,
+     "y": 220.0,
+     "w": 348,
+     "h": 10,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": -20.0,
+     "y1": 23.5,
+     "x2": 149.0,
+     "y2": 23.5,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "line",
+     "x1": -18.5,
+     "y1": 25.0,
+     "x2": -18.5,
+     "y2": 220.0,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "line",
+     "x1": -20.0,
+     "y1": 231.5,
+     "x2": 149.0,
+     "y2": 231.5,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "line",
+     "x1": -18.5,
+     "y1": 233.0,
+     "x2": -18.5,
+     "y2": 428.0,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "sheet",
+     "x": 159.0,
+     "y": 22.0,
+     "w": 169.0,
+     "h": 198.0,
+     "col": "accent",
+     "over": true
+    },
+    {
+     "kind": "sheet",
+     "x": 171.0,
+     "y": 116.0,
+     "w": 10,
+     "h": 10,
+     "col": "paper",
+     "over": true
+    },
+    {
+     "kind": "line",
+     "x1": 159.0,
+     "y1": 231.5,
+     "x2": 328.0,
+     "y2": 231.5,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
+    },
+    {
+     "kind": "line",
+     "x1": 160.5,
+     "y1": 233.0,
+     "x2": 160.5,
+     "y2": 428.0,
+     "width": 3,
+     "col": "rgba(6,10,40,0.38)"
     }
    ]
   },
@@ -117,18 +370,18 @@
      "kind": "word",
      "key": "name",
      "text": {
-      "en": "it\u2019s Laddoo",
+      "en": "it’s Laddoo",
       "hinglish": "yeh hai Laddoo",
       "hindi": "yeh hai Laddoo"
      },
      "label": [
-      "Reveal",
+      "Answer",
       "Jawab"
      ],
      "x": 180,
      "y": 414,
      "w": 312,
-     "size": 50,
+     "size": 52,
      "face": "serif",
      "italic": true,
      "align": "center",
@@ -138,13 +391,9 @@
   }
  ],
  "samples": [
-  "call-her-look",
-  "baby-grip",
-  "beach-walk-hands",
-  "sand-feet",
-  "walk-go",
-  "road-trip-feet",
   "call-her-phone",
-  "call-her-laugh"
+  "call-her-sofa",
+  "call-her-laugh",
+  "call-her-look"
  ]
 }
