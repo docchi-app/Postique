@@ -110,3 +110,9 @@ Two testers used the live app as new people. What was fixed: first-time-2-ui.md 
 - Browser only: a post opened from the Drafts list, then two Backs in the same moment (or a long press on Back): the list stands over Home and the next Back leaves the site. Likely fix, not tried: in `onPop` (App.tsx), with no post, clear `fromList.current` when `e.state?.settings` is missing.
 - Browser only: that post, Back, then Forward closes the list; the next Back seems to do nothing.
 - Read in the code, never seen: Another design, Back while it works, and the save on leaving fails: the change still lands after the press said it did not work.
+
+## From the six carousels (2 Jan 2027)
+- All of it and One then many say "Good for 10 to 20 photos" but "Start with your photos" offers them only from 18; All of it with 12 photos from Home saves a large blurred repeat on slide 6, and nothing says so before saving. "Good for 18 to 20" matches today.
+- Prints on photos and Long view: a very long caption runs into what is under it (the old versions did too).
+- All of it: a face can lie on the join of slides 7 and 8; the app marks it with "!".
+- Keeping a face off a join moves the whole photo box (src/engine/design/clear.ts); an edge-to-edge design can then show bare ground. Not seen in the six; seen in the Valentine design Hold on, slide 3.

@@ -2,26 +2,23 @@
 Updated 2027-01-02 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Older: archive/now-2026-12-30.md.
 
 ## Live on main
+Six carousels (2 Jan, e2409703, D-134): All of it and One then many are new; Out all day, Prints on photos, Photo on photo and Long view took the place of the old four (retired, old drafts still open). Looked at on the live site. features/six-carousels-handoff.md, six-carousels-review.md, -app.md, -photos.md. Not tried on a real phone.
 Splash ending and long words (31 Dec, 94dd32d7, the owner's yes): the dot turns into Home again (features/splash-fix.md); long words stay whole on Trip ticket, Just one photo and Sold by noon (features/long-words.md). Not tried on a real phone.
 Small faults 5 (31 Dec): Back goes to the Drafts list a post was opened from; Arrange again is off with an empty spot; over 20 photos the line also says when faces were not checked; Another design never writes over an edit. features/small-faults-5.md, small-faults-5-review.md. Not tried on a real phone.
 Smooth Home (31 Dec, 95cdf6e1): opening, Home scroll and the template swipe. Cards show a ready-made picture first and draw themselves only at rest. features/smooth-home.md, reviews smooth-home-review-2 to 4.md. Left for later: features/open-list.md.
 A photo that can't be read any more no longer stops saving, is named, and is tried again; drafts made by the app no longer share a photo (31 Dec). features/photo-gone.md. Not tried on a real phone.
 A photo brought back with Undo or Redo is kept on the device (30 Dec, older fault). features/photo-undo.md.
-Second first-time check (30 Dec): two testers, their faults fixed. features/first-time-2-ui.md, first-time-2-photos.md. Not tried on a real phone.
-Photos left out (30 Dec): features/left-out.md, left-out-review.md.
 Template page (30 Dec, D-133): a tap on a template opens its page (big picture, small description, "More like this", "Use this template"). features/template-page.md; review notes handoff/review-tpl-page.md. Later items: features/open-list.md.
 3f153475 (30 Dec): the five redrawn carousels (Two cities, Window seat, Bombay by the sea, Two days in Udaipur, Just one photo) took the place of the old five (D-133); old ids are retired, old drafts still open. Looked at on the live site: all five on Home, no old one, all open. Known: with 17-18 photos 3 carousels are offered (was 4), with 19-20 only 1 (was 3).
 Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small editor fixes, first-time fixes, small faults round 2, Save at once, calm first design, example-words reminder). None of it tried on a real phone by us.
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
-## Running now (D-134; started 2 Jan, each pushes a branch and messages the lead)
-- Builder 18, session_01DKV8rhDPbgdw9Q7QfEqUgH: six carousels ready to go live, feat/six-carousels (from join/six-carousels = main + join/faces-switch + feat/big-sets-round7). The owner said yes to all six. Then: one Opus review, merge, look at the live site.
-- Builder 16, session_01DKV8rhUCq6enWN3YWoSnx1: Valentine designs from the engine, design/valentine-2027. Pictures to the owner first; live by about 4 Feb.
-- Builder 17, session_01DKV8rfhJaVkndRGCXfFm4t: birthday designs from the engine, design/birthday-engine. Pictures to the owner first.
-- Designer, session_01DKV8rj9hQoiNoF8ihfdr6i: desktop study and clickable mockup, design/desktop. Mockup only; the owner decides what is built.
+## Running now: nobody. Shown to the owner on 2 Jan, waiting for their choice
+- Valentine (D-136): Hold on, All over the place, P.S., The one we posted; branch design/valentine-fixed, docs/team/mockups/valentine-fixed/. Live by about 4 Feb. Before Hold on goes live: a close selfie in slide 3's top box leaves a black patch (app fault). Two more ideas wait for couple photos.
+- Birthday (D-135): four reworked; branches design/birthday-every-year, design/birthday-rework, design/birthday-candles.
+- Desktop: study and clickable mockup, branch design/desktop. Nothing is built before the owner's yes.
 
 ## Next, in this order
-- 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
 - Small items: features/open-list.md. Android `sharein` ANR on reopening (features/return-freeze-handoff.md, cause not proven; save /data/anr with the next android.yml change).
 - D-103: finish editing on single posts → Creator and carousels, bugs, one full check as a first-time user, a real phone pass (features/design-composer-spec.md 7). Then "Aa" and reels words, birthday + own frame, music engine B-057, R1.1 (video in any slot, background removal), Personal round B-054, monthly drop B-058.
 - Reels, later: features/engines.md; notes on da/reels-engine and study/music-engine.
@@ -40,7 +37,7 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 
 ## Waiting on the owner (none blocking)
 - The Android `ota` test fix: asked twice.
-- Birthday (D-099): the 8 old mockups were sent 2 Jan, engine ones follow; own frame: build in the app, bring a picture, or both.
+- Birthday own frame (D-099): build in the app, bring a picture, or both.
 - Whether the stuck feeling on their phone is gone (item 13).
 
 ## Owner to do

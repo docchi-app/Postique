@@ -74,3 +74,5 @@
 - features/template-page.md (D-133): a page for each template: big picture, short description, "More like this"; live 30 Dec
 - research/scout-2027-01.md: January scout run, 9 ideas with specs; mockups on branch scout/2027-01
 - features/big-sets.md: carousels that hold 17 to 20 photos; plan, version 2 after the Plan DA; being built hidden (feat/big-sets)
+- features/six-carousels-handoff.md (live 2 Jan, D-134): two new carousels and four replacements; reviews six-carousels-review.md, six-carousels-review-app.md, six-carousels-review-photos.md
+- Not on main yet, 2 Jan: Valentine (design/valentine-fixed: valentine-couples-brief.md, valentine-fixed-handoff.md; DA report valentine-four-da.md on review/valentine-four), birthday (design/birthday-*), desktop-study.md (design/desktop)
