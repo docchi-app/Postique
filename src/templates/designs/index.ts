@@ -48,6 +48,8 @@ import twoCitiesD from './two-cities-d.json';
 import windowSeatC from './window-seat-c.json';
 import seaLineB from './sea-line-b.json';
 import twoDaysUdaipurB from './two-days-udaipur-b.json';
+import allOfIt from './all-of-it.json';
+import oneThenMany from './one-then-many.json';
 import justOnePhotoB from './just-one-photo-b.json';
 
 /** The designs the app has, as they are in their JSON files. Home lists the carousels in src/ui/homeSplit.ts. */
@@ -79,4 +81,5 @@ export const OFFERED = DESIGNS.filter((t) => !RETIRED.has(t.id));
  * Designs waiting for the owner's yes: in no list of the app, so not on Home, not in Trending and not in "new template" notices.
  * To switch one on, move it into LIVE and follow "Switch on" in docs/team/features/photo-singles-handoff.md.
  */
-export const WAITING: unknown[] = [];
+// For 17 to 20 photos: "All of it" and "One then many".
+export const WAITING: unknown[] = [allOfIt, oneThenMany];

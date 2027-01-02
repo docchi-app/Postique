@@ -1,0 +1,22 @@
+{
+"d-all-of-it": [
+  {"parts": [{"kind": "photo", "frame": "full", "x": 0, "y": 186, "w": 348, "h": 264}, {"kind": "photo", "frame": "full", "x": 258, "y": 0, "w": 150, "h": 174}, {"kind": "word", "key": "title", "label": ["Words", "शब्द"], "text": {"en": "all of it", "hinglish": "poora ka poora", "hindi": "poora ka poora"}, "x": 22, "y": 84, "w": 224, "size": 48, "face": "sans", "lines": 2, "lead": 1, "weight": 700}]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 0, "y": 186, "w": 168, "h": 264}, {"kind": "photo", "frame": "full", "x": 60, "y": 0, "w": 348, "h": 174}, {"kind": "photo", "frame": "full", "x": 180, "y": 186, "w": 168, "h": 264}]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 60, "y": 0, "w": 288, "h": 174}, {"kind": "photo", "frame": "full", "x": 0, "y": 186, "w": 408, "h": 264}]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 60, "y": 186, "w": 138, "h": 264}, {"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 408, "h": 174}, {"kind": "photo", "frame": "full", "x": 210, "y": 186, "w": 198, "h": 264}], "needs": [4]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 60, "y": 0, "w": 348, "h": 450}], "needs": [3]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 60, "y": 300, "w": 138, "h": 150}, {"kind": "photo", "frame": "full", "x": 60, "y": 0, "w": 348, "h": 288}, {"kind": "photo", "frame": "full", "x": 210, "y": 300, "w": 138, "h": 150}]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 60, "y": 0, "w": 138, "h": 288}, {"kind": "photo", "frame": "full", "x": 210, "y": 0, "w": 138, "h": 288}, {"kind": "photo", "frame": "full", "x": 0, "y": 300, "w": 408, "h": 150}]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 360, "h": 288}, {"kind": "word", "key": "end", "label": ["Words", "शब्द"], "text": {"en": "that was all of it", "hinglish": "bas, itna hi tha", "hindi": "bas, itna hi tha"}, "x": 72, "y": 344, "w": 264, "size": 34, "face": "sans", "lines": 2, "lead": 1.05, "weight": 700}]}
+],
+"d-one-then-many": [
+  {"parts": [{"kind": "photo", "frame": "full", "x": 0, "y": 0, "w": 408, "h": 330}, {"kind": "word", "key": "title", "label": ["Words", "शब्द"], "text": {"en": "the good days", "hinglish": "achhe din wale", "hindi": "achhe din wale"}, "x": 24, "y": 404, "w": 320, "size": 44, "face": "serif"}]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 72, "y": 36, "w": 126, "h": 196}, {"kind": "photo", "frame": "full", "x": 210, "y": 36, "w": 198, "h": 156}, {"kind": "photo", "frame": "full", "x": 72, "y": 246, "w": 204, "h": 180}], "needs": [2]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 60, "y": 0, "w": 348, "h": 450}], "needs": [1]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 72, "y": 12, "w": 204, "h": 120}, {"kind": "photo", "frame": "full", "x": 72, "y": 144, "w": 132, "h": 120}, {"kind": "photo", "frame": "full", "x": 216, "y": 144, "w": 132, "h": 120}, {"kind": "photo", "frame": "full", "x": 72, "y": 276, "w": 336, "h": 162}], "needs": [4]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 60, "y": 0, "w": 348, "h": 372}], "needs": [3]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 72, "y": 36, "w": 240, "h": 126}, {"kind": "photo", "frame": "full", "x": 72, "y": 174, "w": 126, "h": 120}, {"kind": "photo", "frame": "full", "x": 210, "y": 174, "w": 198, "h": 120}, {"kind": "photo", "frame": "full", "x": 72, "y": 306, "w": 126, "h": 114}, {"kind": "photo", "frame": "full", "x": 210, "y": 306, "w": 138, "h": 114}], "needs": [6]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 60, "y": 36, "w": 348, "h": 414}], "needs": [5]},
+  {"parts": [{"kind": "photo", "frame": "full", "x": 204, "y": 282, "w": 132, "h": 138}, {"kind": "photo", "frame": "full", "x": 72, "y": 36, "w": 264, "h": 222}, {"kind": "word", "key": "end", "label": ["Words", "शब्द"], "text": {"en": "and home again", "hinglish": "phir ghar", "hindi": "phir ghar"}, "x": 72, "y": 360, "w": 84, "size": 22, "face": "serif", "lines": 2, "lead": 1.1}]}
+]
+}
