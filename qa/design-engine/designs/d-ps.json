@@ -1,0 +1,237 @@
+{
+ "schema": 1,
+ "id": "d-ps",
+ "name": "P.S.",
+ "nameHi": "P.S.",
+ "about": "any",
+ "paper": "#EFE6D4",
+ "fibres": true,
+ "ink": "#2A1F1A",
+ "accent": "#2A1F1A",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 20,
+     "w": 348,
+     "h": 320
+    },
+    {
+     "kind": "tape",
+     "x": 348,
+     "y": 20,
+     "w": 62,
+     "h": 20,
+     "rot": 0.09,
+     "col": "#CDB98F"
+    },
+    {
+     "kind": "word",
+     "key": "ps1",
+     "text": {
+      "en": "P.S.",
+      "hinglish": "P.S.",
+      "hindi": "P.S."
+     },
+     "x": 24,
+     "y": 402,
+     "w": 300,
+     "size": 66,
+     "col": "#2A1F1A",
+     "face": "hand"
+    },
+    {
+     "kind": "word",
+     "key": "line1",
+     "text": {
+      "en": "you still have my hoodie",
+      "hinglish": "meri hoodie wapas mat karna",
+      "hindi": "meri hoodie wapas mat karna"
+     },
+     "x": 24,
+     "y": 434,
+     "w": 300,
+     "size": 21,
+     "col": "#2A1F1A",
+     "face": "serif",
+     "italic": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 136,
+     "y": 190,
+     "w": 158,
+     "h": 210,
+     "rot": 0.05
+    },
+    {
+     "kind": "tape",
+     "x": 184,
+     "y": 178,
+     "w": 62,
+     "h": 20,
+     "rot": -0.07,
+     "col": "#CDB98F"
+    },
+    {
+     "kind": "word",
+     "key": "ps2",
+     "text": {
+      "en": "P.P.S.",
+      "hinglish": "P.P.S.",
+      "hindi": "P.P.S."
+     },
+     "x": 24,
+     "y": 88,
+     "w": 300,
+     "size": 50,
+     "col": "#2A1F1A",
+     "face": "hand"
+    },
+    {
+     "kind": "word",
+     "key": "line2",
+     "text": {
+      "en": "your chai is better than mine",
+      "hinglish": "chai tumhari hi achhi hai",
+      "hindi": "chai tumhari hi achhi hai"
+     },
+     "x": 24,
+     "y": 120,
+     "w": 300,
+     "size": 21,
+     "col": "#2A1F1A",
+     "face": "serif",
+     "italic": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -24,
+     "y": 40,
+     "w": 384,
+     "h": 366,
+     "torn": "l"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -28,
+     "y": 136,
+     "w": 196,
+     "h": 250,
+     "rot": -0.05
+    },
+    {
+     "kind": "tape",
+     "x": 44,
+     "y": 124,
+     "w": 62,
+     "h": 20,
+     "rot": 0.08,
+     "col": "#CDB98F"
+    },
+    {
+     "kind": "word",
+     "key": "ps3",
+     "text": {
+      "en": "P.P.P.S.",
+      "hinglish": "P.P.P.S.",
+      "hindi": "P.P.P.S."
+     },
+     "x": 24,
+     "y": 84,
+     "w": 300,
+     "size": 46,
+     "col": "#2A1F1A",
+     "face": "hand"
+    },
+    {
+     "kind": "word",
+     "key": "line3",
+     "text": {
+      "en": "I\u2019d take the slow train again",
+      "hinglish": "slow wali train phir chalein?",
+      "hindi": "slow wali train phir chalein?"
+     },
+     "x": 24,
+     "y": 116,
+     "w": 300,
+     "size": 21,
+     "col": "#2A1F1A",
+     "face": "serif",
+     "italic": true
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -24,
+     "y": 22,
+     "w": 362,
+     "h": 320,
+     "torn": "l"
+    },
+    {
+     "kind": "word",
+     "key": "ps4",
+     "text": {
+      "en": "P.P.P.P.S.",
+      "hinglish": "P.P.P.P.S.",
+      "hindi": "P.P.P.P.S."
+     },
+     "x": 24,
+     "y": 400,
+     "w": 300,
+     "size": 42,
+     "col": "#2A1F1A",
+     "face": "hand"
+    },
+    {
+     "kind": "word",
+     "key": "line4",
+     "text": {
+      "en": "I love you. that was the letter.",
+      "hinglish": "I love you. bas yahi kehna tha.",
+      "hindi": "I love you. bas yahi kehna tha."
+     },
+     "x": 24,
+     "y": 432,
+     "w": 300,
+     "size": 21,
+     "col": "#2A1F1A",
+     "face": "serif",
+     "italic": true
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "hands-walk",
+  "kulhad-chai",
+  "shore-picnic",
+  "train-red-shoes",
+  "vintage-then"
+ ]
+}
