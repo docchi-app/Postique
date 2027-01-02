@@ -70,16 +70,16 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 212,
-     "y": 268,
-     "w": 210,
-     "h": 136,
+     "x": 152,
+     "y": 264,
+     "w": 262,
+     "h": 163,
      "rot": -0.04
     },
     {
      "kind": "tape",
-     "x": 262,
-     "y": 258,
+     "x": 240,
+     "y": 254,
      "w": 62,
      "h": 20,
      "rot": 0.07,
@@ -175,7 +175,7 @@
      "kind": "word",
      "key": "line3",
      "text": {
-      "en": "I love you. that was the letter.",
+      "en": "I love you. that was the whole letter.",
       "hinglish": "I love you. bas yahi likhna tha.",
       "hindi": "I love you. bas yahi likhna tha."
      },

@@ -24,7 +24,7 @@
     {
      "kind": "photo",
      "frame": "print",
-     "x": 190,
+     "x": 206,
      "y": 272,
      "w": 234,
      "h": 180,
@@ -66,15 +66,6 @@
      "y": 196,
      "w": 360,
      "h": 266
-    },
-    {
-     "kind": "photo",
-     "frame": "print",
-     "x": 52,
-     "y": 294,
-     "w": 140,
-     "h": 104,
-     "rot": 0.05
     }
    ]
   },
@@ -96,15 +87,6 @@
      "w": 92,
      "h": 108,
      "rot": -0.06
-    },
-    {
-     "kind": "photo",
-     "frame": "print",
-     "x": 198,
-     "y": 338,
-     "w": 188,
-     "h": 122,
-     "rot": 0.045
     }
    ]
   },
@@ -153,18 +135,16 @@
  ],
  "samples": [
   "move-in-kiss",
-  "rain-umbrella",
+  "move-in-keys",
   "couple-fingers",
-  "hands-walk",
+  "wedding-water",
   "road-trip-feet",
   "shore-hands",
-  "move-in-keys",
   "shore-picnic",
   "call-them-dance",
-  "move-in-floor",
   "move-in-box",
-  "wedding-water",
-  "move-in-door",
-  "call-her-look"
+  "haldi-hands",
+  "rain-umbrella",
+  "move-in-floor"
  ]
 }
