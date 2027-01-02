@@ -1,0 +1,170 @@
+{
+ "schema": 1,
+ "id": "d-all-over",
+ "name": "All over the place",
+ "nameHi": "All over the place",
+ "about": "any",
+ "paper": "#F5CE4B",
+ "fibres": false,
+ "ink": "#2A1F1A",
+ "accent": "#2A1F1A",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -14,
+     "y": -14,
+     "w": 312,
+     "h": 390
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 190,
+     "y": 272,
+     "w": 234,
+     "h": 180,
+     "rot": -0.06
+    },
+    {
+     "kind": "photo",
+     "frame": "instant",
+     "x": 18,
+     "y": 316,
+     "w": 100,
+     "h": 116,
+     "rot": 0.06
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -58,
+     "y": -12,
+     "w": 196,
+     "h": 276
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 138,
+     "y": -12,
+     "w": 332,
+     "h": 208
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 126,
+     "y": 196,
+     "w": 360,
+     "h": 266
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 52,
+     "y": 294,
+     "w": 140,
+     "h": 104,
+     "rot": 0.05
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 110,
+     "y": -12,
+     "w": 310,
+     "h": 474
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 18,
+     "y": 30,
+     "w": 92,
+     "h": 108,
+     "rot": -0.06
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 198,
+     "y": 338,
+     "w": 188,
+     "h": 122,
+     "rot": 0.045
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 58,
+     "y": -12,
+     "w": 238,
+     "h": 286
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -94,
+     "y": 92,
+     "w": 490,
+     "h": 370
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": -190,
+     "y": 274,
+     "w": 212,
+     "h": 156,
+     "rot": -0.055
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 172,
+     "y": 20,
+     "w": 156,
+     "h": 184,
+     "rot": 0.055
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "move-in-kiss",
+  "rain-umbrella",
+  "couple-fingers",
+  "hands-walk",
+  "road-trip-feet",
+  "shore-hands",
+  "move-in-keys",
+  "shore-picnic",
+  "call-them-dance",
+  "move-in-floor",
+  "move-in-box",
+  "wedding-water",
+  "move-in-door",
+  "call-her-look"
+ ]
+}
