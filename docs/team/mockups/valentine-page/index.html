@@ -415,8 +415,12 @@
   }
   function back() {
     if (stack.length < 2) return;
-    if (canHistory) history.back();
-    else show(stack.slice(0, -1), false);
+    const prev = stack.slice(0, -1);
+    if (!canHistory) return show(prev, false);
+    const was = stack;
+    history.back();
+    // Some frames swallow history.back(): step back here if nothing came of it.
+    setTimeout(() => { if (stack === was) { canHistory = false; show(prev, false); } }, 250);
   }
   addEventListener('popstate', (e) => {
     const next = e.state && valid(e.state.stack) ? e.state.stack : ['home'];
