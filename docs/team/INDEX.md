@@ -72,4 +72,5 @@
 - owner-test-list.md (D-106): what the owner still has to try, sent when asked
 - features/save-and-first.md (built, live; review in save-and-first-review.md): saving, and the first tap after picking photos
 - features/template-page.md (D-133): a page for each template: big picture, short description, "More like this"; live 30 Dec
+- research/scout-2027-01.md: January scout run, 9 ideas with specs; mockups on branch scout/2027-01
 - features/big-sets.md: carousels that hold 17 to 20 photos; plan, version 2 after the Plan DA; being built hidden (feat/big-sets)

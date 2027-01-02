@@ -22,3 +22,5 @@ Later (after launch, trending counts ON): add saves/day for shipped ideas, so th
 | 2026-12 r5 | Ek Dor (kite travelling Reel) | Reel | approved | timely; owner: "start building optimally" | building (season-1) |
 | 2026-12 r5 | Three Lights / तीन रोशनियाँ (Republic Day) | carousel | approved | timely; owner: "start building optimally" | building (season-1) |
 | 2026-12 r5 | all other r5 picks | – | later | owner: "rest we will talk later" |  |
+| 2027-01 | You, by me; P.S.; Just us two (Valentine) | carousels | approved to draw | D-134: from the engine, pictures first | being drawn, design/valentine-2027 |
+| 2027-01 | One leads to another; She took these; Open one; The cloth is the page; That dot is me; Colour, slowly | carousels | no verdict yet | mockups on scout/2027-01 |  |

@@ -1,5 +1,5 @@
 # NOW (live state only; lead reads this. Stale lines move to archive/ in the same commit, see START.md "Rotation")
-Updated 2026-12-31 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Older: archive/now-2026-12-30.md.
+Updated 2027-01-02 IST. Lead: #17 session_01DKV8rivbMZzKLY4cRrMMwS. Older: archive/now-2026-12-30.md.
 
 ## Live on main
 Splash ending and long words (31 Dec, 94dd32d7, the owner's yes): the dot turns into Home again (features/splash-fix.md); long words stay whole on Trip ticket, Just one photo and Sold by noon (features/long-words.md). Not tried on a real phone.
@@ -14,9 +14,11 @@ Template page (30 Dec, D-133): a tap on a template opens its page (big picture, 
 Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small editor fixes, first-time fixes, small faults round 2, Save at once, calm first design, example-words reminder). None of it tried on a real phone by us.
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
-## Running now
-- Four older photo carousels with safer places for faces (Prints on photos, Photo on photo, Long view, Out all day): ready on join/faces-switch. Old-above-new pictures sent 30 Dec; WAITS for the owner's yes. Then retired.mjs and drafts.mjs on the joined branch, merge, look at the live site.
-- Two carousels for 18 to 20 photos ("the good days"/One then many, "all of it"): repaired, joined and measured on feat/big-sets-round7 d68d969 (`from: 18`; 18 photos: none left out). New pictures sent 30 Dec, WAIT for the owner's yes. Then the switch-on list (big-sets-review.md, photo-singles-handoff.md; the comment in designs/index.ts says 17). Both stay in `WAITING`. Older big-sets branches: do not merge.
+## Running now (D-134; started 2 Jan, each pushes a branch and messages the lead)
+- Builder 18, session_01DKV8rhDPbgdw9Q7QfEqUgH: six carousels ready to go live, feat/six-carousels (from join/six-carousels = main + join/faces-switch + feat/big-sets-round7). The owner said yes to all six. Then: one Opus review, merge, look at the live site.
+- Builder 16, session_01DKV8rhUCq6enWN3YWoSnx1: Valentine designs from the engine, design/valentine-2027. Pictures to the owner first; live by about 4 Feb.
+- Builder 17, session_01DKV8rfhJaVkndRGCXfFm4t: birthday designs from the engine, design/birthday-engine. Pictures to the owner first.
+- Designer, session_01DKV8rj9hQoiNoF8ihfdr6i: desktop study and clickable mockup, design/desktop. Mockup only; the owner decides what is built.
 
 ## Next, in this order
 - 3b leftovers: Photo on photo cuts a face at the far right; prints over faces; (Out all day is never offered by "start with photos": it is about a trip, D-105, as intended.)
@@ -37,12 +39,11 @@ Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-
 - Android `launch` on 14 can go red at "activity made again in the same process" (known).
 
 ## Waiting on the owner (none blocking)
-- Two New Year designs (couples, friends): asked 31 Dec, pictures first. The Android `ota` test fix: asked twice.
-- Birthday (D-099): picks from the 8 mockups (design/birthday 6c4d98b); own frame: build in the app, bring a picture, or both.
+- The Android `ota` test fix: asked twice.
+- Birthday (D-099): the 8 old mockups were sent 2 Jan, engine ones follow; own frame: build in the app, bring a picture, or both.
 - Whether the stuck feeling on their phone is gone (item 13).
 
 ## Owner to do
-- Add docchi-app/Postique to the monthly scout task before 1 Jan (else it cannot push).
 - Delete merged branches (sessions get 403); older list in archive/now-2026-12-22.md "Owner to do".
 - Turn off connectors Postique does not use.
 
