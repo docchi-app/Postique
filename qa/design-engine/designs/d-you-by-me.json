@@ -1,0 +1,156 @@
+{
+ "schema": 1,
+ "id": "d-you-by-me",
+ "name": "You, by me",
+ "nameHi": "You, by me",
+ "about": "any",
+ "paper": "#FFFFFF",
+ "fibres": false,
+ "ink": "#1C1917",
+ "accent": "#1C1917",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 162,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 166,
+     "y": 0,
+     "w": 160,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "you",
+     "text": {
+      "en": "you, by me",
+      "hinglish": "tum, meri nazar se",
+      "hindi": "tum, meri nazar se"
+     },
+     "x": 22,
+     "y": 424,
+     "w": 132,
+     "size": 25,
+     "face": "serif",
+     "italic": true,
+     "lines": 2,
+     "up": true,
+     "lead": 1.0,
+     "col": "#FFFFFF"
+    },
+    {
+     "kind": "word",
+     "key": "me",
+     "text": {
+      "en": "me, by you",
+      "hinglish": "main, tumhari nazar se",
+      "hindi": "main, tumhari nazar se"
+     },
+     "x": 188,
+     "y": 424,
+     "w": 134,
+     "size": 25,
+     "face": "serif",
+     "italic": true,
+     "lines": 2,
+     "up": true,
+     "lead": 1.0,
+     "col": "#FFFFFF"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -30,
+     "y": 0,
+     "w": 222,
+     "h": 450
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 196,
+     "y": 0,
+     "w": 132,
+     "h": 450
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -28,
+     "y": 0,
+     "w": 166,
+     "h": 450
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 142,
+     "y": 0,
+     "w": 174,
+     "h": 450
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -40,
+     "y": 0,
+     "w": 400,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "stranger",
+     "text": {
+      "en": "us, by a stranger",
+      "hinglish": "hum, kisi aur ki nazar se",
+      "hindi": "hum, kisi aur ki nazar se"
+     },
+     "x": 22,
+     "y": 424,
+     "w": 316,
+     "size": 32,
+     "face": "serif",
+     "italic": true,
+     "lines": 2,
+     "up": true,
+     "lead": 1.0,
+     "col": "#FFFFFF"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "call-her-look",
+  "walk-go",
+  "dupatta-turned",
+  "walk-rocks",
+  "silhouette-window",
+  "train-red-shoes",
+  "walk-sea"
+ ]
+}
