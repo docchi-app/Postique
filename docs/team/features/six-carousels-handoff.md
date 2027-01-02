@@ -25,7 +25,7 @@ Branch `feat/six-carousels` (main + both finished branches). No design's layout,
 - All of it, One then many, Long view: used, 12 photos added, saved (7, 7, 9 files), draft reopens pixel-identical.
 - "Start with photos", 20 photos: both offered, 18 of 20 shown (2 spare), plain words; drafts reopen identical.
   10 photos: the whole cycle of 26 designs has neither.
-- Four old carousels: not among the six's Home cards (`retired.mjs` covers "offered nowhere"). A draft of each made by
+- Four old carousels: not on Home in the built app (`retired.mjs` covers "offered nowhere"). A draft of each made by
   main's build opens in the new build and looks the same side by side (main's shots also show dashed guide boxes).
 
 ## Not run
