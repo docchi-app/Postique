@@ -29,6 +29,8 @@ export const ABOUT: Record<string, About> = {
   'd-closer': a('friends', 'love', 'dark', 'small', 'Starts with a tiny photo on dark red and moves to bigger ones as you swipe. Good for a day with your people.'),
   'd-out-all-day-b': a('trip', 'friends', 'light', 'full', 'One wide view runs behind the slides, with your photos on top. Good for the beach, hills or a day out.'),
   'd-just-one-photo-b': a('friends', 'family', 'dark', 'prints', 'Photos in yellow frames with small jokes like "or this one". For when you couldn\'t pick just one.'),
+  'd-all-of-it': a('trip', 'friends', 'light', 'grid', 'Your whole trip as one wall of photos, edge to edge. Good for 10 to 20 photos.'),
+  'd-one-then-many': a('trip', 'friends', 'dark', 'grid', 'One big photo, then a slide of several, turn about. Good for 10 to 20 photos.'),
   'd-dabba': a('food', 'shop', 'light', 'shape', 'Round dishes seen from above, with the day and the menu beside them. For home cooks and tiffins.'),
   'd-new-keys-b': a('home', 'family', 'light', 'grid', 'Photos set into a pale blue house plan, with the name of each room. For a new home.'),
   'd-two-cities-d': a('love', 'family', 'colour', 'full', 'Two places, one above the other, in pale and dark blue. For people who live apart.'),
