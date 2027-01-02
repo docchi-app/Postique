@@ -1,0 +1,212 @@
+{
+ "schema": 1,
+ "id": "d-one-we-posted",
+ "name": "The one we posted",
+ "nameHi": "The one we posted",
+ "about": "family",
+ "paper": "#141414",
+ "fibres": false,
+ "ink": "#F4F1EA",
+ "accent": "#F4F1EA",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 24,
+     "y": 24,
+     "w": 300,
+     "h": 342
+    },
+    {
+     "kind": "word",
+     "key": "posted1",
+     "text": {
+      "en": "the one we posted",
+      "hinglish": "jo post ki thi",
+      "hindi": "jo post ki thi"
+     },
+     "x": 24,
+     "y": 426,
+     "w": 312,
+     "size": 28,
+     "up": true,
+     "lines": 2,
+     "min": 18,
+     "col": "#F4F1EA",
+     "face": "sans",
+     "weight": 600
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -24,
+     "y": 24,
+     "w": 228,
+     "h": 210
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": -24,
+     "y": 240,
+     "w": 228,
+     "h": 126
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 210,
+     "y": 24,
+     "w": 174,
+     "h": 168
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 210,
+     "y": 198,
+     "w": 174,
+     "h": 168
+    },
+    {
+     "kind": "word",
+     "key": "posted2",
+     "text": {
+      "en": "the ones we didn\u2019t",
+      "hinglish": "jo nahi ki",
+      "hindi": "jo nahi ki"
+     },
+     "x": 24,
+     "y": 426,
+     "w": 312,
+     "size": 28,
+     "up": true,
+     "lines": 2,
+     "min": 18,
+     "col": "#F4F1EA",
+     "face": "sans",
+     "weight": 600
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 30,
+     "y": 0,
+     "w": 330,
+     "h": 300
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 306,
+     "w": 174,
+     "h": 144
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 180,
+     "y": 306,
+     "w": 204,
+     "h": 144
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 252,
+     "h": 240
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 258,
+     "y": 0,
+     "w": 126,
+     "h": 117
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 258,
+     "y": 123,
+     "w": 102,
+     "h": 117
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 30,
+     "y": 246,
+     "w": 330,
+     "h": 204
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "posted3",
+     "text": {
+      "en": "my favourite",
+      "hinglish": "meri favourite",
+      "hindi": "meri favourite"
+     },
+     "x": 24,
+     "y": 424,
+     "w": 312,
+     "size": 50,
+     "up": true,
+     "lines": 2,
+     "min": 28,
+     "col": "#F4F1EA",
+     "face": "hand",
+     "weight": 700
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "move-in-kiss",
+  "hands-walk",
+  "sand-feet",
+  "move-in-floor",
+  "couple-fingers",
+  "shore-picnic",
+  "shore-hands",
+  "popcorn-movie",
+  "move-in-door",
+  "road-trip-feet",
+  "silhouette-window",
+  "move-in-keys",
+  "rain-umbrella"
+ ]
+}
