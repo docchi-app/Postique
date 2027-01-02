@@ -1,0 +1,169 @@
+{
+ "schema": 1,
+ "id": "d-your-morning",
+ "name": "Your morning, my night",
+ "nameHi": "Your morning, my night",
+ "about": "any",
+ "paper": "#F6E7C8",
+ "fibres": false,
+ "ink": "#3A2418",
+ "accent": "#3A2418",
+ "keepTop": true,
+ "pulledClear": true,
+ "ground": {
+  "kind": "fade",
+  "cols": [
+   "#F6E7C8",
+   "#F5D3A6",
+   "#E3A584",
+   "#7C5E86",
+   "#1C2145"
+  ]
+ },
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 262,
+     "x2": 372,
+     "y2": 120,
+     "width": 2.5,
+     "col": "#3A2418"
+    },
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 46,
+     "y": 22,
+     "w": 336,
+     "h": 372
+    },
+    {
+     "kind": "word",
+     "key": "morning",
+     "text": {
+      "en": "your 8 am",
+      "hinglish": "tumhari subah ke 8",
+      "hindi": "tumhari subah ke 8"
+     },
+     "x": 24,
+     "y": 428,
+     "w": 312,
+     "size": 42,
+     "face": "serif",
+     "italic": true,
+     "col": "#3A2418"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 120,
+     "x2": 372,
+     "y2": 74,
+     "width": 2.5,
+     "col": "#3A2418"
+    },
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 44,
+     "y": 150,
+     "w": 190,
+     "h": 262
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 74,
+     "x2": 372,
+     "y2": 104,
+     "width": 2.5,
+     "col": "#3A2418"
+    },
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 88,
+     "y": 62,
+     "w": 288,
+     "h": 362
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 104,
+     "x2": 372,
+     "y2": 214,
+     "width": 2.5,
+     "col": "#FBF1DC"
+    },
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 150,
+     "y": 196,
+     "w": 138,
+     "h": 190
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "line",
+     "x1": 0,
+     "y1": 214,
+     "x2": 360,
+     "y2": 300,
+     "width": 2.5,
+     "col": "#FBF1DC"
+    },
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 40,
+     "y": 18,
+     "w": 300,
+     "h": 366
+    },
+    {
+     "kind": "word",
+     "key": "night",
+     "text": {
+      "en": "my 9:30 pm",
+      "hinglish": "meri raat ke 9:30",
+      "hindi": "meri raat ke 9:30"
+     },
+     "x": 24,
+     "y": 428,
+     "w": 312,
+     "size": 42,
+     "face": "serif",
+     "italic": true,
+     "col": "#FBF1DC"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "chai-hand",
+  "call-her-phone",
+  "road-trip-feet",
+  "friends-dhaba",
+  "sparkler"
+ ]
+}
