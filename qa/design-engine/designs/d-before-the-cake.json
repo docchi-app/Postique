@@ -4,32 +4,21 @@
  "name": "Before the cake",
  "nameHi": "Before the cake",
  "about": "any",
- "paper": "#E9E5DB",
+ "paper": "#EFEAE0",
  "ink": "#26211D",
- "accent": "#C2213A",
+ "accent": "#BE1E4A",
  "fibres": false,
  "keepTop": true,
- "ground": {
-  "kind": "fade",
-  "cols": [
-   "#E9E5DB",
-   "#E5E3D9",
-   "#EFC15A",
-   "#EE7A2F",
-   "#DB3A2C",
-   "#B81F45"
-  ]
- },
  "slides": [
   {
    "parts": [
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 48,
-     "y": 124,
-     "w": 336,
-     "h": 326
+     "x": 24,
+     "y": 132,
+     "w": 372,
+     "h": 294
     },
     {
      "kind": "word",
@@ -44,14 +33,11 @@
       "Title"
      ],
      "x": 24,
-     "y": 80,
+     "y": 78,
      "w": 312,
-     "size": 40,
+     "size": 48,
      "face": "serif",
-     "italic": true,
-     "lines": 2,
-     "up": true,
-     "lead": 0.95
+     "italic": true
     },
     {
      "kind": "word",
@@ -66,9 +52,9 @@
       "Naam aur umar"
      ],
      "x": 24,
-     "y": 112,
+     "y": 118,
      "w": 312,
-     "size": 17,
+     "size": 18,
      "face": "sans"
     }
    ]
@@ -78,18 +64,18 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 36,
-     "y": 130,
-     "w": 188,
-     "h": 250
+     "x": 60,
+     "y": 24,
+     "w": 276,
+     "h": 195
     },
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 262,
-     "y": 170,
-     "w": 150,
-     "h": 200
+     "x": 60,
+     "y": 231,
+     "w": 276,
+     "h": 195
     }
    ]
   },
@@ -97,76 +83,80 @@
    "parts": [
     {
      "kind": "photo",
-     "frame": "thin",
-     "x": 76,
-     "y": 40,
-     "w": 300,
-     "h": 384
+     "frame": "full",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450
     }
    ]
   },
   {
    "parts": [
+    {
+     "kind": "sheet",
+     "x": 0,
+     "y": 0,
+     "w": 360,
+     "h": 450,
+     "col": "accent"
+    },
     {
      "kind": "photo",
      "frame": "print",
-     "x": 36,
-     "y": 52,
-     "w": 246,
-     "h": 164,
+     "x": -14,
+     "y": 26,
+     "w": 388,
+     "h": 264,
      "rot": -0.052
     },
     {
      "kind": "photo",
      "frame": "print",
-     "x": 52,
-     "y": 244,
-     "w": 176,
-     "h": 122,
-     "rot": 0.035
+     "x": -30,
+     "y": 268,
+     "w": 206,
+     "h": 188,
+     "rot": 0.044
     },
     {
      "kind": "photo",
      "frame": "print",
-     "x": 242,
-     "y": 190,
-     "w": 148,
-     "h": 206,
-     "rot": 0.066
+     "x": 146,
+     "y": 246,
+     "w": 226,
+     "h": 212,
+     "rot": -0.035
     }
    ]
   },
   {
    "parts": [
     {
-     "kind": "photo",
-     "frame": "print",
-     "x": 36,
-     "y": 38,
-     "w": 296,
-     "h": 214,
-     "rot": 0.05
-    },
-    {
-     "kind": "photo",
-     "frame": "print",
-     "x": 136,
-     "y": 258,
-     "w": 236,
-     "h": 164,
-     "rot": -0.045
-    }
-   ]
-  },
-  {
-   "parts": [
-    {
-     "kind": "photo",
-     "frame": "thin",
+     "kind": "sheet",
      "x": 0,
      "y": 0,
      "w": 360,
-     "h": 366
+     "h": 450,
+     "col": "accent"
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 20,
+     "y": 24,
+     "w": 366,
+     "h": 274,
+     "rot": 0.044
+    },
+    {
+     "kind": "photo",
+     "frame": "print",
+     "x": 176,
+     "y": 268,
+     "w": 204,
+     "h": 200,
+     "rot": -0.061
     },
     {
      "kind": "word",
@@ -180,28 +170,28 @@
       "Last line",
       "Last line"
      ],
-     "x": 180,
-     "y": 422,
-     "w": 312,
-     "size": 48,
+     "x": 24,
+     "y": 424,
+     "w": 156,
+     "size": 46,
+     "lines": 3,
+     "up": true,
+     "lead": 0.9,
      "face": "poster",
-     "align": "center",
-     "col": "#FFF4E2",
-     "lines": 1
+     "col": "#FFF4E2"
     }
    ]
   }
  ],
  "samples": [
   "cake-before",
+  "call-them-table",
   "call-her-sofa",
-  "home-dining",
   "cake-candles",
-  "selfie-pout",
-  "selfie-blink",
-  "concert-crowd",
+  "call-them-dance",
+  "sparkler",
+  "call-her-laugh",
   "selfie-shout",
-  "selfie-thumb",
-  "shore-hug"
+  "concert-crowd"
  ]
 }
