@@ -7,7 +7,6 @@
   "en": "One, then many",
   "hi": "One, then many"
  },
- "about": "any",
  "from": 18,
  "paper": "#1F3B30",
  "ink": "#F3EBDD",
@@ -56,6 +55,11 @@
       "en": "the good days",
       "hinglish": "achhe din wale",
       "hindi": "achhe din wale"
+     },
+     "plain": {
+      "en": "one, then many",
+      "hinglish": "pehle ek, phir sab",
+      "hindi": "pehle ek, phir sab"
      },
      "x": 24,
      "y": 404,
@@ -256,6 +260,11 @@
       "en": "and home again",
       "hinglish": "phir ghar",
       "hindi": "phir ghar"
+     },
+     "plain": {
+      "en": "that was it",
+      "hinglish": "bas, itna hi",
+      "hindi": "bas, itna hi"
      },
      "x": 72,
      "y": 350,

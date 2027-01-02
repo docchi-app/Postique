@@ -7,7 +7,6 @@
   "en": "All of it",
   "hi": "All of it"
  },
- "about": "any",
  "from": 18,
  "paper": "#F2EDE3",
  "ink": "#2A2620",
@@ -61,6 +60,11 @@
       "शब्द"
      ],
      "text": {
+      "en": "all of it",
+      "hinglish": "poora ka poora",
+      "hindi": "poora ka poora"
+     },
+     "plain": {
       "en": "all of it",
       "hinglish": "poora ka poora",
       "hindi": "poora ka poora"
@@ -259,6 +263,11 @@
       "en": "that was all of it",
       "hinglish": "bas, itna hi tha",
       "hindi": "bas, itna hi tha"
+     },
+     "plain": {
+      "en": "that was it",
+      "hinglish": "bas, itna hi",
+      "hindi": "bas, itna hi"
      },
      "x": 72,
      "y": 344,
