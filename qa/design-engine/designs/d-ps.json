@@ -3,7 +3,7 @@
  "id": "d-ps",
  "name": "P.S.",
  "nameHi": "P.S.",
- "about": "any",
+ "about": "family",
  "paper": "#EFE6D4",
  "fibres": true,
  "ink": "#2A1F1A",
@@ -16,19 +16,11 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 24,
-     "y": 20,
-     "w": 348,
-     "h": 320
-    },
-    {
-     "kind": "tape",
-     "x": 348,
-     "y": 20,
-     "w": 62,
-     "h": 20,
-     "rot": 0.09,
-     "col": "#CDB98F"
+     "x": 0,
+     "y": 0,
+     "w": 384,
+     "h": 326,
+     "torn": "b"
     },
     {
      "kind": "word",
@@ -39,9 +31,9 @@
       "hindi": "P.S."
      },
      "x": 24,
-     "y": 402,
-     "w": 300,
-     "size": 66,
+     "y": 385,
+     "w": 312,
+     "size": 54,
      "col": "#2A1F1A",
      "face": "hand"
     },
@@ -50,13 +42,15 @@
      "key": "line1",
      "text": {
       "en": "you still have my hoodie",
-      "hinglish": "meri hoodie wapas mat karna",
-      "hindi": "meri hoodie wapas mat karna"
+      "hinglish": "meri hoodie abhi bhi tumhare paas hai",
+      "hindi": "meri hoodie abhi bhi tumhare paas hai"
      },
      "x": 24,
-     "y": 434,
-     "w": 300,
-     "size": 21,
+     "y": 416,
+     "w": 312,
+     "size": 23,
+     "min": 16,
+     "lines": 2,
      "col": "#2A1F1A",
      "face": "serif",
      "italic": true
@@ -68,20 +62,41 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": 136,
-     "y": 190,
-     "w": 158,
-     "h": 210,
-     "rot": 0.05
+     "x": 40,
+     "y": 0,
+     "w": 228,
+     "h": 284
+    },
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 212,
+     "y": 268,
+     "w": 210,
+     "h": 136,
+     "rot": -0.04
     },
     {
      "kind": "tape",
-     "x": 184,
-     "y": 178,
+     "x": 262,
+     "y": 258,
      "w": 62,
      "h": 20,
-     "rot": -0.07,
+     "rot": 0.07,
      "col": "#CDB98F"
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 40,
+     "y": 138,
+     "w": 320,
+     "h": 312,
+     "torn": "lt"
     },
     {
      "kind": "word",
@@ -92,9 +107,9 @@
       "hindi": "P.P.S."
      },
      "x": 24,
-     "y": 88,
-     "w": 300,
-     "size": 50,
+     "y": 66,
+     "w": 312,
+     "size": 52,
      "col": "#2A1F1A",
      "face": "hand"
     },
@@ -102,14 +117,16 @@
      "kind": "word",
      "key": "line2",
      "text": {
-      "en": "your chai is better than mine",
-      "hinglish": "chai tumhari hi achhi hai",
-      "hindi": "chai tumhari hi achhi hai"
+      "en": "keep it",
+      "hinglish": "rakh lo",
+      "hindi": "rakh lo"
      },
      "x": 24,
-     "y": 120,
-     "w": 300,
-     "size": 21,
+     "y": 98,
+     "w": 312,
+     "size": 23,
+     "min": 16,
+     "lines": 2,
      "col": "#2A1F1A",
      "face": "serif",
      "italic": true
@@ -121,11 +138,10 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": -24,
-     "y": 40,
-     "w": 384,
-     "h": 366,
-     "torn": "l"
+     "x": -20,
+     "y": 0,
+     "w": 380,
+     "h": 450
     }
    ]
   },
@@ -134,20 +150,11 @@
     {
      "kind": "photo",
      "frame": "thin",
-     "x": -28,
-     "y": 136,
-     "w": 196,
-     "h": 250,
-     "rot": -0.05
-    },
-    {
-     "kind": "tape",
-     "x": 44,
-     "y": 124,
-     "w": 62,
-     "h": 20,
-     "rot": 0.08,
-     "col": "#CDB98F"
+     "x": -20,
+     "y": 0,
+     "w": 380,
+     "h": 272,
+     "torn": "lb"
     },
     {
      "kind": "word",
@@ -158,8 +165,8 @@
       "hindi": "P.P.P.S."
      },
      "x": 24,
-     "y": 84,
-     "w": 300,
+     "y": 384,
+     "w": 312,
      "size": 46,
      "col": "#2A1F1A",
      "face": "hand"
@@ -168,58 +175,16 @@
      "kind": "word",
      "key": "line3",
      "text": {
-      "en": "I\u2019d take the slow train again",
-      "hinglish": "slow wali train phir chalein?",
-      "hindi": "slow wali train phir chalein?"
-     },
-     "x": 24,
-     "y": 116,
-     "w": 300,
-     "size": 21,
-     "col": "#2A1F1A",
-     "face": "serif",
-     "italic": true
-    }
-   ]
-  },
-  {
-   "parts": [
-    {
-     "kind": "photo",
-     "frame": "thin",
-     "x": -24,
-     "y": 22,
-     "w": 362,
-     "h": 320,
-     "torn": "l"
-    },
-    {
-     "kind": "word",
-     "key": "ps4",
-     "text": {
-      "en": "P.P.P.P.S.",
-      "hinglish": "P.P.P.P.S.",
-      "hindi": "P.P.P.P.S."
-     },
-     "x": 24,
-     "y": 400,
-     "w": 300,
-     "size": 42,
-     "col": "#2A1F1A",
-     "face": "hand"
-    },
-    {
-     "kind": "word",
-     "key": "line4",
-     "text": {
       "en": "I love you. that was the letter.",
-      "hinglish": "I love you. bas yahi kehna tha.",
-      "hindi": "I love you. bas yahi kehna tha."
+      "hinglish": "I love you. bas yahi likhna tha.",
+      "hindi": "I love you. bas yahi likhna tha."
      },
      "x": 24,
-     "y": 432,
-     "w": 300,
-     "size": 21,
+     "y": 416,
+     "w": 312,
+     "size": 23,
+     "min": 16,
+     "lines": 2,
      "col": "#2A1F1A",
      "face": "serif",
      "italic": true
@@ -229,9 +194,10 @@
  ],
  "samples": [
   "hands-walk",
-  "kulhad-chai",
+  "move-in-kiss",
+  "shore-hands",
   "shore-picnic",
-  "train-red-shoes",
-  "vintage-then"
+  "couple-fingers",
+  "rain-umbrella"
  ]
 }
