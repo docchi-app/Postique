@@ -1,0 +1,168 @@
+{
+ "schema": 1,
+ "id": "d-just-us-two",
+ "name": "Just us two",
+ "nameHi": "Just us two",
+ "about": "friends",
+ "paper": "#24408E",
+ "fibres": false,
+ "ink": "#FBF1DC",
+ "accent": "#FBF1DC",
+ "keepTop": true,
+ "pulledClear": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 24,
+     "y": 30,
+     "w": 216,
+     "h": 216
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 166,
+     "y": 214,
+     "w": 216,
+     "h": 216
+    },
+    {
+     "kind": "word",
+     "key": "two",
+     "text": {
+      "en": "just us two",
+      "hinglish": "bas hum do",
+      "hindi": "bas hum do"
+     },
+     "x": 24,
+     "y": 414,
+     "up": true,
+     "w": 132,
+     "size": 46,
+     "face": "serif",
+     "col": "#FBF1DC",
+     "lines": 2,
+     "lead": 0.95
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 40,
+     "y": 22,
+     "w": 170,
+     "h": 170
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 210,
+     "y": 130,
+     "w": 170,
+     "h": 170
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 40,
+     "y": 254,
+     "w": 170,
+     "h": 170
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 44,
+     "y": 18,
+     "w": 128,
+     "h": 128
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 212,
+     "y": 48,
+     "w": 128,
+     "h": 128
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 104,
+     "y": 174,
+     "w": 128,
+     "h": 128
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 76,
+     "y": 310,
+     "w": 128,
+     "h": 128
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 254,
+     "y": 306,
+     "w": 128,
+     "h": 128
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "thin",
+     "x": 0,
+     "y": 32,
+     "w": 360,
+     "h": 272
+    },
+    {
+     "kind": "word",
+     "key": "all",
+     "text": {
+      "en": "okay, all of us",
+      "hinglish": "achha, hum sab",
+      "hindi": "achha, hum sab"
+     },
+     "x": 64,
+     "y": 396,
+     "up": true,
+     "w": 274,
+     "size": 40,
+     "face": "serif",
+     "col": "#FBF1DC",
+     "lines": 2,
+     "lead": 0.95
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "shore-hug",
+  "friends-two-now",
+  "call-her-laugh",
+  "walk-sea",
+  "friends-three",
+  "friends-sunset-backs",
+  "friends-beach-backs",
+  "hands-linked",
+  "friends-roadtrip",
+  "friends-citylights",
+  "selfie-best"
+ ]
+}
