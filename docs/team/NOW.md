@@ -14,7 +14,7 @@ Before it, all live: items 13 to 16 and D-132 (touch and keyboard fixes, small e
 Off or hidden: Reels and music (D-122), Hindi (D-124), Trending until launch (D-050), Creator feed.
 
 ## Running now: nobody. Shown to the owner on 2 Jan, waiting for their choice
-- Valentine (D-136): Hold on, All over the place, P.S., The one we posted; branch design/valentine-fixed, docs/team/mockups/valentine-fixed/. Live by about 4 Feb. Before Hold on goes live: a close selfie in slide 3's top box leaves a black patch (app fault). Two more ideas wait for couple photos.
+- Valentine (D-136): Hold on, All over the place, P.S., The one we posted; branch design/valentine-fixed, docs/team/mockups/valentine-fixed/. Live by about 4 Feb. Before Hold on goes live: a close selfie in slide 3's top box leaves a black patch (app fault). Two more ideas wait for couple photos. Page mockup shown 2 Jan (own page in the app, entry on Home), waits for a yes: branch design/valentine-page, docs/team/mockups/valentine-page/.
 - Birthday (D-135): four reworked; branches design/birthday-every-year, design/birthday-rework, design/birthday-candles.
 - Desktop: study and clickable mockup, branch design/desktop. Nothing is built before the owner's yes.
 
