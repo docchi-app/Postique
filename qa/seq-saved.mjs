@@ -141,7 +141,7 @@ const res = await page.evaluate(
 );
 // 12 written in code, plus every live design.
 const designs = Object.keys(JSON.parse(fs.readFileSync('qa/design-engine/live.json', 'utf8'))).length;
-check(`${12 + designs} templates are flagged`, res.flagged === 12 + designs, String(res.flagged));
+check(`${15 + designs} templates are flagged`, res.flagged === 15 + designs, String(res.flagged));
 for (const r of res.rows) check(`${r.id}, ${r.n} photos: ${r.pages} slides`, !r.problems.length, r.problems.join('; ') || `join ${r.worst.toFixed(1)}`);
 const o17 = res.over17;
 check('Photo on photo, 17 photos: the closing slide shows its photo\'s face whole, not only the soft part', o17.filled && o17.right < 358 && o17.right - o17.left > o17.full * 0.95, JSON.stringify(o17));
