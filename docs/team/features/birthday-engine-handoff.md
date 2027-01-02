@@ -22,7 +22,7 @@ Weak: the joke is only as good as the photos; the sample set mixes different peo
 ## 4. d-every-year, Every year (8 slides)
 A height chart on a doorframe: each year's photo taller, pencil mark and number, the last fills the page.
 Judge: fails only "wordy" (words on 7 of 8). Broken on purpose: one number a year is the content.
-Weak: no child faces in the samples, so it shows backs. Added slides past 8 restart the sizes, removed ones keep the steps.
+Weak: no child faces in the samples, so it shows backs. Added slides past 8 restart the sizes; with slides removed it still rises but jumps to full at the end.
 
 ## Missing sample photos (none downloaded)
 A child's face at several ages; one person at several ages; a children's party; an adults' party; cake cutting and blowing out; a messy face with cake.
