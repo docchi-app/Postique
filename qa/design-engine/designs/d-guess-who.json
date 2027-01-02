@@ -1,0 +1,150 @@
+{
+ "schema": 1,
+ "id": "d-guess-who",
+ "name": "Guess who",
+ "nameHi": "Guess who",
+ "about": "any",
+ "paper": "#2947A9",
+ "ink": "#FFF3DC",
+ "accent": "#F5C451",
+ "keepTop": true,
+ "slides": [
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 36,
+     "y": 148,
+     "w": 288,
+     "h": 288,
+     "zoom": 2.8
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 336,
+     "y": 18,
+     "w": 130,
+     "h": 130
+    },
+    {
+     "kind": "word",
+     "key": "title",
+     "text": {
+      "en": "guess who\u2019s turning five",
+      "hinglish": "batao kaun paanch ka hua",
+      "hindi": "batao kaun paanch ka hua"
+     },
+     "label": [
+      "Question",
+      "Sawaal"
+     ],
+     "x": 24,
+     "y": 64,
+     "w": 296,
+     "size": 50,
+     "face": "serif",
+     "lines": 2,
+     "lead": 0.95
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 104,
+     "y": 150,
+     "w": 160,
+     "h": 260
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 336,
+     "y": 306,
+     "w": 130,
+     "h": 130
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "arch",
+     "x": 122,
+     "y": 26,
+     "w": 196,
+     "h": 412
+    },
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 336,
+     "y": 24,
+     "w": 130,
+     "h": 130
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "circle",
+     "x": 64,
+     "y": 184,
+     "w": 220,
+     "h": 220
+    }
+   ]
+  },
+  {
+   "parts": [
+    {
+     "kind": "photo",
+     "frame": "full",
+     "x": -20,
+     "y": 0,
+     "w": 380,
+     "h": 450,
+     "shade": "foot"
+    },
+    {
+     "kind": "word",
+     "key": "name",
+     "text": {
+      "en": "it\u2019s Laddoo",
+      "hinglish": "yeh hai Laddoo",
+      "hindi": "yeh hai Laddoo"
+     },
+     "label": [
+      "Reveal",
+      "Jawab"
+     ],
+     "x": 180,
+     "y": 414,
+     "w": 312,
+     "size": 50,
+     "face": "serif",
+     "italic": true,
+     "align": "center",
+     "col": "#FFF6E6"
+    }
+   ]
+  }
+ ],
+ "samples": [
+  "call-her-look",
+  "baby-grip",
+  "beach-walk-hands",
+  "sand-feet",
+  "walk-go",
+  "road-trip-feet",
+  "call-her-phone",
+  "call-her-laugh"
+ ]
+}
