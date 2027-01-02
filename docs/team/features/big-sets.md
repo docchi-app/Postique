@@ -17,7 +17,7 @@ Only December kept has many spots (19, nine of them tiny in one contact sheet). 
 - `pages.ts`, `rank.ts` and `arrange.ts` are not changed. If the designs can't be made to work without that, stop and tell the lead.
 
 ## Three ideas (rough first, then the best two or three are finished)
-All: 8 slides (cover, 6 middle, end), 18 spots, photos first, words on at most 3 slides (D-127), `"about": "any"` (without it a wordless design is never offered), `"keepTop": true`, `"pulledClear": true`, neutral words in `en`, `hinglish` and `hindi` (`hindi` repeats the Latin text, D-124). No white prints, no drawn props, no jokes. Every slide has a different layout and one photo clearly larger than the rest. The judge calls two wordless designs on flat grounds lookalikes: give each its own kind of ground, or one of them a small title.
+All: 8 slides (cover, 6 middle, end), 18 spots, photos first, words on at most 3 slides (D-127), `"about": "any"` only for a design with no words (without it a wordless design is never offered); a design with words needs `plain` on every word instead, and `plainName`, `"keepTop": true`, `"pulledClear": true`, neutral words in `en`, `hinglish` and `hindi` (`hindi` repeats the Latin text, D-124). No white prints, no drawn props, no jokes. Every slide has a different layout and one photo clearly larger than the rest. The judge calls two wordless designs on flat grounds lookalikes: give each its own kind of ground, or one of them a small title.
 
 | Id | Idea | Ground |
 |---|---|---|

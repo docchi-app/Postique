@@ -1,70 +1,59 @@
-# Faces in the older photo carousels (spec v1, 30 Dec 2026)
+# Faces in the older photo carousels (spec v2, 30 Dec 2026, after the Plan DA; checked again by the lead)
 
-Problem: the first photo carousels (`w5-*`) put prints on top of photos and cut photos narrow without looking where the faces are. The newer
-designs (engine, `src/engine/design/`) do look. Goal: the same care for the older ones, with the same layout and feel.
+Problem: in the first photo carousels (`w5-*`) prints lie on top of faces and photos are cut narrow. Goal: faces show, same look and feel.
 **Nothing goes live without the owner's yes on before and after pictures. Saved drafts must look exactly as they do now.**
 
-## Measured on main (`qa/design-engine/hidden.mjs --step 2`, 26 test photos with faces)
-"Cut" = part of the face is covered or cut off. "None" = photos in which no face at all is whole.
+## What v1 had wrong
+Passing `near` to `cover()` is worth about 1 point: a 3:4 photo in a full slide has no spare room sideways, so a centred face cannot leave a print
+that lies in the middle. Moving and shrinking the prints is worth up to 20 points. So: **layout only**. Not touched: `strip-a.ts`, `strip-b.ts`,
+`crop.ts`, `place.ts`, `hidden.ts`. No `near`, no cache.
 
-| Design | hidden | cut | none | | Design | hidden | cut | none |
-|---|---|---|---|---|---|---|---|---|
-| Inset | 36 | 31 | 23 | | White room | 18 | 12 | 4 |
-| Out all day | 45 | 24 | 28 | | Album | 17 | 12 | 1 |
-| Photo on photo | 24 | 19 | 8 | | Magazine | 20 | 10 | 6 |
-| Torn | 21 | 15 | 6 | | Contact, Ribbon | 12 | 7 | 1 |
-| Long view | 25 | 13 | 12 | | Gutter | 16 | 7 | 3 |
+## Measured (`qa/design-engine/hidden.mjs --step 2`, lead's own run): hidden / cut / no whole face / on a join, per cent
+| Design | old | numbers below |
+|---|---|---|
+| Inset ("Prints on photos") | 36 / 31 / 23 / 7 | 16 / 11 / 5 / 7 |
+| Photo on photo | 24 / 19 / 8 / 10 | 19 / 15 / 4 / 10 |
+| Long view | 25 / 13 / 12 / 14 | 21 / 10 / 8 / 12 |
 
-(per cent.) Good engine designs for comparison: Window seat 5 / 3 / 0, Sea line 7 / 4 / 0, Roll 3 10 / 4 / 0.
-**Target for every new copy: cut at most 6, none at most 2, and never worse than the old one in any column.**
+A bare full-slide photo with nothing on it already loses about 14 % (groups do not fit a portrait frame), so 0 is not possible.
+**Target: these numbers or better, same `--step` for old and new, no column worse than the old, and no spot worse than the old by more than 2 faces.**
 
-## Scope
-- Batch 1 (builder A): Inset, Photo on photo, Long view, Torn. Shared code in both kits.
-- Batch 2 (same code, only if batch 1 meets the target): Magazine, White room, Album, Gutter.
-- Not now: Contact, Ribbon (fine), The night before (6 / 1: what is missing is outside the frame, not cut).
-- Out all day: its own small job, section 5.
-- Out of scope: words, fonts, colours, number of slides or photos, Creator, Hindi, the engine's own rules in `place.ts`.
+## The new layout (x, y, w, h; tilt, edge, foot, everything else as today unless given)
+`inset.ts`
+- cover: 22,206 124x158
+- a: -18,272 126x126
+- b: -96,262 108x108 foot 20; 204,286 126x126 edge 8
+- c: -16,272 126x126
+- d: -104,270 122x122; 48,308 92x92 foot 18; 210,288 122x122
+- end: -18,256 126x126
 
-## 1. The rule
-A new copy passes a `near` (type `Near`, `src/engine/design/place.ts`) to `cover()`, as engine designs do. `joinCrop` then uses `solveNear`: it moves
-the photo inside its frame, or zooms out to at most the frame's own fill, so that faces are clear of what lies on top, of the joins and of the words.
-No faces found, or the person moved the photo (`pan`): exactly today's crop. Old ids pass no `near` and must draw byte for byte as today.
+Lead's worry, seen in pictures: every print is now about the same size, in one row at the bottom, and the post goes flat; the old one had rhythm.
+So start from these numbers, then bring rhythm back: different sizes (about 92 to 158), square and portrait mixed, and at least one print high up over a join
+(the old `b` first print and `c` print were at the top). Measure every try; the whole design may give back at most 2 points in any column.
+The cover print must not touch or crowd the title (it does at y 224 with a square), also with a two-line title. Captions (baseline 424, up to two lines) must not touch the prints.
 
-`near` for photo q of slide i, in strip units (x + i * 360):
-- `cut: 'rect'`, `wide: n * 360`, `tall: 450`, `lift`: how far the print still has to rise at this moment (strip-b `(1-k)*14`, strip-a `(1-k)*12`, 0 for `still`/`flow`), so the answer does not change while it settles; `zoom`: the spot's own zoom.
-- `over`: (a) photos of the same slide listed after q, with border, foot and tilt; (b) photos of the NEXT slide that reach back over the join, or cover what q sends over it (slides paint left to right); (c) photos of the PREVIOUS slide only where the design keeps them on top (`around()` in over.ts); (d) paper with words on it (Torn's title and caption scraps).
-- `words`: the box of each word that lies on q, from the words actually typed.
-- Ragged edges (Torn): `solveNear` ignores `to` and `inset`. Give the frame and `cut` without what the tear eats, or pass the eaten strips as `over` slabs. The builder picks one and says why.
-- A photo that runs on over the join (`to`, `spill`): what ends up under the next slide counts as `over`.
+`over.ts`: `inst` 250,300 98x124; `wideP` 222,318 150x108 (still crosses the join); `tallP` 252,304 96x124. Cover and booth strip stay.
+The words on the white foot of the smaller prints must stay readable (min size) and must not be cut.
 
-Use the real geometry: strip-a changes boxes at draw time (`clear()`, `flow`, `tight`, `open`), so the neighbour's boxes must come from the same function
-that draws them, not from the data. If that needs a small split of `slide()` into "work out boxes" and "paint", old ids must stay byte-equal.
-Cost: build `near` once per slide, neighbours, photos and words, and keep it (WeakMap), not on every frame.
+`longview.ts`: c 575 → 500; d `run(0, 145, 210, true)`; e second photo 270 → 220. All three belong together.
 
-## 2. Where moving the photo is not enough
-Two spots cannot meet the target by cropping, so the new copy also moves a print. Same number, same tilt, same style:
-- **Inset, cover:** the print (44,62, 214x274) covers 60 % of the big photo. Smaller, and off the middle, so a head has room beside or above it, and the title keeps its place. Try three places, measure, keep the best; show me all three.
-- **Photo on photo, prints on the cover and slide 2, and the booth strip:** the same if section 1 leaves them over the target.
-Do not blur or drop photos. Any other move: ask me first.
+## Ids
+`w5-inset-b`, `w5-over-b`, `w5-long-view-b`. One `make(safe: boolean)` per file gives the old and the new template: the flag only picks numbers, no copied layout.
+On the branch the new ids sit in `RETIRED` (nobody sees them). After the yes the lead flips it in one commit: old ids into `RETIRED`, `REPLACED[new] = old`. Prepare that as a patch file outside the repo or as exact lines in the handoff, not as a commit.
+Places: `ui/templateAbout.ts`, `ui/homeSplit.ts`, `engine/placed.ts`, `templates/retired.ts`, `templates/wave5/index.ts` (with `DRAFT_COPY`), `notify/seen.ts`, `qa/notify-known-ids.json`, `qa/design-engine/live.json`,
+`worker/ids.json`, `worker/first-seen.json`, `src/creator/Intake.tsx`, `src/ui/Editor.tsx`, `qa/join-crop.mjs`, `qa/seq-saved.mjs`, `qa/design-engine/arrange.test.mjs`, `docs/team/features/template-page.md`; then grep each old id once more.
+`engine/examples.ts` works by prefix, no change. `RETIRED` must stay on one line (two checks read it by regex). Every retired id must be in `qa/notify-known-ids.json`.
 
-## 3. New ids
-`w5-inset-b`, `w5-over-b`, `w5-long-view-b`, `w5-torn-b`: one `make(safe)` per file gives the old and the new template, no copied layout code.
-On the branch both exist, the new ones behind `RETIRED`/`REPLACED` in the direction the other copies use, so that the lead can switch them with one small commit after the yes.
-Every place that names the ids must know the new ones: `ui/templateAbout.ts`, `ui/homeSplit.ts`, `engine/placed.ts`, `engine/examples.ts`, `templates/retired.ts`, `templates/wave5/index.ts` (incl. `DRAFT_COPY`), `notify/seen.ts`, `qa/notify-known-ids.json`, `qa/design-engine/live.json`; grep for each id. An open draft or an old link keeps its id.
+## Proof
+1. Old ids byte-equal to main: with faces, without faces, with a moved photo (a small new script; `old.mjs` alone has no faces). `old.mjs <main checkout>` unchanged.
+2. `hidden.mjs` old and new side by side, `--step 2`, default length and `--long 8`, with the per-spot list.
+3. Words: a long two-line title, long captions, no words at all: nothing touches a print, nothing is cut. Also 3 and 4 photos, and the longest post.
+4. Slides moved, added and removed in the editor; save and reopen gives the same picture; preview equals the saved file.
+5. tsc, build, all53 at 360 and 412, drafts.mjs, same.mjs for the new ids, `npm run test:trending`, `qa/notify-ids.mjs`.
+6. Pictures: old above new, same photos, whole strip, 3 sets of photos per design (one set with the app's own sample photos), no marker boxes, plus one phone-size picture of each new cover.
 
-## 4. Proof
-1. Old ids: `node qa/design-engine/old.mjs` unchanged, plus byte comparison against main of all four old ids with faces, without faces, and with a moved photo.
-2. `hidden.mjs` for old and new ids side by side: the target above, at default length and `--long 8`, and at 3 and 4 photos.
-3. Photos without faces: the new copy equals the old one byte for byte, except prints moved in section 2.
-4. A moved photo stays where the person put it. Dragging and zooming in the editor starts from what is on screen (no jump). Save and reopen: same picture. Preview equals saved file. Film (video): no jump of the photo while a print settles.
-5. Reordering, adding and removing a slide in the middle: the crop follows, no error.
-6. Speed: Home card and editor open no slower than the old id (median of 5).
-7. tsc, build, all53 at 360 and 412, drafts.mjs, same.mjs for the new ids.
-8. Pictures for the owner: old above new, same photos, two sets each, whole strip.
-
-## 5. Out all day (study first, no build)
-It is an engine design with very tight close crops on purpose. Red spots: 3 (a face cut by the slice standing on it) and 5 (the slice itself; a face lies half behind the join).
-Find out why the place finder accepts them (zoom floor, `whole`, blurred repeats, `clearJoins`), and propose the smallest change in the design's own JSON as `d-out-all-day-b`. Report before building.
-
-## 6. Risks to attack
-Cache keys that miss a neighbour's change; `near` changing during the film; `solveNear` zooming out so far that a full-page photo no longer fills; boxes moved by long words; three-photo length; a draft made with the old id reopened after the switch; the same photo used twice.
+## Not now
+- Torn: neither way helped (22/15/7 → 21/14/7). It needs a redrawn layout.
+- Out all day: its slice on slide 4 (x 318, w 84) shows a quarter of a photo and the join runs through it; smallest try x 244 w 110 in the design's own JSON as `d-out-all-day-b`. The ground photo over all six slides shows only 16 % of its height on purpose: leave it out when measuring.
+- Magazine, White room, Album, Gutter: layout pass later, only if the owner likes this one.
+- `near` for the ground photos of Photo on photo (cover 15 → 10 of 42 faces): only if the owner wants more.

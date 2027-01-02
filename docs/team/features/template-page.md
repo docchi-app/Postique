@@ -84,8 +84,10 @@ Checked against rendered slides. `src/ui/templateAbout.ts`: `ABOUT: Record<id, {
 | d-still-up | friends, trip | dark shape | Photos in big and small circles on black. Good for a night that went late. |
 | d-nothing-planned | quiet, any | light small | Small photos with lots of empty white space. Good for slow, quiet days. |
 | d-closer | friends, love | dark small | Starts with a tiny photo on dark red and moves to bigger ones as you swipe. Good for a day with your people. |
-| d-out-all-day | trip, friends | light full | One wide view runs behind the slides, with your photos on top. Good for the beach, hills or a day out. |
+| d-out-all-day-b | trip, friends | light full | One wide view runs behind the slides, with your photos on top. Good for the beach, hills or a day out. |
 | d-just-one-photo-b | friends, family | dark prints | Photos in yellow frames with small jokes like "or this one". For when you couldn't pick just one. |
+| d-all-of-it | trip, friends | light grid | Your whole trip as one wall of photos, edge to edge. Good for 10 to 20 photos. |
+| d-one-then-many | trip, friends | dark grid | One big photo, then a slide of several, turn about. Good for 10 to 20 photos. |
 | d-dabba | food, shop | light shape | Round dishes seen from above, with the day and the menu beside them. For home cooks and tiffins. |
 | d-new-keys-b | home, family | light grid | Photos set into a pale blue house plan, with the name of each room. For a new home. |
 | d-two-cities-d | love, family | colour full | Two places, one above the other, in pale and dark blue. For people who live apart. |
@@ -104,11 +106,11 @@ Checked against rendered slides. `src/ui/templateAbout.ts`: `ABOUT: Record<id, {
 | w5-ribbon | friends, year | light prints | Instant prints along one red ribbon that runs from slide to slide. Good for many small moments. |
 | w5-magazine | quiet, year | light grid | Your photos as white magazine pages, with short headlines and page numbers. Good for a trip or a month. |
 | w5-gutter | year, trip | light grid | A clean photo grid with white lines that carry on from slide to slide. Very few words. |
-| w5-over | friends, trip | dark prints | Small prints laid on top of big full photos. Good when you have both views and close-ups. |
+| w5-over-b | friends, trip | dark prints | Small prints laid on top of big full photos. Good when you have both views and close-ups. |
 | w5-contact | friends, trip | dark film | Big and small photos on black, like a sheet of film, with a favourite marked. |
 | w5-white-room | quiet, family | light small | Your photos framed on a pale wall with small labels, like a gallery. |
-| w5-long-view | trip, quiet | dark grid | Big photos from edge to edge with thin white lines and very few words. Good for hills, sea and roads. |
-| w5-inset | trip, friends | dark prints | Bright prints on top of dark photos, some crossing into the next slide. |
+| w5-long-view-b | trip, quiet | dark grid | Big photos from edge to edge with thin white lines and very few words. Good for hills, sea and roads. |
+| w5-inset-b | trip, friends | dark prints | Bright prints on top of dark photos, some crossing into the next slide. |
 | w3-wrapped12 | year, any | light grid | A photo for each month, and a page with all twelve at the end. For the year you had. |
 | w3-threelights | festive, family | light full | A cover, then a page each in saffron, white and green with one photo. The big words are in Hindi. For Republic Day. |
 | w1-birthday | birthday, friends | colour prints | A big age, a photo in an arch, a few prints, and a last page asking for wishes. |

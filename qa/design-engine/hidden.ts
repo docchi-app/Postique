@@ -1,5 +1,7 @@
 /* The page behind hidden.mjs: how much of each face in a carousel can still be seen in the finished picture. */
 import { TEMPLATES } from '../../src/templates';
+import { WAITING } from '../../src/templates/designs';
+import { compileLive } from '../../src/engine/design/register';
 import { fontsReady } from '../../src/engine/fonts';
 import { studyRecs } from '../../src/engine/luma';
 import { samplesOf, seqOfLength, defaultSeq, seqPages, seqText } from '../../src/engine/seq';
@@ -8,16 +10,18 @@ import { renderFrame } from '../../src/engine/render';
 import type { Img } from '../../src/engine/types';
 import { FACES, allFaces, facePhotos } from './faces';
 
+/** The app's carousels, and the designs waiting for a yes (in no list of the app). */
+const ALL = [...TEMPLATES, ...compileLive(WAITING)];
 const px = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data;
 type Row = { spot: number; slide: number; photo: string; seen: number; outside: number; join: boolean };
 
 const api = {
   fonts: fontsReady,
-  ids: () => TEMPLATES.filter((t) => t.seq).map((t) => t.id),
+  ids: () => ALL.filter((t) => t.seq).map((t) => t.id),
   count: FACES.length,
   /** One turn of the test photos through one carousel. A face counts when it is at least half as tall as the photo's tallest. */
   async turn(id: string, from: number, long: number, shot: boolean) {
-    const t = TEMPLATES.find((x) => x.id === id)!;
+    const t = ALL.find((x) => x.id === id)!;
     const seq = long ? seqOfLength(t.seq!, Math.min(long, t.seq!.max)) : defaultSeq(t.seq!);
     const text = seqText(t, seq, 'en');
     await t.ready?.({});

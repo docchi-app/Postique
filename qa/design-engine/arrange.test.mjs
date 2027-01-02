@@ -22,7 +22,7 @@ const ph = (k, o = {}) => ({ shape: 0.75, faces: [], light: 'fine', colour: [0, 
 const soft = { sharp: 10, soft: true };
 const shot = (k, o = {}) => { const r = ph(k, o); return { r, img: { el: {}, w: 100 * r.shape, h: 100, info: { ow: 1000 * r.shape, oh: 1000, state: 'done', refine: 'done', kind: r.faces.length ? 'face' : 'none', faces: r.faces, focus: null } } }; };
 const size = (list, kinds) => list.filter((f) => kinds.includes(f.kind)).reduce((n, f) => n + f.slots.length, 0);
-const each = (go) => { assert.equal(DESIGNS.length, 47); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
+const each = (go) => { assert.equal(DESIGNS.length, 50); for (const t of DESIGNS) { const seq = defaultSeq(t.seq); go(t, seq, spotsOf(t, seq)); } };
 
 /** The photos slide by slide, as a person sees them. */
 const read = (t, seq, order) => viewOf(t, seq).map((s) => order[s]);
@@ -163,8 +163,8 @@ test('rank: designs that hold the photos, fewest faults first, the same each tim
 test('rank: from photos, only designs marked for any photo', () => {
   assert.deepEqual(forAny([{ id: 'a', design: { about: 'any' } }, { id: 'b', design: { about: 'trip' } }, { id: 'c' }]).map((t) => t.id), ['a']);
   const list = forAny(OFFERED);
-  // 17 carousels, 4 single posts for one photo, 3 for two.
-  assert.equal(list.length, 24);
+  // 19 carousels, 4 single posts for one photo, 3 for two.
+  assert.equal(list.length, 26);
   const photos = Array.from({ length: 6 }, (_, i) => shot(i));
   const got = rank(list, photos);
   assert.ok(got.length && got.every((r) => r.tpl.design.about === 'any' && (r.tpl.design.isPlain || !Object.keys(seqText(r.tpl, defaultSeq(r.tpl.seq), 'en')).length)));
@@ -298,7 +298,8 @@ test('T3: how many designs hold 1 to 20 photos, and never more than two spots a 
   const fits = Array.from({ length: 20 }, (_, k) => list.map((t) => [t, seqFor(t, k + 1)]).filter(([t, seq]) => seq && (assert.ok(spotsOf(t, seq).length <= 2 * (k + 1), t.id), true)).length);
   // Eight more since D-130 (the ten of the second batch without Out all day and What we ate). 3 photos: 4 while only the last pages could go; now any page may (pages.ts). 4 photos: only designs that show each once (D-119).
   // The five lighter carousels took the place of the old ones (owner, 30 Dec): fewer designs from 17 photos on, more for 3 and 4.
-  assert.deepEqual(fits, [0, 3, 15, 16, 16, 17, 17, 17, 15, 15, 11, 11, 7, 7, 7, 7, 3, 3, 1, 1]);
+  // All of it and One then many, from 18 photos: two more at 18, 19 and 20.
+  assert.deepEqual(fits, [0, 3, 15, 16, 16, 17, 17, 17, 15, 15, 11, 11, 7, 7, 7, 7, 3, 5, 3, 3]);
 });
 test('4 photos: no design shows one twice, so Two days in Udaipur and Just one photo are not offered (D-119)', () => {
   const photos = Array.from({ length: 4 }, (_, i) => shot(i));
